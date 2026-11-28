@@ -186,7 +186,7 @@ export function phaseLogOf(events: EventLike[]): PhaseStep[] {
     if (e.type === "decision.requested" && e.kind === "owner_cost") job = { ...job, ownerPending: true };
     else if (e.type === "decision.decided" && e.kind === "owner_cost") job = { ...job, ownerPending: false, ...(e.etaCleared ? { eta: null } : {}) };
     else if (e.type === "ticket.created") job = { ...job, status: "todo" };
-    else if (e.type === "ticket.assigned") job = { ...job, assignee: e.assignee, ...(e.etaCleared ? { eta: null } : {}) };
+    else if (e.type === "ticket.assigned") job = { ...job, assignee: e.assignee, visitEndedAt: null, ...(e.etaCleared ? { eta: null } : {}) };
     else if (e.type === "ticket.eta_set") job = { ...job, eta: e.eta };
     else if (e.type === "ticket.visit_ended") job = { ...job, visitEndedAt: row.at.toISOString() };
     else if (e.type === "ticket.status_changed")
