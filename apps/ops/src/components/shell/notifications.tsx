@@ -17,13 +17,18 @@ const SEEN_KEY = "stayfix.alerts-seen";
 const BURST = 3;
 
 /**
- * `window.dispatchEvent(new Event(QUIET_EVENT))` just before a bulk change (a demo reset or import):
- * for `QUIET_MS` what it brings is taken as known, with no toast and no chime.
+ * `window.dispatchEvent(new CustomEvent(QUIET_EVENT, { detail: { ms } }))` just before a bulk change (a
+ * demo reset or import): for `ms` (default `QUIET_MS`, at most 2 min) what it brings is taken as known,
+ * with no toast and no chime.
  */
 export const QUIET_EVENT = "stayfix:quiet-alerts";
 const QUIET_MS = 30_000;
 let quietUntil = 0;
-if (typeof window !== "undefined") window.addEventListener(QUIET_EVENT, () => (quietUntil = Date.now() + QUIET_MS));
+if (typeof window !== "undefined")
+  window.addEventListener(QUIET_EVENT, (e) => {
+    const ms = (e as CustomEvent<{ ms?: number } | undefined>).detail?.ms;
+    quietUntil = Math.max(quietUntil, Date.now() + (typeof ms === "number" && ms > 0 ? Math.min(ms, 120_000) : QUIET_MS));
+  });
 const quiet = () => Date.now() < quietUntil;
 const DISMISSED_KEY = "stayfix.alerts-prompt-dismissed";
 

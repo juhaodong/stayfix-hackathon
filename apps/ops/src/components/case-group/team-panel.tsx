@@ -1,12 +1,14 @@
 import { placeOf, placeSentence, type FloorPlanView } from "@stayfix/contracts";
 import { CHANNEL_LABEL } from "@stayfix/contracts";
-import type { CaseApartment, ScheduleDay, ScheduleItem, CaseStay, CaseView, CaseWork, FixCallout, PlaybookProgress, Severity, StatusMark, TeamNote, TicketStatus } from "@stayfix/contracts";
+import type {
+  Decision, CaseApartment, ScheduleDay, ScheduleItem, CaseStay, CaseView, CaseWork, FixCallout, PlaybookProgress, Severity, StatusMark, TeamNote, TicketStatus } from "@stayfix/contracts";
 import { BroomIcon, ChevronRightIcon, CloseIcon, DoorIcon, EuroIcon, PauseIcon, RepairIcon } from "@stayfix/ui/compound/icon";
 import { markerIcon, PlanDrawing } from "@stayfix/ui/compound/floor-plan";
 import { cn } from "@stayfix/ui/lib/utils";
 import { Link } from "@tanstack/react-router";
 import { Fragment, useState, type ReactNode } from "react";
 
+import { RefundDecision } from "@/components/case/refund-callout";
 import { LINK } from "@/components/shell/buttons";
 import { WebSources } from "@/components/messages/web-sources";
 
@@ -322,7 +324,7 @@ const at = (iso: string) => `${fullDay(iso)}, ${clock(iso)}`;
  * (an owner never sees a guest's name or contact); payment, extras, refunds and the other cases of
  * this stay.
  */
-export function StayTab({ stay, guest, inset = "drawer", onCase, bare = false }: { stay: CaseStay; guest: NonNullable<CaseView["guest"]>; inset?: "drawer" | "card"; onCase?: (id: string) => void; /** The host already says "Only your team sees this." */ bare?: boolean }) {
+export function StayTab({ stay, guest, inset = "drawer", onCase, bare = false, decisions = [] }: { stay: CaseStay; guest: NonNullable<CaseView["guest"]>; inset?: "drawer" | "card"; onCase?: (id: string) => void; /** The host already says "Only your team sees this." */ bare?: boolean; /** The case's refund decisions: an open one the viewer may decide carries its buttons here. */ decisions?: Decision[] }) {
   return (
     <div className={TAB_BODY[inset]}>
       {!bare && <OnlyYourTeam />}
@@ -355,10 +357,19 @@ export function StayTab({ stay, guest, inset = "drawer", onCase, bare = false }:
       {stay.refunds.length > 0 && (
         <Sect title="Refunds">
           {stay.refunds.map((r) => (
-            <PRow key={r.decisionId}>
-              <RowText title={r.title} line={r.line} />
-              <StatusOf mark={r.status} />
-            </PRow>
+            <Fragment key={r.decisionId}>
+              {((open) =>
+                open ? (
+                  <div className="py-3">
+                    <RefundDecision refund={open} guest={guest.firstName} primary={false} />
+                  </div>
+                ) : (
+                  <PRow>
+                    <RowText title={r.title} line={r.line} />
+                    <StatusOf mark={r.status} />
+                  </PRow>
+                ))(decisions.find((x) => x.id === r.decisionId && x.status === "open" && x.decide?.you))}
+            </Fragment>
           ))}        </Sect>
       )}
       {stay.otherCases.length > 0 && (
