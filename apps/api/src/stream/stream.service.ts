@@ -1,4 +1,5 @@
 import { roomOf } from "../domain/room.js";
+import { firstName } from "../domain/names.js";
 import { EntityManager } from "@mikro-orm/postgresql";
 import { Injectable, Logger, NotFoundException, Optional } from "@nestjs/common";
 import { EventEmitter2 } from "@nestjs/event-emitter";
@@ -303,7 +304,6 @@ export class StreamService {
 }
 
 /** The guest sees a colleague's first name only. */
-const firstName = (name: string) => name.split(" ")[0]!;
 
 /** A message as the guest may see it: the author by first name (GuestDelivery leaves out the colleagues' English). */
 function forGuest(m: Message): Message {
