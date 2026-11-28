@@ -273,9 +273,10 @@ export function nowLineOf(f: CaseFacts, now: Date): string {
   const top = pressingJobs(f, now)[0];
   const guest = f.origin === "guest" && f.guest ? firstName(f.guest.name) : null;
   if (!top) {
-    if (f.closedAt) return "The case is closed.";
+    // A hand-over still open says so first: a moved guest's follow-up stays on the closed case.
     const asked = f.tickets.some((t) => t.playbookStep === HANDOVER_STEP && t.status !== "done" && t.status !== "cancelled");
     if (guest && asked) return `${guest} waits for a colleague.`;
+    if (f.closedAt) return "The case is closed.";
     return guest ? `Fixie is helping ${guest}.` : "Nothing is open.";
   }
   const { t, p } = top;

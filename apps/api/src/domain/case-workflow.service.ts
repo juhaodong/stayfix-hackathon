@@ -1380,11 +1380,15 @@ export class CaseWorkflowService {
     // assisted mode, so one request never makes two needs.
     if (input.kind === "money") for (const c of [...stay].reverse()) if (await moneyUndecided(em, c.id)) return { c: await this.cases.get(c.id), fresh: false, earlier: [] };
     // The same problem soon after it was closed ("the heating is off again"): that case, reopened.
-    const words = `${input.topic ?? ""} ${input.reason}`;
+    // "isn't" reads as "is not", the way the playbooks' signal phrases are written.
+    const words = `${input.topic ?? ""} ${input.reason}`.replace(/n['’]t\b/gi, " not");
     for (const c of [...stay].reverse()) {
       const playbook = getPlaybook(c.playbookId);
       if (!playbook || c.playbookId === FALLBACK_PLAYBOOK_ID || !matchedWords(playbook, words).length) continue;
-      const closed = await em.findOne(EventSchema, { caseId: c.id, type: "case.status_changed" }, { orderBy: { at: "desc" } });
+      // When it was closed: the step from an open status, not a later "resolved" to "closed".
+      const steps = await em.find(EventSchema, { caseId: c.id, type: "case.status_changed" }, { orderBy: { at: "asc" } });
+      const over = (x: C.CaseStatus) => x === "resolved" || x === "closed";
+      const closed = steps.findLast((e) => e.payload.type === "case.status_changed" && !over(e.payload.from) && over(e.payload.to));
       if (closed && Date.now() - closed.at.getTime() <= FOLLOW_UP_MS) return { c: await this.cases.get(c.id), fresh: true, earlier: [] };
     }
     const fallback: Record<C.HandoverKind, string> = { money: "Refund request", asked_for_person: "Request for a person", needs_answer: "Question for the team", urgent: "Urgent request" };
