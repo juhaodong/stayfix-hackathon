@@ -1,7 +1,7 @@
 import { EntityManager } from "@mikro-orm/postgresql";
 import { Injectable } from "@nestjs/common";
 import type { Actor } from "@stayfix/contracts";
-import { loadTeams, MONEY_LEAD_KINDS } from "../domain/people.js";
+import { loadTeams, MONEY_LEAD_KINDS } from "./people.js";
 import { ManagerSchema } from "../entities/index.js";
 
 /**

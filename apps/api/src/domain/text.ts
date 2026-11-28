@@ -25,3 +25,21 @@ export const withNote = (lead: string, text: string | null | undefined): string 
   const s = endSentence(text ?? "");
   return s ? `${lead}: ${s}` : `${lead}.`;
 };
+
+/** A guest's words, short enough for one sentence. */
+export function quote(text: string, max = 90): string {
+  const flat = text.replace(/\s+/g, " ").trim();
+  if (flat.length <= max) return `“${flat}”`;
+  const cut = flat.slice(0, max);
+  return `“${cut.slice(0, cut.lastIndexOf(" ") > 40 ? cut.lastIndexOf(" ") : max).replace(/[,.;:!?]$/, "")}…”`;
+}
+
+/**
+ * "gas valve is dead.." → "Gas valve is dead.": first letter upper case, exactly one full stop (a
+ * question, an exclamation or a trailing "…" keeps its own mark: `endSentence`). Null when the note is only punctuation ("...").
+ */
+export const noteSentence = (note: string): string | null => {
+  const t = note.trim();
+  if (!/[\p{L}\p{N}]/u.test(t)) return null;
+  return endSentence(`${t[0]!.toUpperCase()}${t.slice(1)}`);
+};

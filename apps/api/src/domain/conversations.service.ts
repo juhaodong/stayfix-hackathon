@@ -161,6 +161,12 @@ export class ConversationsService {
     };
   }
 
+  /** Messages already stored for the chat become part of a phone call: the call says them. No event: the text is unchanged. */
+  async joinCall(messageIds: string[], callId: string): Promise<void> {
+    if (!messageIds.length) return;
+    await this.em.fork().nativeUpdate(MessageSchema, { id: { $in: messageIds } }, { communicationType: "phone", callId });
+  }
+
   /**
    * Fixie's team note (`fixieNote`): held while a concierge turn runs in this conversation, else
    * written now. A held note joins the turn's note only when its transaction commits, so a rolled-back

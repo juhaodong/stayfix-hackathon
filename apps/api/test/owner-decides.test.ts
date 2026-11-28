@@ -13,7 +13,7 @@ import { wireDemoListeners } from "../src/seed/listeners.js";
 import { OwnersController } from "../src/http/owners.controller.js";
 import { DecisionsService } from "../src/decisions/decisions.service.js";
 import { AccessService } from "../src/http/access.js";
-import { DecidersService } from "../src/http/deciders.js";
+import { DecidersService } from "../src/domain/deciders.js";
 import { createTeam, createTestOrm, resetDb, services, equipmentOf, legacyReservation } from "./db.js";
 
 const agent: Actor = { type: "agent", agentId: "concierge" };

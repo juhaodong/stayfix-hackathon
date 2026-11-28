@@ -123,7 +123,7 @@ export class FixieCallConcierge implements CallConcierge {
     );
     // Only a turn the danger check took: its reply was dropped, or what it streamed is a rule's line.
     if (!lines.length || !(taken.dropped || lines.some((m) => taken.stored.includes(m.id)))) return [];
-    await em.nativeUpdate(MessageSchema, { id: { $in: lines.map((m) => m.id) } }, { communicationType: "phone", callId: call.id });
+    await this.conversations.joinCall(lines.map((m) => m.id), call.id);
     return lines.map((m) => m.text);
   }
 

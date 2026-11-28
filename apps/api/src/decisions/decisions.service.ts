@@ -8,7 +8,7 @@ import { maskNames } from "../domain/privacy.js";
 import { scopeUnitIds } from "../domain/tickets.service.js";
 import { CaseSchema, DecisionSchema, ReservationSchema, TicketSchema, UnitSchema, type Decision } from "../entities/index.js";
 import { AccessService } from "../http/access.js";
-import { DecidersService } from "../http/deciders.js";
+import { DecidersService } from "../domain/deciders.js";
 import { OwnerPortalService } from "../read/owner-portal.service.js";
 
 const DAY = 86_400_000;

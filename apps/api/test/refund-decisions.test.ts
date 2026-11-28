@@ -3,7 +3,7 @@ import { ORGANISATION_ID, type Actor } from "@stayfix/contracts";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { RefundsService } from "../src/domain/refunds.service.js";
 import { DecisionSchema, MessageSchema, ReservationChargeSchema, TicketSchema } from "../src/entities/index.js";
-import { DecidersService } from "../src/http/deciders.js";
+import { DecidersService } from "../src/domain/deciders.js";
 import { createTeam, createTestOrm, resetDb, services } from "./db.js";
 
 let orm: MikroORM;

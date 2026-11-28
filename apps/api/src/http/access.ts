@@ -19,7 +19,7 @@ import { from, mergeMap, type Observable } from "rxjs";
 import { scopeUnitIds } from "../domain/tickets.service.js";
 import { PersonSchema, ApartmentFileSchema, AttachmentSchema, CaseSchema, ConversationSchema, FloorPlanSchema, MessageSchema, PlanMarkerSchema, ReservationSchema, SuggestionSchema, TeamSchema, TicketSchema, UnitSchema } from "../entities/index.js";
 import { PlaybookProposalSchema } from "../learning/entities.js";
-import { DecidersService } from "./deciders.js";
+import { DecidersService } from "../domain/deciders.js";
 import { loadTeams } from "../domain/people.js";
 
 /**

@@ -4,7 +4,7 @@
  * read endpoints through Nest (header → viewer, the guest stream's 404).
  */
 import { RefundsService } from "../src/domain/refunds.service.js";
-import { DecidersService } from "../src/http/deciders.js";
+import { DecidersService } from "../src/domain/deciders.js";
 import type { MikroORM } from "@mikro-orm/postgresql";
 import type { INestApplication } from "@nestjs/common";
 import { Test } from "@nestjs/testing";
