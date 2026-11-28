@@ -413,6 +413,12 @@ export class TicketsService {
       t.dueAt = input.dueAt ?? (input.slaMinutes ? new Date(Date.now() + input.slaMinutes * 60_000) : null);
       emit(makeEvent("ticket.status_changed", actor, { ...keys(t), from, to: "todo", ...(input.cause ? { cause: input.cause } : {}) }));
       emit(makeEvent("ticket.comment", actor, { ...keys(t), text: `Reopened: ${input.reason}`, internal: true }));
+      // Still waiting for the owner's OK: it comes back on hold, never straight to work.
+      if (approvalOf(t)?.status === "pending") {
+        t.status = "blocked";
+        t.heldFrom = "todo";
+        emit(makeEvent("ticket.status_changed", { type: "system" }, { ...keys(t), from: "todo", to: "blocked" }));
+      }
     });
   }
 

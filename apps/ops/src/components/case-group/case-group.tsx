@@ -18,6 +18,7 @@ import { buttonClass, LINK, PrimaryButton, QuietButton } from "@/components/shel
 import { ExpandButton, SCROLL } from "@/components/shell/panel";
 import { Status, TEAM_ONLY_SURFACE } from "@/components/shell/status";
 import { WorkPanel } from "./work-panel";
+import { useHandBack } from "@/components/messages/room";
 import { ApiError, ME, reasonSentence, send } from "@/lib/api";
 import { caseApartmentQuery, caseStayQuery, caseViewQuery, caseWorkQuery } from "./queries";
 import { ApartmentTab, History, PlaybookSection, StayTab } from "./team-panel";
@@ -313,6 +314,16 @@ function DrawerBody({ d, caseId, tab, waitingPapers, onTab, onClose, autoFocusCl
   );
 }
 
+/** "Hand back to Fixie": shown while a colleague answers the guest. */
+function HandBackButton({ conversationId }: { conversationId: string }) {
+  const handBack = useHandBack(conversationId);
+  return (
+    <QuietButton size="sm" className="shrink-0 max-md:hidden" disabled={handBack.isPending} onClick={() => handBack.mutate()}>
+      Hand back to Fixie
+    </QuietButton>
+  );
+}
+
 /**
  * The panel's one top row: the name, what happened, the guest's stay and the status word
  * (cut short when there is no room, whole on hover); who is in the group as avatars; the buttons that
@@ -357,6 +368,7 @@ function TopRow({ d, drawer, waitingPapers, onClose }: { d: PanelCase; drawer: R
           <Status tone={tone}>{word}</Status>
         </span>
       </div>
+      {d.card.origin === "guest" && d.mode !== "agent" && !isClosed(d) && <HandBackButton conversationId={d.conversationId} />}
       {/* Who is in the group: their avatars; one button, it opens the people menu (add someone, join, leave). */}
       {members.length > 0 && <PeopleMenu conversationId={d.conversationId} members={d.members} roles={members} label={`In this group: ${membersLine(members)}. Add someone.`} trigger={<Members members={members} />} />}
       {/* One way into the team's panel: an icon button, pressed while it is open; it opens on the tab read last. */}

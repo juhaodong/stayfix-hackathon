@@ -212,6 +212,8 @@ export type FixStep = z.infer<typeof FixStep>;
 export const FixCallout = z.discriminatedUnion("kind", [
   /** The case is on track: "Fixie tells Mei when Erik arrives, and asks her to confirm once it is fixed." */
   z.object({ kind: z.literal("nothing_needed"), body: z.string() }),
+  /** The guest's last words say they no longer need anything: Fixie suggests closing the case, quietly. */
+  z.object({ kind: z.literal("withdrawn"), title: z.string(), body: z.string(), guestName: z.string() }),
   z.object({
     kind: z.literal("owner_approval"),
     ticketId: z.string(),

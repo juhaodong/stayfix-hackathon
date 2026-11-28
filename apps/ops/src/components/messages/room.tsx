@@ -176,14 +176,16 @@ export function Room({
   const askedText = pending ? `${who} asked to answer ${guest} at ${clock(asked[0]!.at)}. Nobody has answered yet.` : "";
   // Who answers the guest, when it is not the viewer: a fact on a line of its own, not a box. A room
   // without a guest says nothing: its box writes team notes only, with the lock (Composer).
+  const handBack = useHandBack(conversationId);
   const banner = closed
     ? { text: "This case is closed.", action: onReopen ? "Reopen" : undefined, run: onReopen, busy: !!reopening }
     : pending
       ? inRoom
         ? { text: askedText, action: onTeam ? `Answer ${guest}` : undefined, run: answer, busy: false }
         : { text: askedText, action: "Join", run: () => join.mutate(), busy: join.isPending }
-      : // Who answers the guest is in the group's header: no "only looking" line.
-        null;
+      : !!guest && !aiAnswering && !!assignee
+        ? { text: `${assignee.id === ME.id ? "You answer" : `${firstName(assignee.name)} answers`} ${guest}. Fixie stays quiet until handed back.`, action: "Hand back to Fixie", run: () => handBack.mutate(), busy: handBack.isPending }
+        : null;
   const mentions = ["Fixie", ...members.filter((m) => m.id !== "fixie" && m.id !== ME.id).map((m) => firstName(m.name))];
 
   return (
@@ -278,3 +280,16 @@ const englishOf = (text: string) => {
   const g = glosses.get(text.trim());
   return g?.lang ? { text: g.english, lang: g.lang } : undefined;
 };
+
+/** Fixie answers the guest again: the colleague who held the chat lets go, the guest reads once that Fixie is back. */
+export function useHandBack(conversationId: string) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: () => send("PATCH", `/conversations/${conversationId}/mode`, { mode: "agent", assigneeId: null }),
+    onSuccess: () => {
+      toast.success("Fixie answers the guest again");
+      for (const key of ["case", "board-cases", "conversation", "messages"]) void qc.invalidateQueries({ queryKey: [key] });
+    },
+    onError: (e) => toast.error(`Fixie was not handed the chat: ${(e as Error).message}`),
+  });
+}

@@ -1441,7 +1441,10 @@ export class CaseWorkflowService {
       if (!before.reservation) throw new BadRequestException(`Conversation ${conversationId} has no guest: nobody answers it`);
       const said = roomOf(before);
       const was = said.assigneeId ? { staffId: said.assigneeId, name: said.assigneeName ?? said.assigneeId } : null;
+      const wasMode = before.mode;
       const conv = await this.conversations.setMode(conversationId, input, actor, uow);
+      // Handed back from a colleague: the guest reads once that Fixie answers again.
+      if (input.mode === "agent" && wasMode !== "agent") await this.conversations.post(conversationId, { role: "system", text: "Fixie is back to help.", audience: "everyone" }, actor, uow);
       const c = await uow.em.findOne(CaseSchema, { conversation: conversationId, status: { $nin: ["resolved", "closed"] }, ...PROBLEM_CASES }, { orderBy: { createdAt: "desc" } });
       if (!c) return conv;
       const open = (await uow.em.find(TicketSchema, { case: c.id, team: "guest_communication", status: { $in: [...OPEN_TICKET_STATUSES] } }, { orderBy: { createdAt: "asc" } })).filter(
