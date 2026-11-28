@@ -1,0 +1,535 @@
+{
+  "situation": "S07",
+  "snapshot": "2026-11-28T10:00:00+01:00",
+  "refs": {
+    "reservationResourceId": "rsv-42e3c5922f83"
+  },
+  "rows": {
+    "conversation": [
+      {
+        "id": "02829b66-d285-44f2-a59c-bc7f8545e80f",
+        "reservation_id": "rsv-42e3c5922f83",
+        "channel": "app_chat",
+        "mode": "agent",
+        "language": "en",
+        "external_id": "779468",
+        "external_reservation_id": "93390851",
+        "source": "channel_manager",
+        "channel_type": "email",
+        "created_at": "2026-11-10T14:48:00.000Z"
+      }
+    ],
+    "conversation_member": [
+      {
+        "id": "cmb-51eac734fa99",
+        "conversation_id": "02829b66-d285-44f2-a59c-bc7f8545e80f",
+        "kind": "guest",
+        "staff_id": null,
+        "agent_id": null,
+        "role": null,
+        "answering": false,
+        "joined_at": "2026-11-10T14:48:00.000Z",
+        "left_at": null
+      },
+      {
+        "id": "cmb-01ddf1c42033",
+        "conversation_id": "02829b66-d285-44f2-a59c-bc7f8545e80f",
+        "kind": "staff",
+        "staff_id": "80204b2637f39f058f9823c3",
+        "agent_id": null,
+        "role": null,
+        "answering": false,
+        "joined_at": "2026-11-28T08:59:41.904Z",
+        "left_at": null
+      },
+      {
+        "id": "cmb-a76c64c88434",
+        "conversation_id": "02829b66-d285-44f2-a59c-bc7f8545e80f",
+        "kind": "agent",
+        "staff_id": null,
+        "agent_id": "fixie",
+        "role": null,
+        "answering": false,
+        "joined_at": "2026-11-28T08:59:41.905Z",
+        "left_at": null
+      }
+    ],
+    "message": [
+      {
+        "id": "msg-78a95ae29e28",
+        "conversation_id": "02829b66-d285-44f2-a59c-bc7f8545e80f",
+        "role": "guest",
+        "text": "Hi, just following up here to see if there is any update on extending my stay until December 7th in Top 3? Thanks!",
+        "audience": "everyone",
+        "private_to": null,
+        "sources": null,
+        "parts": null,
+        "attachments": null,
+        "author": null,
+        "kind": null,
+        "cause": null,
+        "round": "msg-78a95ae29e28",
+        "round_at": "244",
+        "lang": null,
+        "text_en": null,
+        "guest_text": null,
+        "rule_line": false,
+        "as_written": false,
+        "filled_values": null,
+        "chip": null,
+        "sent_by": null,
+        "is_automation": false,
+        "external_id": null,
+        "communication_type": null,
+        "is_incoming": null,
+        "sent_via_channel_manager": null,
+        "attachment_notes": null,
+        "answers_message_id": null,
+        "created_at": "2026-11-28T08:59:17.111Z"
+      },
+      {
+        "id": "msg-a2037d6c64c7",
+        "conversation_id": "02829b66-d285-44f2-a59c-bc7f8545e80f",
+        "role": "agent",
+        "text": "Fixie added Lena Hartmann: Arjun asks for an update on extending his stay in Top 3 until Mon 7 Dec (next arrival Wed 2 Dec, 15:00), billed to Fennwick & Doyle.",
+        "audience": "team",
+        "private_to": null,
+        "sources": null,
+        "parts": null,
+        "attachments": null,
+        "author": {
+          "id": "fixie",
+          "name": "Fixie"
+        },
+        "kind": null,
+        "cause": null,
+        "round": null,
+        "round_at": null,
+        "lang": null,
+        "text_en": null,
+        "guest_text": null,
+        "rule_line": false,
+        "as_written": false,
+        "filled_values": null,
+        "chip": null,
+        "sent_by": null,
+        "is_automation": false,
+        "external_id": null,
+        "communication_type": null,
+        "is_incoming": null,
+        "sent_via_channel_manager": null,
+        "attachment_notes": null,
+        "answers_message_id": null,
+        "created_at": "2026-11-28T08:59:41.905Z"
+      },
+      {
+        "id": "msg-debc720eca8f",
+        "conversation_id": "02829b66-d285-44f2-a59c-bc7f8545e80f",
+        "role": "agent",
+        "text": "Top 3 already has another arrival on Wed 2 Dec, 15:00, so it is not free for the full week until 7 December. I have asked our team about extending your stay and sending the invoice to Fennwick & Doyle. Lena from our team will answer you here.",
+        "audience": "everyone",
+        "private_to": null,
+        "sources": null,
+        "parts": null,
+        "attachments": null,
+        "author": null,
+        "kind": null,
+        "cause": null,
+        "round": "msg-78a95ae29e28",
+        "round_at": null,
+        "lang": null,
+        "text_en": null,
+        "guest_text": null,
+        "rule_line": false,
+        "as_written": false,
+        "filled_values": null,
+        "chip": null,
+        "sent_by": null,
+        "is_automation": false,
+        "external_id": null,
+        "communication_type": null,
+        "is_incoming": null,
+        "sent_via_channel_manager": null,
+        "attachment_notes": null,
+        "answers_message_id": null,
+        "created_at": "2026-11-28T09:00:00.000Z"
+      }
+    ],
+    "guest_case": [
+      {
+        "id": "cas-bf34848ca962",
+        "key": "C-332",
+        "conversation_id": "02829b66-d285-44f2-a59c-bc7f8545e80f",
+        "reservation_id": "rsv-42e3c5922f83",
+        "unit_id": "unt-a3bd2dc97b50",
+        "origin": "guest",
+        "whole_building": false,
+        "kind": "problem",
+        "playbook_id": "other",
+        "playbook_revision": null,
+        "severity": "medium",
+        "status": "escalated",
+        "summary": "Stay extension until 7 December",
+        "guest_status": "I've passed this to a colleague. I'll tell you here as soon as someone has it.",
+        "guest_status_as_written": false,
+        "guest_tried": false,
+        "guest_status_values": null,
+        "steps_handed_at": null,
+        "playbook_trace": {
+          "jobs": [
+            {
+              "team": "guest_communication",
+              "title": "Guest needs help at Hofgarten Classic 3:",
+              "opened": false,
+              "whyNot": "opens when the case is handed over",
+              "suggested": false,
+              "ticketKey": null,
+              "templateId": "human_review"
+            }
+          ],
+          "tips": [
+            "Consider whether this should become a playbook."
+          ],
+          "group": "amenities",
+          "title": "Something else",
+          "stages": [
+            {
+              "at": "2026-11-28T08:59:41.884Z",
+              "key": "intake",
+              "kind": "intake",
+              "state": "now",
+              "title": "Fixie asks first",
+              "detail": "What's going on?"
+            },
+            {
+              "at": null,
+              "key": "handover",
+              "kind": "handover",
+              "state": "todo",
+              "title": "Handed to a person",
+              "detail": "Only if the steps do not help or the guest asks for a person."
+            },
+            {
+              "at": null,
+              "key": "human_review",
+              "kind": "ticket",
+              "state": "todo",
+              "title": "Guest needs help at Hofgarten Classic 3:",
+              "detail": "not opened: opens when the case is handed over"
+            },
+            {
+              "at": null,
+              "key": "confirm",
+              "kind": "confirm",
+              "state": "todo",
+              "title": "Fixed and confirmed",
+              "detail": "The guest is asked once the work is done."
+            }
+          ],
+          "recorded": true,
+          "revision": null,
+          "severity": {
+            "current": "medium",
+            "default": "medium",
+            "raisedBy": null
+          },
+          "matchedOn": [],
+          "startedAt": "2026-11-28T08:59:41.884Z",
+          "playbookId": "other"
+        },
+        "created_at": "2026-11-28T08:59:41.884Z",
+        "updated_at": "2026-11-28T08:59:41.915Z"
+      }
+    ],
+    "ticket": [
+      {
+        "id": "job-9531f3ef76b9",
+        "key": "SF-1476",
+        "case_id": "cas-bf34848ca962",
+        "title": "Arjun is waiting for an answer (LST-7307)",
+        "description": "Take over the chat and answer the guest yourself.\n\nWhy: Arjun asks for an update on extending his stay in Top 3 until Mon 7 Dec (next arrival Wed 2 Dec, 15:00), billed to Fennwick & Doyle.",
+        "team": "guest_communication",
+        "assignee_id": null,
+        "scope": {
+          "kind": "reservation",
+          "unitId": "unt-a3bd2dc97b50",
+          "reservationId": "rsv-42e3c5922f83"
+        },
+        "status": "todo",
+        "priority": "p2",
+        "due_at": "2026-11-28T09:09:41.907Z",
+        "sla_breached_at": null,
+        "eta": null,
+        "eta_missed_for": null,
+        "playbook_step": "guest_asked_for_person",
+        "guest_facing": false,
+        "cost_estimate_eur": null,
+        "owner_decision_id": null,
+        "handover_kind": "needs_answer",
+        "job_id": null,
+        "department": "maintenance",
+        "scheduled_date": null,
+        "scheduled_time": null,
+        "finished_at": null,
+        "notes": null,
+        "assignees": [],
+        "reservation_id": null,
+        "created_by": {
+          "type": "agent",
+          "agentId": "concierge"
+        },
+        "created_at": "2026-11-28T08:59:41.908Z",
+        "updated_at": "2026-11-28T08:59:41.908Z",
+        "hold": null,
+        "held_from": null,
+        "visit_ended_at": null
+      }
+    ],
+    "decision": [],
+    "ticket_suggestion": [],
+    "domain_event": [
+      {
+        "id": "evt-06c407a46c52",
+        "type": "message.received",
+        "at": "2026-11-28T08:59:17.112Z",
+        "actor": {
+          "type": "guest"
+        },
+        "ticket_id": null,
+        "case_id": null,
+        "conversation_id": "02829b66-d285-44f2-a59c-bc7f8545e80f",
+        "payload": {
+          "at": "2026-11-28T08:59:17.112Z",
+          "id": "evt-06c407a46c52",
+          "role": "guest",
+          "type": "message.received",
+          "actor": {
+            "type": "guest"
+          },
+          "audience": "everyone",
+          "internal": false,
+          "messageId": "msg-78a95ae29e28",
+          "conversationId": "02829b66-d285-44f2-a59c-bc7f8545e80f"
+        }
+      },
+      {
+        "id": "evt-d92d665cb72c",
+        "type": "conversation.language_changed",
+        "at": "2026-11-28T08:59:17.113Z",
+        "actor": {
+          "type": "guest"
+        },
+        "ticket_id": null,
+        "case_id": null,
+        "conversation_id": "02829b66-d285-44f2-a59c-bc7f8545e80f",
+        "payload": {
+          "at": "2026-11-28T08:59:17.113Z",
+          "id": "evt-d92d665cb72c",
+          "type": "conversation.language_changed",
+          "actor": {
+            "type": "guest"
+          },
+          "language": "en",
+          "conversationId": "02829b66-d285-44f2-a59c-bc7f8545e80f"
+        }
+      },
+      {
+        "id": "evt-4f20960c94f4",
+        "type": "case.opened",
+        "at": "2026-11-28T08:59:41.885Z",
+        "actor": {
+          "type": "agent",
+          "agentId": "concierge"
+        },
+        "ticket_id": null,
+        "case_id": "cas-bf34848ca962",
+        "conversation_id": "02829b66-d285-44f2-a59c-bc7f8545e80f",
+        "payload": {
+          "at": "2026-11-28T08:59:41.885Z",
+          "id": "evt-4f20960c94f4",
+          "kind": "problem",
+          "type": "case.opened",
+          "actor": {
+            "type": "agent",
+            "agentId": "concierge"
+          },
+          "caseId": "cas-bf34848ca962",
+          "playbookId": "other",
+          "conversationId": "02829b66-d285-44f2-a59c-bc7f8545e80f"
+        }
+      },
+      {
+        "id": "evt-be223002a8fa",
+        "type": "conversation.members_changed",
+        "at": "2026-11-28T08:59:41.905Z",
+        "actor": {
+          "type": "agent",
+          "agentId": "concierge"
+        },
+        "ticket_id": null,
+        "case_id": null,
+        "conversation_id": "02829b66-d285-44f2-a59c-bc7f8545e80f",
+        "payload": {
+          "at": "2026-11-28T08:59:41.905Z",
+          "id": "evt-be223002a8fa",
+          "type": "conversation.members_changed",
+          "actor": {
+            "type": "agent",
+            "agentId": "concierge"
+          },
+          "joined": true,
+          "memberId": "80204b2637f39f058f9823c3",
+          "memberName": "Lena Hartmann",
+          "conversationId": "02829b66-d285-44f2-a59c-bc7f8545e80f"
+        }
+      },
+      {
+        "id": "evt-f71dbea8cdda",
+        "type": "conversation.members_changed",
+        "at": "2026-11-28T08:59:41.905Z",
+        "actor": {
+          "type": "agent",
+          "agentId": "concierge"
+        },
+        "ticket_id": null,
+        "case_id": null,
+        "conversation_id": "02829b66-d285-44f2-a59c-bc7f8545e80f",
+        "payload": {
+          "at": "2026-11-28T08:59:41.905Z",
+          "id": "evt-f71dbea8cdda",
+          "type": "conversation.members_changed",
+          "actor": {
+            "type": "agent",
+            "agentId": "concierge"
+          },
+          "joined": true,
+          "memberId": "fixie",
+          "memberName": "Fixie",
+          "conversationId": "02829b66-d285-44f2-a59c-bc7f8545e80f"
+        }
+      },
+      {
+        "id": "evt-25e18390dd7d",
+        "type": "message.received",
+        "at": "2026-11-28T08:59:41.906Z",
+        "actor": {
+          "type": "agent",
+          "agentId": "concierge"
+        },
+        "ticket_id": null,
+        "case_id": null,
+        "conversation_id": "02829b66-d285-44f2-a59c-bc7f8545e80f",
+        "payload": {
+          "at": "2026-11-28T08:59:41.906Z",
+          "id": "evt-25e18390dd7d",
+          "role": "agent",
+          "type": "message.received",
+          "actor": {
+            "type": "agent",
+            "agentId": "concierge"
+          },
+          "audience": "team",
+          "internal": true,
+          "messageId": "msg-a2037d6c64c7",
+          "conversationId": "02829b66-d285-44f2-a59c-bc7f8545e80f"
+        }
+      },
+      {
+        "id": "evt-ed09207fb09e",
+        "type": "ticket.created",
+        "at": "2026-11-28T08:59:41.908Z",
+        "actor": {
+          "type": "agent",
+          "agentId": "concierge"
+        },
+        "ticket_id": "job-9531f3ef76b9",
+        "case_id": "cas-bf34848ca962",
+        "conversation_id": null,
+        "payload": {
+          "at": "2026-11-28T08:59:41.908Z",
+          "id": "evt-ed09207fb09e",
+          "type": "ticket.created",
+          "actor": {
+            "type": "agent",
+            "agentId": "concierge"
+          },
+          "caseId": "cas-bf34848ca962",
+          "ticketId": "job-9531f3ef76b9"
+        }
+      },
+      {
+        "id": "evt-623c8b570432",
+        "type": "case.status_changed",
+        "at": "2026-11-28T08:59:41.909Z",
+        "actor": {
+          "type": "agent",
+          "agentId": "concierge"
+        },
+        "ticket_id": null,
+        "case_id": "cas-bf34848ca962",
+        "conversation_id": null,
+        "payload": {
+          "at": "2026-11-28T08:59:41.909Z",
+          "id": "evt-623c8b570432",
+          "to": "escalated",
+          "from": "triage",
+          "type": "case.status_changed",
+          "actor": {
+            "type": "agent",
+            "agentId": "concierge"
+          },
+          "caseId": "cas-bf34848ca962"
+        }
+      },
+      {
+        "id": "evt-bf657fbf6bf7",
+        "type": "case.guest_status_set",
+        "at": "2026-11-28T08:59:41.911Z",
+        "actor": {
+          "type": "agent",
+          "agentId": "concierge"
+        },
+        "ticket_id": null,
+        "case_id": "cas-bf34848ca962",
+        "conversation_id": null,
+        "payload": {
+          "at": "2026-11-28T08:59:41.911Z",
+          "id": "evt-bf657fbf6bf7",
+          "type": "case.guest_status_set",
+          "actor": {
+            "type": "agent",
+            "agentId": "concierge"
+          },
+          "caseId": "cas-bf34848ca962",
+          "guestStatus": "I've passed this to a colleague. I'll tell you here as soon as someone has it."
+        }
+      },
+      {
+        "id": "evt-1df3d0f85483",
+        "type": "message.received",
+        "at": "2026-11-28T09:00:00.000Z",
+        "actor": {
+          "type": "agent",
+          "agentId": "concierge"
+        },
+        "ticket_id": null,
+        "case_id": null,
+        "conversation_id": "02829b66-d285-44f2-a59c-bc7f8545e80f",
+        "payload": {
+          "at": "2026-11-28T09:00:00.000Z",
+          "id": "evt-1df3d0f85483",
+          "role": "agent",
+          "type": "message.received",
+          "actor": {
+            "type": "agent",
+            "agentId": "concierge"
+          },
+          "audience": "everyone",
+          "internal": false,
+          "messageId": "msg-debc720eca8f",
+          "conversationId": "02829b66-d285-44f2-a59c-bc7f8545e80f"
+        }
+      }
+    ]
+  }
+}
