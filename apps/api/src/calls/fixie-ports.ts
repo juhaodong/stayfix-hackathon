@@ -1,4 +1,5 @@
 import { EntityManager } from "@mikro-orm/postgresql";
+import { turnOptions } from "../agents/turn-options.js";
 import { Injectable, Logger } from "@nestjs/common";
 import { FIXIE_MEMBER, type Actor, type CallInfo, type CallUtterance } from "@stayfix/contracts";
 import { AgentsService } from "../agents/agents.service.js";
@@ -83,7 +84,7 @@ export class MessagesTranscript implements CallTranscript {
     const transcript = lines
       .map((m) => `${m.role === "guest" ? "Guest" : m.role === "staff" ? (m.author?.name ?? "Colleague") : "Fixie"}: ${m.text}`)
       .join("\n");
-    const out = await this.agents.mastra.getAgent("callSummarizer").generate([{ role: "user", content: transcript }], { abortSignal: AbortSignal.timeout(20_000) });
+    const out = await this.agents.mastra.getAgent("callSummarizer").generate([{ role: "user", content: transcript }], { abortSignal: AbortSignal.timeout(20_000), ...turnOptions() });
     const text = out.text.trim();
     if (text) await this.conversations.post(call.conversationId, { role: "agent", text: `Phone call summary: ${text}`, audience: "team", author: FIXIE_MEMBER, callId: call.id }, CONCIERGE);
   }
