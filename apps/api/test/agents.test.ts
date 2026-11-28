@@ -71,7 +71,7 @@ it("open_case → report_progress → confirm_fixed acts on the bound conversati
 
   // The guest's word closes the case only at its confirm stage: refused while the job is open.
   const early = (await t.confirm_fixed!.execute({}, ctx)) as Record<string, any>;
-  expect(early.refused).toMatch(/^Not closed/);
+  expect(early.refused).toMatch(/^Nothing was closed/);
   const [job] = await s.tickets.list({ caseId: opened.caseId });
   await s.tickets.changeStatus(job!.id, { to: "done" }, { type: "staff", staffId: "tom1", name: "Tom" });
   const fixed = (await t.confirm_fixed!.execute({}, ctx)) as Record<string, any>;

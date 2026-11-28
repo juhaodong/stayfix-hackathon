@@ -1,6 +1,6 @@
 import type { MikroORM } from "@mikro-orm/postgresql";
 import type { Actor, DomainEvent, PlaybookProposal } from "@stayfix/contracts";
-import { codePlaybook, decide, getPlaybook, playbookFor, playbooks, resetLearnedPlaybooks, type Playbook } from "@stayfix/playbook";
+import { codePlaybook, codePlaybooks, decide, getPlaybook, playbookFor, playbooks, resetLearnedPlaybooks, type Playbook } from "@stayfix/playbook";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import type { CaseWorkflowService } from "../src/domain/case-workflow.service.js";
 import { DOMAIN_EVENT } from "../src/domain/event-bus.js";
@@ -259,8 +259,8 @@ describe("publishing", () => {
     expect(detail.revision).toMatchObject({ publishedBy: lena, proposalId: f28.id });
     expect(detail.chapters.find((ch) => ch.chapter === "People take over when")!.lines).toContain(F28_RULE);
     const list = await playbooksService.summaries();
-    // The thirteen in code and the published one.
-    expect(list).toHaveLength(14);
+    // The ones in code and the published one.
+    expect(list).toHaveLength(codePlaybooks.length + 1);
     expect(list.find((s) => s.id === "hob_wont_turn_on")).toMatchObject({ source: "learned", cases: 9, pendingProposals: 0 });
     expect(list.find((s) => s.id === "no_hot_water")).toMatchObject({ source: "code", line: "Property Management. Property Management follows up when next guest arrives within 48h." });
     expect(list.find((s) => s.id === "no_hot_water")!.changedAt).not.toBeNull();
@@ -286,7 +286,7 @@ describe("publishing", () => {
     await playbooksService.onReset(); // DEMO_RESET, nothing seeded
     expect(getPlaybook("no_hot_water")).toBe(codePlaybook("no_hot_water"));
     expect(getPlaybook("hob_wont_turn_on")).toBeUndefined();
-    expect(playbooks).toHaveLength(13);
+    expect(playbooks).toHaveLength(codePlaybooks.length);
     expect(await playbooksService.proposals()).toEqual([]);
   });
 

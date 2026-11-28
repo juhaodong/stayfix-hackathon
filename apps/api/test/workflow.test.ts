@@ -195,8 +195,9 @@ it("gives guest comms a ticket when the guest asks for a person, closed by whoev
     ["agent", true, "Fixie", "Wants to talk to someone"],
     ["agent", true, "Fixie", "Fixie added Lena Meyer: Anna asked for a person."],
   ]);
-  // What the concierge tells the guest does not deny the colleague who just joined.
-  expect(r.guestMessage).toMatch(/Lena from our team will answer you here\.$/);
+  // The guest hears no name before the colleague who just joined has written to them.
+  expect(r.guestMessage).toMatch(/a colleague will answer you here\.$/);
+  expect(r.guestMessage).not.toMatch(/Lena/);
   // The status line is about the work: no name, no "is here".
   expect((await workflow.guestCaseView(c.id)).guestStatus).not.toMatch(/Lena|here now/);
   expect(await conversations.messages(conv.id, { includeInternal: false })).toEqual([]);
