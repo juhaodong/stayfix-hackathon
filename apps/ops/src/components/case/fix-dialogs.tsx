@@ -5,6 +5,7 @@ import { useState, type ReactNode } from "react";
 import { toast } from "sonner";
 
 import { PrimaryButton } from "@/components/shell/buttons";
+import { DayTimePicker, localOf, nextSlot } from "@/components/shell/day-time";
 import { useCaseCommand } from "@/components/ticket/commands";
 import { firstName, formatEuros, TEAM_LABEL } from "@/lib/format";
 import { apartmentViewQuery } from "@/components/apartments/queries";
@@ -42,11 +43,12 @@ const ESTIMATE_WORDS: Record<EstimateAction, { title: string; submit: string }> 
  * whenever the case has more than one open job, and whether the guest waits for it (only then is
  * the guest told about a time or "done").
  */
-export function jobNameOf(d: PanelCase | undefined, ticketId: string): { title: string; guestFacing: boolean; named: boolean } | null {
+export function jobNameOf(d: PanelCase | undefined, ticketId: string): { title: string; guestFacing: boolean; named: boolean; eta: string | null } | null {
   if (!d) return null;
   const jobs = [...(d.fix.main ? [d.fix.main] : []), ...d.fix.next];
   const job = jobs.find((j) => j.ticketId === ticketId);
-  return job ? { title: job.title, guestFacing: !!job.guestFacing, named: jobs.length > 1 } : null;
+  const eta = d.group?.jobs?.find((j) => j.ticketId === ticketId)?.eta ?? null;
+  return job ? { title: job.title, guestFacing: !!job.guestFacing, named: jobs.length > 1, eta } : null;
 }
 
 /** What the choice "<Guest> waits for this" means, said the same in the dialog and when it is changed later. */
@@ -117,27 +119,24 @@ function Form({
 }
 
 function EtaForm({ ticketId, job, onDone }: { ticketId: string; job: ReturnType<typeof jobNameOf>; onDone: () => void }) {
-  const [time, setTime] = useState("");
+  const [time, setTime] = useState(() => (job?.eta ? localOf(job.eta) : nextSlot()));
   const cmd = useCaseCommand();
   const save = () => {
-    const [h, m] = time.split(":").map(Number);
-    if (h === undefined || m === undefined || Number.isNaN(h)) return;
-    const eta = new Date();
-    eta.setHours(h, m, 0, 0);
-    if (eta.getTime() < Date.now()) eta.setDate(eta.getDate() + 1);
+    const eta = new Date(time);
+    if (Number.isNaN(eta.getTime())) return;
     // Only a job the guest waits for reaches the guest: the toast says so only then.
     cmd.mutate({ kind: "eta", ticketId, body: { eta: eta.toISOString() } }, { onSuccess: () => (toast.success(job?.guestFacing ? "New time saved. Fixie tells the guest." : "New time saved."), onDone()) });
   };
   return (
     <Form title={forJob("Change the time", job)} line={job?.guestFacing ? "Fixie tells the guest." : "The guest does not hear about this job."} submit="Save the time" busy={cmd.isPending} onSubmit={save}>
-      <input type="time" required value={time} onChange={(e) => setTime(e.target.value)} className={field} aria-label="Time" />
+      <DayTimePicker value={time} onChange={setTime} label="Time" />
     </Form>
   );
 }
 
 /** What the technician offered by phone: one or two times, who comes, and a note for the team (a surcharge). */
 function VisitForm({ ticketId, personId, job, onDone }: { ticketId: string; personId: string | null; job: ReturnType<typeof jobNameOf>; onDone: () => void }) {
-  const [first, setFirst] = useState("");
+  const [first, setFirst] = useState(nextSlot);
   const [second, setSecond] = useState("");
   const [who, setWho] = useState(personId ?? "");
   const [note, setNote] = useState("");
@@ -154,8 +153,8 @@ function VisitForm({ ticketId, personId, job, onDone }: { ticketId: string; pers
   };
   return (
     <Form title={forJob("Book a visit", job)} line="The times the technician offered. A guest staying then is asked which works and how to get in." submit="Save the times" busy={cmd.isPending} onSubmit={save}>
-      <input type="datetime-local" required value={first} onChange={(e) => setFirst(e.target.value)} className={field} aria-label="First time offered" />
-      <input type="datetime-local" value={second} onChange={(e) => setSecond(e.target.value)} className={field} aria-label="Second time offered (optional)" />
+      <DayTimePicker value={first} onChange={setFirst} label="First time offered" />
+      <DayTimePicker value={second} onChange={setSecond} label="Second time offered (optional)" optional />
       <select value={who} onChange={(e) => setWho(e.target.value)} className={field} aria-label="Who comes">
         <option value="">Who comes: the job's person</option>
         {people.map((p) => (
