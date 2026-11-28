@@ -105,7 +105,8 @@ export const Access = {
   guest: (reason: string): MethodDecorator => add({ how: "guest", reason }),
   /**
    * The guest app's routes for one conversation (`:id`): without a staff id they need the guest-session
-   * token of that conversation (`x-guest-token`, or `?gt=` where a request cannot send headers).
+   * token of that conversation (`x-guest-token`), or its short-lived URL token (`?gt=`) where a request
+   * cannot send headers.
    */
   guestOf: (reason: string): MethodDecorator => add({ how: "guest", reason, conversation: (req) => req.params.id }),
   /**
@@ -528,8 +529,8 @@ export class AccessGuard implements CanActivate {
     if (caller !== "staff") {
       if (!rules.some((r) => OPEN_TO[caller].includes(r.how))) throw new UnauthorizedException(caller === "owner" ? "Owners cannot do this" : "Sign in as a colleague to do this");
       if (caller === "anyone") {
-        const token = req.header("x-guest-token") ?? (typeof req.query.gt === "string" ? req.query.gt : undefined);
-        const claims = verifyGuestToken(token);
+        const header = req.header("x-guest-token");
+        const claims = header ? verifyGuestToken(header, "session") : verifyGuestToken(typeof req.query.gt === "string" ? req.query.gt : undefined, "url");
         for (const r of rules)
           if (r.how === "guest" && r.conversation && claims?.conversationId !== r.conversation(req)) throw new UnauthorizedException("Open the guest app again: this guest session has ended");
       }

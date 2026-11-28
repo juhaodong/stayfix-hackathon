@@ -50,7 +50,7 @@ async function loadSession(): Promise<GuestSession | null> {
 async function readSession(): Promise<GuestSession | null> {
   try {
     const session = await api<GuestSession>("/guest/session", { method: "POST", body: JSON.stringify(demoTarget()) });
-    setGuestToken(session.token);
+    setGuestToken(session);
     return session;
   } catch (err) {
     if (err instanceof Error && err.message.startsWith("404")) return null;

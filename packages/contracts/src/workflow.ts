@@ -256,6 +256,8 @@ export const GuestSession = z.object({
   /** Signed for this conversation; the guest app's routes for it need it. Renewed by asking for the session again. */
   token: z.string(),
   tokenExpiresAt: z.iso.datetime(),
+  /** The same, valid two minutes, for URLs (`?gt=`: the guest stream, a plan card's photo, the call socket). */
+  urlToken: z.string(),
   /** The conversation's language: the guest's, else their profile's. Absent from older servers. */
   language: z.string().optional(),
 });
