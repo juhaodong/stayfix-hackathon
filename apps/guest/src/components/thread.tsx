@@ -32,14 +32,12 @@ export type ThreadHandle = {
  * down to within NEAR_PX of the end, presses "↓", or sends. Every change of either size — the
  * content's or the box's — brings a following thread to the end before it is painted, except
  * while a finger is on the thread; when the finger lifts, a following thread goes to the end. The
- * "↓" has its own row above the composer, so it never lies over a message.
+ * "↓" floats over the thread's bottom edge and takes no space of its own.
  *
  * While the guest reads back, a new message (by id: `hasNews`; presence lines do not count) turns the
  * "↓" into "↓ New message" in the accent; it is the plain "↓" again once they are at the
  * end. The thread is a `log`, a polite live region, which reads the new message out itself: the
- * control is not a live region too, so a screen reader hears the message once. When the control's
- * row appears under a thread that rested at its end, the thread moves up by the row's height, so the
- * last message stays in full view.
+ * control is not a live region too, so a screen reader hears the message once.
  */
 export function Thread({
   className,
@@ -72,11 +70,6 @@ export function Thread({
   /** Something arrived below while the guest was reading back. */
   const [fresh, setFresh] = useState(false);
   const lastItems = useRef(items);
-  /** The thread rests at its very end (also when not following): measured before new content lands. */
-  const atEnd = useRef(true);
-  /** The control's row is about to appear under a thread that rested at its end. */
-  const shiftForRow = useRef(false);
-  const row = useRef<HTMLDivElement>(null);
 
   const fromBottom = (el: HTMLElement) => el.scrollHeight - el.scrollTop - el.clientHeight;
   const follow = () => {
@@ -87,7 +80,6 @@ export function Thread({
   const pin = () => {
     const el = box.current;
     if (el) el.scrollTop = el.scrollHeight;
-    atEnd.current = true;
   };
   useImperativeHandle(ref, () => ({
     toEnd: () => {
@@ -114,18 +106,9 @@ export function Thread({
     const el = box.current;
     if (following.current || !el || !hasNews(before, items)) return;
     const below = fromBottom(el) > END_PX;
-    if (below && !away) shiftForRow.current = atEnd.current;
     setAway(below);
     setFresh(below);
   }, [itemIds]);
-
-  // The row appeared under a thread that rested at its end: keep the last message in full view.
-  useLayoutEffect(() => {
-    if (!away || !shiftForRow.current) return;
-    shiftForRow.current = false;
-    const el = box.current;
-    if (el && row.current) el.scrollTop += row.current.offsetHeight;
-  }, [away]);
 
   useEffect(() => {
     const el = box.current;
@@ -133,7 +116,6 @@ export function Thread({
     if (!el || !inner) return;
     const sizes = new ResizeObserver(() => {
       if (following.current && !touching.current) pin();
-      else atEnd.current = fromBottom(el) <= END_PX;
     });
     sizes.observe(el);
     sizes.observe(inner);
@@ -171,7 +153,6 @@ export function Thread({
     if (top < lastTop.current && d > END_PX) following.current = false;
     else if (top > lastTop.current && d <= NEAR_PX) following.current = true;
     lastTop.current = top;
-    atEnd.current = d <= END_PX;
     const nowAway = !following.current && d > END_PX;
     setAway(nowAway);
     if (!nowAway) setFresh(false);
@@ -179,7 +160,7 @@ export function Thread({
   };
 
   return (
-    <>
+    <div className="relative flex min-h-0 flex-1 flex-col">
       {/* While the thread is scrolled, its top edge under the strip fades: a message scrolling up reads
           as leaving the list, not as hidden behind the strip. Unscrolled, nothing fades. */}
       <div
@@ -196,13 +177,13 @@ export function Thread({
         </div>
       </div>
       {away && (
-        <div ref={row} className="flex justify-center pt-2">
+        <div className="pointer-events-none absolute inset-x-0 bottom-3 flex justify-center">
           <Button
             type="button"
             variant="outline"
             size={fresh ? "default" : "icon"}
             data-jump={fresh ? "new" : "plain"}
-            className={cn("rounded-full dark:bg-background dark:hover:bg-muted", fresh && "gap-2 px-4 text-primary hover:text-primary")}
+            className={cn("pointer-events-auto rounded-full shadow-md dark:bg-background dark:hover:bg-muted", fresh && "gap-2 px-4 text-primary hover:text-primary")}
             // With news, the words on it are its name.
             aria-label={fresh ? undefined : t("goNewest")}
             onClick={(e) => {
@@ -216,6 +197,6 @@ export function Thread({
           </Button>
         </div>
       )}
-    </>
+    </div>
   );
 }
