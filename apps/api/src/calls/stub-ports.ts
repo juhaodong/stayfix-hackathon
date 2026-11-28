@@ -1,6 +1,9 @@
 import type { CallInfo, CallUtterance } from "@stayfix/contracts";
-import type { CallConcierge, CallGate, CallTranscript, Caller, RoundInput, RoundPiece } from "./ports.js";
+import type { CallConcierge, CallTranscript, RoundInput, RoundPiece } from "./ports.js";
 
+const KEPT_CALLS = 20;
+
+/** The last few calls' transcripts, in memory only. */
 export class MemoryTranscript implements CallTranscript {
   readonly utterances = new Map<string, CallUtterance[]>();
   readonly endedCalls: CallInfo[] = [];
@@ -9,10 +12,12 @@ export class MemoryTranscript implements CallTranscript {
     const list = this.utterances.get(call.id) ?? [];
     list.push(utterance);
     this.utterances.set(call.id, list);
+    while (this.utterances.size > KEPT_CALLS) this.utterances.delete(this.utterances.keys().next().value!);
   }
 
   async ended(call: CallInfo) {
     this.endedCalls.push(call);
+    if (this.endedCalls.length > KEPT_CALLS) this.endedCalls.shift();
   }
 }
 
@@ -36,16 +41,5 @@ export class ScriptedConcierge implements CallConcierge {
       if (signal.aborted) return;
       yield { text: word };
     }
-  }
-}
-
-/** Until access is wired: anyone with the conversation's id is its guest; any staff id is a colleague. */
-export class OpenGate implements CallGate {
-  async guest(conversationId: string): Promise<Caller | null> {
-    return conversationId ? { speaker: "guest", id: `guest:${conversationId}`, name: "Guest" } : null;
-  }
-
-  async staff(_conversationId: string, staffId: string): Promise<Caller | null> {
-    return staffId ? { speaker: "staff", id: staffId, name: staffId.charAt(0).toUpperCase() + staffId.slice(1) } : null;
   }
 }
