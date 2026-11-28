@@ -436,7 +436,7 @@ function Chat({ session }: { session: GuestSession }) {
               }
             }}
             rows={1}
-            placeholder={t("message")}
+            placeholder={answering ? t("composer.person", { name: answering }) : t("composer.fixie")}
             aria-label={t("message")}
             className="max-h-40 min-h-10 flex-1 resize-none overflow-y-auto bg-transparent px-1 py-2 text-base leading-6 outline-none placeholder:truncate placeholder:text-muted-foreground"
           />
