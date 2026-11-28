@@ -1,4 +1,5 @@
 import { Injectable, Logger, Optional } from "@nestjs/common";
+import { turnOptions } from "../agents/turn-options.js";
 import { OnEvent } from "@nestjs/event-emitter";
 import { toAISdkStream } from "@mastra/ai-sdk";
 import {
@@ -517,6 +518,7 @@ export class ChatService {
       // On the phone every second is silence: no thinking before each step.
       ...(callId ? { providerOptions: { google: { thinkingConfig: { thinkingBudget: 0 } } } } : {}),
       abortSignal: AbortSignal.any([AbortSignal.timeout(this.turnTimeoutMs), takenOver]),
+      ...turnOptions(),
     });
 
     const ui = toAISdkStream(output, {

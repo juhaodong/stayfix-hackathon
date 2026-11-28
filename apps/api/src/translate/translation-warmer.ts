@@ -14,8 +14,8 @@ const RETRY_MAX_MS = 30 * 60_000;
  * Warms the translation cache at start-up: the sentences that really go through the
  * translator's `fixed()` (status lines, updates, the confirm question and its answers with that
  * question), numbers masked, in the guest app's languages, so the first guest who hears a line waits
- * for nothing. In the background, never blocking the start; only when the translator can run (its
- * provider has its key); never in tests. What is cached, or was refused once (kept in the table),
+ * for nothing. Only with STAYFIX_TRANSLATION_WARMUP=on; in the background, never blocking the start;
+ * only when the translator can run (its provider has its key); never in tests. What is cached, or was refused once (kept in the table),
  * costs no call. At the first provider failure (a rate limit, an outage, a wrong key) it stops, says so
  * in one log line, remembers nothing as failed (a guest's real line is still waited for), and tries
  * again later with a backoff. It stops when the api shuts down.
@@ -40,8 +40,8 @@ export class TranslationWarmer implements OnApplicationBootstrap, OnApplicationS
           : `translation off: no key for ${env.translateModel.split("/")[0]} (the translator's model) or ${env.model.split("/")[0]} (the main model); guests read English, colleagues see no English of guests' words`,
       );
     else {
-      this.log.log(`translation by ${env.translateModel}`);
-      this.schedule(0, RETRY_FIRST_MS);
+      this.log.log(`translation by ${env.translateModel}${env.translationWarmUp ? "" : "; fixed sentences are translated on first use (STAYFIX_TRANSLATION_WARMUP=on warms them all at start-up)"}`);
+      if (env.translationWarmUp) this.schedule(0, RETRY_FIRST_MS);
     }
   }
 
