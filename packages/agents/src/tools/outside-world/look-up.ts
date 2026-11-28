@@ -142,7 +142,9 @@ export function containsPersonalData(query: string, privateTerms: readonly strin
     const t = term.trim();
     if (t.length < 3) return false;
     if (asWord(lower, t.toLocaleLowerCase())) return true;
-    return /[^\p{L}\p{N}]/u.test(t) && bare(t).length >= 3 && flat.includes(bare(t));
+    if (!/[^\p{L}\p{N}]/u.test(t) || bare(t).length < 3) return false;
+    const parts = t.toLocaleLowerCase().split(/[^\p{L}\p{N}]+/u).filter(Boolean);
+    return new RegExp(`(?<![\\p{L}\\p{N}])${parts.join("[^\\p{L}\\p{N}]*")}(?![\\p{L}\\p{N}])`, "u").test(lower);
   };
   if (privateTerms.some(hit)) return true;
   return secrets.some((secret) => bare(secret).length > 0 && flat.includes(bare(secret)));
