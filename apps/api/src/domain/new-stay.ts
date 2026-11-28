@@ -2,7 +2,7 @@ import { randomInt } from "node:crypto";
 import { EntityManager } from "@mikro-orm/postgresql";
 import { Injectable } from "@nestjs/common";
 import type * as C from "@stayfix/contracts";
-import { ReservationSchema } from "../entities/index.js";
+import { AttachmentSchema, ConversationMemberSchema, ConversationSchema, LockAccessCodeSchema, MessageSchema, ReservationSchema, UnitBlockSchema } from "../entities/index.js";
 import { issueGuestCode } from "./access-codes.js";
 import { ConversationsService } from "./conversations.service.js";
 import { newId } from "./ids.js";
@@ -26,8 +26,8 @@ const localHour = (d: Date, timeZone: string) => Number(new Intl.DateTimeFormat(
 const addDays = (date: string, days: number) => new Date(Date.parse(`${date}T12:00:00Z`) + days * DAY_MS).toISOString().slice(0, 10);
 
 /**
- * The demo's "new guest": a stay that starts today in an apartment free tonight and tomorrow (else in
- * any apartment but the story's, alongside its stay: a demo stay), for an
+ * The demo's "new guest": a stay that starts today in an apartment free tonight and tomorrow (else
+ * alongside a stay there: a demo stay), never the story's apartment nor one out of use, for an
  * invented guest (or the name given), booked on a channel, with our automation's confirmation and
  * check-in message and a personal code on the apartment's smart locks. A demo reset wipes it with
  * everything else.
@@ -42,14 +42,20 @@ export class NewStayService {
   async create(input: { name?: string; channel?: C.ChannelName }, now = new Date()): Promise<{ reservationId: string } | null> {
     const em = this.em.fork();
     const units = await loadUnits(em);
+    const usable = [];
     const free = [];
     for (const u of units) {
+      if (u.id === STORY_UNIT) continue;
       const today = localDate(now, unitTimeZone(u));
+      const last = addDays(today, NIGHTS - 1);
+      // An apartment out of use (a block over these days) never gets a guest, not even a demo one.
+      if (await em.count(UnitBlockSchema, { unit: u.id, removedAt: null, fromDay: { $lte: last }, toDay: { $gte: today } })) continue;
+      usable.push(u);
       const taken = await em.count(ReservationSchema, { unit: u.id, lifecycleState: { $nin: NO_NIGHTS }, arrivalDate: { $lt: addDays(today, NIGHTS) }, departureDate: { $gt: today } });
       if (!taken) free.push(u);
     }
-    // The pack's apartments are all let around its snapshot: then the demo stay shares one, never the story's.
-    const unit = free.length ? pick(free) : pick(units.filter((u) => u.id !== STORY_UNIT));
+    // The pack's apartments are all let around its snapshot: then the demo stay shares one.
+    const unit = free.length ? pick(free) : usable.length ? pick(usable) : null;
     if (!unit) return null;
     const zone = unitTimeZone(unit);
     const today = localDate(now, zone);
@@ -101,8 +107,29 @@ export class NewStayService {
     });
     await issueGuestCode(em, { reservationId: r.id, locks: lockIdsOf(unit), from: r.checkInAt, until: r.checkOutAt });
     await em.flush();
-    const conversation = await this.conversations.findOrStart({ reservationId: r.id, channel: "app_chat" });
-    await postWelcome(this.conversations, conversation.id, r, new Date(now.getTime() - 60_000));
+    try {
+      const conversation = await this.conversations.findOrStart({ reservationId: r.id, channel: "app_chat" });
+      await postWelcome(this.conversations, conversation.id, r, new Date(now.getTime() - 60_000));
+    } catch (err) {
+      await this.remove(r.id);
+      throw err;
+    }
     return { reservationId: r.id };
+  }
+
+  /** Takes back a stay whose welcome failed: its code, its thread and the stay itself, so nothing half-made stays. */
+  private async remove(reservationId: string): Promise<void> {
+    const em = this.em.fork();
+    await em.nativeDelete(LockAccessCodeSchema, { reservationId });
+    const conversations = await em.find(ConversationSchema, { reservation: reservationId }, { fields: ["id"] });
+    const ids = conversations.map((c) => c.id);
+    if (ids.length) {
+      const messages = await em.find(MessageSchema, { conversation: { $in: ids } }, { fields: ["id"] });
+      await em.nativeDelete(AttachmentSchema, { ownerKind: "message", ownerId: { $in: messages.map((m) => m.id) } });
+      await em.nativeDelete(MessageSchema, { conversation: { $in: ids } });
+      await em.nativeDelete(ConversationMemberSchema, { conversation: { $in: ids } });
+      await em.nativeDelete(ConversationSchema, { id: { $in: ids } });
+    }
+    await em.nativeDelete(ReservationSchema, { id: reservationId });
   }
 }
