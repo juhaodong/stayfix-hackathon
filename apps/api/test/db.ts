@@ -401,7 +401,7 @@ export function legacyUnit(u: LegacyUnit) {
   return {
     ...base,
     idReference: u.code ?? base.idReference,
-    name: u.name ?? base.name,
+    name: u.name ?? u.code ?? base.name,
     building: u.building ?? base.building,
     owner: u.owner ?? base.owner,
     manager: u.manager ?? base.manager,
@@ -409,7 +409,7 @@ export function legacyUnit(u: LegacyUnit) {
     floor: u.floor ?? base.floor,
     bedrooms: u.bedrooms ?? base.bedrooms,
     maxOccupancy: u.maxGuests ?? base.maxOccupancy,
-    profile: { ...base.profile, name: u.name ?? base.name, floor: u.floor ?? base.floor, wifiDetails: { ssid: u.wifi?.ssid ?? "test", password: null, routerLocation: null, instructions: null } },
+    profile: { ...base.profile, name: u.name ?? u.code ?? base.name, floor: u.floor ?? base.floor, wifiDetails: { ssid: u.wifi?.ssid ?? "test", password: null, routerLocation: null, instructions: null } },
     accessInfo: {
       checkInSteps: steps.map((s, i) => ({
         ...base.accessInfo.checkInSteps[0]!,

@@ -110,7 +110,7 @@ describe("a guest a person has to answer always reaches the board", () => {
     await s.conversations.post(conv.id, { role: "guest", text: "And can we check out at 14:00?", audience: "everyone" }, guest);
     const board = await cb.board({ scope: "all" }, viewer);
     expect(board.needsYou).toHaveLength(1);
-    expect(board.needsYou[0]).toMatchObject({ caseId: conv.id, conversationId: conv.id, place: "U1", guestName: "Anna Test", needsYou: { reason: "guest_waiting" } });
+    expect(board.needsYou[0]).toMatchObject({ caseId: conv.id, conversationId: conv.id, place: "Unit u1", guestName: "Anna Test", needsYou: { reason: "guest_waiting" } });
     expect(board.needsYou[0]!.line).toMatch(/^Anna wrote at \d{1,2}:\d\d, just now\. Nobody has answered\.$/);
     expect(board.chatting).toEqual([]);
     // Within seconds: no grace while a person is in the room.

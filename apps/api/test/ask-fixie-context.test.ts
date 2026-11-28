@@ -37,7 +37,7 @@ beforeEach(async () => {
   const em = orm.em.fork();
   em.create(BuildingSchema, legacyBuilding({ id: "b2", name: "Partner 1", city: "Berlin", address: "Partnerweg 1, Berlin", country: "DE" }));
   const u1 = await em.findOneOrFail(UnitSchema, "u1");
-  em.create(UnitSchema, legacyUnit({ ...u1, id: "u3", code: "PAR-TNR-301", name: "Unit u3", building: "b2", manager: "m_partner", owner: "o1" }) as never);
+  em.create(UnitSchema, legacyUnit({ ...u1, id: "u3", code: "PAR-TNR-301", name: "PAR-TNR-301", building: "b2", manager: "m_partner", owner: "o1" }) as never);
   em.create(ReservationSchema, legacyReservation({ id: "r3", code: "R-3", unit: "u3", guest: { name: "Pia Partner", email: "pia@example.com", language: "en" }, checkIn: new Date(Date.now() - DAY), checkOut: new Date(Date.now() + 2 * DAY), guests: 1, channel: "direct", status: "in_house", purpose: "leisure" }));
   // The partner's people: Katrin and Paul (their scope is derived from these).
   await createTeam(em, { id: "t_partner", kind: "property_management", name: "Partner Maintenance", city: "Berlin", manager: "m_partner", people: [{ id: "katrin", name: "Katrin Huber" }, { id: "paul", name: "Paul Partner" }], leadId: "katrin", onDutyId: null, about: null });

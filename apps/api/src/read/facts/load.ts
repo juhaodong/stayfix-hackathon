@@ -152,7 +152,7 @@ export async function loadFacts(em: EntityManager, cases: Case[], now: Date, doc
       // A document request is a colleague's paper, never solved by Fixie alone.
       solvedByFixie: c.kind !== DOCUMENT_REQUEST && solvedByFixie(c.status, c.origin ?? "guest", upToClosing.map((e) => e.actor)),
       wholeBuilding: c.wholeBuilding ?? false,
-      place: c.wholeBuilding ? u.building.name : u.idReference,
+      place: c.wholeBuilding ? u.building.name : u.name,
       unitId: u.id,
       unitCode: u.idReference,
       city: u.city,

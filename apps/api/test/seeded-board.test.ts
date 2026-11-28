@@ -7,7 +7,8 @@ import { afterAll, beforeAll, expect, it } from "vitest";
 import { TicketSchema, UnitSchema } from "../src/entities/index.js";
 import { CaseViewService, noDocuments } from "../src/read/case-view/service.js";
 import { seedBase } from "../src/seed/base.js";
-import { DEMO, seedDemo } from "../src/seed/demo.js";
+import { DEMO } from "../src/seed/demo.js";
+import { seedDemoWithCases } from "./demo-cases.js";
 import { CAST } from "../src/seed/cast.js";
 import { wireDemoListeners } from "../src/seed/listeners.js";
 import { createTestOrm, services } from "./db.js";
@@ -24,7 +25,7 @@ it("opens on the guests who wait for an answer, Anna among them, and keeps it th
   await seedBase(orm);
   const s = services(orm);
   const settle = wireDemoListeners({ orm, emitter: s.emitter, conversations: s.conversations, tickets: s.tickets, workflow: s.workflow });
-  await seedDemo({ orm, conversations: s.conversations, cases: s.cases, tickets: s.tickets, workflow: s.workflow, owners: s.owners, settle });
+  await seedDemoWithCases({ orm, conversations: s.conversations, cases: s.cases, tickets: s.tickets, workflow: s.workflow, owners: s.owners, settle });
 
   const lena = { staffId: CAST.lena.staffId, name: CAST.lena.name };
   const cb = new CaseViewService(orm.em, noDocuments);

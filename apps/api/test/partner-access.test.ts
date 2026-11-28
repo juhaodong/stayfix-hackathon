@@ -52,7 +52,8 @@ import { ReadModule } from "../src/read/read.module.js";
 import { RoomFactsService } from "../src/read/room-facts.service.js";
 import { seedBase } from "../src/seed/base.js";
 import { DemoController } from "../src/seed/demo.controller.js";
-import { DEMO, seedDemo } from "../src/seed/demo.js";
+import { DEMO } from "../src/seed/demo.js";
+import { seedDemoWithCases } from "./demo-cases.js";
 import { wireDemoListeners } from "../src/seed/listeners.js";
 import { StreamController } from "../src/stream/stream.controller.js";
 import { StreamModule } from "../src/stream/stream.module.js";
@@ -162,7 +163,7 @@ beforeAll(async () => {
   await seedBase(orm);
   const s = services(orm);
   const done = wireDemoListeners({ orm, emitter: s.emitter, conversations: s.conversations, tickets: s.tickets, workflow: s.workflow });
-  await seedDemo({ orm, conversations: s.conversations, cases: s.cases, tickets: s.tickets, workflow: s.workflow, owners: s.owners, settle: done });
+  await seedDemoWithCases({ orm, conversations: s.conversations, cases: s.cases, tickets: s.tickets, workflow: s.workflow, owners: s.owners, settle: done });
   await seedIsarHomes(orm);
   await seedIsarWork(s, done);
   berlin = await idsOf(ORGANISATION_ID, { reservation: DEMO.anna.reservationId });
@@ -335,7 +336,7 @@ describe("lists", () => {
   it("Katrin's lists hold Isar Homes only, whatever ?manager= says; Lena's are unchanged", async () => {
     const board = await get(`/cases?scope=all`, KATRIN);
     const places = JSON.stringify(board.body);
-    expect(places).toContain("MUC-");
+    expect(places).toContain("Schelling 10");
     expect(places).not.toMatch(ARBIO_TEXT);
     // Asking for Arbio's apartments never widens: nothing.
     expect((await get(`/apartments?manager=${ORGANISATION_ID}`, KATRIN)).body).toEqual([]);
@@ -353,7 +354,7 @@ describe("lists", () => {
     // Lena: everything, partner cases included.
     const lena = ((await get(`/cases?scope=all`, LENA)).body as { items: { caseId: string }[] }).items;
     expect(lena.map((c) => c.caseId)).toEqual(expect.arrayContaining([berlin.caseId, munich.caseId]));
-    expect(JSON.stringify((await get(`/cases?scope=all`, LENA)).body)).toMatch(/LST-73/);
+    expect(JSON.stringify((await get(`/cases?scope=all`, LENA)).body)).toMatch(/Lindenhof/);
     expect((await get(`/managers`, LENA)).body).toHaveLength(2);
   });
 

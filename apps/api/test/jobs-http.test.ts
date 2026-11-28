@@ -18,7 +18,7 @@ import config from "../src/mikro-orm.config.js";
 import { ReadModule } from "../src/read/read.module.js";
 import { seedBase } from "../src/seed/base.js";
 import { CAST } from "../src/seed/cast.js";
-import { seedDemo } from "../src/seed/demo.js";
+import { seedDemoWithCases } from "./demo-cases.js";
 import { wireDemoListeners } from "../src/seed/listeners.js";
 import { ConversationSchema } from "../src/entities/index.js";
 import { createTestOrm, services } from "./db.js";
@@ -41,7 +41,7 @@ beforeAll(async () => {
   await seedBase(orm);
   const s = services(orm);
   const done = wireDemoListeners({ orm, emitter: s.emitter, conversations: s.conversations, tickets: s.tickets, workflow: s.workflow });
-  await seedDemo({ orm, conversations: s.conversations, cases: s.cases, tickets: s.tickets, workflow: s.workflow, owners: s.owners, settle: done });
+  await seedDemoWithCases({ orm, conversations: s.conversations, cases: s.cases, tickets: s.tickets, workflow: s.workflow, owners: s.owners, settle: done });
   class TestApp {}
   Module({
     imports: [MikroOrmModule.forRoot({ ...config, clientUrl: orm.config.get("clientUrl") }), EventEmitterModule.forRoot({ wildcard: true, delimiter: "." }), DomainModule, AccessModule, ReadModule],

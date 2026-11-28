@@ -14,7 +14,7 @@ import { HandoverReaction } from "../src/reactions/handover.reaction.js";
 import { CaseViewService, noDocuments } from "../src/read/case-view/service.js";
 import { seedBase } from "../src/seed/base.js";
 import { CAST } from "../src/seed/cast.js";
-import { seedDemo } from "../src/seed/demo.js";
+import { seedDemoWithCases } from "./demo-cases.js";
 import { seedLearning, LEARNING_STORIES } from "../src/seed/learning.js";
 import { createTestOrm, resetDb, services, legacyReservation } from "./db.js";
 import { scriptedModel } from "./mock-model.js";
@@ -100,7 +100,7 @@ describe("learning seed", () => {
   it("after the full demo seed, the case board shows none of them (closed a week ago, not today)", async () => {
     await seedBase(orm);
     const s = services(orm);
-    await seedDemo({ orm, conversations: s.conversations, cases: s.cases, tickets: s.tickets, workflow: s.workflow, owners: s.owners, settle: async () => undefined });
+    await seedDemoWithCases({ orm, conversations: s.conversations, cases: s.cases, tickets: s.tickets, workflow: s.workflow, owners: s.owners, settle: async () => undefined });
     const learned = await orm.em.fork().find(CaseSchema, { summary: { $in: LEARNING_STORIES.map((x) => x.summary) }, updatedAt: { $lt: new Date(Date.now() - DAY) } });
     expect(learned).toHaveLength(15);
     const ids = new Set(learned.map((c) => c.id));

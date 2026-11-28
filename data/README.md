@@ -11,7 +11,7 @@ whole weeks so the snapshot falls in the current week.
 | `properties.json` | Cities, properties and buildings, linked by `pmsId` / `parent` |
 | `units.json` | The apartments, their own layer (they inherit the rest; their own values win) |
 | `reservations.json` | Stays around the snapshot |
-| `conversations.json` | Guest chats with their messages |
+| `conversations.json` | Guest chats with their messages (kept as the pack has them, not seeded) |
 | `knowledge.json` | Knowledge entries the team wrote |
 | `people.json` | Teams, colleagues, cleaners, technicians, owners, the automatic replies |
 | `cleaning_and_repairs.json` | The cleaning and repair plan (imported as jobs) |
@@ -25,3 +25,4 @@ whole weeks so the snapshot falls in the current week.
 |---|---|
 | `stayfix/overlay.json` | Each team's kind, display name, city, lead and person on duty; structured shifts; owners' approval limits and contract terms; building names and districts; keybox codes the pack names only in messages; demo positions of people who share their location |
 | `stayfix/floor_plans.json` | Floor plans drawn on our platform (Lindenhof Loft 31 and the Lindenhof courtyard) |
+| `stayfix/replays/*.json` | Frozen situations: the rows a recorded run left (`situation`, `snapshot`, `refs.reservationResourceId`, `rows` by table), restored by the demo seed with times moved by whole weeks |

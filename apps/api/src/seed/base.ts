@@ -1,12 +1,11 @@
 /**
  * Base data from the data pack (`data/*.json`) and our additions (`data/stayfix/`): wipes every table,
- * then loads the places by layer, locks, people and teams, reservations, the conversations' history,
- * knowledge, the cleaning and repair plan and the mailbox. Every time moves by whole weeks so the
- * snapshot is in the current week.
+ * then loads the places by layer, locks, people and teams, reservations, knowledge, the cleaning and
+ * repair plan and the mailbox. Every time moves by whole weeks so the snapshot is in the current week.
  */
 import { createHash } from "node:crypto";
 import type { MikroORM } from "@mikro-orm/postgresql";
-import { SIGN_IN_TYPES, codeFree, CreatePlanMarker, FloorShapes, findRooms, AUTO_REPLY, AUTOMATIC_MESSAGE, type CheckInStep, type PersonRecord } from "@stayfix/contracts";
+import { SIGN_IN_TYPES, codeFree, CreatePlanMarker, FloorShapes, findRooms, type CheckInStep, type PersonRecord } from "@stayfix/contracts";
 import { playbooks } from "@stayfix/playbook";
 import { z } from "zod";
 import { setLockCode, setSecret } from "../domain/access-codes.js";
@@ -16,14 +15,11 @@ import {
   BuildingManagementSchema,
   BuildingSchema,
   CitySchema,
-  ConversationMemberSchema,
-  ConversationSchema,
   EmailSchema,
   FloorPlanSchema,
   KnowledgeEntrySchema,
   KnowledgeRevisionSchema,
   ManagerSchema,
-  MessageSchema,
   OwnerSchema,
   PersonSchema,
   PlanMarkerSchema,
@@ -38,7 +34,7 @@ import {
 } from "../entities/index.js";
 import { seedApartmentFiles } from "./files.js";
 import { maskSecrets } from "../domain/mask.js";
-import { readPack, readStayfix, shiftDay, weeksShift, withoutCodes, ZONE_OF_COUNTRY, type Pack } from "./pack.js";
+import { packClock, readPack, readStayfix, shiftDay, weeksShift, withoutCodes, ZONE_OF_COUNTRY, type Pack } from "./pack.js";
 
 /** A floor plan as the data writes it: an apartment's or a building's floor, with its markers. */
 const SeedFloor = z.object({
@@ -53,7 +49,6 @@ const SeedFloor = z.object({
 });
 
 const hex12 = (s: string) => createHash("sha256").update(s).digest("hex").slice(0, 12);
-const SYSTEM_PERSON = "b92f9abdeb47273ecc57ecc9";
 /** People who sign in: to the console and the field app, and owners to their portal. */
 const SIGNS_IN = [...SIGN_IN_TYPES, "Owner"] as const;
 
@@ -64,15 +59,7 @@ const SIGNS_IN = [...SIGN_IN_TYPES, "Owner"] as const;
 export async function seedBase(orm: MikroORM, { restartKeys = true, now = new Date() }: { restartKeys?: boolean; now?: Date } = {}) {
   const pack = readPack();
   const shift = weeksShift(pack.meta.snapshotAt, now);
-  // Whole weeks on the local wall clock: a check-in at 15:00 stays at 15:00 across a change of summer time.
-  const at = (iso: string) => {
-    const p = Object.fromEntries(
-      new Intl.DateTimeFormat("en-CA", { timeZone: pack.meta.timezone, year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", second: "2-digit", hourCycle: "h23" })
-        .formatToParts(new Date(iso))
-        .map((x) => [x.type, x.value]),
-    );
-    return localInstant(shiftDay(`${p.year}-${p.month}-${p.day}`, shift), `${p.hour}:${p.minute}:${p.second}`, pack.meta.timezone);
-  };
+  const at = packClock(pack.meta, shift);
   const atOrNull = (iso: string | null | undefined) => (iso ? at(iso) : null);
   const day = (ymd: string) => shiftDay(ymd, shift);
   const floors = z.array(SeedFloor).parse(readStayfix("floor_plans.json"));
@@ -317,58 +304,13 @@ export async function seedBase(orm: MikroORM, { restartKeys = true, now = new Da
     for (const [i, x] of r.pricing.extras.entries()) charge(`extra${i}`, "extra", x.name, x.amount);
   }
 
-  // The conversations' history, codes masked: messages are read by Fixie, the copilot and learning.
+  // Every code the pack writes in plain text, masked wherever its prose is stored.
   const known = [
     ...pack.locks.accessCodes.map((a) => a.code),
     ...pack.units.flatMap((u) => [u.profile.wifiDetails?.password ?? ""]),
     ...[...pack.units, ...pack.buildings, ...pack.properties].flatMap((l) => l.accessInfo.checkInSteps.flatMap((s) => (s.lock.defaultCode ? [s.lock.defaultCode] : []))),
     ...Object.values(o.unitCodes).flatMap((c) => (c.keybox ? [c.keybox] : [])),
   ];
-  const colleagues = new Map(pack.people.filter((p) => p.type === "Employee").map((p) => [p.name, p._id]));
-  const toolId = pack.people.find((p) => p.type === "Tool")?._id ?? SYSTEM_PERSON;
-  for (const c of pack.conversations) {
-    const messages = [...c.messages].sort((a, b) => a.date.localeCompare(b.date));
-    const conv = em.create(ConversationSchema, {
-      id: c.id,
-      reservation: c.reservationResourceId,
-      channel: "app_chat",
-      mode: "agent",
-      language: null,
-      externalId: c.externalId,
-      externalReservationId: c.externalReservationId === null ? null : String(c.externalReservationId),
-      source: c.source,
-      channelType: c.type,
-      createdAt: at(messages[0]?.date ?? c.messageReceivedOn ?? pack.meta.snapshotAt),
-    });
-    em.create(ConversationMemberSchema, { id: `cmb-${hex12(`${c.id}:guest`)}`, conversation: conv.id, kind: "guest", staff: null, agentId: null, role: null, answering: false, joinedAt: conv.createdAt, leftAt: null });
-    for (const m of messages) {
-      const colleague = m.sentBy && !m.isAutomation ? colleagues.get(m.sentBy) : undefined;
-      const role = m.isIncoming ? "guest" : m.isAutomation ? "agent" : "staff";
-      const author = m.isIncoming
-        ? null
-        : m.sentBy === AUTO_REPLY
-          ? { id: toolId, name: AUTO_REPLY }
-          : m.sentBy === AUTOMATIC_MESSAGE || m.isAutomation
-            ? { id: SYSTEM_PERSON, name: m.sentBy ?? AUTOMATIC_MESSAGE }
-            : { id: colleague ?? SYSTEM_PERSON, name: m.sentBy ?? "Arbio" };
-      em.create(MessageSchema, {
-        id: m.id,
-        conversation: conv.id,
-        role,
-        text: maskSecrets(m.body, known),
-        audience: "everyone",
-        author,
-        sentBy: m.sentBy,
-        isAutomation: m.isAutomation,
-        externalId: m.externalId,
-        communicationType: m.communicationType,
-        isIncoming: m.isIncoming,
-        sentViaChannelManager: m.sentViaChannelManager,
-        attachmentNotes: m.attachments.length ? m.attachments : null,
-        createdAt: at(m.date),
-      });
-    }
-  }
 
   // Knowledge: each entry with its latest revision (the pack's only one).
   for (const k of pack.knowledge) {

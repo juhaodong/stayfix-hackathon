@@ -185,7 +185,7 @@ it("says 'moved' only while the move is what closed the case", async () => {
   const cb = new CaseViewService(orm.em, noDocuments);
   const viewer = { staffId: "lena", name: "Lena Meyer" };
   let d = await cb.detail(c.id, viewer);
-  expect(d.card).toMatchObject({ place: "U1", stage: "confirmed" });
+  expect(d.card).toMatchObject({ place: "Unit u1", stage: "confirmed" });
   // The repair stays for the next guest: the case is on the board until it is done.
   // the row is about the apartment now.
   // No next guests in this fixture: the apartment and its work.

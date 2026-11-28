@@ -40,14 +40,14 @@ export const CaseCard = z.object({
   caseId: z.string(),
   /**
    * The case's short number: "C-142". A group is named by its place and this number
-   * ("VIE-NEU-101 · C-142"); the title says what happened. Absent on a chat card (no case).
+   * ("Lindenhof Loft 31 · C-142"); the title says what happened. Absent on a chat card (no case).
    */
   caseKey: z.string().optional(),
   /** "guest": a guest reported it. "team": a team found it; there is no guest in the conversation. */
   origin: z.enum(["guest", "team"]),
   /** Short, the problem only: "No hot water". */
   title: z.string(),
-  /** An apartment code or, for a whole building, its address: "BER-MIT-101", "Lindenstraße 112". */
+  /** An apartment's name or, for a whole building, the building's: "Lindenhof Loft 31", "Lindenhof". */
   place: z.string(),
   guestName: z.string().nullable(),
   managerId: z.string(),

@@ -64,7 +64,7 @@ it("1. names the case and where on the card; the need, with the job's title, in 
   await settle();
   await suggestions.propose(c.id, { kind: "status", ticketKey: fix.key, to: "done" }, "Tom wrote it works.", { type: "agent", agentId: "dispatcher" });
   const card = (await cb.board({ scope: "all" }, { staffId: "lena", name: "Lena Meyer" })).needsYou.find((x) => x.caseId === c.id)!;
-  expect(card.needsYou).toMatchObject({ reason: "decision", headline: "No hot water, U1", body: `Fixie suggests marking “${fix.title}” done.` });
+  expect(card.needsYou).toMatchObject({ reason: "decision", headline: "No hot water, Unit u1", body: `Fixie suggests marking “${fix.title}” done.` });
   expect(JSON.stringify(card)).not.toContain(fix.key);
   // The panel's callout carries the suggestion's own title, with the job's title.
   const d = await cb.detail(c.id, { staffId: "lena", name: "Lena Meyer" });
@@ -78,8 +78,8 @@ it("1. a fixed problem with open work names the job that nobody has taken", asyn
   await s.workflow.resolve({ caseId: c.id, guestConfirmed: true }, concierge);
   await settle();
   const card = (await cb.board({ scope: "all" }, { staffId: "jonas", name: "Jonas Becker" })).needsYou.find((x) => x.caseId === c.id)!;
-  expect(card.needsYou).toMatchObject({ reason: "unassigned", headline: "No hot water, U1", });
-  expect(card.needsYou!.body).toMatch(new RegExp(`^“${check.title}” still needs someone: nobody has taken it yet\\. U1 (has|is) `));
+  expect(card.needsYou).toMatchObject({ reason: "unassigned", headline: "No hot water, Unit u1", });
+  expect(card.needsYou!.body).toMatch(new RegExp(`^“${check.title}” still needs someone: nobody has taken it yet\\. Unit u1 (has|is) `));
 });
 
 it("2. puts under mine what needs the viewer on the whole board, and nothing that needs nobody", async () => {

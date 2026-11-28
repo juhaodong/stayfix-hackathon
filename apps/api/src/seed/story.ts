@@ -39,7 +39,8 @@ export async function seedStory(orm: MikroORM, conversations: ConversationsServi
   r.checkOutAt = localInstant(r.departureDate, r.checkOutTime, ZONE);
   r.lifecycleState = "during_stay";
 
-  const conversation = await em.findOneOrFail(ConversationSchema, { reservation: r.id }, { orderBy: { createdAt: "desc" } });
+  await em.flush();
+  const conversation = await em.findOneOrFail(ConversationSchema, (await conversations.findOrStart({ reservationId: r.id, channel: "app_chat" })).id);
   const thread = await em.find(MessageSchema, { conversation: conversation.id }, { fields: ["id"] });
   await em.nativeDelete(AttachmentSchema, { ownerKind: "message", ownerId: { $in: thread.map((m) => m.id) } });
   for (const m of thread) em.remove(m);

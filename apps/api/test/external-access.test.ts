@@ -29,7 +29,8 @@ import { LearningModule } from "../src/learning/learning.module.js";
 import config from "../src/mikro-orm.config.js";
 import { ReadModule } from "../src/read/read.module.js";
 import { seedBase } from "../src/seed/base.js";
-import { DEMO, seedDemo } from "../src/seed/demo.js";
+import { DEMO } from "../src/seed/demo.js";
+import { seedDemoWithCases } from "./demo-cases.js";
 import { wireDemoListeners } from "../src/seed/listeners.js";
 import { StreamModule } from "../src/stream/stream.module.js";
 import { createTestOrm, services } from "./db.js";
@@ -73,7 +74,7 @@ beforeAll(async () => {
   await seedBase(orm);
   const s = services(orm);
   const done = wireDemoListeners({ orm, emitter: s.emitter, conversations: s.conversations, tickets: s.tickets, workflow: s.workflow });
-  await seedDemo({ orm, conversations: s.conversations, cases: s.cases, tickets: s.tickets, workflow: s.workflow, owners: s.owners, settle: done });
+  await seedDemoWithCases({ orm, conversations: s.conversations, cases: s.cases, tickets: s.tickets, workflow: s.workflow, owners: s.owners, settle: done });
 
   const em = orm.em.fork();
   // Each partner has one job here: the plan's other jobs of theirs go to nobody.
@@ -165,8 +166,9 @@ describe.each([
     const x = theirs();
     const job = await get(`/jobs/${x.jobKey}`, x.who);
     expect(job.status).toBe(200);
-    const d = job.body as { conversation: { audience: string }[]; timeline: { type: string }[]; related: unknown[] };
+    const d = job.body as { conversation: { audience: string }[]; timeline: { type: string }[]; related: unknown[]; ownerApproval: unknown };
     expect(d.related).toEqual([]);
+    expect(d.ownerApproval).toBeNull();
     expect(d.conversation.every((m) => m.audience === "everyone")).toBe(true);
     expect(d.timeline.every((e) => e.type.startsWith("ticket.") && !/decision|cost|suggestion/.test(e.type))).toBe(true);
     const events = (await get(`/jobs/${x.jobKey}/timeline`, x.who)).body as { type: string }[];

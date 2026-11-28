@@ -48,7 +48,7 @@ export class JobsController {
   async detail(@Param("key") key: string, @CurrentActor() actor: C.Actor) {
     const d = await this.jobs.detail(key);
     if (!(await this.external(actor))) return d;
-    return { ...d, timeline: d.timeline.filter(externalEvent), conversation: d.conversation.filter((m) => m.audience === "everyone"), related: [] };
+    return { ...d, timeline: d.timeline.filter(externalEvent), conversation: d.conversation.filter((m) => m.audience === "everyone"), related: [], ownerApproval: null };
   }
 
   @Get("jobs/:key/place")
