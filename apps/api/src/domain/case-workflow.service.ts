@@ -1578,16 +1578,16 @@ export class CaseWorkflowService {
   }
 
   /**
-   * The colleague has a job of the conversation's open case that is the work itself (not guest
+   * The colleague has a job of one of the conversation's open cases that is the work itself (not guest
    * communication's, not the hand-over): a technician in the case's group. What they write
    * to everyone is said in the group; it does not make them the one who answers the guest.
    */
   async worksOnCase(conversationId: string, actor: C.Actor): Promise<boolean> {
     if (actor.type !== "staff") return false;
     const em = this.em.fork();
-    const c = await em.findOne(CaseSchema, { conversation: conversationId, status: { $nin: ["resolved", "closed"] }, ...PROBLEM_CASES }, { orderBy: { createdAt: "desc" } });
-    if (!c) return false;
-    const jobs = await em.find(TicketSchema, { case: c.id, assignee: actorStaffId(actor) ?? "", team: { $ne: "guest_communication" }, status: { $ne: "cancelled" } }, { fields: ["id", "playbookStep"] });
+    const open = await em.find(CaseSchema, { conversation: conversationId, status: { $nin: ["resolved", "closed"] }, ...PROBLEM_CASES }, { fields: ["id"] });
+    if (!open.length) return false;
+    const jobs = await em.find(TicketSchema, { case: { $in: open.map((c) => c.id) }, assignee: actorStaffId(actor) ?? "", team: { $ne: "guest_communication" }, status: { $ne: "cancelled" } }, { fields: ["id", "playbookStep"] });
     return jobs.some((t) => t.playbookStep !== HANDOVER_STEP);
   }
 
