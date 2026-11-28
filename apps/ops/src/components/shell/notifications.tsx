@@ -13,6 +13,8 @@ import { PrimaryButton } from "./buttons";
 import { boardCasesQuery } from "@/lib/queries";
 
 const SEEN_KEY = "stayfix.alerts-seen";
+/** More new alerts than this in one read of the board are said as one summary. */
+const BURST = 3;
 const DISMISSED_KEY = "stayfix.alerts-prompt-dismissed";
 
 const readSeen = (): Set<string> | null => {
@@ -65,7 +67,8 @@ export function useAlerts() {
     const last = new Map(cards.map((c) => [c.caseId, c.activity?.last?.at ?? ""]));
     const was = before.current;
     if (was) {
-      const newlyNeeded = [...needs].some((id) => !was.needs.has(id));
+      const added = [...needs].filter((id) => !was.needs.has(id)).length;
+      const newlyNeeded = added > 0 && added <= BURST;
       const guestWrote = cards.some((c) => {
         const l = c.activity?.last;
         return c.handler?.state === "person" && c.handler.person?.id === ME.id && !!l && !!c.guestName && l.who === firstName(c.guestName) && l.at > (was.last.get(c.caseId) ?? "");
@@ -91,11 +94,14 @@ export function useAlerts() {
     }
     const fresh = alerts.filter((a) => !seen.current!.has(a.key));
     if (!fresh.length) return;
-    for (const a of fresh) {
-      seen.current.add(a.key);
-      show(a, () => (a.conversationId ? open.current.openChat(a.conversationId) : open.current.openCase(a.caseId)));
-    }
+    for (const a of fresh) seen.current.add(a.key);
     writeSeen(seen.current);
+    // Many at once is a bulk change (a demo import, a restore), not news one by one: one line for all.
+    if (fresh.length > BURST) {
+      toast(`${fresh.length} cases need someone`, { id: "alerts-burst", description: "They are at the top of Cases.", action: { label: "Open", onClick: () => open.current.openCase(fresh[0]!.caseId) } });
+      return;
+    }
+    for (const a of fresh) show(a, () => (a.conversationId ? open.current.openChat(a.conversationId) : open.current.openCase(a.caseId)));
   }, [data]);
 }
 

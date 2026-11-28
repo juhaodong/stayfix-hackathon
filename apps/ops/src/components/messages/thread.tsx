@@ -1,10 +1,10 @@
 import { PlanMessageCard } from "@/components/apartments/plan-message-card";
 import type { AttachmentRef, GroupEvent, Message } from "@stayfix/contracts";
-import { Status, TEAM_ONLY_SURFACE, TeamOnly } from "@/components/shell/status";
+import { TEAM_ONLY_SURFACE, TeamOnly } from "@/components/shell/status";
 import { FixieLine } from "./fixie-line";
 import { ChatText } from "./rich-text";
 import { cn } from "@stayfix/ui/lib/utils";
-import { BroomIcon, ChevronDownIcon, ImageIcon, LockIcon, RepairIcon } from "@stayfix/ui/compound/icon";
+import { ChevronDownIcon, ImageIcon, LockIcon } from "@stayfix/ui/compound/icon";
 import { useLayoutEffect, useRef, useState, type ReactNode } from "react";
 
 import { PersonAvatar } from "@stayfix/ui/compound/person-avatar";
@@ -410,32 +410,21 @@ function JobUpdates({ events, guest, told, onJob }: { events: GroupEvent[]; gues
 
 function JobLine({ e, guest, told, onJob }: { e: GroupEvent; guest: string | null; told?: Message; onJob?: (key: string) => void }) {
   const j = e.job!;
-  const Icon = j.department === "housekeeping" ? BroomIcon : RepairIcon;
+  const phase = j.phase.tone === "done" ? j.phase.label.replace(/^✓\s*/, "") : j.phase.label;
+  const saw = told ? `${guest ?? "The guest"} sees: “${quoteLine(told.guestText ?? told.text)}”` : null;
   return (
+    // One line, like the group's other events: the job and where it stands; the whole job is in Work.
     <button
       type="button"
-      title={e.text}
+      title={[`${j.key} ${j.title}`, saw].filter(Boolean).join("\n")}
       onClick={() => onJob?.(j.key)}
-      className="flex w-full cursor-pointer items-start gap-3 rounded-xl border border-border bg-background px-3 py-2 text-left outline-none hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring/50"
+      className="flex w-full min-w-0 cursor-pointer items-center gap-2 self-start rounded-lg text-left text-sm text-muted-foreground outline-none hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50"
     >
-      <span aria-hidden="true" className="flex size-7 shrink-0 items-center justify-center rounded-lg bg-muted">
-        <Icon />
-      </span>
-      <span className="flex min-w-0 flex-1 flex-col">
-        <span className="flex flex-wrap items-center gap-2">
-          <span className="text-muted-foreground tabular-nums">{j.key}</span>
-          <span className="min-w-0 truncate font-medium">{j.title}</span>
-          <Status tone={j.phase.tone === "attention" ? "attention" : j.phase.tone === "hold" ? "hold" : j.phase.tone === "done" ? "done" : "open"} size="compact">
-            {j.phase.tone === "done" ? j.phase.label.replace(/^✓\s*/, "") : j.phase.label}
-          </Status>
-        </span>
-        {told && (
-          <span className="mt-0.5 text-sm text-muted-foreground">
-            {guest ?? "The guest"} sees: “{quoteLine(told.guestText ?? told.text)}”
-          </span>
-        )}
-      </span>
-      <span className="shrink-0 text-sm text-muted-foreground tabular-nums">{clock(e.at)}</span>
+      <span className="shrink-0 tabular-nums">{j.key}</span>
+      <span className="min-w-0 truncate">{j.title}</span>
+      <span className="shrink-0">· {phase}</span>
+      {saw && <span className="shrink-0">· {guest ?? "The guest"} was told</span>}
+      <span className="ml-auto shrink-0 tabular-nums">{clock(e.at)}</span>
     </button>
   );
 }
