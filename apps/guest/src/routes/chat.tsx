@@ -11,6 +11,7 @@ import { Bubble, LiveBubble, speakerOf, StoredBubble, Thinking } from "@/compone
 import { TalkButton, TalkLevel, TalkLine } from "@/components/hold-to-talk";
 import { CallButton, CallScreen } from "@/components/call-screen";
 import { CaseStatus } from "@/components/case-status";
+import { PinnedVisit, QuickReplies } from "@/components/visit";
 import { NobodyHere } from "@/components/nobody-here";
 import { CantReach, StaleLine } from "@/components/unreachable";
 import { useReadFailure } from "@/lib/failing";
@@ -202,14 +203,15 @@ function Chat({ session }: { session: GuestSession }) {
     outbox.reconcile(conv, c.stored);
   }, [conv, c.stored, box.items]);
 
-  const submit = (text: string, chip?: GuestChip) => {
+  const submit = (text: string, chip?: GuestChip, reply?: string) => {
     // Not while the guest holds the microphone: the words still coming would land in an emptied box.
     if (talking) return;
     const t = text.trim();
     if (!t && !photos.length) return;
-    // While Fixie answers (or earlier messages wait), the message waits its turn, out of the box.
+    // While Fixie answers (or earlier messages wait), the message waits its turn, out of the box
+    // (a visit's button then counts as the guest's words, which the api reads too).
     if (c.busy || outbox.active(conv)) outbox.enqueue(conv, t, photos, chip);
-    else c.send(t, photos, chip);
+    else c.send(t, photos, chip, reply);
     // The guest's own message always goes to the bottom, wherever they were reading.
     threadBox.current?.toEnd();
     setDraft("");
@@ -243,6 +245,26 @@ function Chat({ session }: { session: GuestSession }) {
       (n): Row => ({ at: n.at, key: `note-${n.at}`, speaker: "note", render: () => <p key={`note-${n.at}`} className="py-1 text-center text-sm text-muted-foreground">{n.text}</p> }),
     ),
   ].sort((a, b) => a.at.localeCompare(b.at));
+  // A visit's buttons: under Fixie's latest message that has them; once the guest answered,
+  // the one they tapped stays outlined and nothing more can be tapped.
+  let visitButtonsOpen = false;
+  const offerAt = visible.findLastIndex((m) => m.role !== "guest" && (m.replies?.length ?? 0) > 0);
+  if (offerAt >= 0) {
+    const offer = visible[offerAt]!;
+    const answer = visible.slice(offerAt + 1).find((m) => m.role === "guest");
+    const later = visible.slice(offerAt + 1).some((m) => m.role !== "guest");
+    if (!later) {
+      visitButtonsOpen = !answer;
+      const picked = answer ? (offer.replies!.find((r) => r.label === answer.text.trim())?.id ?? null) : null;
+      rows.push({
+        at: offer.createdAt,
+        key: `replies-${offer.id}`,
+        speaker: speakerOf(offer) ?? "fixie",
+        render: () => <QuickReplies key={`replies-${offer.id}`} replies={offer.replies!} picked={picked} onPick={answer || talking ? undefined : (r) => submit(r.label, undefined, r.id)} />,
+      });
+      rows.sort((a, b) => a.at.localeCompare(b.at));
+    }
+  }
   const live: Row[] = c.inFlight.map((m) => ({ at: "", key: m.id, speaker: m.role === "user" ? "guest" : "fixie", render: (l) => <LiveBubble key={m.id} m={m} labelled={l} /> }));
   const waiting: Row[] = queued.map((q) => ({
     at: "",
@@ -297,6 +319,14 @@ function Chat({ session }: { session: GuestSession }) {
       {c.caseView?.group && c.caseView.group.members.length > 1 && <Members name={c.caseView.group.name} members={c.caseView.group.members} />}
 
       {c.caseView && <CaseStatus view={c.caseView} shown={shown} fixieSaid={fixieSaid} />}
+      {/* The visit booked with the guest, pinned; "Change the time" asks Fixie for other times. */}
+      {c.caseView?.visit && (
+        <PinnedVisit
+          visit={c.caseView.visit}
+          words={{ title: t("visit.title"), change: t("visit.change"), mayUseKey: t("visit.mayUseKey"), youLetIn: t("visit.youLetIn") }}
+          onChange={c.busy ? undefined : () => submit(t("visit.askChange"), undefined, "change")}
+        />
+      )}
 
       <Thread
         ref={threadBox}
@@ -327,7 +357,7 @@ function Chat({ session }: { session: GuestSession }) {
       </Thread>
 
       <div className="bg-background px-6 pt-2 pb-4">
-        {replies.length > 0 && (
+        {replies.length > 0 && !visitButtonsOpen && (
           <div className="mb-4 flex flex-wrap gap-2">
             {/* Every answer the same neutral pill: the guest is not pushed toward one. */}
             {replies.map((r) => (

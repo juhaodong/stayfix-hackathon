@@ -5,8 +5,9 @@ import { GuestStatusReaction } from "./guest-status.reaction.js";
 import { HandBackReaction } from "./hand-back.reaction.js";
 import { HandoverReaction } from "./handover.reaction.js";
 import { JobRoomLinesReaction } from "./job-room-lines.reaction.js";
+import { VisitReaction } from "./visit.reaction.js";
 import { ReadModule } from "../read/read.module.js";
 
 /** Listeners that turn domain events into follow-up commands. Each must not trigger itself. */
-@Module({ imports: [ReadModule], providers: [GuestStatusReaction, DispatcherReaction, FollowUpTimesReaction, HandoverReaction, HandBackReaction, JobRoomLinesReaction] })
+@Module({ imports: [ReadModule], providers: [GuestStatusReaction, DispatcherReaction, FollowUpTimesReaction, HandoverReaction, HandBackReaction, JobRoomLinesReaction, VisitReaction] })
 export class ReactionsModule {}

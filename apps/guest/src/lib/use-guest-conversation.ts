@@ -250,7 +250,7 @@ export function useGuestConversation(conversationId: string) {
   const loadedRef = useRef(loaded);
   loadedRef.current = loaded;
   const send = useCallback(
-    (text: string, photos: PendingPhoto[] = [], chip?: GuestChip) => {
+    (text: string, photos: PendingPhoto[] = [], chip?: GuestChip, reply?: string) => {
       setActivity(null);
       setTurnStored(false);
       outbox.clearNoAnswer(conversationId);
@@ -259,7 +259,7 @@ export function useGuestConversation(conversationId: string) {
       // Not read yet: where to look for its copy is decided by the first read, not guessed.
       lastTurn.current = { text, photos, after: !loadedRef.current ? "pending" : list.length ? list[list.length - 1]!.createdAt : null, chip };
       // A tapped quick reply carries its id: the api reads the answer, not the words.
-      void chat.sendMessage({ text, files: photos.map((p) => ({ type: "file" as const, mediaType: p.mediaType, url: p.url })), ...(chip ? { metadata: { chip } } : {}) });
+      void chat.sendMessage({ text, files: photos.map((p) => ({ type: "file" as const, mediaType: p.mediaType, url: p.url })), ...(chip || reply ? { metadata: { ...(chip ? { chip } : {}), ...(reply ? { reply } : {}) } } : {}) });
     },
     [chat],
   );

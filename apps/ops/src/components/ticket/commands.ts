@@ -1,4 +1,4 @@
-import type { AssignTicket, CaseJobs, CaseView, PanelCase, CaseStatus, ChangeTicketStatus, CreateTicket, EstimateCost, JobView, MoveJob, ResolveSuggestion, SetTicketEta, SettleRefundRequest } from "@stayfix/contracts";
+import type { AssignTicket, CaseJobs, CaseView, PanelCase, CaseStatus, ChangeTicketStatus, CreateTicket, EstimateCost, JobView, MoveJob, RecordVisit, ResolveSuggestion, SetTicketEta, SettleRefundRequest } from "@stayfix/contracts";
 import { useMutation, useQueryClient, type QueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 
@@ -26,7 +26,10 @@ type Command =
    */
   | { kind: "remind"; documentId: string; remindedAt?: string | null }
   /** "No refund" or "Not a refund request" for the guest's money request. */
-  | { kind: "refund_request"; caseId: string; body: SettleRefundRequest };
+  | { kind: "refund_request"; caseId: string; body: SettleRefundRequest }
+  /** The time(s) the technician offered; nobody opened. */
+  | { kind: "visit"; ticketId: string; body: RecordVisit }
+  | { kind: "visit_missed"; ticketId: string };
 
 /**
  * The checked commands (closing, moving the guest) rest on what the person read: the case's
@@ -64,6 +67,10 @@ const call = (c: Command, key: string) => {
       return send("POST", `/documents/${c.documentId}/remind`, {}, key);
     case "refund_request":
       return send("POST", `/cases/${c.caseId}/refund-request`, c.body, key);
+    case "visit":
+      return send("POST", `/jobs/${c.ticketId}/visit`, c.body, key);
+    case "visit_missed":
+      return send("POST", `/jobs/${c.ticketId}/visit-missed`, {}, key);
   }
 };
 
@@ -145,6 +152,10 @@ export function notDone(c: Command): Outcome {
       return c.body.decision === "no_refund"
         ? o("“No refund” was not saved.", "We could not confirm that “No refund” was saved.")
         : o("“Not a refund request” was not saved.", "We could not confirm that “Not a refund request” was saved.");
+    case "visit":
+      return o("The visit was not booked.", "We could not confirm that the visit was booked.");
+    case "visit_missed":
+      return o("“Nobody in” was not saved.", "We could not confirm that “Nobody in” was saved.");
   }
 }
 

@@ -8,11 +8,14 @@ import { PrimaryButton } from "@/components/shell/buttons";
 import { useCaseCommand } from "@/components/ticket/commands";
 import { firstName, formatEuros, TEAM_LABEL } from "@/lib/format";
 import { apartmentViewQuery } from "@/components/apartments/queries";
+import { teamsQuery } from "@/lib/queries-docs";
 import { MoveForm } from "./move-form";
 
 /** The small forms behind the Fix tab's buttons. Each has one filled button: the thing it does. */
 export type FixDialog =
   | { kind: "eta"; ticketId: string }
+  /** The time(s) the technician offered by phone. */
+  | { kind: "visit"; ticketId: string; personId?: string | null }
   /**
    * `current`: the estimate there is now (changing it starts from it); `owner`: who was asked, when
    * the ticket already has an approval (else the apartment's owner, from `unitCode`).
@@ -59,6 +62,7 @@ export function FixDialogs({ open, d, onClose }: { open: FixDialog | null; d?: P
       {/* The dialog's own close button is an outlined button like every other small action (DESIGN.md §3.6). */}
       <DialogContent className="gap-6 p-10 text-base sm:max-w-[480px] [&>[data-slot=dialog-close]]:border [&>[data-slot=dialog-close]]:border-foreground/20">
         {open?.kind === "eta" && <EtaForm ticketId={open.ticketId} job={jobNameOf(d, open.ticketId)} onDone={onClose} />}
+        {open?.kind === "visit" && <VisitForm ticketId={open.ticketId} personId={open.personId ?? null} job={jobNameOf(d, open.ticketId)} onDone={onClose} />}
         {open?.kind === "estimate" && (
           <EstimateForm action={open.action} ticketId={open.ticketId} job={jobNameOf(d, open.ticketId)} unitCode={open.unitCode} current={open.current} askedOwner={open.owner} onDone={onClose} />
         )}
@@ -127,6 +131,40 @@ function EtaForm({ ticketId, job, onDone }: { ticketId: string; job: ReturnType<
   return (
     <Form title={forJob("Change the time", job)} line={job?.guestFacing ? "Fixie tells the guest." : "The guest does not hear about this job."} submit="Save the time" busy={cmd.isPending} onSubmit={save}>
       <input type="time" required value={time} onChange={(e) => setTime(e.target.value)} className={field} aria-label="Time" />
+    </Form>
+  );
+}
+
+/** What the technician offered by phone: one or two times, who comes, and a note for the team (a surcharge). */
+function VisitForm({ ticketId, personId, job, onDone }: { ticketId: string; personId: string | null; job: ReturnType<typeof jobNameOf>; onDone: () => void }) {
+  const [first, setFirst] = useState("");
+  const [second, setSecond] = useState("");
+  const [who, setWho] = useState(personId ?? "");
+  const [note, setNote] = useState("");
+  const { data: teams } = useQuery(teamsQuery);
+  const people = [...new Map((teams ?? []).filter((t) => t.kind === "property_management").flatMap((t) => t.people ?? []).map((p) => [p.id, p])).values()];
+  const cmd = useCaseCommand();
+  const save = () => {
+    const options = [first, second].filter(Boolean).map((v) => ({ start: new Date(v).toISOString() }));
+    if (!options.length) return;
+    cmd.mutate(
+      { kind: "visit", ticketId, body: { options, ...(who ? { personId: who } : {}), ...(note.trim() ? { note: note.trim() } : {}) } },
+      { onSuccess: () => (toast.success("Saved. Fixie asks the guest which time works, if they stay then."), onDone()) },
+    );
+  };
+  return (
+    <Form title={forJob("Book a visit", job)} line="The times the technician offered. A guest staying then is asked which works and how to get in." submit="Save the times" busy={cmd.isPending} onSubmit={save}>
+      <input type="datetime-local" required value={first} onChange={(e) => setFirst(e.target.value)} className={field} aria-label="First time offered" />
+      <input type="datetime-local" value={second} onChange={(e) => setSecond(e.target.value)} className={field} aria-label="Second time offered (optional)" />
+      <select value={who} onChange={(e) => setWho(e.target.value)} className={field} aria-label="Who comes">
+        <option value="">Who comes: the job's person</option>
+        {people.map((p) => (
+          <option key={p.id} value={p.id}>
+            {p.name}
+          </option>
+        ))}
+      </select>
+      <input placeholder="Note for the team (a weekend surcharge)" value={note} onChange={(e) => setNote(e.target.value)} className={field} aria-label="Note for the team" />
     </Form>
   );
 }

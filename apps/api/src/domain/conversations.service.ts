@@ -40,6 +40,8 @@ export interface NewMessage {
   asWritten?: boolean;
   /** The values the system filled into this rule line: masked like numbers when it is translated. */
   filledValues?: string[];
+  /** Quick replies under it: the times offered, the key's answers, "None of these work". */
+  replies?: C.QuickReply[];
   /** When it was said, when the caller orders two lines in one moment (the move, then a colleague's note). */
   at?: Date;
   /** A colleague's reply sent in the guest's language: that language and their English original. */
@@ -250,6 +252,7 @@ export class ConversationsService {
         ruleLine: input.kind === "update" || !!input.ruleLine,
         asWritten: !!input.asWritten,
         filledValues: input.filledValues?.length ? input.filledValues : null,
+        replies: input.replies?.length ? input.replies : null,
         ...(input.at ? { createdAt: input.at } : {}),
         chip: input.chip ?? null,
         answersMessageId: input.answersMessageId ?? null,
