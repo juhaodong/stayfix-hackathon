@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024">
+  <!-- StayFix: a home with a light in it. Same shapes and colours as Fixie. -->
+  <rect width="1024" height="1024" rx="224" fill="#007277"/>
+  <g transform="translate(512 540) scale(0.84) translate(-512 -517)">
+  <path d="M232 470 L512 250 L792 470 V744 a40 40 0 0 1 -40 40 H272 a40 40 0 0 1 -40 -40 Z" fill="#ffffff" stroke="#ffffff" stroke-width="48" stroke-linejoin="round"/>
+  <circle cx="512" cy="560" r="84" fill="#f5b841"/>
+  </g>
+</svg>

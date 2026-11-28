@@ -1,0 +1,937 @@
+[
+  {
+    "id": "r_240101",
+    "code": "R-240101",
+    "unitId": "u_ber_mit_101",
+    "guest": {
+      "name": "Lukas Dubois",
+      "email": "lukas.dubois@example.com",
+      "phone": "+49 151 70257134",
+      "language": "fr"
+    },
+    "checkIn": "2026-11-18T15:00:00.000Z",
+    "checkOut": "2026-11-22T11:00:00.000Z",
+    "guests": 5,
+    "channel": "airbnb",
+    "status": "checked_out",
+    "purpose": "business"
+  },
+  {
+    "id": "r_240102",
+    "code": "R-240102",
+    "unitId": "u_ber_mit_101",
+    "guest": {
+      "name": "Mei Rossi",
+      "email": "mei.rossi@example.com",
+      "phone": "+49 151 51139209",
+      "language": "en"
+    },
+    "checkIn": "2026-11-24T15:00:00.000Z",
+    "checkOut": "2026-11-28T11:00:00.000Z",
+    "guests": 6,
+    "channel": "direct",
+    "status": "in_house",
+    "purpose": "business"
+  },
+  {
+    "id": "r_240103",
+    "code": "R-240103",
+    "unitId": "u_ber_mit_101",
+    "guest": {
+      "name": "Noah Schmidt",
+      "email": "noah.schmidt@example.com",
+      "phone": "+49 151 18174538",
+      "language": "fr"
+    },
+    "checkIn": "2026-11-28T15:00:00.000Z",
+    "checkOut": "2026-11-30T11:00:00.000Z",
+    "guests": 3,
+    "channel": "expedia",
+    "status": "upcoming",
+    "purpose": "leisure"
+  },
+  {
+    "id": "r_240104",
+    "code": "R-240104",
+    "unitId": "u_ber_mit_102",
+    "guest": {
+      "name": "Elena Fischer",
+      "email": "elena.fischer@example.com",
+      "phone": "+49 151 30858058",
+      "language": "de"
+    },
+    "checkIn": "2026-11-18T15:00:00.000Z",
+    "checkOut": "2026-11-24T11:00:00.000Z",
+    "guests": 1,
+    "channel": "booking",
+    "status": "checked_out",
+    "purpose": "business"
+  },
+  {
+    "id": "r_240105",
+    "code": "R-240105",
+    "unitId": "u_ber_mit_102",
+    "guest": {
+      "name": "Priya Nguyen",
+      "email": "priya.nguyen@example.com",
+      "phone": "+49 151 73182118",
+      "language": "en"
+    },
+    "checkIn": "2026-11-24T15:00:00.000Z",
+    "checkOut": "2026-11-30T11:00:00.000Z",
+    "guests": 2,
+    "channel": "expedia",
+    "status": "in_house",
+    "purpose": "leisure"
+  },
+  {
+    "id": "r_240106",
+    "code": "R-240106",
+    "unitId": "u_ber_mit_102",
+    "guest": {
+      "name": "Anna Fischer",
+      "email": "anna.fischer@example.com",
+      "phone": "+49 151 79075057",
+      "language": "es"
+    },
+    "checkIn": "2026-12-02T15:00:00.000Z",
+    "checkOut": "2026-12-06T11:00:00.000Z",
+    "guests": 1,
+    "channel": "booking",
+    "status": "upcoming",
+    "purpose": "business"
+  },
+  {
+    "id": "r_240107",
+    "code": "R-240107",
+    "unitId": "u_ber_mit_203",
+    "guest": {
+      "name": "James Dubois",
+      "email": "james.dubois@example.com",
+      "phone": "+49 151 33568195",
+      "language": "en"
+    },
+    "checkIn": "2026-11-18T15:00:00.000Z",
+    "checkOut": "2026-11-22T11:00:00.000Z",
+    "guests": 1,
+    "channel": "direct",
+    "status": "checked_out",
+    "purpose": "leisure"
+  },
+  {
+    "id": "r_240108",
+    "code": "R-240108",
+    "unitId": "u_ber_mit_203",
+    "guest": {
+      "name": "Mateo Schmidt",
+      "email": "mateo.schmidt@example.com",
+      "phone": "+49 151 88654386",
+      "language": "en"
+    },
+    "checkIn": "2026-11-25T15:00:00.000Z",
+    "checkOut": "2026-11-29T11:00:00.000Z",
+    "guests": 2,
+    "channel": "booking",
+    "status": "in_house",
+    "purpose": "business"
+  },
+  {
+    "id": "r_240109",
+    "code": "R-240109",
+    "unitId": "u_ber_mit_203",
+    "guest": {
+      "name": "Mei Kowalski",
+      "email": "mei.kowalski@example.com",
+      "phone": "+49 151 59472186",
+      "language": "en"
+    },
+    "checkIn": "2026-11-29T15:00:00.000Z",
+    "checkOut": "2026-12-03T11:00:00.000Z",
+    "guests": 2,
+    "channel": "booking",
+    "status": "upcoming",
+    "purpose": "business"
+  },
+  {
+    "id": "r_240110",
+    "code": "R-240110",
+    "unitId": "u_ber_mit_204",
+    "guest": {
+      "name": "Omar Schmidt",
+      "email": "omar.schmidt@example.com",
+      "phone": "+49 151 16559248",
+      "language": "en"
+    },
+    "checkIn": "2026-11-18T15:00:00.000Z",
+    "checkOut": "2026-11-23T11:00:00.000Z",
+    "guests": 3,
+    "channel": "airbnb",
+    "status": "checked_out",
+    "purpose": "business"
+  },
+  {
+    "id": "r_240111",
+    "code": "R-240111",
+    "unitId": "u_ber_mit_204",
+    "guest": {
+      "name": "Mateo Patel",
+      "email": "mateo.patel@example.com",
+      "phone": "+49 151 87995162",
+      "language": "en"
+    },
+    "checkIn": "2026-11-25T15:00:00.000Z",
+    "checkOut": "2026-12-01T11:00:00.000Z",
+    "guests": 2,
+    "channel": "direct",
+    "status": "in_house",
+    "purpose": "leisure"
+  },
+  {
+    "id": "r_240112",
+    "code": "R-240112",
+    "unitId": "u_ber_mit_204",
+    "guest": {
+      "name": "Elena Tanaka",
+      "email": "elena.tanaka@example.com",
+      "phone": "+49 151 65246703",
+      "language": "it"
+    },
+    "checkIn": "2026-12-06T15:00:00.000Z",
+    "checkOut": "2026-12-12T11:00:00.000Z",
+    "guests": 3,
+    "channel": "airbnb",
+    "status": "upcoming",
+    "purpose": "leisure"
+  },
+  {
+    "id": "r_240113",
+    "code": "R-240113",
+    "unitId": "u_ber_mit_305",
+    "guest": {
+      "name": "Anna Nguyen",
+      "email": "anna.nguyen@example.com",
+      "phone": "+49 151 73496658",
+      "language": "en"
+    },
+    "checkIn": "2026-11-18T15:00:00.000Z",
+    "checkOut": "2026-11-24T11:00:00.000Z",
+    "guests": 1,
+    "channel": "booking",
+    "status": "checked_out",
+    "purpose": "leisure"
+  },
+  {
+    "id": "r_240114",
+    "code": "R-240114",
+    "unitId": "u_ber_mit_305",
+    "guest": {
+      "name": "Sofia Schmidt",
+      "email": "sofia.schmidt@example.com",
+      "phone": "+49 151 23113767",
+      "language": "it"
+    },
+    "checkIn": "2026-11-24T15:00:00.000Z",
+    "checkOut": "2026-11-29T11:00:00.000Z",
+    "guests": 5,
+    "channel": "direct",
+    "status": "in_house",
+    "purpose": "leisure"
+  },
+  {
+    "id": "r_240115",
+    "code": "R-240115",
+    "unitId": "u_ber_mit_305",
+    "guest": {
+      "name": "Jonas Kowalski",
+      "email": "jonas.kowalski@example.com",
+      "phone": "+49 151 66345314",
+      "language": "it"
+    },
+    "checkIn": "2026-11-29T15:00:00.000Z",
+    "checkOut": "2026-12-01T11:00:00.000Z",
+    "guests": 4,
+    "channel": "direct",
+    "status": "upcoming",
+    "purpose": "leisure"
+  },
+  {
+    "id": "r_240116",
+    "code": "R-240116",
+    "unitId": "u_ber_mit_306",
+    "guest": {
+      "name": "Chloé Tanaka",
+      "email": "chloé.tanaka@example.com",
+      "phone": "+49 151 45092231",
+      "language": "en"
+    },
+    "checkIn": "2026-11-18T15:00:00.000Z",
+    "checkOut": "2026-11-22T11:00:00.000Z",
+    "guests": 2,
+    "channel": "direct",
+    "status": "checked_out",
+    "purpose": "business"
+  },
+  {
+    "id": "r_240117",
+    "code": "R-240117",
+    "unitId": "u_ber_mit_306",
+    "guest": {
+      "name": "Sofia García",
+      "email": "sofia.garcía@example.com",
+      "phone": "+49 151 86717303",
+      "language": "fr"
+    },
+    "checkIn": "2026-11-25T15:00:00.000Z",
+    "checkOut": "2026-11-30T11:00:00.000Z",
+    "guests": 4,
+    "channel": "airbnb",
+    "status": "in_house",
+    "purpose": "business"
+  },
+  {
+    "id": "r_240118",
+    "code": "R-240118",
+    "unitId": "u_ber_mit_306",
+    "guest": {
+      "name": "Lukas Novak",
+      "email": "lukas.novak@example.com",
+      "phone": "+49 151 57110286",
+      "language": "it"
+    },
+    "checkIn": "2026-12-02T15:00:00.000Z",
+    "checkOut": "2026-12-04T11:00:00.000Z",
+    "guests": 2,
+    "channel": "airbnb",
+    "status": "upcoming",
+    "purpose": "business"
+  },
+  {
+    "id": "r_240119",
+    "code": "R-240119",
+    "unitId": "u_ber_krz_101",
+    "guest": {
+      "name": "Mei Nguyen",
+      "email": "mei.nguyen@example.com",
+      "phone": "+49 151 65982189",
+      "language": "de"
+    },
+    "checkIn": "2026-11-18T15:00:00.000Z",
+    "checkOut": "2026-11-24T11:00:00.000Z",
+    "guests": 2,
+    "channel": "airbnb",
+    "status": "checked_out",
+    "purpose": "leisure"
+  },
+  {
+    "id": "r_240120",
+    "code": "R-240120",
+    "unitId": "u_ber_krz_101",
+    "guest": {
+      "name": "James Haddad",
+      "email": "james.haddad@example.com",
+      "phone": "+49 151 51041306",
+      "language": "en"
+    },
+    "checkIn": "2026-11-25T15:00:00.000Z",
+    "checkOut": "2026-11-29T11:00:00.000Z",
+    "guests": 3,
+    "channel": "booking",
+    "status": "in_house",
+    "purpose": "business"
+  },
+  {
+    "id": "r_240121",
+    "code": "R-240121",
+    "unitId": "u_ber_krz_101",
+    "guest": {
+      "name": "Anna Patel",
+      "email": "anna.patel@example.com",
+      "phone": "+49 151 87881747",
+      "language": "it"
+    },
+    "checkIn": "2026-12-01T15:00:00.000Z",
+    "checkOut": "2026-12-04T11:00:00.000Z",
+    "guests": 3,
+    "channel": "direct",
+    "status": "upcoming",
+    "purpose": "leisure"
+  },
+  {
+    "id": "r_240122",
+    "code": "R-240122",
+    "unitId": "u_ber_krz_102",
+    "guest": {
+      "name": "Elena Novak",
+      "email": "elena.novak@example.com",
+      "phone": "+49 151 84156556",
+      "language": "es"
+    },
+    "checkIn": "2026-11-18T15:00:00.000Z",
+    "checkOut": "2026-11-24T11:00:00.000Z",
+    "guests": 1,
+    "channel": "airbnb",
+    "status": "checked_out",
+    "purpose": "business"
+  },
+  {
+    "id": "r_240123",
+    "code": "R-240123",
+    "unitId": "u_ber_krz_102",
+    "guest": {
+      "name": "Anna Rossi",
+      "email": "anna.rossi@example.com",
+      "phone": "+49 151 66946671",
+      "language": "en"
+    },
+    "checkIn": "2026-11-24T15:00:00.000Z",
+    "checkOut": "2026-12-01T11:00:00.000Z",
+    "guests": 6,
+    "channel": "booking",
+    "status": "in_house",
+    "purpose": "leisure"
+  },
+  {
+    "id": "r_240124",
+    "code": "R-240124",
+    "unitId": "u_ber_krz_102",
+    "guest": {
+      "name": "Noah Tanaka",
+      "email": "noah.tanaka@example.com",
+      "phone": "+49 151 60530575",
+      "language": "de"
+    },
+    "checkIn": "2026-12-02T15:00:00.000Z",
+    "checkOut": "2026-12-07T11:00:00.000Z",
+    "guests": 2,
+    "channel": "airbnb",
+    "status": "upcoming",
+    "purpose": "leisure"
+  },
+  {
+    "id": "r_240125",
+    "code": "R-240125",
+    "unitId": "u_ber_krz_203",
+    "guest": {
+      "name": "Lukas Novak",
+      "email": "lukas.novak@example.com",
+      "phone": "+49 151 26187313",
+      "language": "en"
+    },
+    "checkIn": "2026-11-18T15:00:00.000Z",
+    "checkOut": "2026-11-23T11:00:00.000Z",
+    "guests": 1,
+    "channel": "expedia",
+    "status": "checked_out",
+    "purpose": "leisure"
+  },
+  {
+    "id": "r_240126",
+    "code": "R-240126",
+    "unitId": "u_ber_krz_203",
+    "guest": {
+      "name": "James Schmidt",
+      "email": "james.schmidt@example.com",
+      "phone": "+49 151 37084573",
+      "language": "fr"
+    },
+    "checkIn": "2026-11-24T15:00:00.000Z",
+    "checkOut": "2026-11-30T11:00:00.000Z",
+    "guests": 2,
+    "channel": "booking",
+    "status": "in_house",
+    "purpose": "leisure"
+  },
+  {
+    "id": "r_240127",
+    "code": "R-240127",
+    "unitId": "u_ber_krz_203",
+    "guest": {
+      "name": "Mei Kowalski",
+      "email": "mei.kowalski@example.com",
+      "phone": "+49 151 37763620",
+      "language": "en"
+    },
+    "checkIn": "2026-12-05T15:00:00.000Z",
+    "checkOut": "2026-12-11T11:00:00.000Z",
+    "guests": 1,
+    "channel": "booking",
+    "status": "upcoming",
+    "purpose": "business"
+  },
+  {
+    "id": "r_240128",
+    "code": "R-240128",
+    "unitId": "u_ber_krz_204",
+    "guest": {
+      "name": "James Patel",
+      "email": "james.patel@example.com",
+      "phone": "+49 151 26567586",
+      "language": "de"
+    },
+    "checkIn": "2026-11-18T15:00:00.000Z",
+    "checkOut": "2026-11-24T11:00:00.000Z",
+    "guests": 6,
+    "channel": "booking",
+    "status": "checked_out",
+    "purpose": "leisure"
+  },
+  {
+    "id": "r_240129",
+    "code": "R-240129",
+    "unitId": "u_ber_krz_204",
+    "guest": {
+      "name": "Yuki García",
+      "email": "yuki.garcía@example.com",
+      "phone": "+49 151 42796571",
+      "language": "es"
+    },
+    "checkIn": "2026-11-23T15:00:00.000Z",
+    "checkOut": "2026-11-27T11:00:00.000Z",
+    "guests": 6,
+    "channel": "booking",
+    "status": "checked_out",
+    "purpose": "business"
+  },
+  {
+    "id": "r_240130",
+    "code": "R-240130",
+    "unitId": "u_ber_krz_204",
+    "guest": {
+      "name": "Lukas Dubois",
+      "email": "lukas.dubois@example.com",
+      "phone": "+49 151 61804667",
+      "language": "en"
+    },
+    "checkIn": "2026-12-01T15:00:00.000Z",
+    "checkOut": "2026-12-04T11:00:00.000Z",
+    "guests": 5,
+    "channel": "airbnb",
+    "status": "upcoming",
+    "purpose": "leisure"
+  },
+  {
+    "id": "r_240131",
+    "code": "R-240131",
+    "unitId": "u_muc_sch_101",
+    "guest": {
+      "name": "Jonas García",
+      "email": "jonas.garcía@example.com",
+      "phone": "+49 151 40776331",
+      "language": "en"
+    },
+    "checkIn": "2026-11-18T15:00:00.000Z",
+    "checkOut": "2026-11-24T11:00:00.000Z",
+    "guests": 2,
+    "channel": "airbnb",
+    "status": "checked_out",
+    "purpose": "business"
+  },
+  {
+    "id": "r_240132",
+    "code": "R-240132",
+    "unitId": "u_muc_sch_101",
+    "guest": {
+      "name": "Mateo Schmidt",
+      "email": "mateo.schmidt@example.com",
+      "phone": "+49 151 62121171",
+      "language": "en"
+    },
+    "checkIn": "2026-11-24T15:00:00.000Z",
+    "checkOut": "2026-11-28T11:00:00.000Z",
+    "guests": 1,
+    "channel": "booking",
+    "status": "in_house",
+    "purpose": "leisure"
+  },
+  {
+    "id": "r_240133",
+    "code": "R-240133",
+    "unitId": "u_muc_sch_101",
+    "guest": {
+      "name": "Priya Dubois",
+      "email": "priya.dubois@example.com",
+      "phone": "+49 151 87523940",
+      "language": "es"
+    },
+    "checkIn": "2026-12-03T15:00:00.000Z",
+    "checkOut": "2026-12-06T11:00:00.000Z",
+    "guests": 4,
+    "channel": "expedia",
+    "status": "upcoming",
+    "purpose": "leisure"
+  },
+  {
+    "id": "r_240134",
+    "code": "R-240134",
+    "unitId": "u_muc_sch_102",
+    "guest": {
+      "name": "Omar Schmidt",
+      "email": "omar.schmidt@example.com",
+      "phone": "+49 151 79593922",
+      "language": "fr"
+    },
+    "checkIn": "2026-11-18T15:00:00.000Z",
+    "checkOut": "2026-11-24T11:00:00.000Z",
+    "guests": 2,
+    "channel": "expedia",
+    "status": "checked_out",
+    "purpose": "business"
+  },
+  {
+    "id": "r_240135",
+    "code": "R-240135",
+    "unitId": "u_muc_sch_102",
+    "guest": {
+      "name": "Yuki Schmidt",
+      "email": "yuki.schmidt@example.com",
+      "phone": "+49 151 40005520",
+      "language": "en"
+    },
+    "checkIn": "2026-11-25T15:00:00.000Z",
+    "checkOut": "2026-11-29T11:00:00.000Z",
+    "guests": 2,
+    "channel": "booking",
+    "status": "in_house",
+    "purpose": "business"
+  },
+  {
+    "id": "r_240136",
+    "code": "R-240136",
+    "unitId": "u_muc_sch_102",
+    "guest": {
+      "name": "Elena Haddad",
+      "email": "elena.haddad@example.com",
+      "phone": "+49 151 47589303",
+      "language": "en"
+    },
+    "checkIn": "2026-11-30T15:00:00.000Z",
+    "checkOut": "2026-12-03T11:00:00.000Z",
+    "guests": 2,
+    "channel": "booking",
+    "status": "upcoming",
+    "purpose": "leisure"
+  },
+  {
+    "id": "r_240137",
+    "code": "R-240137",
+    "unitId": "u_muc_sch_203",
+    "guest": {
+      "name": "Priya Patel",
+      "email": "priya.patel@example.com",
+      "phone": "+49 151 36611332",
+      "language": "en"
+    },
+    "checkIn": "2026-11-18T15:00:00.000Z",
+    "checkOut": "2026-11-24T11:00:00.000Z",
+    "guests": 2,
+    "channel": "expedia",
+    "status": "checked_out",
+    "purpose": "business"
+  },
+  {
+    "id": "r_240138",
+    "code": "R-240138",
+    "unitId": "u_muc_sch_203",
+    "guest": {
+      "name": "Jonas Rossi",
+      "email": "jonas.rossi@example.com",
+      "phone": "+49 151 42877437",
+      "language": "en"
+    },
+    "checkIn": "2026-11-24T15:00:00.000Z",
+    "checkOut": "2026-12-01T11:00:00.000Z",
+    "guests": 2,
+    "channel": "expedia",
+    "status": "in_house",
+    "purpose": "business"
+  },
+  {
+    "id": "r_240139",
+    "code": "R-240139",
+    "unitId": "u_muc_sch_203",
+    "guest": {
+      "name": "Jonas Kowalski",
+      "email": "jonas.kowalski@example.com",
+      "phone": "+49 151 32189271",
+      "language": "en"
+    },
+    "checkIn": "2026-12-01T15:00:00.000Z",
+    "checkOut": "2026-12-05T11:00:00.000Z",
+    "guests": 1,
+    "channel": "airbnb",
+    "status": "upcoming",
+    "purpose": "business"
+  },
+  {
+    "id": "r_240140",
+    "code": "R-240140",
+    "unitId": "u_muc_sch_204",
+    "guest": {
+      "name": "Mei Novak",
+      "email": "mei.novak@example.com",
+      "phone": "+49 151 86925840",
+      "language": "fr"
+    },
+    "checkIn": "2026-11-18T15:00:00.000Z",
+    "checkOut": "2026-11-24T11:00:00.000Z",
+    "guests": 1,
+    "channel": "airbnb",
+    "status": "checked_out",
+    "purpose": "leisure"
+  },
+  {
+    "id": "r_240141",
+    "code": "R-240141",
+    "unitId": "u_muc_sch_204",
+    "guest": {
+      "name": "Sofia Novak",
+      "email": "sofia.novak@example.com",
+      "phone": "+49 151 36150186",
+      "language": "fr"
+    },
+    "checkIn": "2026-11-25T15:00:00.000Z",
+    "checkOut": "2026-11-29T11:00:00.000Z",
+    "guests": 1,
+    "channel": "expedia",
+    "status": "in_house",
+    "purpose": "business"
+  },
+  {
+    "id": "r_240142",
+    "code": "R-240142",
+    "unitId": "u_muc_sch_204",
+    "guest": {
+      "name": "Jonas García",
+      "email": "jonas.garcía@example.com",
+      "phone": "+49 151 48821628",
+      "language": "fr"
+    },
+    "checkIn": "2026-12-04T15:00:00.000Z",
+    "checkOut": "2026-12-09T11:00:00.000Z",
+    "guests": 2,
+    "channel": "direct",
+    "status": "upcoming",
+    "purpose": "leisure"
+  },
+  {
+    "id": "r_240143",
+    "code": "R-240143",
+    "unitId": "u_vie_neu_101",
+    "guest": {
+      "name": "Sofia Kowalski",
+      "email": "sofia.kowalski@example.com",
+      "phone": "+49 151 36910082",
+      "language": "de"
+    },
+    "checkIn": "2026-11-18T15:00:00.000Z",
+    "checkOut": "2026-11-23T11:00:00.000Z",
+    "guests": 1,
+    "channel": "booking",
+    "status": "checked_out",
+    "purpose": "business"
+  },
+  {
+    "id": "r_240144",
+    "code": "R-240144",
+    "unitId": "u_vie_neu_101",
+    "guest": {
+      "name": "Anna Nguyen",
+      "email": "anna.nguyen@example.com",
+      "phone": "+49 151 94095497",
+      "language": "en"
+    },
+    "checkIn": "2026-11-25T15:00:00.000Z",
+    "checkOut": "2026-11-30T11:00:00.000Z",
+    "guests": 6,
+    "channel": "direct",
+    "status": "in_house",
+    "purpose": "business"
+  },
+  {
+    "id": "r_240145",
+    "code": "R-240145",
+    "unitId": "u_vie_neu_101",
+    "guest": {
+      "name": "Chloé Smith",
+      "email": "chloé.smith@example.com",
+      "phone": "+49 151 92167456",
+      "language": "it"
+    },
+    "checkIn": "2026-12-01T15:00:00.000Z",
+    "checkOut": "2026-12-03T11:00:00.000Z",
+    "guests": 5,
+    "channel": "airbnb",
+    "status": "upcoming",
+    "purpose": "leisure"
+  },
+  {
+    "id": "r_240146",
+    "code": "R-240146",
+    "unitId": "u_vie_neu_102",
+    "guest": {
+      "name": "James Nguyen",
+      "email": "james.nguyen@example.com",
+      "phone": "+49 151 34662614",
+      "language": "de"
+    },
+    "checkIn": "2026-11-18T15:00:00.000Z",
+    "checkOut": "2026-11-23T11:00:00.000Z",
+    "guests": 4,
+    "channel": "expedia",
+    "status": "checked_out",
+    "purpose": "leisure"
+  },
+  {
+    "id": "r_240147",
+    "code": "R-240147",
+    "unitId": "u_vie_neu_102",
+    "guest": {
+      "name": "Noah Schmidt",
+      "email": "noah.schmidt@example.com",
+      "phone": "+49 151 51535264",
+      "language": "de"
+    },
+    "checkIn": "2026-11-24T15:00:00.000Z",
+    "checkOut": "2026-12-01T11:00:00.000Z",
+    "guests": 3,
+    "channel": "expedia",
+    "status": "in_house",
+    "purpose": "business"
+  },
+  {
+    "id": "r_240148",
+    "code": "R-240148",
+    "unitId": "u_vie_neu_102",
+    "guest": {
+      "name": "Jonas Schmidt",
+      "email": "jonas.schmidt@example.com",
+      "phone": "+49 151 25346250",
+      "language": "en"
+    },
+    "checkIn": "2026-12-06T15:00:00.000Z",
+    "checkOut": "2026-12-12T11:00:00.000Z",
+    "guests": 4,
+    "channel": "booking",
+    "status": "upcoming",
+    "purpose": "leisure"
+  },
+  {
+    "id": "r_240149",
+    "code": "R-240149",
+    "unitId": "u_vie_neu_203",
+    "guest": {
+      "name": "Anna Patel",
+      "email": "anna.patel@example.com",
+      "phone": "+49 151 78141208",
+      "language": "it"
+    },
+    "checkIn": "2026-11-18T15:00:00.000Z",
+    "checkOut": "2026-11-24T11:00:00.000Z",
+    "guests": 2,
+    "channel": "airbnb",
+    "status": "checked_out",
+    "purpose": "leisure"
+  },
+  {
+    "id": "r_240150",
+    "code": "R-240150",
+    "unitId": "u_vie_neu_203",
+    "guest": {
+      "name": "Priya Tanaka",
+      "email": "priya.tanaka@example.com",
+      "phone": "+49 151 68639107",
+      "language": "it"
+    },
+    "checkIn": "2026-11-24T15:00:00.000Z",
+    "checkOut": "2026-11-30T11:00:00.000Z",
+    "guests": 2,
+    "channel": "booking",
+    "status": "in_house",
+    "purpose": "business"
+  },
+  {
+    "id": "r_240151",
+    "code": "R-240151",
+    "unitId": "u_vie_neu_203",
+    "guest": {
+      "name": "Yuki Patel",
+      "email": "yuki.patel@example.com",
+      "phone": "+49 151 27050234",
+      "language": "es"
+    },
+    "checkIn": "2026-12-01T15:00:00.000Z",
+    "checkOut": "2026-12-07T11:00:00.000Z",
+    "guests": 1,
+    "channel": "expedia",
+    "status": "upcoming",
+    "purpose": "leisure"
+  },
+  {
+    "id": "r_240188",
+    "code": "R-240188",
+    "unitId": "u_ber_krz_101",
+    "guest": {
+      "name": "Sofia Rossi",
+      "email": "sofia.rossi@example.com",
+      "phone": "+49 151 55500000",
+      "language": "it"
+    },
+    "checkIn": "2026-12-10T15:00:00.000Z",
+    "checkOut": "2026-12-14T11:00:00.000Z",
+    "guests": 2,
+    "channel": "airbnb",
+    "status": "upcoming",
+    "purpose": "leisure"
+  },
+  {
+    "id": "r_240190",
+    "code": "R-240190",
+    "unitId": "u_ber_pbg_102",
+    "guest": {
+      "name": "Lea Hoffmann",
+      "email": "lea.hoffmann@example.com",
+      "phone": "+49 151 55500000",
+      "language": "de"
+    },
+    "checkIn": "2026-11-25T15:00:00.000Z",
+    "checkOut": "2026-12-02T11:00:00.000Z",
+    "guests": 2,
+    "channel": "booking",
+    "status": "in_house",
+    "purpose": "leisure"
+  },
+  {
+    "id": "r_240191",
+    "code": "R-240191",
+    "unitId": "u_ber_bgm_101",
+    "guest": {
+      "name": "Clara Becker",
+      "email": "clara.becker@example.com",
+      "phone": "+49 151 55500000",
+      "language": "de"
+    },
+    "checkIn": "2026-11-27T15:00:00.000Z",
+    "checkOut": "2026-12-01T11:00:00.000Z",
+    "guests": 2,
+    "channel": "direct",
+    "status": "upcoming",
+    "purpose": "leisure"
+  },
+  {
+    "id": "r_240192",
+    "code": "R-240192",
+    "unitId": "u_ber_bgm_102",
+    "guest": {
+      "name": "Paul Wagner",
+      "email": "paul.wagner@example.com",
+      "phone": "+49 151 55500000",
+      "language": "en"
+    },
+    "checkIn": "2026-11-29T15:00:00.000Z",
+    "checkOut": "2026-12-04T11:00:00.000Z",
+    "guests": 1,
+    "channel": "airbnb",
+    "status": "upcoming",
+    "purpose": "leisure"
+  }
+]

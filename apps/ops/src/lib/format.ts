@@ -1,0 +1,40 @@
+import type { CaseStage, TeamKind } from "@stayfix/contracts";
+
+export const TEAM_LABEL: Record<TeamKind, string> = {
+  guest_comms: "Guest comms",
+  cleaning: "Cleaning",
+  maintenance: "Maintenance",
+  local_ops: "Local team",
+};
+
+/** The one word a board row ends with. */
+export const STAGE_LABEL: Record<CaseStage, string> = {
+  reported: "Reported",
+  assigned: "Assigned",
+  in_progress: "In progress",
+  fixed: "Fixed",
+  confirmed: "Confirmed",
+};
+
+/** "22:31" */
+export const clock = (iso: string) => new Date(iso).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit", hourCycle: "h23" });
+
+export const firstName = (name: string) => name.split(" ")[0] ?? name;
+
+/** Whole euros: "€640". */
+export const formatEuros = (amount: number) => `€${amount.toLocaleString("en-GB")}`;
+
+/** Cents, as on a paper: "€640.00", "−€30.00" (a true minus sign, before the euro sign). */
+export const formatCents = (cents: number) =>
+  `${cents < 0 ? "\u2212" : ""}€${(Math.abs(cents) / 100).toLocaleString("en-GB", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+
+const LANGUAGES: Record<string, string> = { en: "English", de: "German", fr: "French", es: "Spanish", it: "Italian", ja: "Japanese", ko: "Korean", nl: "Dutch", ru: "Russian", pt: "Portuguese" };
+
+/** "de" → "German"; an unknown code as it is. */
+export const languageName = (code: string) => LANGUAGES[code] ?? code;
+
+/**
+ * A group's name: where and which case, "VIE-NEU-101 · C-142" (a whole building: its
+ * address). What happened is said under it, never as the name.
+ */
+export const groupName = (place: string, caseKey?: string) => (caseKey ? `${place} · ${caseKey}` : place);

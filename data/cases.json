@@ -1,0 +1,67 @@
+[
+  {
+    "id": "case_hot_water",
+    "title": "No hot water at night",
+    "expectedPlaybook": "no_hot_water",
+    "reservationId": "r_240102",
+    "at": "22:10",
+    "script": [
+      "Hi, there's no hot water in the shower, it's completely cold.",
+      "Since about an hour. Kitchen tap is cold too.",
+      "I pressed the button, nothing changed. Still cold."
+    ]
+  },
+  {
+    "id": "case_locked_out",
+    "title": "Code doesn't work",
+    "expectedPlaybook": "locked_out",
+    "reservationId": "r_240135",
+    "at": "23:40",
+    "script": [
+      "The door code isn't working!! We're standing outside with two kids.",
+      "Apartment door. It blinks red.",
+      "Tried again, still red."
+    ]
+  },
+  {
+    "id": "case_dirty",
+    "title": "Dirty on arrival",
+    "expectedPlaybook": "unit_not_clean",
+    "reservationId": "r_240123",
+    "at": "16:20",
+    "script": [
+      "We just arrived and the bathroom is dirty, hair in the shower and no towels.",
+      "Bathroom and the bedroom, the sheets look used."
+    ]
+  },
+  {
+    "id": "case_wifi",
+    "title": "Wi-Fi down during a work stay",
+    "expectedPlaybook": "wifi_down",
+    "reservationId": "r_240144",
+    "at": "09:05",
+    "script": [
+      "Wifi is not working and I have a client call in 30 minutes."
+    ]
+  },
+  {
+    "id": "case_building_lift",
+    "title": "Lift broken — affects the whole building",
+    "expectedPlaybook": "lift_out_of_order",
+    "reservationId": "r_240108",
+    "at": "10:30",
+    "script": [
+      "The lift isn't working, we're on the 3rd floor with heavy luggage leaving tomorrow."
+    ]
+  },
+  {
+    "id": "case_noise",
+    "title": "Noise from neighbours",
+    "expectedPlaybook": "noise_at_night",
+    "reservationId": "r_240105",
+    "at": "01:15",
+    "script": [
+      "There's a loud party upstairs, it's 1am and we can't sleep."
+    ]
+  }
+]

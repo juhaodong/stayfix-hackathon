@@ -1,0 +1,83 @@
+import type { MikroORM } from "@mikro-orm/postgresql";
+import { conversationContext } from "@stayfix/agents";
+import { afterAll, beforeAll, beforeEach, expect, it } from "vitest";
+import { AgentsService } from "../src/agents/agents.service.js";
+import { ReservationSchema } from "../src/entities/index.js";
+import { createTestOrm, resetDb, services } from "./db.js";
+
+let orm: MikroORM;
+beforeAll(async () => {
+  orm = await createTestOrm();
+});
+afterAll(async () => {
+  await orm?.close();
+});
+beforeEach(async () => {
+  await resetDb(orm);
+  const em = orm.em.fork();
+  em.create(ReservationSchema, {
+    id: "r_next",
+    code: "R-NEXT",
+    unit: "u1",
+    guest: { name: "Next Guest", email: "next@example.com", phone: "+49 151 0000", language: "de" },
+    checkIn: new Date(Date.now() + 5 * 86_400_000),
+    checkOut: new Date(Date.now() + 7 * 86_400_000),
+    guests: 2,
+    channel: "airbnb",
+    status: "upcoming",
+    purpose: "leisure",
+  });
+  await em.flush();
+});
+
+async function tools() {
+  const s = services(orm);
+  const agents = new AgentsService(s.cases, s.tickets, s.workflow);
+  const concierge = agents.mastra.getAgent("concierge");
+  return { s, t: (await concierge.listTools()) as Record<string, { execute: (input: unknown, ctx?: unknown) => Promise<unknown> }> };
+}
+
+it("concierge tools take no ids and refuse to run without a bound conversation", async () => {
+  const { t } = await tools();
+  await expect(t.get_stay!.execute({}, {})).rejects.toThrow(/needs a conversation/);
+});
+
+it("get_stay is guest-safe: no other guest's data, door code only from check-in day", async () => {
+  const { s, t } = await tools();
+  const now = await s.conversations.findOrStart({ reservationId: "r1", channel: "app_chat" });
+  const later = await s.conversations.findOrStart({ reservationId: "r_next", channel: "app_chat" });
+
+  const stay = (await t.get_stay!.execute({}, { requestContext: conversationContext({ conversationId: now.id, reservationId: "r1" }) })) as Record<string, any>;
+  expect(stay.unit.access.code).toBe("123456");
+  expect(typeof stay.nextArrivalAt).toBe("string");
+  const text = JSON.stringify(stay);
+  for (const secret of ["Next Guest", "next@example.com", "+49 151 0000"]) expect(text).not.toContain(secret);
+
+  const early = (await t.get_stay!.execute({}, { requestContext: conversationContext({ conversationId: later.id, reservationId: "r_next" }) })) as Record<string, any>;
+  expect(early.unit.access.code).toBeNull();
+});
+
+it("open_case → report_progress → confirm_fixed acts on the bound conversation only", async () => {
+  const { s, t } = await tools();
+  const conv = await s.conversations.findOrStart({ reservationId: "r1", channel: "app_chat" });
+  const ctx = { requestContext: conversationContext({ conversationId: conv.id, reservationId: "r1" }) };
+
+  const opened = (await t.open_case!.execute({ playbookId: "no_hot_water", summary: "No hot water" }, ctx)) as Record<string, any>;
+  const progress = (await t.report_progress!.execute({ selfServeFailed: true, selfServeRounds: 1, guestRequestedHuman: false }, ctx)) as Record<string, any>;
+  expect(progress).toMatchObject({ escalated: true, case: { caseId: opened.caseId, status: "escalated" } });
+  // Guest-safe answer: no tickets, teams or reasons.
+  expect(JSON.stringify(progress)).not.toMatch(/maintenance|fix_boiler|SF-\d+|Why/);
+  expect(await s.tickets.list({ caseId: opened.caseId })).toHaveLength(1);
+
+  // The guest's word closes the case only at its confirm stage: refused while the job is open.
+  const early = (await t.confirm_fixed!.execute({}, ctx)) as Record<string, any>;
+  expect(early.refused).toMatch(/^Not closed/);
+  const [job] = await s.tickets.list({ caseId: opened.caseId });
+  await s.tickets.changeStatus(job!.id, { to: "done" }, { type: "staff", staffId: "tom1", name: "Tom" });
+  const fixed = (await t.confirm_fixed!.execute({}, ctx)) as Record<string, any>;
+  expect(fixed.status).toBe("resolved");
+
+  // Every write the tools made is recorded under the concierge (the job marked done above is Tom's).
+  const caseEvents = s.published.filter((e) => (e.type.startsWith("case.") || e.type.startsWith("ticket.")) && !(e.actor.type === "staff" && e.actor.staffId === "tom1"));
+  expect(caseEvents.every((e) => e.actor.type === "agent" && e.actor.agentId === "concierge")).toBe(true);
+});

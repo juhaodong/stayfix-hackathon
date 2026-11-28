@@ -1,0 +1,215 @@
+import type { MikroORM } from "@mikro-orm/postgresql";
+import type { Actor } from "@stayfix/contracts";
+import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
+import type { CaseWorkflowService } from "../src/domain/case-workflow.service.js";
+import type { CasesService } from "../src/domain/cases.service.js";
+import type { ConversationsService } from "../src/domain/conversations.service.js";
+import type { TicketsService } from "../src/domain/tickets.service.js";
+import { ReservationSchema, TeamSchema, UnitSchema } from "../src/entities/index.js";
+import { createTeam, createTestOrm, resetDb, services } from "./db.js";
+
+const agent: Actor = { type: "agent", agentId: "concierge" };
+const HOUR = 3_600_000;
+
+let orm: MikroORM;
+let conversations: ConversationsService;
+let cases: CasesService;
+let tickets: TicketsService;
+let workflow: CaseWorkflowService;
+
+beforeAll(async () => {
+  orm = await createTestOrm();
+});
+afterAll(async () => {
+  await orm?.close();
+});
+beforeEach(async () => {
+  await resetDb(orm);
+  const em = orm.em.fork();
+  // Guest communication, with Lena on duty: the handover pulls her into the room.
+  await createTeam(em, { manager: "m_arbio", id: "t_c", kind: "guest_comms", name: "Guest Communication", city: null, people: [{ id: "lena", name: "Lena Meyer" }], onDutyId: "lena" });
+  // Give u1's boiler a model and add the next arrival in u1, 30h from now.
+  const u1 = await em.findOneOrFail(UnitSchema, "u1");
+  u1.appliances = [{ kind: "boiler", model: "Vaillant ecoTEC plus", selfHelpSteps: ["Press reset for 3 seconds."] }];
+  em.create(ReservationSchema, {
+    id: "r_next",
+    code: "R-NEXT",
+    unit: "u1",
+    guest: { name: "Next Guest", email: "next@example.com", language: "de" },
+    checkIn: new Date(Date.now() + 30 * HOUR),
+    checkOut: new Date(Date.now() + 80 * HOUR),
+    guests: 2,
+    channel: "airbnb",
+    status: "upcoming",
+    purpose: "leisure",
+  });
+  await em.flush();
+  ({ conversations, cases, tickets, workflow } = services(orm));
+});
+
+async function hotWaterCase(text = "There's no hot water at all") {
+  const conv = await conversations.findOrStart({ reservationId: "r1", channel: "app_chat" });
+  await conversations.post(conv.id, { role: "guest", text, audience: "everyone" }, { type: "guest" });
+  return cases.open({ conversationId: conv.id, playbookId: "no_hot_water", summary: "No hot water" }, agent);
+}
+
+describe("reservation context", () => {
+  it("has the unit, building, next arrival and local time", async () => {
+    const ctx = await workflow.reservationContext("r1");
+    expect(ctx.unit.id).toBe("u1");
+    expect(ctx.building.id).toBe("b1");
+    expect(ctx.nextArrival?.code).toBe("R-NEXT");
+    expect(ctx.localTime).toMatch(/^\w+day \d{2}:\d{2}$/);
+  });
+});
+
+describe("escalate", () => {
+  it("keeps the guest in self-serve while no rule holds", async () => {
+    const c = await hotWaterCase();
+    const r = await workflow.escalate({ caseId: c.id, selfServeFailed: false, selfServeRounds: 0, guestRequestedHuman: false }, agent);
+    expect(r).toMatchObject({ escalated: false, tickets: [], guestMessage: null });
+    expect(r.case.status).toBe("self_serve");
+  });
+
+  it("opens the maintenance ticket when self-serve failed (follow-ups are the dispatcher's)", async () => {
+    const c = await hotWaterCase();
+    const r = await workflow.escalate({ caseId: c.id, selfServeFailed: true, selfServeRounds: 1, guestRequestedHuman: false, note: "Reset didn't help, pressure 0.5 bar" }, agent);
+    expect(r.escalated).toBe(true);
+    expect(r.reasons).toEqual(["self-serve steps did not help"]);
+    expect(r.tickets.map((t) => [t.team, t.playbookStep, t.scope.kind])).toEqual([["maintenance", "fix_boiler", "reservation"]]);
+    expect(r.tickets[0]!.title).toBe("No hot water at U1");
+    expect(r.tickets[0]!.description).toContain("Vaillant ecoTEC plus");
+    expect(r.case).toMatchObject({ status: "escalated", guestStatus: r.guestMessage });
+
+    // The note is on the record for staff, not for the guest.
+    const conv = r.case.conversationId;
+    expect((await conversations.messages(conv, { includeInternal: true })).at(-1)?.text).toContain("pressure 0.5 bar");
+    expect((await conversations.messages(conv, { includeInternal: false })).some((m) => m.text.includes("pressure"))).toBe(false);
+  });
+
+  it("doesn't open the same tickets twice", async () => {
+    const c = await hotWaterCase();
+    await workflow.escalate({ caseId: c.id, selfServeFailed: true, selfServeRounds: 1, guestRequestedHuman: false }, agent);
+    const again = await workflow.escalate({ caseId: c.id, selfServeFailed: true, selfServeRounds: 2, guestRequestedHuman: false }, agent);
+    expect(again.escalated).toBe(true);
+    expect(again.tickets).toEqual([]);
+    expect(await tickets.list({ caseId: c.id })).toHaveLength(1);
+  });
+
+  it("escalates on a safety phrase without waiting for self-serve", async () => {
+    const c = await hotWaterCase("No hot water and I smell gas near the boiler");
+    const r = await workflow.escalate({ caseId: c.id, selfServeFailed: false, selfServeRounds: 0, guestRequestedHuman: false }, agent);
+    expect(r.escalated).toBe(true);
+    expect(r.reasons[0]).toMatch(/guest mentioned/);
+  });
+
+  it("sends cases without a playbook to guest comms", async () => {
+    const conv = await conversations.findOrStart({ reservationId: "r1", channel: "app_chat" });
+    const c = await cases.open({ conversationId: conv.id, playbookId: "other", summary: "Neighbour's dog barks all night" }, agent);
+    const r = await workflow.escalate({ caseId: c.id, selfServeFailed: false, selfServeRounds: 0, guestRequestedHuman: false }, agent);
+    expect(r.tickets).toHaveLength(1);
+    expect(r.tickets[0]).toMatchObject({ team: "guest_comms", priority: "p2", scope: { kind: "reservation", reservationId: "r1" } });
+    expect(r.tickets[0]!.title).toBe("Guest needs help at U1: Neighbour's dog barks all night");
+  });
+
+  it("opens each ticket once when two escalations race", async () => {
+    const c = await hotWaterCase();
+    const input = { caseId: c.id, selfServeFailed: true, selfServeRounds: 1, guestRequestedHuman: false };
+    const results = await Promise.all([workflow.escalate(input, agent), workflow.escalate(input, agent), workflow.escalate(input, agent)]);
+    expect(results.flatMap((r) => r.tickets)).toHaveLength(1);
+    expect(await tickets.list({ caseId: c.id })).toHaveLength(1);
+  });
+
+  it("resolves when the guest confirms", async () => {
+    const c = await hotWaterCase();
+    const done = await workflow.resolve({ caseId: c.id, guestConfirmed: true }, agent);
+    expect(done).toMatchObject({ status: "resolved", guestStatus: "Fixed — thanks for confirming." });
+    // A new problem afterwards gets a new case.
+    expect((await hotWaterCase()).id).not.toBe(c.id);
+  });
+});
+
+it("stops promising the old ETA when the visit is blocked, and refuses an ETA on a closed ticket", async () => {
+  const tech: Actor = { type: "staff", staffId: "tom1", name: "Tom" };
+  const conv = await conversations.findOrStart({ reservationId: "r1", channel: "app_chat" });
+  const c = await cases.open({ conversationId: conv.id, playbookId: "no_hot_water", summary: "No hot water" }, agent);
+  const { tickets: opened } = await workflow.escalate({ caseId: c.id, selfServeFailed: true, selfServeRounds: 1, guestRequestedHuman: false }, agent);
+  const fix = opened.find((t) => t.guestFacing)!;
+  await tickets.changeStatus(fix.id, { to: "acknowledged" }, tech);
+  await tickets.setEta(fix.id, { eta: new Date(Date.now() + HOUR).toISOString() }, tech);
+  await workflow.syncGuestStatus(c.id, tech);
+  expect((await workflow.guestCaseView(c.id)).eta).not.toBeNull();
+
+  await tickets.changeStatus(fix.id, { to: "blocked", reason: "Part on order" }, tech);
+  await workflow.syncGuestStatus(c.id, tech);
+  const view = await workflow.guestCaseView(c.id);
+  expect(view.eta).toBeNull();
+  expect(view.etaLocal).toBeNull();
+  expect(view.guestStatus).toMatch(/is on hold for now/);
+
+  await tickets.changeStatus(fix.id, { to: "cancelled" }, tech);
+  await expect(tickets.setEta(fix.id, { eta: new Date().toISOString() }, tech)).rejects.toThrow(/no ETA needed/);
+});
+
+describe("guest stage", () => {
+  const tech: Actor = { type: "staff", staffId: "tom1", name: "Tom" };
+  const local = (iso: string) => new Intl.DateTimeFormat("en-GB", { hour: "2-digit", minute: "2-digit", timeZone: "Europe/Berlin" }).format(new Date(iso));
+
+  /** Escalated, the guest-facing ticket accepted and a time set. */
+  async function withTime(playbookId: string) {
+    const conv = await conversations.findOrStart({ reservationId: "r1", channel: "app_chat" });
+    const c = await cases.open({ conversationId: conv.id, playbookId, summary: playbookId }, agent);
+    const { tickets: opened } = await workflow.escalate({ caseId: c.id, selfServeFailed: true, selfServeRounds: 1, guestRequestedHuman: false }, agent);
+    const job = opened.find((t) => t.guestFacing)!;
+    const eta = new Date(Date.now() + HOUR).toISOString();
+    await tickets.changeStatus(job.id, { to: "acknowledged" }, tech);
+    await tickets.setEta(job.id, { eta }, tech);
+    await workflow.syncGuestStatus(c.id, tech);
+    return { c, job, eta };
+  }
+
+  it("work done in the chat is 'working', not a visit, also with a time set", async () => {
+    const { c, job, eta } = await withTime("wifi_down");
+    expect(job.team).toBe("guest_comms");
+    expect(await workflow.guestCaseView(c.id)).toMatchObject({ stage: "working", eta, etaLocal: local(eta), guestStatus: `We expect it back by ${local(eta)}.` });
+  });
+
+  it("a technician's visit is still 'visit'", async () => {
+    const { c, job, eta } = await withTime("no_hot_water");
+    expect(job.team).toBe("maintenance");
+    expect(await workflow.guestCaseView(c.id)).toMatchObject({ stage: "visit", eta, etaLocal: local(eta), guestStatus: `The technician expects to arrive around ${local(eta)}.` });
+  });
+});
+
+it("gives guest comms a ticket when the guest asks for a person, closed by whoever takes over", async () => {
+  const lena: Actor = { type: "staff", staffId: "lena", name: "Lena" };
+  const conv = await conversations.findOrStart({ reservationId: "r1", channel: "app_chat" });
+  const c = await cases.open({ conversationId: conv.id, playbookId: "no_hot_water", summary: "No hot water" }, agent);
+  const r = await workflow.escalate({ caseId: c.id, selfServeFailed: false, selfServeRounds: 0, guestRequestedHuman: true, note: "Wants to talk to someone" }, agent);
+  const handover = r.tickets.find((t) => t.team === "guest_comms");
+  // The concierge pulls the colleague on duty into the room, and says why (team only).
+  expect((await conversations.get(conv.id)).members.map((m) => m.id).sort()).toEqual(["fixie", "lena"]);
+  // Fixie says it, team-only, in one name: no "concierge", no system line that looks public.
+  const said = await conversations.messages(conv.id, { includeInternal: true });
+  expect(said.map((m) => [m.role, m.internal, m.author?.name, m.text])).toEqual([
+    ["agent", true, "Fixie", "Wants to talk to someone"],
+    ["agent", true, "Fixie", "Fixie added Lena Meyer: Anna asked for a person."],
+  ]);
+  // What the concierge tells the guest does not deny the colleague who just joined.
+  expect(r.guestMessage).toMatch(/Lena from our team will answer you here\.$/);
+  // The status line is about the work: no name, no "is here".
+  expect((await workflow.guestCaseView(c.id)).guestStatus).not.toMatch(/Lena|here now/);
+  expect(await conversations.messages(conv.id, { includeInternal: false })).toEqual([]);
+  expect(handover).toMatchObject({ playbookStep: "guest_asked_for_person", status: "todo", guestFacing: false });
+  expect(handover!.description).toContain("Wants to talk to someone");
+
+  // Asking again doesn't pile up tickets.
+  await workflow.escalate({ caseId: c.id, selfServeFailed: false, selfServeRounds: 0, guestRequestedHuman: true }, agent);
+  expect((await tickets.list({ caseId: c.id })).filter((t) => t.team === "guest_comms")).toHaveLength(1);
+
+  // Every open hand-over of the conversation is answered.
+  const closed = await workflow.closeHandover(conv.id, lena);
+  expect(closed).toEqual([expect.objectContaining({ id: handover!.id, status: "done" })]);
+  expect((await tickets.timeline(handover!.id)).some((e) => e.type === "ticket.comment" && e.text === "Lena answered the guest")).toBe(true);
+  expect(await workflow.closeHandover(conv.id, lena)).toEqual([]);
+});

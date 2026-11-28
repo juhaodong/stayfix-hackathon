@@ -1,0 +1,28 @@
+# Local Postgres for development (Docker / OrbStack).
+#   pnpm db:up      start it (waits until healthy)
+#   pnpm db:migrate apply migrations
+#   pnpm db:seed    load data/ (units, reservations, example cases)
+#   pnpm db:down    stop it (data stays in the volume); pnpm db:reset wipes it
+# Port 5433 on the host so it doesn't clash with other local Postgres instances.
+name: stayfix
+
+services:
+  db:
+    image: postgres:17-alpine
+    container_name: stayfix-db
+    environment:
+      POSTGRES_USER: stayfix
+      POSTGRES_PASSWORD: stayfix
+      POSTGRES_DB: stayfix
+    ports:
+      - "5433:5432"
+    volumes:
+      - stayfix-db:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U stayfix -d stayfix"]
+      interval: 2s
+      timeout: 3s
+      retries: 20
+
+volumes:
+  stayfix-db:

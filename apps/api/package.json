@@ -1,0 +1,56 @@
+{
+  "name": "@stayfix/api",
+  "version": "0.0.0",
+  "private": true,
+  "description": "The backend: domain (units, reservations, cases, tickets), event bus, REST + SSE for both frontends, and the agents' tools.",
+  "type": "module",
+  "scripts": {
+    "build": "nest build",
+    "dev": "nest start --watch",
+    "start": "node dist/main.js",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "vitest run --passWithNoTests",
+    "db:migrate": "mikro-orm migration:up",
+    "db:migration": "mikro-orm migration:create",
+    "db:seed": "tsx src/seed.ts && tsx src/demo-seed.ts"
+  },
+  "dependencies": {
+    "@mastra/ai-sdk": "^1.12.0",
+    "@mastra/core": "^1.85.0",
+    "@mikro-orm/core": "^7.2.11",
+    "@mikro-orm/migrations": "^7.2.11",
+    "@mikro-orm/nestjs": "^7.1.0",
+    "@mikro-orm/postgresql": "^7.2.11",
+    "@nestjs/common": "^12.6.0",
+    "@nestjs/config": "^12.1.1",
+    "@nestjs/core": "^12.6.0",
+    "@nestjs/event-emitter": "^12.0.3",
+    "@nestjs/platform-express": "^12.6.0",
+    "@stayfix/agents": "workspace:*",
+    "@stayfix/contracts": "workspace:*",
+    "@stayfix/documents": "workspace:*",
+    "@stayfix/playbook": "workspace:*",
+    "ai": "^7.0.181",
+    "reflect-metadata": "^0.2.2",
+    "rxjs": "^7.8.1",
+    "undici": "^8.13.1",
+    "unpdf": "1.4.0",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@mikro-orm/cli": "^7.2.11",
+    "@nestjs/cli": "^12.0.15",
+    "@nestjs/schematics": "^12.0.16",
+    "@nestjs/testing": "^12.6.0",
+    "@types/express": "^5.0.0",
+    "tsx": "^4.23.15",
+    "typescript": "~6.0.3",
+    "vitest": "^4.1.2"
+  },
+  "mikro-orm": {
+    "configPaths": [
+      "./src/mikro-orm.config.ts",
+      "./dist/mikro-orm.config.js"
+    ]
+  }
+}

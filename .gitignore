@@ -1,0 +1,33 @@
+# dependencies
+node_modules/
+.pnpm-store/
+
+# build output
+dist/
+*.tsbuildinfo
+.turbo/
+
+# secrets — never commit real values
+.env
+.env.*
+!.env.example
+
+# Vercel CLI link + prebuilt output (vercel build)
+.vercel/
+
+# mastra local output
+.mastra/
+
+# OS / editor
+.DS_Store
+.vscode/
+.idea/
+
+# Claude Code
+.claude/settings.local.json
+.claude/worktrees/
+
+# The Board's street tiles (scripts/map-tiles.mjs): downloaded, never committed.
+apps/ops/public/tiles/
+# The script's fresh download directories (apps/ops/public/tiles.download-…), should a run be killed.
+apps/ops/public/tiles*/

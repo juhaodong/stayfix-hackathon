@@ -1,0 +1,16 @@
+[
+  {
+    "id": "m_arbio",
+    "name": "Arbio",
+    "kind": "first_party",
+    "onDutyPhone": "+49 30 5550 1000",
+    "refundLimitEur": 100
+  },
+  {
+    "id": "m_isar",
+    "name": "Isar Homes GmbH",
+    "kind": "third_party",
+    "onDutyPhone": "+49 89 5550 2000",
+    "refundLimitEur": 100
+  }
+]

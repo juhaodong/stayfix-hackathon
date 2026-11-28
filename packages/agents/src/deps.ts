@@ -1,0 +1,265 @@
+import type { FlowStats } from "@stayfix/playbook";
+import type { OpsViewer } from "./tools/scope.js";
+import type {
+  ApartmentDetail,
+  ApartmentSummary,
+  FileHit,
+  GuestCaseView,
+  GuestSafeContext,
+  GuestSafeProgress,
+  HandoverKind,
+  ReservationContext,
+  Ticket,
+  TeamKind,
+  JobDetail,
+  JobView,
+  MarkerKind,
+  WhereIsResult,
+} from "@stayfix/contracts";
+
+/** Which conversation an agent run belongs to. Set by the api per run, never by the model. */
+export interface ConversationScope {
+  conversationId: string;
+  reservationId: string;
+  /** What the guest wrote in this case so far, for the rules a published change adds. */
+  guestSaid?: string;
+}
+
+/** open_case said no: nothing was opened, and why. */
+export interface CaseNotOpened {
+  opened: false;
+  reason: string;
+}
+
+/**
+ * What the guest-facing concierge may do. Everything is bound to the run's conversation, and
+ * every answer is guest-safe: no other guests' data, no ticket internals, no staff tips.
+ */
+export interface ConciergeDeps {
+  stayContext(scope: ConversationScope): Promise<GuestSafeContext>;
+  /**
+   * Opens the case (or returns the one open). After a move that ended the latest case, that case's
+   * own type is refused (a result the model can act on) unless `confirmedInNewApartment`: the guest
+   * said it is wrong in the apartment they are in now.
+   */
+  openCase(scope: ConversationScope, input: { playbookId: string; summary: string; confirmedInNewApartment?: boolean }): Promise<GuestCaseView | CaseNotOpened>;
+  reportProgress(
+    scope: ConversationScope,
+    input: { selfServeFailed: boolean; selfServeRounds: number; guestRequestedHuman: boolean; note?: string },
+  ): Promise<GuestSafeProgress>;
+  /**
+   * Pull a colleague into the chat now, the same path as "I want a person", with the real
+   * reason: its kind and one short English sentence for the team. Uses the open case, else the case
+   * of this stay that was closed (a follow-up after a move), else opens one. `guestMessage` is true.
+   */
+  callPerson(scope: ConversationScope, input: { kind: HandoverKind; reason: string; topic?: string }): Promise<GuestSafeProgress>;
+  /**
+   * The guest says it is fixed. `refused`: nothing was closed and why, for the reply (a danger
+   * closes on the guest's word only once a colleague marked it done and asked).
+   */
+  confirmFixed(scope: ConversationScope): Promise<GuestCaseView & { refused?: string }>;
+  /**
+   * The guest was given the apartment's steps to try in this turn: recorded when it happens
+   * (the chat calls it, never a tool the model sees), so the guest's "That worked / Still not
+   * working" follow the fact, not the words.
+   */
+  markStepsHanded?(scope: ConversationScope): Promise<void>;
+  /**
+   * Where something is in the guest's apartment, from its floor plan: a marker the team placed.
+   * Only markers everyone may see, only while the door code is given (check-in day to check-out); a
+   * team-only one says only that it exists. `found` carries the plan card the chat attaches to the reply.
+   */
+  whereIs(scope: ConversationScope, input: { kind?: MarkerKind; words: string }): Promise<WhereIsResult>;
+  /** Ask for a paper about the stay. A person checks it before it reaches the guest. */
+  requestDocument(
+    scope: ConversationScope,
+    input: { kind: "stay_confirmation" | "landlord_confirmation" },
+  ): Promise<{
+    /** waiting: a colleague checks it; already_sent: it is in the chat already; asked_again: a colleague had said it is not needed and is asked again. */
+    status: "waiting" | "already_sent" | "asked_again";
+    guestMessage: string;
+  }>;
+  /**
+   * Search the apartment's own files: manuals, house rules, check-in instructions, only those a
+   * person switched on for Fixie, never a contract. The best pages for the question, door codes taken
+   * out. Whatever is quoted is stored as the reply's sources (team only). Absent: the apartment has none.
+   */
+  lookUpApartmentFile?(scope: ConversationScope, input: { question: string }): Promise<FileHit[]>;
+}
+
+/** Read access for staff-side agents (copilot, dispatcher). */
+export interface StaffDeps {
+  /** `bound`: the run's conversation; what belongs to another manager than its apartment's is not found. */
+  reservationContext(reservationId: string, bound?: ConversationScope): Promise<ReservationContext>;
+  listTickets(filter: { caseId?: string; unitId?: string }, bound?: ConversationScope): Promise<Ticket[]>;
+}
+
+/**
+ * Who asks the ops assistant and where, bound by the api per run, never by the model:
+ * `console` (the side panel) or `room` (a team-only @Fixie in a case's room in the console).
+ * `manager` and `team` are the caller's board query: what the assistant reads about cases comes from
+ * the same lists the caller's board shows.
+ */
+export interface AssistantAsker {
+  channel: "console" | "room";
+  staffId?: string;
+  name?: string;
+  team?: TeamKind;
+  /**
+   * The managers this asker may hear about, derived on the server: a partner's person (one or
+   * several managers) or a partner's room. Unset: every manager.
+   */
+  managers?: readonly string[];
+  /** The board the console shows them (its manager): only narrows `managers`, never widens it. */
+  manager?: string;
+  /** The playbook page they ask from: Fixie's playbook tools are bound to it, and the step chosen on it. */
+  playbook?: { id: string; step?: string };
+}
+
+/** How a playbook's cases went (`playbook_stats`): counts from closed cases' traces, never a model's. */
+export interface PlaybookStats {
+  playbook: string;
+  title: string;
+  casesLast30Days: number;
+  /** The flow's counts (`flowStats` in @stayfix/playbook): per step and per end, as the Playbooks page draws them. */
+  flow: FlowStats;
+  /** The cases the numbers come from, by key ("C-142"), newest first. */
+  sources: { key: string; title: string; status: string; at: string }[];
+}
+
+/** Fixie's playbook tools when the api has none to give (the learning module is not loaded). */
+export type NotAvailable = { ok: false; reason: string };
+
+/** What `draft_playbook_change` did: the draft as it stands, or why the change was refused. */
+export type DraftChangeResult =
+  | { ok: true; draftId: string; summary: string; changes: { chapter: string; added: string[]; removed: string[] }[] }
+  | { ok: false; problems: string[] };
+
+/** A time the answer can say: ISO for code, the local text beside it is added by `present`. */
+type When = string;
+
+/**
+ * One case as a colleague needs it before suggesting anything: what was last said in it and by
+ * whom, who answers, what was offered, each job's real state, and whose move it is. Access details (door
+ * codes, Wi-Fi passwords) never appear: the api strips them where these facts are built.
+ */
+export interface AssistantCase {
+  caseId: string;
+  /** "guest": a guest's case; "team": a team found it, there is no guest. */
+  origin: "guest" | "team";
+  title: string;
+  status: string;
+  apartment: string;
+  city: string;
+  guest: string | null;
+  /** The guest was moved for this case: where they are now. */
+  guestNowIn: string | null;
+  /** The colleague answering the guest now, and colleagues someone asked to answer. */
+  answering: string | null;
+  askedToAnswer: { name: string; at: When }[];
+  /** The guest wrote and nobody has answered since. */
+  guestWaitingSince: When | null;
+  /**
+   * The last messages in the case's room that are not team-only, oldest first: who (a colleague by
+   * name, "Fixie" for the AI, "guest"), when, what. For a guest's case, what the guest saw or wrote.
+   */
+  lastMessages: { by: string; role: "guest" | "colleague" | "fixie"; at: When; text: string }[];
+  /** What the record shows was offered or done for the guest (a refund paper and its state, a move). */
+  offered: string[];
+  jobs: { key: string; title: string; status: string; team: string; assignee: string | null; eta: When | null; dueAt: When | null; late: boolean; onHoldBecause: string | null }[];
+  /** Fixie's suggestions waiting for a person's yes or no ("a new job: Check router on site"): not done yet. */
+  suggested: string[];
+  /** What the case waits for now and whose move it is (the board's own derivation, for the asker). */
+  waitingFor: { what: string; since: When; whoseMove: string } | null;
+}
+
+/** find_case's answer: the best matches, and how many more matched than are shown. */
+export interface AssistantCases {
+  cases: AssistantCase[];
+  moreNotShown: number;
+}
+
+/**
+ * Something we told a guest we would do that is still open, from the record, not from text: a
+ * time told for a job (or one that no longer holds), a colleague Fixie said will answer, a money question
+ * passed on, a refund paper waiting, a job on hold the guest was told we will write about, a check before
+ * the next arrival that is due.
+ */
+export interface OpenPromise {
+  kind: "time_told" | "time_withdrawn" | "asked_to_answer" | "money_question" | "refund_paper" | "on_hold_will_write" | "check_due";
+  /** One plain sentence about it, written by the api from the facts. */
+  what: string;
+  caseId: string;
+  caseTitle: string;
+  /** The guest it was promised to; null for a check before the next arrival (it is for the next guests). */
+  guest: string | null;
+  apartment: string;
+  city: string;
+  ticketKey: string | null;
+  since: When;
+  whoseMove: string;
+}
+
+/** open_promises' answer: what the record shows, and what it cannot. */
+export interface OpenPromises {
+  promises: OpenPromise[];
+  note: string;
+}
+
+/**
+ * One row of the asker's board, as the board lists it and in its order: what needs the asker,
+ * then what waits for a named other person, then the rest; each with the board's own words.
+ */
+export interface WaitingCase {
+  caseId: string;
+  title: string;
+  guest: string | null;
+  apartment: string;
+  /** "you": the asker's move (Needs you now); "other": a named other person's; "none": not waiting for the asker. */
+  forYou: "you" | "other" | "none";
+  /** The board's headline when it waits ("Anna Nguyen asked for a person"), else its word ("In progress"). */
+  headline: string;
+  /** The board's sentence on where it stands. */
+  line: string;
+  since: When;
+  /** Who it waits for, as the board says it ("you", "Lena, for 12 min", "Local team Berlin, nobody yet"). */
+  whoseMove: string;
+  /** Its open jobs. */
+  jobs: { key: string; title: string; status: string }[];
+  nextArrival: When | null;
+}
+
+/** What the ops assistant can look up. Read-only: changes go through the buttons and the console. */
+export interface OpsDeps {
+  /** `viewer.managers`: only those managers' apartments, for a partner's person; another's ticket or apartment is not found. */
+  findTickets(filter: { unitCode?: string; city?: string; team?: string; assignee?: string; includeClosed?: boolean }, viewer?: OpsViewer): Promise<JobView[]>;
+  ticket(key: string, viewer?: OpsViewer): Promise<JobDetail>;
+  apartment(code: string, viewer?: OpsViewer): Promise<ApartmentDetail>;
+  apartments(filter: { city?: string; freeTonight?: boolean }, viewer?: OpsViewer): Promise<ApartmentSummary[]>;
+  /** Guests' cases matching a guest's name, an apartment code, a ticket key or a problem, from the caller's board. */
+  cases?(search: string, asker: AssistantAsker): Promise<AssistantCases>;
+  /** The caller's board as it lists it, in its order. */
+  waiting?(asker: AssistantAsker): Promise<WaitingCase[]>;
+  /** What we told guests we would do that is still open, from the caller's board. */
+  openPromises?(asker: AssistantAsker): Promise<OpenPromises>;
+  /** The page's playbook: how its cases went. */
+  playbookStats?(playbookId: string, asker: AssistantAsker): Promise<PlaybookStats | NotAvailable>;
+  /** A change to the page's playbook, written into the asker's open draft through the drafts' checks; never published. */
+  draftPlaybookChange?(playbookId: string, change: { patch: Record<string, unknown>; why: string }, asker: AssistantAsker): Promise<DraftChangeResult | NotAvailable>;
+  /**
+   * What a tool result looks like to the model: the api adds each time's local text beside its
+   * ISO field (`etaLocal: "19:08 today"`, in the apartment's zone) and drops what the model must not
+   * repeat (reservation codes). `city` is the zone for parts without their own city.
+   */
+  present?<T>(value: T, city?: string): T;
+}
+
+/**
+ * The api implements these with its services, so agents never touch the database and every
+ * change goes through the event bus with the right actor.
+ */
+export interface AgentDeps {
+  concierge: ConciergeDeps;
+  staff: StaffDeps;
+  ops: OpsDeps;
+}

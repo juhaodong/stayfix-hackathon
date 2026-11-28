@@ -1,0 +1,153 @@
+[
+  {
+    "id": "b_ber_mitte",
+    "name": "Linienstraße 112",
+    "city": "Berlin",
+    "address": "Linienstraße 112, 10115 Berlin",
+    "country": "DE",
+    "lat": 52.5275,
+    "lng": 13.3935,
+    "serviceCompanies": [
+      {
+        "playbook": "lift_out_of_order",
+        "name": "Aufzugtechnik Berger GmbH",
+        "line": "Service partner for the lift"
+      }
+    ],
+    "cityId": "c_berlin",
+    "district": "Mitte",
+    "entrance": "Main door on Linienstraße, next to the café. The lift is straight ahead."
+  },
+  {
+    "id": "b_ber_kreuz",
+    "name": "Oranienstraße 31",
+    "city": "Berlin",
+    "address": "Oranienstraße 31, 10999 Berlin",
+    "country": "DE",
+    "lat": 52.4998,
+    "lng": 13.4215,
+    "entrance": "Street door between the bakery and the bike shop. Through the archway, staircase B is on the left. No lift.",
+    "cityId": "c_berlin",
+    "district": "Kreuzberg"
+  },
+  {
+    "id": "b_muc_schw",
+    "name": "Hohenzollernstraße 8",
+    "city": "Munich",
+    "address": "Hohenzollernstraße 8, 80801 München",
+    "country": "DE",
+    "lat": 48.1593,
+    "lng": 11.5779,
+    "cityId": "c_munich",
+    "district": "Schwabing",
+    "entrance": "Glass door at number 8, between the pharmacy and the tailor. Lift on the right."
+  },
+  {
+    "id": "b_vie_neu",
+    "name": "Neubaugasse 44",
+    "city": "Vienna",
+    "address": "Neubaugasse 44, 1070 Wien",
+    "country": "AT",
+    "lat": 48.2003,
+    "lng": 16.3497,
+    "cityId": "c_vienna",
+    "district": "Neubau",
+    "entrance": "Wooden gate at number 44. The staircase is across the courtyard; no lift."
+  },
+  {
+    "id": "b_ber_pberg",
+    "name": "Kastanienallee 12",
+    "city": "Berlin",
+    "address": "Kastanienallee 12, 10435 Berlin",
+    "country": "DE",
+    "lat": 52.5372,
+    "lng": 13.41,
+    "entrance": "Door to the right of the bookshop; the bell panel lists the apartments by code.",
+    "district": "Prenzlauer Berg",
+    "cityId": "c_berlin"
+  },
+  {
+    "id": "b_ber_berg",
+    "name": "Bergmannstraße 5",
+    "city": "Berlin",
+    "address": "Bergmannstraße 5, 10961 Berlin",
+    "country": "DE",
+    "lat": 52.4897,
+    "lng": 13.392,
+    "entrance": "Green door at number 5. The keybox is inside the hallway on the left.",
+    "district": "Kreuzberg",
+    "cityId": "c_berlin"
+  },
+  {
+    "id": "b_cgn_ehr",
+    "name": "Ehrenstraße 20",
+    "city": "Cologne",
+    "address": "Ehrenstraße 20, 50672 Köln",
+    "country": "DE",
+    "lat": 50.9384,
+    "lng": 6.942,
+    "entrance": "Door next to the shoe shop; lift at the back of the hallway.",
+    "district": "Altstadt-Nord",
+    "cityId": "c_cologne"
+  },
+  {
+    "id": "b_fra_brg",
+    "name": "Berger Straße 88",
+    "city": "Frankfurt",
+    "address": "Berger Straße 88, 60316 Frankfurt am Main",
+    "country": "DE",
+    "lat": 50.1225,
+    "lng": 8.699,
+    "entrance": "Side door in the passage beside the bakery.",
+    "district": "Nordend",
+    "cityId": "c_frankfurt"
+  },
+  {
+    "id": "b_ham_sch",
+    "name": "Schanzenstraße 14",
+    "city": "Hamburg",
+    "address": "Schanzenstraße 14, 20357 Hamburg",
+    "country": "DE",
+    "lat": 53.5625,
+    "lng": 9.9645,
+    "entrance": "Red door at number 14; the staircase is on the left.",
+    "district": "Sternschanze",
+    "cityId": "c_hamburg"
+  },
+  {
+    "id": "b_ham_ott",
+    "name": "Ottenser Hauptstraße 3",
+    "city": "Hamburg",
+    "address": "Ottenser Hauptstraße 3, 22765 Hamburg",
+    "country": "DE",
+    "lat": 53.552,
+    "lng": 9.93,
+    "entrance": "Entrance in the courtyard, through the gate on the right.",
+    "district": "Ottensen",
+    "cityId": "c_hamburg"
+  },
+  {
+    "id": "b_lej_kls",
+    "name": "Karl-Liebknecht-Straße 41",
+    "city": "Leipzig",
+    "address": "Karl-Liebknecht-Straße 41, 04275 Leipzig",
+    "country": "DE",
+    "lat": 51.326,
+    "lng": 12.373,
+    "entrance": "Door between the café and the bike shop; lift straight ahead.",
+    "district": "Südvorstadt",
+    "cityId": "c_leipzig"
+  },
+  {
+    "id": "b_szg_lnz",
+    "name": "Linzer Gasse 17",
+    "city": "Salzburg",
+    "address": "Linzer Gasse 17, 5020 Salzburg",
+    "country": "AT",
+    "lat": 47.804,
+    "lng": 13.047,
+    "entrance": "Through the arcade at number 17; the staircase is on the right.",
+    "district": "Altstadt",
+    "cityId": "c_salzburg"
+  }
+]

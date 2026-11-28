@@ -1,0 +1,136 @@
+import { Body, Controller, Get, HttpCode, Param, Post, Query, UnprocessableEntityException } from "@nestjs/common";
+import * as C from "@stayfix/contracts";
+import { OwnersService } from "../domain/owners.service.js";
+import { actorStaffId } from "../domain/people.js";
+import { TicketsService } from "../domain/tickets.service.js";
+import { JobViewService } from "../read/job-view.js";
+import { CurrentActor } from "./actor.js";
+import { parse } from "./zod.js";
+import { Access } from "./access.js";
+
+/**
+ * Jobs: read with GET, every change a `POST /jobs/:key/<verb>`
+ * that answers with the job as it is now (`JobView`). `:key` is the id or the key (SF-123). The same
+ * `TicketsService` commands as the agents; each route keeps the access rules its
+ * job's command had before (`owns("ticket")`, a partner's another manager's job is "No job …").
+ */
+@Controller()
+export class JobsController {
+  constructor(
+    private readonly tickets: TicketsService,
+    private readonly owners: OwnersService,
+    private readonly jobs: JobViewService,
+  ) {}
+
+  /** The Board: the cards, the buildings for the map, the technicians the viewer may see. */
+  @Get("jobs")
+  @Access.manager()
+  board(@Query() query: unknown, @CurrentActor() actor: C.Actor) {
+    return this.jobs.board(parse(C.JobsQuery, query), actor.type === "staff" ? { staffId: actor.staffId, name: actor.name } : { staffId: null, name: null });
+  }
+
+  @Get("jobs/:key")
+  @Access.owns("ticket", "key", "job")
+  detail(@Param("key") key: string) {
+    return this.jobs.detail(key);
+  }
+
+  @Get("jobs/:key/timeline")
+  @Access.owns("ticket", "key", "job")
+  timeline(@Param("key") key: string) {
+    return this.jobs.timeline(key);
+  }
+
+  /** A case's jobs, every state: what the console reads back after it opened or moved one. */
+  @Get("cases/:id/jobs")
+  @Access.owns("case")
+  ofCase(@Param("id") id: string) {
+    return this.jobs.ofCase(id);
+  }
+
+  @Post("jobs")
+  @Access.owns("case", "body:caseId")
+  @Access.owns("unit", "body:scope.unitId")
+  @Access.owns("unit", "body:scope.unitIds")
+  @Access.owns("reservation", "body:scope.reservationId")
+  async create(@Body() body: unknown, @CurrentActor() actor: C.Actor) {
+    return this.view((await this.tickets.create(parse(C.CreateTicket, body), actor)).id);
+  }
+
+  /**
+   * A new state, as `TICKET_TRANSITIONS` allows; the job that pays a sent refund is a lead's to cancel.
+   * On hold it may say what the fix costs: estimated in the same unit of work.
+   */
+  @Post("jobs/:key/move")
+  @HttpCode(200)
+  @Access.owns("ticket", "key", "job")
+  async move(@Param("key") key: string, @Body() body: unknown, @CurrentActor() actor: C.Actor) {
+    const { costEur, ...move } = parse(C.MoveJob, body);
+    if (costEur !== undefined && move.to !== "blocked") throw new UnprocessableEntityException("A cost goes with putting the job on hold.");
+    const moved = costEur !== undefined ? await this.owners.holdWithCost(key, { reason: move.reason, costEur }, actor) : await this.tickets.changeStatus(key, move, actor);
+    return this.view(moved.id);
+  }
+
+  /** The caller takes it (a colleague signed in to the console). */
+  @Post("jobs/:key/take")
+  @HttpCode(200)
+  @Access.owns("ticket", "key", "job")
+  async take(@Param("key") key: string, @CurrentActor() actor: C.Actor) {
+    const me = actorStaffId(actor);
+    if (!me) throw new UnprocessableEntityException("Only a colleague can take a job.");
+    return this.view((await this.tickets.assign(key, { assigneeId: me }, actor)).id);
+  }
+
+  /** Given to a colleague by id, or by a name among the people it may go to; null gives it back. */
+  @Post("jobs/:key/assign")
+  @HttpCode(200)
+  @Access.owns("ticket", "key", "job")
+  async assign(@Param("key") key: string, @Body() body: unknown, @CurrentActor() actor: C.Actor) {
+    return this.view((await this.tickets.assign(key, parse(C.AssignTicket, body), actor)).id);
+  }
+
+  @Post("jobs/:key/set-eta")
+  @HttpCode(200)
+  @Access.owns("ticket", "key", "job")
+  async setEta(@Param("key") key: string, @Body() body: unknown, @CurrentActor() actor: C.Actor) {
+    return this.view((await this.tickets.setEta(key, parse(C.SetTicketEta, body), actor)).id);
+  }
+
+  @Post("jobs/:key/set-scope")
+  @HttpCode(200)
+  @Access.owns("ticket", "key", "job")
+  @Access.owns("unit", "body:scope.unitId")
+  @Access.owns("unit", "body:scope.unitIds")
+  @Access.owns("reservation", "body:scope.reservationId")
+  async setScope(@Param("key") key: string, @Body() body: unknown, @CurrentActor() actor: C.Actor) {
+    return this.view((await this.tickets.changeScope(key, parse(C.ChangeTicketScope, body), actor)).id);
+  }
+
+  /** Whether the guest waits for this job: one per case, while the guest is here. */
+  @Post("jobs/:key/set-guest-facing")
+  @HttpCode(200)
+  @Access.owns("ticket", "key", "job")
+  async setGuestFacing(@Param("key") key: string, @Body() body: unknown, @CurrentActor() actor: C.Actor) {
+    return this.view((await this.tickets.setGuestFacing(key, parse(C.SetGuestFacing, body), actor)).id);
+  }
+
+  @Post("jobs/:key/comment")
+  @HttpCode(200)
+  @Access.owns("ticket", "key", "job")
+  async comment(@Param("key") key: string, @Body() body: unknown, @CurrentActor() actor: C.Actor) {
+    return this.view((await this.tickets.comment(key, parse(C.AddTicketComment, body), actor)).id);
+  }
+
+  /** What the fix costs; above the owner's limit the owner is asked first. */
+  @Post("jobs/:key/estimate")
+  @HttpCode(200)
+  @Access.owns("ticket", "key", "job")
+  async estimate(@Param("key") key: string, @Body() body: unknown, @CurrentActor() actor: C.Actor) {
+    return this.view((await this.owners.estimate(key, parse(C.EstimateCost, body), actor)).id);
+  }
+
+  private async view(id: string): Promise<C.JobView> {
+    const [v] = await this.jobs.viewsOf([id]);
+    return v!;
+  }
+}

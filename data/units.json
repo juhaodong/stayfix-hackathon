@@ -1,0 +1,3709 @@
+[
+  {
+    "id": "u_ber_mit_101",
+    "code": "BER-MIT-101",
+    "name": "Spacious 3-bedroom in Linienstraße",
+    "buildingId": "b_ber_mitte",
+    "ownerId": "o_weber",
+    "managerId": "m_arbio",
+    "city": "Berlin",
+    "floor": 1,
+    "bedrooms": 3,
+    "maxGuests": 6,
+    "access": {
+      "type": "keypad",
+      "code": "777772",
+      "instructions": "Keypad at the building door, then key from the keybox next to the apartment door."
+    },
+    "wifi": {
+      "ssid": "Stay-BER-MIT-101",
+      "password": "stay-720490"
+    },
+    "appliances": [
+      {
+        "kind": "boiler",
+        "model": "Junkers Cerapur",
+        "location": "The boiler is in the bathroom behind the mirror door.",
+        "selfHelpSteps": [
+          "The boiler is in the bathroom behind the mirror door.",
+          "If the display shows an error code, press 'reset' once.",
+          "Wait 2 minutes, then run the hot tap."
+        ],
+        "lastServicedAt": "2026-11-05T10:00:00.000Z",
+        "servicedBy": "Heizungsservice Krüger"
+      },
+      {
+        "kind": "smart_lock",
+        "model": "keypad",
+        "selfHelpSteps": [
+          "Type the code and press #.",
+          "Turn the handle within 5 seconds."
+        ]
+      },
+      {
+        "kind": "router",
+        "model": "FRITZ!Box 7590",
+        "location": "Hallway shelf",
+        "selfHelpSteps": [
+          "Unplug the router for 10 seconds.",
+          "Plug it back in and wait 3 minutes."
+        ]
+      },
+      {
+        "kind": "washing_machine",
+        "model": "Bosch Serie 6",
+        "selfHelpSteps": [
+          "Make sure the door is fully closed.",
+          "Hold 'Start' for 3 seconds."
+        ]
+      },
+      {
+        "kind": "water_main",
+        "location": "The stop valve is under the kitchen sink.",
+        "locations": {
+          "de": "Der Absperrhahn ist unter der Küchenspüle.",
+          "fr": "Le robinet d'arrêt est sous l'évier de la cuisine.",
+          "es": "La llave de paso está debajo del fregadero de la cocina.",
+          "it": "Il rubinetto generale dell'acqua è sotto il lavello della cucina."
+        },
+        "selfHelpSteps": []
+      }
+    ],
+    "houseRules": [
+      "Quiet hours 22:00–07:00",
+      "No smoking",
+      "No parties"
+    ]
+  },
+  {
+    "id": "u_ber_mit_102",
+    "code": "BER-MIT-102",
+    "name": "Quiet 1-bedroom in Linienstraße",
+    "buildingId": "b_ber_mitte",
+    "ownerId": "o_weber",
+    "managerId": "m_arbio",
+    "city": "Berlin",
+    "floor": 1,
+    "bedrooms": 1,
+    "maxGuests": 2,
+    "access": {
+      "type": "smart_lock",
+      "code": "358626",
+      "instructions": "Nuki smart lock. Touch the keypad, type the code, press ✓."
+    },
+    "wifi": {
+      "ssid": "Stay-BER-MIT-102",
+      "password": "stay-997329"
+    },
+    "appliances": [
+      {
+        "kind": "boiler",
+        "model": "Junkers Cerapur",
+        "location": "The boiler is in the bathroom behind the mirror door.",
+        "selfHelpSteps": [
+          "The boiler is in the bathroom behind the mirror door.",
+          "If the display shows an error code, press 'reset' once.",
+          "Wait 2 minutes, then run the hot tap."
+        ]
+      },
+      {
+        "kind": "smart_lock",
+        "model": "smart_lock",
+        "selfHelpSteps": [
+          "Touch the keypad to wake it.",
+          "Type the 6-digit code, then ✓.",
+          "If it blinks red 3 times, wait 30 s and try again."
+        ]
+      },
+      {
+        "kind": "router",
+        "model": "FRITZ!Box 7590",
+        "location": "Hallway shelf",
+        "selfHelpSteps": [
+          "Unplug the router for 10 seconds.",
+          "Plug it back in and wait 3 minutes."
+        ]
+      },
+      {
+        "kind": "washing_machine",
+        "model": "Bosch Serie 6",
+        "selfHelpSteps": [
+          "Make sure the door is fully closed.",
+          "Hold 'Start' for 3 seconds."
+        ]
+      },
+      {
+        "kind": "water_main",
+        "location": "The stop valve is in the bathroom, behind the panel under the washbasin.",
+        "locations": {
+          "de": "Der Absperrhahn ist im Bad, hinter der Blende unter dem Waschbecken.",
+          "fr": "Le robinet d'arrêt est dans la salle de bains, derrière le panneau sous le lavabo.",
+          "es": "La llave de paso está en el baño, detrás del panel debajo del lavabo.",
+          "it": "Il rubinetto generale dell'acqua è in bagno, dietro il pannello sotto il lavabo."
+        },
+        "selfHelpSteps": []
+      }
+    ],
+    "houseRules": [
+      "Quiet hours 22:00–07:00",
+      "No smoking",
+      "No parties"
+    ]
+  },
+  {
+    "id": "u_ber_mit_203",
+    "code": "BER-MIT-203",
+    "name": "Quiet 1-bedroom in Linienstraße",
+    "buildingId": "b_ber_mitte",
+    "ownerId": "o_weber",
+    "managerId": "m_arbio",
+    "city": "Berlin",
+    "floor": 2,
+    "bedrooms": 1,
+    "maxGuests": 2,
+    "access": {
+      "type": "keybox",
+      "code": "194114",
+      "instructions": "Keybox to the left of the apartment door."
+    },
+    "wifi": {
+      "ssid": "Stay-BER-MIT-203",
+      "password": "stay-909512"
+    },
+    "appliances": [
+      {
+        "kind": "boiler",
+        "model": "Stiebel Eltron DHB-E (electric)",
+        "location": "The water heater is under the bathroom sink.",
+        "selfHelpSteps": [
+          "The water heater is under the bathroom sink.",
+          "Check the fuse box in the hallway: switch 'Durchlauferhitzer' must be up.",
+          "Run the hot tap for 1 minute."
+        ]
+      },
+      {
+        "kind": "smart_lock",
+        "model": "keybox",
+        "selfHelpSteps": [
+          "Turn all 4 dials to the code.",
+          "Push the button down to open."
+        ]
+      },
+      {
+        "kind": "router",
+        "model": "FRITZ!Box 7590",
+        "location": "Hallway shelf",
+        "selfHelpSteps": [
+          "Unplug the router for 10 seconds.",
+          "Plug it back in and wait 3 minutes."
+        ]
+      },
+      {
+        "kind": "washing_machine",
+        "model": "Bosch Serie 6",
+        "selfHelpSteps": [
+          "Make sure the door is fully closed.",
+          "Hold 'Start' for 3 seconds."
+        ]
+      },
+      {
+        "kind": "water_main",
+        "location": "The stop valve is under the kitchen sink.",
+        "locations": {
+          "de": "Der Absperrhahn ist unter der Küchenspüle.",
+          "fr": "Le robinet d'arrêt est sous l'évier de la cuisine.",
+          "es": "La llave de paso está debajo del fregadero de la cocina.",
+          "it": "Il rubinetto generale dell'acqua è sotto il lavello della cucina."
+        },
+        "selfHelpSteps": []
+      }
+    ],
+    "houseRules": [
+      "Quiet hours 22:00–07:00",
+      "No smoking",
+      "No parties"
+    ]
+  },
+  {
+    "id": "u_ber_mit_204",
+    "code": "BER-MIT-204",
+    "name": "Quiet 2-bedroom in Linienstraße",
+    "buildingId": "b_ber_mitte",
+    "ownerId": "o_kaiser",
+    "managerId": "m_arbio",
+    "city": "Berlin",
+    "floor": 2,
+    "bedrooms": 2,
+    "maxGuests": 4,
+    "access": {
+      "type": "keybox",
+      "code": "857419",
+      "instructions": "Keybox to the left of the apartment door."
+    },
+    "wifi": {
+      "ssid": "Stay-BER-MIT-204",
+      "password": "stay-140940"
+    },
+    "appliances": [
+      {
+        "kind": "boiler",
+        "model": "Stiebel Eltron DHB-E (electric)",
+        "location": "The water heater is under the bathroom sink.",
+        "selfHelpSteps": [
+          "The water heater is under the bathroom sink.",
+          "Check the fuse box in the hallway: switch 'Durchlauferhitzer' must be up.",
+          "Run the hot tap for 1 minute."
+        ]
+      },
+      {
+        "kind": "smart_lock",
+        "model": "keybox",
+        "selfHelpSteps": [
+          "Turn all 4 dials to the code.",
+          "Push the button down to open."
+        ]
+      },
+      {
+        "kind": "router",
+        "model": "FRITZ!Box 7590",
+        "location": "Hallway shelf",
+        "selfHelpSteps": [
+          "Unplug the router for 10 seconds.",
+          "Plug it back in and wait 3 minutes."
+        ]
+      },
+      {
+        "kind": "washing_machine",
+        "model": "Bosch Serie 6",
+        "selfHelpSteps": [
+          "Make sure the door is fully closed.",
+          "Hold 'Start' for 3 seconds."
+        ]
+      },
+      {
+        "kind": "water_main",
+        "location": "The stop valve is in the bathroom, behind the panel under the washbasin.",
+        "locations": {
+          "de": "Der Absperrhahn ist im Bad, hinter der Blende unter dem Waschbecken.",
+          "fr": "Le robinet d'arrêt est dans la salle de bains, derrière le panneau sous le lavabo.",
+          "es": "La llave de paso está en el baño, detrás del panel debajo del lavabo.",
+          "it": "Il rubinetto generale dell'acqua è in bagno, dietro il pannello sotto il lavabo."
+        },
+        "selfHelpSteps": []
+      }
+    ],
+    "houseRules": [
+      "Quiet hours 22:00–07:00",
+      "No smoking",
+      "No parties"
+    ]
+  },
+  {
+    "id": "u_ber_mit_305",
+    "code": "BER-MIT-305",
+    "name": "Bright 3-bedroom in Linienstraße",
+    "buildingId": "b_ber_mitte",
+    "ownerId": "o_kaiser",
+    "managerId": "m_arbio",
+    "city": "Berlin",
+    "floor": 3,
+    "bedrooms": 3,
+    "maxGuests": 6,
+    "access": {
+      "type": "keybox",
+      "code": "403319",
+      "instructions": "Keybox to the left of the apartment door."
+    },
+    "wifi": {
+      "ssid": "Stay-BER-MIT-305",
+      "password": "stay-684601"
+    },
+    "appliances": [
+      {
+        "kind": "boiler",
+        "model": "Stiebel Eltron DHB-E (electric)",
+        "location": "The water heater is under the bathroom sink.",
+        "selfHelpSteps": [
+          "The water heater is under the bathroom sink.",
+          "Check the fuse box in the hallway: switch 'Durchlauferhitzer' must be up.",
+          "Run the hot tap for 1 minute."
+        ]
+      },
+      {
+        "kind": "smart_lock",
+        "model": "keybox",
+        "selfHelpSteps": [
+          "Turn all 4 dials to the code.",
+          "Push the button down to open."
+        ]
+      },
+      {
+        "kind": "router",
+        "model": "FRITZ!Box 7590",
+        "location": "Hallway shelf",
+        "selfHelpSteps": [
+          "Unplug the router for 10 seconds.",
+          "Plug it back in and wait 3 minutes."
+        ]
+      },
+      {
+        "kind": "washing_machine",
+        "model": "Bosch Serie 6",
+        "selfHelpSteps": [
+          "Make sure the door is fully closed.",
+          "Hold 'Start' for 3 seconds."
+        ]
+      },
+      {
+        "kind": "water_main",
+        "location": "The stop valve is under the kitchen sink.",
+        "locations": {
+          "de": "Der Absperrhahn ist unter der Küchenspüle.",
+          "fr": "Le robinet d'arrêt est sous l'évier de la cuisine.",
+          "es": "La llave de paso está debajo del fregadero de la cocina.",
+          "it": "Il rubinetto generale dell'acqua è sotto il lavello della cucina."
+        },
+        "selfHelpSteps": []
+      }
+    ],
+    "houseRules": [
+      "Quiet hours 22:00–07:00",
+      "No smoking",
+      "No parties"
+    ]
+  },
+  {
+    "id": "u_ber_mit_306",
+    "code": "BER-MIT-306",
+    "name": "Spacious 2-bedroom in Linienstraße",
+    "buildingId": "b_ber_mitte",
+    "ownerId": "o_kaiser",
+    "managerId": "m_arbio",
+    "city": "Berlin",
+    "floor": 3,
+    "bedrooms": 2,
+    "maxGuests": 4,
+    "access": {
+      "type": "smart_lock",
+      "code": "344244",
+      "instructions": "Nuki smart lock. Touch the keypad, type the code, press ✓."
+    },
+    "wifi": {
+      "ssid": "Stay-BER-MIT-306",
+      "password": "stay-564957"
+    },
+    "appliances": [
+      {
+        "kind": "boiler",
+        "model": "Vaillant ecoTEC plus",
+        "location": "Open the cupboard left of the kitchen sink.",
+        "selfHelpSteps": [
+          "Open the cupboard left of the kitchen sink.",
+          "Check the pressure gauge is between 1 and 2 bar.",
+          "Press the reset button (flame symbol) for 3 seconds.",
+          "Wait 2 minutes, then run the hot tap."
+        ]
+      },
+      {
+        "kind": "smart_lock",
+        "model": "smart_lock",
+        "selfHelpSteps": [
+          "Touch the keypad to wake it.",
+          "Type the 6-digit code, then ✓.",
+          "If it blinks red 3 times, wait 30 s and try again."
+        ]
+      },
+      {
+        "kind": "router",
+        "model": "FRITZ!Box 7590",
+        "location": "Hallway shelf",
+        "selfHelpSteps": [
+          "Unplug the router for 10 seconds.",
+          "Plug it back in and wait 3 minutes."
+        ]
+      },
+      {
+        "kind": "washing_machine",
+        "model": "Bosch Serie 6",
+        "selfHelpSteps": [
+          "Make sure the door is fully closed.",
+          "Hold 'Start' for 3 seconds."
+        ]
+      },
+      {
+        "kind": "water_main",
+        "location": "The stop valve is in the bathroom, behind the panel under the washbasin.",
+        "locations": {
+          "de": "Der Absperrhahn ist im Bad, hinter der Blende unter dem Waschbecken.",
+          "fr": "Le robinet d'arrêt est dans la salle de bains, derrière le panneau sous le lavabo.",
+          "es": "La llave de paso está en el baño, detrás del panel debajo del lavabo.",
+          "it": "Il rubinetto generale dell'acqua è in bagno, dietro il pannello sotto il lavabo."
+        },
+        "selfHelpSteps": []
+      }
+    ],
+    "houseRules": [
+      "Quiet hours 22:00–07:00",
+      "No smoking",
+      "No parties"
+    ]
+  },
+  {
+    "id": "u_ber_krz_101",
+    "code": "BER-KRZ-101",
+    "name": "Spacious 2-bedroom in Oranienstraße",
+    "buildingId": "b_ber_kreuz",
+    "ownerId": "o_kaiser",
+    "managerId": "m_arbio",
+    "city": "Berlin",
+    "floor": 1,
+    "bedrooms": 2,
+    "maxGuests": 4,
+    "access": {
+      "type": "keypad",
+      "code": "731812",
+      "instructions": "Keypad at the building door, then key from the keybox next to the apartment door.",
+      "keyboxCode": "4711",
+      "steps": [
+        {
+          "title": "Street door, Oranienstraße 31",
+          "text": "Between the bakery and the bike shop. Keypad on the right: type the code and press #, turn the handle within 5 seconds.",
+          "code": "door"
+        },
+        {
+          "title": "Courtyard, staircase B",
+          "text": "Straight through the archway; staircase B is on the left. No lift.",
+          "code": null
+        },
+        {
+          "title": "Keybox next to the apartment door",
+          "text": "1st floor, door on the left. The keybox hangs on the right of the door frame.",
+          "code": "keybox"
+        },
+        {
+          "title": "Apartment door",
+          "text": "Key from the keybox. Put it back in the keybox at check-out.",
+          "code": null
+        }
+      ]
+    },
+    "wifi": {
+      "ssid": "Stay-BER-KRZ-101",
+      "password": "stay-868255"
+    },
+    "appliances": [
+      {
+        "kind": "boiler",
+        "model": "Vaillant ecoTEC plus",
+        "location": "Open the cupboard left of the kitchen sink.",
+        "selfHelpSteps": [
+          "Open the cupboard left of the kitchen sink.",
+          "Check the pressure gauge is between 1 and 2 bar.",
+          "Press the reset button (flame symbol) for 3 seconds.",
+          "Wait 2 minutes, then run the hot tap."
+        ],
+        "lastServicedAt": "2025-12-09T10:00:00.000Z",
+        "servicedBy": "Heizungsservice Krüger",
+        "serviceEveryMonths": 12
+      },
+      {
+        "kind": "smart_lock",
+        "model": "keypad",
+        "selfHelpSteps": [
+          "Type the code and press #.",
+          "Turn the handle within 5 seconds."
+        ]
+      },
+      {
+        "kind": "router",
+        "model": "FRITZ!Box 7590",
+        "location": "Hallway shelf",
+        "selfHelpSteps": [
+          "Unplug the router for 10 seconds.",
+          "Plug it back in and wait 3 minutes."
+        ]
+      },
+      {
+        "kind": "washing_machine",
+        "model": "Bosch Serie 6",
+        "selfHelpSteps": [
+          "Make sure the door is fully closed.",
+          "Hold 'Start' for 3 seconds."
+        ]
+      },
+      {
+        "kind": "water_main",
+        "location": "The stop valve is under the kitchen sink.",
+        "locations": {
+          "de": "Der Absperrhahn ist unter der Küchenspüle.",
+          "fr": "Le robinet d'arrêt est sous l'évier de la cuisine.",
+          "es": "La llave de paso está debajo del fregadero de la cocina.",
+          "it": "Il rubinetto generale dell'acqua è sotto il lavello della cucina."
+        },
+        "selfHelpSteps": []
+      }
+    ],
+    "houseRules": [
+      "Quiet hours 22:00–07:00",
+      "No smoking",
+      "No parties"
+    ]
+  },
+  {
+    "id": "u_ber_krz_102",
+    "code": "BER-KRZ-102",
+    "name": "Cosy 3-bedroom in Oranienstraße",
+    "buildingId": "b_ber_kreuz",
+    "ownerId": "o_kaiser",
+    "managerId": "m_arbio",
+    "city": "Berlin",
+    "floor": 1,
+    "bedrooms": 3,
+    "maxGuests": 6,
+    "access": {
+      "type": "smart_lock",
+      "code": "926019",
+      "instructions": "Nuki smart lock. Touch the keypad, type the code, press ✓."
+    },
+    "wifi": {
+      "ssid": "Stay-BER-KRZ-102",
+      "password": "stay-225525"
+    },
+    "appliances": [
+      {
+        "kind": "boiler",
+        "model": "Stiebel Eltron DHB-E (electric)",
+        "location": "The water heater is under the bathroom sink.",
+        "selfHelpSteps": [
+          "The water heater is under the bathroom sink.",
+          "Check the fuse box in the hallway: switch 'Durchlauferhitzer' must be up.",
+          "Run the hot tap for 1 minute."
+        ]
+      },
+      {
+        "kind": "smart_lock",
+        "model": "smart_lock",
+        "selfHelpSteps": [
+          "Touch the keypad to wake it.",
+          "Type the 6-digit code, then ✓.",
+          "If it blinks red 3 times, wait 30 s and try again."
+        ]
+      },
+      {
+        "kind": "router",
+        "model": "FRITZ!Box 7590",
+        "location": "Hallway shelf",
+        "selfHelpSteps": [
+          "Unplug the router for 10 seconds.",
+          "Plug it back in and wait 3 minutes."
+        ]
+      },
+      {
+        "kind": "washing_machine",
+        "model": "Bosch Serie 6",
+        "selfHelpSteps": [
+          "Make sure the door is fully closed.",
+          "Hold 'Start' for 3 seconds."
+        ]
+      },
+      {
+        "kind": "water_main",
+        "location": "The stop valve is in the bathroom, behind the panel under the washbasin.",
+        "locations": {
+          "de": "Der Absperrhahn ist im Bad, hinter der Blende unter dem Waschbecken.",
+          "fr": "Le robinet d'arrêt est dans la salle de bains, derrière le panneau sous le lavabo.",
+          "es": "La llave de paso está en el baño, detrás del panel debajo del lavabo.",
+          "it": "Il rubinetto generale dell'acqua è in bagno, dietro il pannello sotto il lavabo."
+        },
+        "selfHelpSteps": []
+      }
+    ],
+    "houseRules": [
+      "Quiet hours 22:00–07:00",
+      "No smoking",
+      "No parties"
+    ]
+  },
+  {
+    "id": "u_ber_krz_203",
+    "code": "BER-KRZ-203",
+    "name": "Cosy 1-bedroom in Oranienstraße",
+    "buildingId": "b_ber_kreuz",
+    "ownerId": "o_kaiser",
+    "managerId": "m_arbio",
+    "city": "Berlin",
+    "floor": 2,
+    "bedrooms": 1,
+    "maxGuests": 2,
+    "access": {
+      "type": "smart_lock",
+      "code": "123102",
+      "instructions": "Nuki smart lock. Touch the keypad, type the code, press ✓."
+    },
+    "wifi": {
+      "ssid": "Stay-BER-KRZ-203",
+      "password": "stay-238685"
+    },
+    "appliances": [
+      {
+        "kind": "boiler",
+        "model": "Stiebel Eltron DHB-E (electric)",
+        "location": "The water heater is under the bathroom sink.",
+        "selfHelpSteps": [
+          "The water heater is under the bathroom sink.",
+          "Check the fuse box in the hallway: switch 'Durchlauferhitzer' must be up.",
+          "Run the hot tap for 1 minute."
+        ]
+      },
+      {
+        "kind": "smart_lock",
+        "model": "smart_lock",
+        "selfHelpSteps": [
+          "Touch the keypad to wake it.",
+          "Type the 6-digit code, then ✓.",
+          "If it blinks red 3 times, wait 30 s and try again."
+        ]
+      },
+      {
+        "kind": "router",
+        "model": "FRITZ!Box 7590",
+        "location": "Hallway shelf",
+        "selfHelpSteps": [
+          "Unplug the router for 10 seconds.",
+          "Plug it back in and wait 3 minutes."
+        ]
+      },
+      {
+        "kind": "washing_machine",
+        "model": "Bosch Serie 6",
+        "selfHelpSteps": [
+          "Make sure the door is fully closed.",
+          "Hold 'Start' for 3 seconds."
+        ]
+      },
+      {
+        "kind": "water_main",
+        "location": "The stop valve is under the kitchen sink.",
+        "locations": {
+          "de": "Der Absperrhahn ist unter der Küchenspüle.",
+          "fr": "Le robinet d'arrêt est sous l'évier de la cuisine.",
+          "es": "La llave de paso está debajo del fregadero de la cocina.",
+          "it": "Il rubinetto generale dell'acqua è sotto il lavello della cucina."
+        },
+        "selfHelpSteps": []
+      }
+    ],
+    "houseRules": [
+      "Quiet hours 22:00–07:00",
+      "No smoking",
+      "No parties"
+    ]
+  },
+  {
+    "id": "u_ber_krz_204",
+    "code": "BER-KRZ-204",
+    "name": "Spacious 3-bedroom in Oranienstraße",
+    "buildingId": "b_ber_kreuz",
+    "ownerId": "o_kaiser",
+    "managerId": "m_arbio",
+    "city": "Berlin",
+    "floor": 2,
+    "bedrooms": 3,
+    "maxGuests": 6,
+    "access": {
+      "type": "smart_lock",
+      "code": "759824",
+      "instructions": "Nuki smart lock. Touch the keypad, type the code, press ✓."
+    },
+    "wifi": {
+      "ssid": "Stay-BER-KRZ-204",
+      "password": "stay-626201"
+    },
+    "appliances": [
+      {
+        "kind": "boiler",
+        "model": "Stiebel Eltron DHB-E (electric)",
+        "location": "The water heater is under the bathroom sink.",
+        "selfHelpSteps": [
+          "The water heater is under the bathroom sink.",
+          "Check the fuse box in the hallway: switch 'Durchlauferhitzer' must be up.",
+          "Run the hot tap for 1 minute."
+        ]
+      },
+      {
+        "kind": "smart_lock",
+        "model": "smart_lock",
+        "selfHelpSteps": [
+          "Touch the keypad to wake it.",
+          "Type the 6-digit code, then ✓.",
+          "If it blinks red 3 times, wait 30 s and try again."
+        ]
+      },
+      {
+        "kind": "router",
+        "model": "FRITZ!Box 7590",
+        "location": "Hallway shelf",
+        "selfHelpSteps": [
+          "Unplug the router for 10 seconds.",
+          "Plug it back in and wait 3 minutes."
+        ]
+      },
+      {
+        "kind": "washing_machine",
+        "model": "Bosch Serie 6",
+        "selfHelpSteps": [
+          "Make sure the door is fully closed.",
+          "Hold 'Start' for 3 seconds."
+        ]
+      },
+      {
+        "kind": "water_main",
+        "location": "The stop valve is in the bathroom, behind the panel under the washbasin.",
+        "locations": {
+          "de": "Der Absperrhahn ist im Bad, hinter der Blende unter dem Waschbecken.",
+          "fr": "Le robinet d'arrêt est dans la salle de bains, derrière le panneau sous le lavabo.",
+          "es": "La llave de paso está en el baño, detrás del panel debajo del lavabo.",
+          "it": "Il rubinetto generale dell'acqua è in bagno, dietro il pannello sotto il lavabo."
+        },
+        "selfHelpSteps": []
+      }
+    ],
+    "houseRules": [
+      "Quiet hours 22:00–07:00",
+      "No smoking",
+      "No parties"
+    ]
+  },
+  {
+    "id": "u_muc_sch_101",
+    "code": "MUC-SCH-101",
+    "name": "Bright 2-bedroom in Hohenzollernstraße",
+    "buildingId": "b_muc_schw",
+    "ownerId": "o_brandt",
+    "managerId": "m_isar",
+    "city": "Munich",
+    "floor": 1,
+    "bedrooms": 2,
+    "maxGuests": 4,
+    "access": {
+      "type": "keypad",
+      "code": "342480",
+      "instructions": "Keypad at the building door, then key from the keybox next to the apartment door."
+    },
+    "wifi": {
+      "ssid": "Stay-MUC-SCH-101",
+      "password": "stay-171839"
+    },
+    "appliances": [
+      {
+        "kind": "boiler",
+        "model": "Stiebel Eltron DHB-E (electric)",
+        "location": "The water heater is under the bathroom sink.",
+        "selfHelpSteps": [
+          "The water heater is under the bathroom sink.",
+          "Check the fuse box in the hallway: switch 'Durchlauferhitzer' must be up.",
+          "Run the hot tap for 1 minute."
+        ]
+      },
+      {
+        "kind": "smart_lock",
+        "model": "keypad",
+        "selfHelpSteps": [
+          "Type the code and press #.",
+          "Turn the handle within 5 seconds."
+        ]
+      },
+      {
+        "kind": "router",
+        "model": "FRITZ!Box 7590",
+        "location": "Hallway shelf",
+        "selfHelpSteps": [
+          "Unplug the router for 10 seconds.",
+          "Plug it back in and wait 3 minutes."
+        ]
+      },
+      {
+        "kind": "washing_machine",
+        "model": "Bosch Serie 6",
+        "selfHelpSteps": [
+          "Make sure the door is fully closed.",
+          "Hold 'Start' for 3 seconds."
+        ]
+      },
+      {
+        "kind": "water_main",
+        "location": "The stop valve is under the kitchen sink.",
+        "locations": {
+          "de": "Der Absperrhahn ist unter der Küchenspüle.",
+          "fr": "Le robinet d'arrêt est sous l'évier de la cuisine.",
+          "es": "La llave de paso está debajo del fregadero de la cocina.",
+          "it": "Il rubinetto generale dell'acqua è sotto il lavello della cucina."
+        },
+        "selfHelpSteps": []
+      }
+    ],
+    "houseRules": [
+      "Quiet hours 22:00–07:00",
+      "No smoking",
+      "No parties"
+    ]
+  },
+  {
+    "id": "u_muc_sch_102",
+    "code": "MUC-SCH-102",
+    "name": "Modern 1-bedroom in Hohenzollernstraße",
+    "buildingId": "b_muc_schw",
+    "ownerId": "o_brandt",
+    "managerId": "m_isar",
+    "city": "Munich",
+    "floor": 1,
+    "bedrooms": 1,
+    "maxGuests": 2,
+    "access": {
+      "type": "keybox",
+      "code": "299407",
+      "instructions": "Keybox to the left of the apartment door."
+    },
+    "wifi": {
+      "ssid": "Stay-MUC-SCH-102",
+      "password": "stay-479841"
+    },
+    "appliances": [
+      {
+        "kind": "boiler",
+        "model": "Stiebel Eltron DHB-E (electric)",
+        "location": "The water heater is under the bathroom sink.",
+        "selfHelpSteps": [
+          "The water heater is under the bathroom sink.",
+          "Check the fuse box in the hallway: switch 'Durchlauferhitzer' must be up.",
+          "Run the hot tap for 1 minute."
+        ]
+      },
+      {
+        "kind": "smart_lock",
+        "model": "keybox",
+        "selfHelpSteps": [
+          "Turn all 4 dials to the code.",
+          "Push the button down to open."
+        ]
+      },
+      {
+        "kind": "router",
+        "model": "FRITZ!Box 7590",
+        "location": "Hallway shelf",
+        "selfHelpSteps": [
+          "Unplug the router for 10 seconds.",
+          "Plug it back in and wait 3 minutes."
+        ]
+      },
+      {
+        "kind": "washing_machine",
+        "model": "Bosch Serie 6",
+        "selfHelpSteps": [
+          "Make sure the door is fully closed.",
+          "Hold 'Start' for 3 seconds."
+        ]
+      },
+      {
+        "kind": "water_main",
+        "location": "The stop valve is in the bathroom, behind the panel under the washbasin.",
+        "locations": {
+          "de": "Der Absperrhahn ist im Bad, hinter der Blende unter dem Waschbecken.",
+          "fr": "Le robinet d'arrêt est dans la salle de bains, derrière le panneau sous le lavabo.",
+          "es": "La llave de paso está en el baño, detrás del panel debajo del lavabo.",
+          "it": "Il rubinetto generale dell'acqua è in bagno, dietro il pannello sotto il lavabo."
+        },
+        "selfHelpSteps": []
+      }
+    ],
+    "houseRules": [
+      "Quiet hours 22:00–07:00",
+      "No smoking",
+      "No parties"
+    ]
+  },
+  {
+    "id": "u_muc_sch_203",
+    "code": "MUC-SCH-203",
+    "name": "Quiet 1-bedroom in Hohenzollernstraße",
+    "buildingId": "b_muc_schw",
+    "ownerId": "o_brandt",
+    "managerId": "m_isar",
+    "city": "Munich",
+    "floor": 2,
+    "bedrooms": 1,
+    "maxGuests": 2,
+    "access": {
+      "type": "smart_lock",
+      "code": "588530",
+      "instructions": "Nuki smart lock. Touch the keypad, type the code, press ✓."
+    },
+    "wifi": {
+      "ssid": "Stay-MUC-SCH-203",
+      "password": "stay-994812"
+    },
+    "appliances": [
+      {
+        "kind": "boiler",
+        "model": "Vaillant ecoTEC plus",
+        "location": "Open the cupboard left of the kitchen sink.",
+        "selfHelpSteps": [
+          "Open the cupboard left of the kitchen sink.",
+          "Check the pressure gauge is between 1 and 2 bar.",
+          "Press the reset button (flame symbol) for 3 seconds.",
+          "Wait 2 minutes, then run the hot tap."
+        ]
+      },
+      {
+        "kind": "smart_lock",
+        "model": "smart_lock",
+        "selfHelpSteps": [
+          "Touch the keypad to wake it.",
+          "Type the 6-digit code, then ✓.",
+          "If it blinks red 3 times, wait 30 s and try again."
+        ]
+      },
+      {
+        "kind": "router",
+        "model": "FRITZ!Box 7590",
+        "location": "Hallway shelf",
+        "selfHelpSteps": [
+          "Unplug the router for 10 seconds.",
+          "Plug it back in and wait 3 minutes."
+        ]
+      },
+      {
+        "kind": "washing_machine",
+        "model": "Bosch Serie 6",
+        "selfHelpSteps": [
+          "Make sure the door is fully closed.",
+          "Hold 'Start' for 3 seconds."
+        ]
+      },
+      {
+        "kind": "water_main",
+        "location": "The stop valve is under the kitchen sink.",
+        "locations": {
+          "de": "Der Absperrhahn ist unter der Küchenspüle.",
+          "fr": "Le robinet d'arrêt est sous l'évier de la cuisine.",
+          "es": "La llave de paso está debajo del fregadero de la cocina.",
+          "it": "Il rubinetto generale dell'acqua è sotto il lavello della cucina."
+        },
+        "selfHelpSteps": []
+      }
+    ],
+    "houseRules": [
+      "Quiet hours 22:00–07:00",
+      "No smoking",
+      "No parties"
+    ]
+  },
+  {
+    "id": "u_muc_sch_204",
+    "code": "MUC-SCH-204",
+    "name": "Spacious 1-bedroom in Hohenzollernstraße",
+    "buildingId": "b_muc_schw",
+    "ownerId": "o_brandt",
+    "managerId": "m_isar",
+    "city": "Munich",
+    "floor": 2,
+    "bedrooms": 1,
+    "maxGuests": 2,
+    "access": {
+      "type": "keypad",
+      "code": "474079",
+      "instructions": "Keypad at the building door, then key from the keybox next to the apartment door."
+    },
+    "wifi": {
+      "ssid": "Stay-MUC-SCH-204",
+      "password": "stay-120301"
+    },
+    "appliances": [
+      {
+        "kind": "boiler",
+        "model": "Junkers Cerapur",
+        "location": "The boiler is in the bathroom behind the mirror door.",
+        "selfHelpSteps": [
+          "The boiler is in the bathroom behind the mirror door.",
+          "If the display shows an error code, press 'reset' once.",
+          "Wait 2 minutes, then run the hot tap."
+        ]
+      },
+      {
+        "kind": "smart_lock",
+        "model": "keypad",
+        "selfHelpSteps": [
+          "Type the code and press #.",
+          "Turn the handle within 5 seconds."
+        ]
+      },
+      {
+        "kind": "router",
+        "model": "FRITZ!Box 7590",
+        "location": "Hallway shelf",
+        "selfHelpSteps": [
+          "Unplug the router for 10 seconds.",
+          "Plug it back in and wait 3 minutes."
+        ]
+      },
+      {
+        "kind": "washing_machine",
+        "model": "Bosch Serie 6",
+        "selfHelpSteps": [
+          "Make sure the door is fully closed.",
+          "Hold 'Start' for 3 seconds."
+        ]
+      },
+      {
+        "kind": "water_main",
+        "location": "The stop valve is in the bathroom, behind the panel under the washbasin.",
+        "locations": {
+          "de": "Der Absperrhahn ist im Bad, hinter der Blende unter dem Waschbecken.",
+          "fr": "Le robinet d'arrêt est dans la salle de bains, derrière le panneau sous le lavabo.",
+          "es": "La llave de paso está en el baño, detrás del panel debajo del lavabo.",
+          "it": "Il rubinetto generale dell'acqua è in bagno, dietro il pannello sotto il lavabo."
+        },
+        "selfHelpSteps": []
+      }
+    ],
+    "houseRules": [
+      "Quiet hours 22:00–07:00",
+      "No smoking",
+      "No parties"
+    ]
+  },
+  {
+    "id": "u_vie_neu_101",
+    "code": "VIE-NEU-101",
+    "name": "Bright 3-bedroom in Neubaugasse",
+    "buildingId": "b_vie_neu",
+    "ownerId": "o_gruber",
+    "managerId": "m_arbio",
+    "city": "Vienna",
+    "floor": 1,
+    "bedrooms": 3,
+    "maxGuests": 6,
+    "access": {
+      "type": "keypad",
+      "code": "713894",
+      "instructions": "Keypad at the building door, then key from the keybox next to the apartment door."
+    },
+    "wifi": {
+      "ssid": "Stay-VIE-NEU-101",
+      "password": "stay-576862"
+    },
+    "appliances": [
+      {
+        "kind": "boiler",
+        "model": "Stiebel Eltron DHB-E (electric)",
+        "location": "The water heater is under the bathroom sink.",
+        "selfHelpSteps": [
+          "The water heater is under the bathroom sink.",
+          "Check the fuse box in the hallway: switch 'Durchlauferhitzer' must be up.",
+          "Run the hot tap for 1 minute."
+        ]
+      },
+      {
+        "kind": "smart_lock",
+        "model": "keypad",
+        "selfHelpSteps": [
+          "Type the code and press #.",
+          "Turn the handle within 5 seconds."
+        ]
+      },
+      {
+        "kind": "router",
+        "model": "FRITZ!Box 7590",
+        "location": "Hallway shelf",
+        "selfHelpSteps": [
+          "Unplug the router for 10 seconds.",
+          "Plug it back in and wait 3 minutes."
+        ]
+      },
+      {
+        "kind": "washing_machine",
+        "model": "Bosch Serie 6",
+        "selfHelpSteps": [
+          "Make sure the door is fully closed.",
+          "Hold 'Start' for 3 seconds."
+        ]
+      },
+      {
+        "kind": "water_main",
+        "location": "The stop valve is under the kitchen sink.",
+        "locations": {
+          "de": "Der Absperrhahn ist unter der Küchenspüle.",
+          "fr": "Le robinet d'arrêt est sous l'évier de la cuisine.",
+          "es": "La llave de paso está debajo del fregadero de la cocina.",
+          "it": "Il rubinetto generale dell'acqua è sotto il lavello della cucina."
+        },
+        "selfHelpSteps": []
+      }
+    ],
+    "houseRules": [
+      "Quiet hours 22:00–07:00",
+      "No smoking",
+      "No parties"
+    ]
+  },
+  {
+    "id": "u_vie_neu_102",
+    "code": "VIE-NEU-102",
+    "name": "Cosy 2-bedroom in Neubaugasse",
+    "buildingId": "b_vie_neu",
+    "ownerId": "o_gruber",
+    "managerId": "m_arbio",
+    "city": "Vienna",
+    "floor": 1,
+    "bedrooms": 2,
+    "maxGuests": 4,
+    "access": {
+      "type": "keypad",
+      "code": "310993",
+      "instructions": "Keypad at the building door, then key from the keybox next to the apartment door."
+    },
+    "wifi": {
+      "ssid": "Stay-VIE-NEU-102",
+      "password": "stay-110178"
+    },
+    "appliances": [
+      {
+        "kind": "boiler",
+        "model": "Stiebel Eltron DHB-E (electric)",
+        "location": "The water heater is under the bathroom sink.",
+        "selfHelpSteps": [
+          "The water heater is under the bathroom sink.",
+          "Check the fuse box in the hallway: switch 'Durchlauferhitzer' must be up.",
+          "Run the hot tap for 1 minute."
+        ]
+      },
+      {
+        "kind": "smart_lock",
+        "model": "keypad",
+        "selfHelpSteps": [
+          "Type the code and press #.",
+          "Turn the handle within 5 seconds."
+        ]
+      },
+      {
+        "kind": "router",
+        "model": "FRITZ!Box 7590",
+        "location": "Hallway shelf",
+        "selfHelpSteps": [
+          "Unplug the router for 10 seconds.",
+          "Plug it back in and wait 3 minutes."
+        ]
+      },
+      {
+        "kind": "washing_machine",
+        "model": "Bosch Serie 6",
+        "selfHelpSteps": [
+          "Make sure the door is fully closed.",
+          "Hold 'Start' for 3 seconds."
+        ]
+      },
+      {
+        "kind": "water_main",
+        "location": "The stop valve is in the bathroom, behind the panel under the washbasin.",
+        "locations": {
+          "de": "Der Absperrhahn ist im Bad, hinter der Blende unter dem Waschbecken.",
+          "fr": "Le robinet d'arrêt est dans la salle de bains, derrière le panneau sous le lavabo.",
+          "es": "La llave de paso está en el baño, detrás del panel debajo del lavabo.",
+          "it": "Il rubinetto generale dell'acqua è in bagno, dietro il pannello sotto il lavabo."
+        },
+        "selfHelpSteps": []
+      }
+    ],
+    "houseRules": [
+      "Quiet hours 22:00–07:00",
+      "No smoking",
+      "No parties"
+    ]
+  },
+  {
+    "id": "u_vie_neu_203",
+    "code": "VIE-NEU-203",
+    "name": "Modern 1-bedroom in Neubaugasse",
+    "buildingId": "b_vie_neu",
+    "ownerId": "o_gruber",
+    "managerId": "m_arbio",
+    "city": "Vienna",
+    "floor": 2,
+    "bedrooms": 1,
+    "maxGuests": 2,
+    "access": {
+      "type": "keypad",
+      "code": "841538",
+      "instructions": "Keypad at the building door, then key from the keybox next to the apartment door."
+    },
+    "wifi": {
+      "ssid": "Stay-VIE-NEU-203",
+      "password": "stay-636196"
+    },
+    "appliances": [
+      {
+        "kind": "boiler",
+        "model": "Vaillant ecoTEC plus",
+        "location": "Open the cupboard left of the kitchen sink.",
+        "selfHelpSteps": [
+          "Open the cupboard left of the kitchen sink.",
+          "Check the pressure gauge is between 1 and 2 bar.",
+          "Press the reset button (flame symbol) for 3 seconds.",
+          "Wait 2 minutes, then run the hot tap."
+        ]
+      },
+      {
+        "kind": "smart_lock",
+        "model": "keypad",
+        "selfHelpSteps": [
+          "Type the code and press #.",
+          "Turn the handle within 5 seconds."
+        ]
+      },
+      {
+        "kind": "router",
+        "model": "FRITZ!Box 7590",
+        "location": "Hallway shelf",
+        "selfHelpSteps": [
+          "Unplug the router for 10 seconds.",
+          "Plug it back in and wait 3 minutes."
+        ]
+      },
+      {
+        "kind": "washing_machine",
+        "model": "Bosch Serie 6",
+        "selfHelpSteps": [
+          "Make sure the door is fully closed.",
+          "Hold 'Start' for 3 seconds."
+        ]
+      },
+      {
+        "kind": "water_main",
+        "location": "The stop valve is under the kitchen sink.",
+        "locations": {
+          "de": "Der Absperrhahn ist unter der Küchenspüle.",
+          "fr": "Le robinet d'arrêt est sous l'évier de la cuisine.",
+          "es": "La llave de paso está debajo del fregadero de la cocina.",
+          "it": "Il rubinetto generale dell'acqua è sotto il lavello della cucina."
+        },
+        "selfHelpSteps": []
+      }
+    ],
+    "houseRules": [
+      "Quiet hours 22:00–07:00",
+      "No smoking",
+      "No parties"
+    ]
+  },
+  {
+    "id": "u_ber_pbg_101",
+    "code": "BER-PBG-101",
+    "name": "Quiet 2-bedroom in Kastanienallee",
+    "buildingId": "b_ber_pberg",
+    "ownerId": "o_petersen",
+    "managerId": "m_arbio",
+    "city": "Berlin",
+    "floor": 1,
+    "bedrooms": 2,
+    "maxGuests": 4,
+    "access": {
+      "type": "keypad",
+      "code": "988094",
+      "instructions": "Keypad at the building door, then key from the keybox next to the apartment door."
+    },
+    "wifi": {
+      "ssid": "Stay-BER-PBG-101",
+      "password": "stay-833484"
+    },
+    "appliances": [
+      {
+        "kind": "boiler",
+        "model": "Junkers Cerapur",
+        "location": "The boiler is in the bathroom behind the mirror door.",
+        "selfHelpSteps": [
+          "The boiler is in the bathroom behind the mirror door.",
+          "If the display shows an error code, press 'reset' once.",
+          "Wait 2 minutes, then run the hot tap."
+        ]
+      },
+      {
+        "kind": "smart_lock",
+        "model": "keypad",
+        "selfHelpSteps": [
+          "Type the code and press #.",
+          "Turn the handle within 5 seconds."
+        ]
+      },
+      {
+        "kind": "router",
+        "model": "FRITZ!Box 7590",
+        "location": "Hallway shelf",
+        "selfHelpSteps": [
+          "Unplug the router for 10 seconds.",
+          "Plug it back in and wait 3 minutes."
+        ]
+      },
+      {
+        "kind": "water_main",
+        "location": "The stop valve is under the kitchen sink.",
+        "selfHelpSteps": []
+      }
+    ],
+    "houseRules": [
+      "Quiet hours 22:00–07:00",
+      "No smoking",
+      "No parties"
+    ]
+  },
+  {
+    "id": "u_ber_pbg_102",
+    "code": "BER-PBG-102",
+    "name": "Cosy 1-bedroom in Kastanienallee",
+    "buildingId": "b_ber_pberg",
+    "ownerId": "o_petersen",
+    "managerId": "m_arbio",
+    "city": "Berlin",
+    "floor": 1,
+    "bedrooms": 1,
+    "maxGuests": 2,
+    "access": {
+      "type": "keypad",
+      "code": "988095",
+      "instructions": "Keypad at the building door, then key from the keybox next to the apartment door."
+    },
+    "wifi": {
+      "ssid": "Stay-BER-PBG-102",
+      "password": "stay-662667"
+    },
+    "appliances": [
+      {
+        "kind": "boiler",
+        "model": "Stiebel Eltron DHB-E (electric)",
+        "location": "The water heater is under the bathroom sink.",
+        "selfHelpSteps": [
+          "The water heater is under the bathroom sink.",
+          "Check the fuse box in the hallway: switch 'Durchlauferhitzer' must be up.",
+          "Run the hot tap for 1 minute."
+        ]
+      },
+      {
+        "kind": "smart_lock",
+        "model": "keypad",
+        "selfHelpSteps": [
+          "Type the code and press #.",
+          "Turn the handle within 5 seconds."
+        ]
+      },
+      {
+        "kind": "router",
+        "model": "FRITZ!Box 7590",
+        "location": "Hallway shelf",
+        "selfHelpSteps": [
+          "Unplug the router for 10 seconds.",
+          "Plug it back in and wait 3 minutes."
+        ]
+      },
+      {
+        "kind": "water_main",
+        "location": "The stop valve is under the kitchen sink.",
+        "selfHelpSteps": []
+      }
+    ],
+    "houseRules": [
+      "Quiet hours 22:00–07:00",
+      "No smoking",
+      "No parties"
+    ]
+  },
+  {
+    "id": "u_ber_bgm_101",
+    "code": "BER-BGM-101",
+    "name": "Quiet 2-bedroom in Bergmannstraße",
+    "buildingId": "b_ber_berg",
+    "ownerId": "o_nordwerk",
+    "managerId": "m_arbio",
+    "city": "Berlin",
+    "floor": 1,
+    "bedrooms": 2,
+    "maxGuests": 4,
+    "access": {
+      "type": "keypad",
+      "code": "609801",
+      "instructions": "Keypad at the building door, then key from the keybox next to the apartment door."
+    },
+    "wifi": {
+      "ssid": "Stay-BER-BGM-101",
+      "password": "stay-680664"
+    },
+    "appliances": [
+      {
+        "kind": "boiler",
+        "model": "Junkers Cerapur",
+        "location": "The boiler is in the bathroom behind the mirror door.",
+        "selfHelpSteps": [
+          "The boiler is in the bathroom behind the mirror door.",
+          "If the display shows an error code, press 'reset' once.",
+          "Wait 2 minutes, then run the hot tap."
+        ]
+      },
+      {
+        "kind": "smart_lock",
+        "model": "keypad",
+        "selfHelpSteps": [
+          "Type the code and press #.",
+          "Turn the handle within 5 seconds."
+        ]
+      },
+      {
+        "kind": "router",
+        "model": "FRITZ!Box 7590",
+        "location": "Hallway shelf",
+        "selfHelpSteps": [
+          "Unplug the router for 10 seconds.",
+          "Plug it back in and wait 3 minutes."
+        ]
+      },
+      {
+        "kind": "water_main",
+        "location": "The stop valve is under the kitchen sink.",
+        "selfHelpSteps": []
+      }
+    ],
+    "houseRules": [
+      "Quiet hours 22:00–07:00",
+      "No smoking",
+      "No parties"
+    ]
+  },
+  {
+    "id": "u_ber_bgm_102",
+    "code": "BER-BGM-102",
+    "name": "Cosy 1-bedroom in Bergmannstraße",
+    "buildingId": "b_ber_berg",
+    "ownerId": "o_nordwerk",
+    "managerId": "m_arbio",
+    "city": "Berlin",
+    "floor": 1,
+    "bedrooms": 1,
+    "maxGuests": 2,
+    "access": {
+      "type": "keypad",
+      "code": "609802",
+      "instructions": "Keypad at the building door, then key from the keybox next to the apartment door."
+    },
+    "wifi": {
+      "ssid": "Stay-BER-BGM-102",
+      "password": "stay-509847"
+    },
+    "appliances": [
+      {
+        "kind": "boiler",
+        "model": "Stiebel Eltron DHB-E (electric)",
+        "location": "The water heater is under the bathroom sink.",
+        "selfHelpSteps": [
+          "The water heater is under the bathroom sink.",
+          "Check the fuse box in the hallway: switch 'Durchlauferhitzer' must be up.",
+          "Run the hot tap for 1 minute."
+        ]
+      },
+      {
+        "kind": "smart_lock",
+        "model": "keypad",
+        "selfHelpSteps": [
+          "Type the code and press #.",
+          "Turn the handle within 5 seconds."
+        ]
+      },
+      {
+        "kind": "router",
+        "model": "FRITZ!Box 7590",
+        "location": "Hallway shelf",
+        "selfHelpSteps": [
+          "Unplug the router for 10 seconds.",
+          "Plug it back in and wait 3 minutes."
+        ]
+      },
+      {
+        "kind": "water_main",
+        "location": "The stop valve is under the kitchen sink.",
+        "selfHelpSteps": []
+      }
+    ],
+    "houseRules": [
+      "Quiet hours 22:00–07:00",
+      "No smoking",
+      "No parties"
+    ]
+  },
+  {
+    "id": "u_ber_bgm_201",
+    "code": "BER-BGM-201",
+    "name": "Spacious 2-bedroom in Bergmannstraße",
+    "buildingId": "b_ber_berg",
+    "ownerId": "o_nordwerk",
+    "managerId": "m_arbio",
+    "city": "Berlin",
+    "floor": 2,
+    "bedrooms": 2,
+    "maxGuests": 4,
+    "access": {
+      "type": "keypad",
+      "code": "610762",
+      "instructions": "Keypad at the building door, then key from the keybox next to the apartment door."
+    },
+    "wifi": {
+      "ssid": "Stay-BER-BGM-201",
+      "password": "stay-325345"
+    },
+    "appliances": [
+      {
+        "kind": "boiler",
+        "model": "Vaillant ecoTEC plus",
+        "location": "Open the cupboard left of the kitchen sink.",
+        "selfHelpSteps": [
+          "Open the cupboard left of the kitchen sink.",
+          "Check the pressure gauge is between 1 and 2 bar.",
+          "Press the reset button (flame symbol) for 3 seconds.",
+          "Wait 2 minutes, then run the hot tap."
+        ]
+      },
+      {
+        "kind": "smart_lock",
+        "model": "keypad",
+        "selfHelpSteps": [
+          "Type the code and press #.",
+          "Turn the handle within 5 seconds."
+        ]
+      },
+      {
+        "kind": "router",
+        "model": "FRITZ!Box 7590",
+        "location": "Hallway shelf",
+        "selfHelpSteps": [
+          "Unplug the router for 10 seconds.",
+          "Plug it back in and wait 3 minutes."
+        ]
+      },
+      {
+        "kind": "water_main",
+        "location": "The stop valve is under the kitchen sink.",
+        "selfHelpSteps": []
+      }
+    ],
+    "houseRules": [
+      "Quiet hours 22:00–07:00",
+      "No smoking",
+      "No parties"
+    ]
+  },
+  {
+    "id": "u_cgn_ehr_101",
+    "code": "CGN-EHR-101",
+    "name": "Quiet 2-bedroom in Ehrenstraße",
+    "buildingId": "b_cgn_ehr",
+    "ownerId": "o_nordwerk",
+    "managerId": "m_arbio",
+    "city": "Cologne",
+    "floor": 1,
+    "bedrooms": 2,
+    "maxGuests": 4,
+    "access": {
+      "type": "keypad",
+      "code": "586233",
+      "instructions": "Keypad at the building door, then key from the keybox next to the apartment door."
+    },
+    "wifi": {
+      "ssid": "Stay-CGN-EHR-101",
+      "password": "stay-800193"
+    },
+    "appliances": [
+      {
+        "kind": "boiler",
+        "model": "Junkers Cerapur",
+        "location": "The boiler is in the bathroom behind the mirror door.",
+        "selfHelpSteps": [
+          "The boiler is in the bathroom behind the mirror door.",
+          "If the display shows an error code, press 'reset' once.",
+          "Wait 2 minutes, then run the hot tap."
+        ]
+      },
+      {
+        "kind": "smart_lock",
+        "model": "keypad",
+        "selfHelpSteps": [
+          "Type the code and press #.",
+          "Turn the handle within 5 seconds."
+        ]
+      },
+      {
+        "kind": "router",
+        "model": "FRITZ!Box 7590",
+        "location": "Hallway shelf",
+        "selfHelpSteps": [
+          "Unplug the router for 10 seconds.",
+          "Plug it back in and wait 3 minutes."
+        ]
+      },
+      {
+        "kind": "water_main",
+        "location": "The stop valve is under the kitchen sink.",
+        "selfHelpSteps": []
+      }
+    ],
+    "houseRules": [
+      "Quiet hours 22:00–07:00",
+      "No smoking",
+      "No parties"
+    ]
+  },
+  {
+    "id": "u_cgn_ehr_102",
+    "code": "CGN-EHR-102",
+    "name": "Cosy 2-bedroom in Ehrenstraße",
+    "buildingId": "b_cgn_ehr",
+    "ownerId": "o_nordwerk",
+    "managerId": "m_arbio",
+    "city": "Cologne",
+    "floor": 1,
+    "bedrooms": 2,
+    "maxGuests": 4,
+    "access": {
+      "type": "keypad",
+      "code": "586234",
+      "instructions": "Keypad at the building door, then key from the keybox next to the apartment door."
+    },
+    "wifi": {
+      "ssid": "Stay-CGN-EHR-102",
+      "password": "stay-629376"
+    },
+    "appliances": [
+      {
+        "kind": "boiler",
+        "model": "Stiebel Eltron DHB-E (electric)",
+        "location": "The water heater is under the bathroom sink.",
+        "selfHelpSteps": [
+          "The water heater is under the bathroom sink.",
+          "Check the fuse box in the hallway: switch 'Durchlauferhitzer' must be up.",
+          "Run the hot tap for 1 minute."
+        ]
+      },
+      {
+        "kind": "smart_lock",
+        "model": "keypad",
+        "selfHelpSteps": [
+          "Type the code and press #.",
+          "Turn the handle within 5 seconds."
+        ]
+      },
+      {
+        "kind": "router",
+        "model": "FRITZ!Box 7590",
+        "location": "Hallway shelf",
+        "selfHelpSteps": [
+          "Unplug the router for 10 seconds.",
+          "Plug it back in and wait 3 minutes."
+        ]
+      },
+      {
+        "kind": "water_main",
+        "location": "The stop valve is under the kitchen sink.",
+        "selfHelpSteps": []
+      }
+    ],
+    "houseRules": [
+      "Quiet hours 22:00–07:00",
+      "No smoking",
+      "No parties"
+    ]
+  },
+  {
+    "id": "u_cgn_ehr_203",
+    "code": "CGN-EHR-203",
+    "name": "Spacious 3-bedroom in Ehrenstraße",
+    "buildingId": "b_cgn_ehr",
+    "ownerId": "o_nordwerk",
+    "managerId": "m_arbio",
+    "city": "Cologne",
+    "floor": 2,
+    "bedrooms": 3,
+    "maxGuests": 6,
+    "access": {
+      "type": "keypad",
+      "code": "587196",
+      "instructions": "Keypad at the building door, then key from the keybox next to the apartment door."
+    },
+    "wifi": {
+      "ssid": "Stay-CGN-EHR-203",
+      "password": "stay-103240"
+    },
+    "appliances": [
+      {
+        "kind": "boiler",
+        "model": "Vaillant ecoTEC plus",
+        "location": "Open the cupboard left of the kitchen sink.",
+        "selfHelpSteps": [
+          "Open the cupboard left of the kitchen sink.",
+          "Check the pressure gauge is between 1 and 2 bar.",
+          "Press the reset button (flame symbol) for 3 seconds.",
+          "Wait 2 minutes, then run the hot tap."
+        ]
+      },
+      {
+        "kind": "smart_lock",
+        "model": "keypad",
+        "selfHelpSteps": [
+          "Type the code and press #.",
+          "Turn the handle within 5 seconds."
+        ]
+      },
+      {
+        "kind": "router",
+        "model": "FRITZ!Box 7590",
+        "location": "Hallway shelf",
+        "selfHelpSteps": [
+          "Unplug the router for 10 seconds.",
+          "Plug it back in and wait 3 minutes."
+        ]
+      },
+      {
+        "kind": "water_main",
+        "location": "The stop valve is under the kitchen sink.",
+        "selfHelpSteps": []
+      }
+    ],
+    "houseRules": [
+      "Quiet hours 22:00–07:00",
+      "No smoking",
+      "No parties"
+    ]
+  },
+  {
+    "id": "u_cgn_ehr_204",
+    "code": "CGN-EHR-204",
+    "name": "Modern 1-bedroom in Ehrenstraße",
+    "buildingId": "b_cgn_ehr",
+    "ownerId": "o_nordwerk",
+    "managerId": "m_arbio",
+    "city": "Cologne",
+    "floor": 2,
+    "bedrooms": 1,
+    "maxGuests": 2,
+    "access": {
+      "type": "keypad",
+      "code": "587197",
+      "instructions": "Keypad at the building door, then key from the keybox next to the apartment door."
+    },
+    "wifi": {
+      "ssid": "Stay-CGN-EHR-204",
+      "password": "stay-832422"
+    },
+    "appliances": [
+      {
+        "kind": "boiler",
+        "model": "Junkers Cerapur",
+        "location": "The boiler is in the bathroom behind the mirror door.",
+        "selfHelpSteps": [
+          "The boiler is in the bathroom behind the mirror door.",
+          "If the display shows an error code, press 'reset' once.",
+          "Wait 2 minutes, then run the hot tap."
+        ]
+      },
+      {
+        "kind": "smart_lock",
+        "model": "keypad",
+        "selfHelpSteps": [
+          "Type the code and press #.",
+          "Turn the handle within 5 seconds."
+        ]
+      },
+      {
+        "kind": "router",
+        "model": "FRITZ!Box 7590",
+        "location": "Hallway shelf",
+        "selfHelpSteps": [
+          "Unplug the router for 10 seconds.",
+          "Plug it back in and wait 3 minutes."
+        ]
+      },
+      {
+        "kind": "water_main",
+        "location": "The stop valve is under the kitchen sink.",
+        "selfHelpSteps": []
+      }
+    ],
+    "houseRules": [
+      "Quiet hours 22:00–07:00",
+      "No smoking",
+      "No parties"
+    ]
+  },
+  {
+    "id": "u_cgn_ehr_305",
+    "code": "CGN-EHR-305",
+    "name": "Bright 2-bedroom in Ehrenstraße",
+    "buildingId": "b_cgn_ehr",
+    "ownerId": "o_nordwerk",
+    "managerId": "m_arbio",
+    "city": "Cologne",
+    "floor": 3,
+    "bedrooms": 2,
+    "maxGuests": 4,
+    "access": {
+      "type": "keypad",
+      "code": "588159",
+      "instructions": "Keypad at the building door, then key from the keybox next to the apartment door."
+    },
+    "wifi": {
+      "ssid": "Stay-CGN-EHR-305",
+      "password": "stay-306286"
+    },
+    "appliances": [
+      {
+        "kind": "boiler",
+        "model": "Stiebel Eltron DHB-E (electric)",
+        "location": "The water heater is under the bathroom sink.",
+        "selfHelpSteps": [
+          "The water heater is under the bathroom sink.",
+          "Check the fuse box in the hallway: switch 'Durchlauferhitzer' must be up.",
+          "Run the hot tap for 1 minute."
+        ]
+      },
+      {
+        "kind": "smart_lock",
+        "model": "keypad",
+        "selfHelpSteps": [
+          "Type the code and press #.",
+          "Turn the handle within 5 seconds."
+        ]
+      },
+      {
+        "kind": "router",
+        "model": "FRITZ!Box 7590",
+        "location": "Hallway shelf",
+        "selfHelpSteps": [
+          "Unplug the router for 10 seconds.",
+          "Plug it back in and wait 3 minutes."
+        ]
+      },
+      {
+        "kind": "water_main",
+        "location": "The stop valve is under the kitchen sink.",
+        "selfHelpSteps": []
+      }
+    ],
+    "houseRules": [
+      "Quiet hours 22:00–07:00",
+      "No smoking",
+      "No parties"
+    ]
+  },
+  {
+    "id": "u_cgn_ehr_306",
+    "code": "CGN-EHR-306",
+    "name": "Quiet 2-bedroom in Ehrenstraße",
+    "buildingId": "b_cgn_ehr",
+    "ownerId": "o_nordwerk",
+    "managerId": "m_arbio",
+    "city": "Cologne",
+    "floor": 3,
+    "bedrooms": 2,
+    "maxGuests": 4,
+    "access": {
+      "type": "keypad",
+      "code": "588160",
+      "instructions": "Keypad at the building door, then key from the keybox next to the apartment door."
+    },
+    "wifi": {
+      "ssid": "Stay-CGN-EHR-306",
+      "password": "stay-135469"
+    },
+    "appliances": [
+      {
+        "kind": "boiler",
+        "model": "Vaillant ecoTEC plus",
+        "location": "Open the cupboard left of the kitchen sink.",
+        "selfHelpSteps": [
+          "Open the cupboard left of the kitchen sink.",
+          "Check the pressure gauge is between 1 and 2 bar.",
+          "Press the reset button (flame symbol) for 3 seconds.",
+          "Wait 2 minutes, then run the hot tap."
+        ]
+      },
+      {
+        "kind": "smart_lock",
+        "model": "keypad",
+        "selfHelpSteps": [
+          "Type the code and press #.",
+          "Turn the handle within 5 seconds."
+        ]
+      },
+      {
+        "kind": "router",
+        "model": "FRITZ!Box 7590",
+        "location": "Hallway shelf",
+        "selfHelpSteps": [
+          "Unplug the router for 10 seconds.",
+          "Plug it back in and wait 3 minutes."
+        ]
+      },
+      {
+        "kind": "water_main",
+        "location": "The stop valve is under the kitchen sink.",
+        "selfHelpSteps": []
+      }
+    ],
+    "houseRules": [
+      "Quiet hours 22:00–07:00",
+      "No smoking",
+      "No parties"
+    ]
+  },
+  {
+    "id": "u_cgn_ehr_407",
+    "code": "CGN-EHR-407",
+    "name": "Cosy 3-bedroom in Ehrenstraße",
+    "buildingId": "b_cgn_ehr",
+    "ownerId": "o_nordwerk",
+    "managerId": "m_arbio",
+    "city": "Cologne",
+    "floor": 4,
+    "bedrooms": 3,
+    "maxGuests": 6,
+    "access": {
+      "type": "keypad",
+      "code": "589122",
+      "instructions": "Keypad at the building door, then key from the keybox next to the apartment door."
+    },
+    "wifi": {
+      "ssid": "Stay-CGN-EHR-407",
+      "password": "stay-509332"
+    },
+    "appliances": [
+      {
+        "kind": "boiler",
+        "model": "Junkers Cerapur",
+        "location": "The boiler is in the bathroom behind the mirror door.",
+        "selfHelpSteps": [
+          "The boiler is in the bathroom behind the mirror door.",
+          "If the display shows an error code, press 'reset' once.",
+          "Wait 2 minutes, then run the hot tap."
+        ]
+      },
+      {
+        "kind": "smart_lock",
+        "model": "keypad",
+        "selfHelpSteps": [
+          "Type the code and press #.",
+          "Turn the handle within 5 seconds."
+        ]
+      },
+      {
+        "kind": "router",
+        "model": "FRITZ!Box 7590",
+        "location": "Hallway shelf",
+        "selfHelpSteps": [
+          "Unplug the router for 10 seconds.",
+          "Plug it back in and wait 3 minutes."
+        ]
+      },
+      {
+        "kind": "water_main",
+        "location": "The stop valve is under the kitchen sink.",
+        "selfHelpSteps": []
+      }
+    ],
+    "houseRules": [
+      "Quiet hours 22:00–07:00",
+      "No smoking",
+      "No parties"
+    ]
+  },
+  {
+    "id": "u_cgn_ehr_408",
+    "code": "CGN-EHR-408",
+    "name": "Spacious 1-bedroom in Ehrenstraße",
+    "buildingId": "b_cgn_ehr",
+    "ownerId": "o_nordwerk",
+    "managerId": "m_arbio",
+    "city": "Cologne",
+    "floor": 4,
+    "bedrooms": 1,
+    "maxGuests": 2,
+    "access": {
+      "type": "keypad",
+      "code": "589123",
+      "instructions": "Keypad at the building door, then key from the keybox next to the apartment door."
+    },
+    "wifi": {
+      "ssid": "Stay-CGN-EHR-408",
+      "password": "stay-338515"
+    },
+    "appliances": [
+      {
+        "kind": "boiler",
+        "model": "Stiebel Eltron DHB-E (electric)",
+        "location": "The water heater is under the bathroom sink.",
+        "selfHelpSteps": [
+          "The water heater is under the bathroom sink.",
+          "Check the fuse box in the hallway: switch 'Durchlauferhitzer' must be up.",
+          "Run the hot tap for 1 minute."
+        ]
+      },
+      {
+        "kind": "smart_lock",
+        "model": "keypad",
+        "selfHelpSteps": [
+          "Type the code and press #.",
+          "Turn the handle within 5 seconds."
+        ]
+      },
+      {
+        "kind": "router",
+        "model": "FRITZ!Box 7590",
+        "location": "Hallway shelf",
+        "selfHelpSteps": [
+          "Unplug the router for 10 seconds.",
+          "Plug it back in and wait 3 minutes."
+        ]
+      },
+      {
+        "kind": "water_main",
+        "location": "The stop valve is under the kitchen sink.",
+        "selfHelpSteps": []
+      }
+    ],
+    "houseRules": [
+      "Quiet hours 22:00–07:00",
+      "No smoking",
+      "No parties"
+    ]
+  },
+  {
+    "id": "u_fra_brg_101",
+    "code": "FRA-BRG-101",
+    "name": "Quiet 2-bedroom in Berger",
+    "buildingId": "b_fra_brg",
+    "ownerId": "o_nordwerk",
+    "managerId": "m_arbio",
+    "city": "Frankfurt",
+    "floor": 1,
+    "bedrooms": 2,
+    "maxGuests": 4,
+    "access": {
+      "type": "keypad",
+      "code": "357440",
+      "instructions": "Keypad at the building door, then key from the keybox next to the apartment door."
+    },
+    "wifi": {
+      "ssid": "Stay-FRA-BRG-101",
+      "password": "stay-977498"
+    },
+    "appliances": [
+      {
+        "kind": "boiler",
+        "model": "Junkers Cerapur",
+        "location": "The boiler is in the bathroom behind the mirror door.",
+        "selfHelpSteps": [
+          "The boiler is in the bathroom behind the mirror door.",
+          "If the display shows an error code, press 'reset' once.",
+          "Wait 2 minutes, then run the hot tap."
+        ]
+      },
+      {
+        "kind": "smart_lock",
+        "model": "keypad",
+        "selfHelpSteps": [
+          "Type the code and press #.",
+          "Turn the handle within 5 seconds."
+        ]
+      },
+      {
+        "kind": "router",
+        "model": "FRITZ!Box 7590",
+        "location": "Hallway shelf",
+        "selfHelpSteps": [
+          "Unplug the router for 10 seconds.",
+          "Plug it back in and wait 3 minutes."
+        ]
+      },
+      {
+        "kind": "water_main",
+        "location": "The stop valve is under the kitchen sink.",
+        "selfHelpSteps": []
+      }
+    ],
+    "houseRules": [
+      "Quiet hours 22:00–07:00",
+      "No smoking",
+      "No parties"
+    ]
+  },
+  {
+    "id": "u_fra_brg_102",
+    "code": "FRA-BRG-102",
+    "name": "Cosy 2-bedroom in Berger",
+    "buildingId": "b_fra_brg",
+    "ownerId": "o_nordwerk",
+    "managerId": "m_arbio",
+    "city": "Frankfurt",
+    "floor": 1,
+    "bedrooms": 2,
+    "maxGuests": 4,
+    "access": {
+      "type": "keypad",
+      "code": "357441",
+      "instructions": "Keypad at the building door, then key from the keybox next to the apartment door."
+    },
+    "wifi": {
+      "ssid": "Stay-FRA-BRG-102",
+      "password": "stay-806681"
+    },
+    "appliances": [
+      {
+        "kind": "boiler",
+        "model": "Stiebel Eltron DHB-E (electric)",
+        "location": "The water heater is under the bathroom sink.",
+        "selfHelpSteps": [
+          "The water heater is under the bathroom sink.",
+          "Check the fuse box in the hallway: switch 'Durchlauferhitzer' must be up.",
+          "Run the hot tap for 1 minute."
+        ]
+      },
+      {
+        "kind": "smart_lock",
+        "model": "keypad",
+        "selfHelpSteps": [
+          "Type the code and press #.",
+          "Turn the handle within 5 seconds."
+        ]
+      },
+      {
+        "kind": "router",
+        "model": "FRITZ!Box 7590",
+        "location": "Hallway shelf",
+        "selfHelpSteps": [
+          "Unplug the router for 10 seconds.",
+          "Plug it back in and wait 3 minutes."
+        ]
+      },
+      {
+        "kind": "water_main",
+        "location": "The stop valve is under the kitchen sink.",
+        "selfHelpSteps": []
+      }
+    ],
+    "houseRules": [
+      "Quiet hours 22:00–07:00",
+      "No smoking",
+      "No parties"
+    ]
+  },
+  {
+    "id": "u_fra_brg_203",
+    "code": "FRA-BRG-203",
+    "name": "Spacious 3-bedroom in Berger",
+    "buildingId": "b_fra_brg",
+    "ownerId": "o_nordwerk",
+    "managerId": "m_arbio",
+    "city": "Frankfurt",
+    "floor": 2,
+    "bedrooms": 3,
+    "maxGuests": 6,
+    "access": {
+      "type": "keypad",
+      "code": "358403",
+      "instructions": "Keypad at the building door, then key from the keybox next to the apartment door."
+    },
+    "wifi": {
+      "ssid": "Stay-FRA-BRG-203",
+      "password": "stay-280545"
+    },
+    "appliances": [
+      {
+        "kind": "boiler",
+        "model": "Vaillant ecoTEC plus",
+        "location": "Open the cupboard left of the kitchen sink.",
+        "selfHelpSteps": [
+          "Open the cupboard left of the kitchen sink.",
+          "Check the pressure gauge is between 1 and 2 bar.",
+          "Press the reset button (flame symbol) for 3 seconds.",
+          "Wait 2 minutes, then run the hot tap."
+        ]
+      },
+      {
+        "kind": "smart_lock",
+        "model": "keypad",
+        "selfHelpSteps": [
+          "Type the code and press #.",
+          "Turn the handle within 5 seconds."
+        ]
+      },
+      {
+        "kind": "router",
+        "model": "FRITZ!Box 7590",
+        "location": "Hallway shelf",
+        "selfHelpSteps": [
+          "Unplug the router for 10 seconds.",
+          "Plug it back in and wait 3 minutes."
+        ]
+      },
+      {
+        "kind": "water_main",
+        "location": "The stop valve is under the kitchen sink.",
+        "selfHelpSteps": []
+      }
+    ],
+    "houseRules": [
+      "Quiet hours 22:00–07:00",
+      "No smoking",
+      "No parties"
+    ]
+  },
+  {
+    "id": "u_fra_brg_204",
+    "code": "FRA-BRG-204",
+    "name": "Modern 1-bedroom in Berger",
+    "buildingId": "b_fra_brg",
+    "ownerId": "o_nordwerk",
+    "managerId": "m_arbio",
+    "city": "Frankfurt",
+    "floor": 2,
+    "bedrooms": 1,
+    "maxGuests": 2,
+    "access": {
+      "type": "keypad",
+      "code": "358404",
+      "instructions": "Keypad at the building door, then key from the keybox next to the apartment door."
+    },
+    "wifi": {
+      "ssid": "Stay-FRA-BRG-204",
+      "password": "stay-109728"
+    },
+    "appliances": [
+      {
+        "kind": "boiler",
+        "model": "Junkers Cerapur",
+        "location": "The boiler is in the bathroom behind the mirror door.",
+        "selfHelpSteps": [
+          "The boiler is in the bathroom behind the mirror door.",
+          "If the display shows an error code, press 'reset' once.",
+          "Wait 2 minutes, then run the hot tap."
+        ]
+      },
+      {
+        "kind": "smart_lock",
+        "model": "keypad",
+        "selfHelpSteps": [
+          "Type the code and press #.",
+          "Turn the handle within 5 seconds."
+        ]
+      },
+      {
+        "kind": "router",
+        "model": "FRITZ!Box 7590",
+        "location": "Hallway shelf",
+        "selfHelpSteps": [
+          "Unplug the router for 10 seconds.",
+          "Plug it back in and wait 3 minutes."
+        ]
+      },
+      {
+        "kind": "water_main",
+        "location": "The stop valve is under the kitchen sink.",
+        "selfHelpSteps": []
+      }
+    ],
+    "houseRules": [
+      "Quiet hours 22:00–07:00",
+      "No smoking",
+      "No parties"
+    ]
+  },
+  {
+    "id": "u_fra_brg_305",
+    "code": "FRA-BRG-305",
+    "name": "Bright 2-bedroom in Berger",
+    "buildingId": "b_fra_brg",
+    "ownerId": "o_nordwerk",
+    "managerId": "m_arbio",
+    "city": "Frankfurt",
+    "floor": 3,
+    "bedrooms": 2,
+    "maxGuests": 4,
+    "access": {
+      "type": "keypad",
+      "code": "359366",
+      "instructions": "Keypad at the building door, then key from the keybox next to the apartment door."
+    },
+    "wifi": {
+      "ssid": "Stay-FRA-BRG-305",
+      "password": "stay-483591"
+    },
+    "appliances": [
+      {
+        "kind": "boiler",
+        "model": "Stiebel Eltron DHB-E (electric)",
+        "location": "The water heater is under the bathroom sink.",
+        "selfHelpSteps": [
+          "The water heater is under the bathroom sink.",
+          "Check the fuse box in the hallway: switch 'Durchlauferhitzer' must be up.",
+          "Run the hot tap for 1 minute."
+        ]
+      },
+      {
+        "kind": "smart_lock",
+        "model": "keypad",
+        "selfHelpSteps": [
+          "Type the code and press #.",
+          "Turn the handle within 5 seconds."
+        ]
+      },
+      {
+        "kind": "router",
+        "model": "FRITZ!Box 7590",
+        "location": "Hallway shelf",
+        "selfHelpSteps": [
+          "Unplug the router for 10 seconds.",
+          "Plug it back in and wait 3 minutes."
+        ]
+      },
+      {
+        "kind": "water_main",
+        "location": "The stop valve is under the kitchen sink.",
+        "selfHelpSteps": []
+      }
+    ],
+    "houseRules": [
+      "Quiet hours 22:00–07:00",
+      "No smoking",
+      "No parties"
+    ]
+  },
+  {
+    "id": "u_fra_brg_306",
+    "code": "FRA-BRG-306",
+    "name": "Quiet 2-bedroom in Berger",
+    "buildingId": "b_fra_brg",
+    "ownerId": "o_nordwerk",
+    "managerId": "m_arbio",
+    "city": "Frankfurt",
+    "floor": 3,
+    "bedrooms": 2,
+    "maxGuests": 4,
+    "access": {
+      "type": "keypad",
+      "code": "359367",
+      "instructions": "Keypad at the building door, then key from the keybox next to the apartment door."
+    },
+    "wifi": {
+      "ssid": "Stay-FRA-BRG-306",
+      "password": "stay-312774"
+    },
+    "appliances": [
+      {
+        "kind": "boiler",
+        "model": "Vaillant ecoTEC plus",
+        "location": "Open the cupboard left of the kitchen sink.",
+        "selfHelpSteps": [
+          "Open the cupboard left of the kitchen sink.",
+          "Check the pressure gauge is between 1 and 2 bar.",
+          "Press the reset button (flame symbol) for 3 seconds.",
+          "Wait 2 minutes, then run the hot tap."
+        ]
+      },
+      {
+        "kind": "smart_lock",
+        "model": "keypad",
+        "selfHelpSteps": [
+          "Type the code and press #.",
+          "Turn the handle within 5 seconds."
+        ]
+      },
+      {
+        "kind": "router",
+        "model": "FRITZ!Box 7590",
+        "location": "Hallway shelf",
+        "selfHelpSteps": [
+          "Unplug the router for 10 seconds.",
+          "Plug it back in and wait 3 minutes."
+        ]
+      },
+      {
+        "kind": "water_main",
+        "location": "The stop valve is under the kitchen sink.",
+        "selfHelpSteps": []
+      }
+    ],
+    "houseRules": [
+      "Quiet hours 22:00–07:00",
+      "No smoking",
+      "No parties"
+    ]
+  },
+  {
+    "id": "u_ham_sch_101",
+    "code": "HAM-SCH-101",
+    "name": "Quiet 2-bedroom in Schanzenstraße",
+    "buildingId": "b_ham_sch",
+    "ownerId": "o_hanse",
+    "managerId": "m_arbio",
+    "city": "Hamburg",
+    "floor": 1,
+    "bedrooms": 2,
+    "maxGuests": 4,
+    "access": {
+      "type": "keypad",
+      "code": "256518",
+      "instructions": "Keypad at the building door, then key from the keybox next to the apartment door."
+    },
+    "wifi": {
+      "ssid": "Stay-HAM-SCH-101",
+      "password": "stay-689927"
+    },
+    "appliances": [
+      {
+        "kind": "boiler",
+        "model": "Junkers Cerapur",
+        "location": "The boiler is in the bathroom behind the mirror door.",
+        "selfHelpSteps": [
+          "The boiler is in the bathroom behind the mirror door.",
+          "If the display shows an error code, press 'reset' once.",
+          "Wait 2 minutes, then run the hot tap."
+        ]
+      },
+      {
+        "kind": "smart_lock",
+        "model": "keypad",
+        "selfHelpSteps": [
+          "Type the code and press #.",
+          "Turn the handle within 5 seconds."
+        ]
+      },
+      {
+        "kind": "router",
+        "model": "FRITZ!Box 7590",
+        "location": "Hallway shelf",
+        "selfHelpSteps": [
+          "Unplug the router for 10 seconds.",
+          "Plug it back in and wait 3 minutes."
+        ]
+      },
+      {
+        "kind": "water_main",
+        "location": "The stop valve is under the kitchen sink.",
+        "selfHelpSteps": []
+      }
+    ],
+    "houseRules": [
+      "Quiet hours 22:00–07:00",
+      "No smoking",
+      "No parties"
+    ]
+  },
+  {
+    "id": "u_ham_sch_102",
+    "code": "HAM-SCH-102",
+    "name": "Cosy 2-bedroom in Schanzenstraße",
+    "buildingId": "b_ham_sch",
+    "ownerId": "o_hanse",
+    "managerId": "m_arbio",
+    "city": "Hamburg",
+    "floor": 1,
+    "bedrooms": 2,
+    "maxGuests": 4,
+    "access": {
+      "type": "keypad",
+      "code": "256519",
+      "instructions": "Keypad at the building door, then key from the keybox next to the apartment door."
+    },
+    "wifi": {
+      "ssid": "Stay-HAM-SCH-102",
+      "password": "stay-519110"
+    },
+    "appliances": [
+      {
+        "kind": "boiler",
+        "model": "Stiebel Eltron DHB-E (electric)",
+        "location": "The water heater is under the bathroom sink.",
+        "selfHelpSteps": [
+          "The water heater is under the bathroom sink.",
+          "Check the fuse box in the hallway: switch 'Durchlauferhitzer' must be up.",
+          "Run the hot tap for 1 minute."
+        ]
+      },
+      {
+        "kind": "smart_lock",
+        "model": "keypad",
+        "selfHelpSteps": [
+          "Type the code and press #.",
+          "Turn the handle within 5 seconds."
+        ]
+      },
+      {
+        "kind": "router",
+        "model": "FRITZ!Box 7590",
+        "location": "Hallway shelf",
+        "selfHelpSteps": [
+          "Unplug the router for 10 seconds.",
+          "Plug it back in and wait 3 minutes."
+        ]
+      },
+      {
+        "kind": "water_main",
+        "location": "The stop valve is under the kitchen sink.",
+        "selfHelpSteps": []
+      }
+    ],
+    "houseRules": [
+      "Quiet hours 22:00–07:00",
+      "No smoking",
+      "No parties"
+    ]
+  },
+  {
+    "id": "u_ham_sch_203",
+    "code": "HAM-SCH-203",
+    "name": "Spacious 3-bedroom in Schanzenstraße",
+    "buildingId": "b_ham_sch",
+    "ownerId": "o_hanse",
+    "managerId": "m_arbio",
+    "city": "Hamburg",
+    "floor": 2,
+    "bedrooms": 3,
+    "maxGuests": 6,
+    "access": {
+      "type": "keypad",
+      "code": "257481",
+      "instructions": "Keypad at the building door, then key from the keybox next to the apartment door."
+    },
+    "wifi": {
+      "ssid": "Stay-HAM-SCH-203",
+      "password": "stay-892973"
+    },
+    "appliances": [
+      {
+        "kind": "boiler",
+        "model": "Vaillant ecoTEC plus",
+        "location": "Open the cupboard left of the kitchen sink.",
+        "selfHelpSteps": [
+          "Open the cupboard left of the kitchen sink.",
+          "Check the pressure gauge is between 1 and 2 bar.",
+          "Press the reset button (flame symbol) for 3 seconds.",
+          "Wait 2 minutes, then run the hot tap."
+        ]
+      },
+      {
+        "kind": "smart_lock",
+        "model": "keypad",
+        "selfHelpSteps": [
+          "Type the code and press #.",
+          "Turn the handle within 5 seconds."
+        ]
+      },
+      {
+        "kind": "router",
+        "model": "FRITZ!Box 7590",
+        "location": "Hallway shelf",
+        "selfHelpSteps": [
+          "Unplug the router for 10 seconds.",
+          "Plug it back in and wait 3 minutes."
+        ]
+      },
+      {
+        "kind": "water_main",
+        "location": "The stop valve is under the kitchen sink.",
+        "selfHelpSteps": []
+      }
+    ],
+    "houseRules": [
+      "Quiet hours 22:00–07:00",
+      "No smoking",
+      "No parties"
+    ]
+  },
+  {
+    "id": "u_ham_sch_204",
+    "code": "HAM-SCH-204",
+    "name": "Modern 1-bedroom in Schanzenstraße",
+    "buildingId": "b_ham_sch",
+    "ownerId": "o_hanse",
+    "managerId": "m_arbio",
+    "city": "Hamburg",
+    "floor": 2,
+    "bedrooms": 1,
+    "maxGuests": 2,
+    "access": {
+      "type": "keypad",
+      "code": "257482",
+      "instructions": "Keypad at the building door, then key from the keybox next to the apartment door."
+    },
+    "wifi": {
+      "ssid": "Stay-HAM-SCH-204",
+      "password": "stay-722156"
+    },
+    "appliances": [
+      {
+        "kind": "boiler",
+        "model": "Junkers Cerapur",
+        "location": "The boiler is in the bathroom behind the mirror door.",
+        "selfHelpSteps": [
+          "The boiler is in the bathroom behind the mirror door.",
+          "If the display shows an error code, press 'reset' once.",
+          "Wait 2 minutes, then run the hot tap."
+        ]
+      },
+      {
+        "kind": "smart_lock",
+        "model": "keypad",
+        "selfHelpSteps": [
+          "Type the code and press #.",
+          "Turn the handle within 5 seconds."
+        ]
+      },
+      {
+        "kind": "router",
+        "model": "FRITZ!Box 7590",
+        "location": "Hallway shelf",
+        "selfHelpSteps": [
+          "Unplug the router for 10 seconds.",
+          "Plug it back in and wait 3 minutes."
+        ]
+      },
+      {
+        "kind": "water_main",
+        "location": "The stop valve is under the kitchen sink.",
+        "selfHelpSteps": []
+      }
+    ],
+    "houseRules": [
+      "Quiet hours 22:00–07:00",
+      "No smoking",
+      "No parties"
+    ]
+  },
+  {
+    "id": "u_ham_sch_305",
+    "code": "HAM-SCH-305",
+    "name": "Bright 2-bedroom in Schanzenstraße",
+    "buildingId": "b_ham_sch",
+    "ownerId": "o_hanse",
+    "managerId": "m_arbio",
+    "city": "Hamburg",
+    "floor": 3,
+    "bedrooms": 2,
+    "maxGuests": 4,
+    "access": {
+      "type": "keypad",
+      "code": "258444",
+      "instructions": "Keypad at the building door, then key from the keybox next to the apartment door."
+    },
+    "wifi": {
+      "ssid": "Stay-HAM-SCH-305",
+      "password": "stay-196020"
+    },
+    "appliances": [
+      {
+        "kind": "boiler",
+        "model": "Stiebel Eltron DHB-E (electric)",
+        "location": "The water heater is under the bathroom sink.",
+        "selfHelpSteps": [
+          "The water heater is under the bathroom sink.",
+          "Check the fuse box in the hallway: switch 'Durchlauferhitzer' must be up.",
+          "Run the hot tap for 1 minute."
+        ]
+      },
+      {
+        "kind": "smart_lock",
+        "model": "keypad",
+        "selfHelpSteps": [
+          "Type the code and press #.",
+          "Turn the handle within 5 seconds."
+        ]
+      },
+      {
+        "kind": "router",
+        "model": "FRITZ!Box 7590",
+        "location": "Hallway shelf",
+        "selfHelpSteps": [
+          "Unplug the router for 10 seconds.",
+          "Plug it back in and wait 3 minutes."
+        ]
+      },
+      {
+        "kind": "water_main",
+        "location": "The stop valve is under the kitchen sink.",
+        "selfHelpSteps": []
+      }
+    ],
+    "houseRules": [
+      "Quiet hours 22:00–07:00",
+      "No smoking",
+      "No parties"
+    ]
+  },
+  {
+    "id": "u_ham_sch_306",
+    "code": "HAM-SCH-306",
+    "name": "Quiet 2-bedroom in Schanzenstraße",
+    "buildingId": "b_ham_sch",
+    "ownerId": "o_hanse",
+    "managerId": "m_arbio",
+    "city": "Hamburg",
+    "floor": 3,
+    "bedrooms": 2,
+    "maxGuests": 4,
+    "access": {
+      "type": "keypad",
+      "code": "258445",
+      "instructions": "Keypad at the building door, then key from the keybox next to the apartment door."
+    },
+    "wifi": {
+      "ssid": "Stay-HAM-SCH-306",
+      "password": "stay-925202"
+    },
+    "appliances": [
+      {
+        "kind": "boiler",
+        "model": "Vaillant ecoTEC plus",
+        "location": "Open the cupboard left of the kitchen sink.",
+        "selfHelpSteps": [
+          "Open the cupboard left of the kitchen sink.",
+          "Check the pressure gauge is between 1 and 2 bar.",
+          "Press the reset button (flame symbol) for 3 seconds.",
+          "Wait 2 minutes, then run the hot tap."
+        ]
+      },
+      {
+        "kind": "smart_lock",
+        "model": "keypad",
+        "selfHelpSteps": [
+          "Type the code and press #.",
+          "Turn the handle within 5 seconds."
+        ]
+      },
+      {
+        "kind": "router",
+        "model": "FRITZ!Box 7590",
+        "location": "Hallway shelf",
+        "selfHelpSteps": [
+          "Unplug the router for 10 seconds.",
+          "Plug it back in and wait 3 minutes."
+        ]
+      },
+      {
+        "kind": "water_main",
+        "location": "The stop valve is under the kitchen sink.",
+        "selfHelpSteps": []
+      }
+    ],
+    "houseRules": [
+      "Quiet hours 22:00–07:00",
+      "No smoking",
+      "No parties"
+    ]
+  },
+  {
+    "id": "u_ham_ott_101",
+    "code": "HAM-OTT-101",
+    "name": "Quiet 2-bedroom in Ottenser",
+    "buildingId": "b_ham_ott",
+    "ownerId": "o_hanse",
+    "managerId": "m_arbio",
+    "city": "Hamburg",
+    "floor": 1,
+    "bedrooms": 2,
+    "maxGuests": 4,
+    "access": {
+      "type": "keypad",
+      "code": "816221",
+      "instructions": "Keypad at the building door, then key from the keybox next to the apartment door."
+    },
+    "wifi": {
+      "ssid": "Stay-HAM-OTT-101",
+      "password": "stay-796346"
+    },
+    "appliances": [
+      {
+        "kind": "boiler",
+        "model": "Junkers Cerapur",
+        "location": "The boiler is in the bathroom behind the mirror door.",
+        "selfHelpSteps": [
+          "The boiler is in the bathroom behind the mirror door.",
+          "If the display shows an error code, press 'reset' once.",
+          "Wait 2 minutes, then run the hot tap."
+        ]
+      },
+      {
+        "kind": "smart_lock",
+        "model": "keypad",
+        "selfHelpSteps": [
+          "Type the code and press #.",
+          "Turn the handle within 5 seconds."
+        ]
+      },
+      {
+        "kind": "router",
+        "model": "FRITZ!Box 7590",
+        "location": "Hallway shelf",
+        "selfHelpSteps": [
+          "Unplug the router for 10 seconds.",
+          "Plug it back in and wait 3 minutes."
+        ]
+      },
+      {
+        "kind": "water_main",
+        "location": "The stop valve is under the kitchen sink.",
+        "selfHelpSteps": []
+      }
+    ],
+    "houseRules": [
+      "Quiet hours 22:00–07:00",
+      "No smoking",
+      "No parties"
+    ]
+  },
+  {
+    "id": "u_ham_ott_102",
+    "code": "HAM-OTT-102",
+    "name": "Cosy 2-bedroom in Ottenser",
+    "buildingId": "b_ham_ott",
+    "ownerId": "o_hanse",
+    "managerId": "m_arbio",
+    "city": "Hamburg",
+    "floor": 1,
+    "bedrooms": 2,
+    "maxGuests": 4,
+    "access": {
+      "type": "keypad",
+      "code": "816222",
+      "instructions": "Keypad at the building door, then key from the keybox next to the apartment door."
+    },
+    "wifi": {
+      "ssid": "Stay-HAM-OTT-102",
+      "password": "stay-625529"
+    },
+    "appliances": [
+      {
+        "kind": "boiler",
+        "model": "Stiebel Eltron DHB-E (electric)",
+        "location": "The water heater is under the bathroom sink.",
+        "selfHelpSteps": [
+          "The water heater is under the bathroom sink.",
+          "Check the fuse box in the hallway: switch 'Durchlauferhitzer' must be up.",
+          "Run the hot tap for 1 minute."
+        ]
+      },
+      {
+        "kind": "smart_lock",
+        "model": "keypad",
+        "selfHelpSteps": [
+          "Type the code and press #.",
+          "Turn the handle within 5 seconds."
+        ]
+      },
+      {
+        "kind": "router",
+        "model": "FRITZ!Box 7590",
+        "location": "Hallway shelf",
+        "selfHelpSteps": [
+          "Unplug the router for 10 seconds.",
+          "Plug it back in and wait 3 minutes."
+        ]
+      },
+      {
+        "kind": "water_main",
+        "location": "The stop valve is under the kitchen sink.",
+        "selfHelpSteps": []
+      }
+    ],
+    "houseRules": [
+      "Quiet hours 22:00–07:00",
+      "No smoking",
+      "No parties"
+    ]
+  },
+  {
+    "id": "u_ham_ott_203",
+    "code": "HAM-OTT-203",
+    "name": "Spacious 3-bedroom in Ottenser",
+    "buildingId": "b_ham_ott",
+    "ownerId": "o_hanse",
+    "managerId": "m_arbio",
+    "city": "Hamburg",
+    "floor": 2,
+    "bedrooms": 3,
+    "maxGuests": 6,
+    "access": {
+      "type": "keypad",
+      "code": "817184",
+      "instructions": "Keypad at the building door, then key from the keybox next to the apartment door."
+    },
+    "wifi": {
+      "ssid": "Stay-HAM-OTT-203",
+      "password": "stay-999392"
+    },
+    "appliances": [
+      {
+        "kind": "boiler",
+        "model": "Vaillant ecoTEC plus",
+        "location": "Open the cupboard left of the kitchen sink.",
+        "selfHelpSteps": [
+          "Open the cupboard left of the kitchen sink.",
+          "Check the pressure gauge is between 1 and 2 bar.",
+          "Press the reset button (flame symbol) for 3 seconds.",
+          "Wait 2 minutes, then run the hot tap."
+        ]
+      },
+      {
+        "kind": "smart_lock",
+        "model": "keypad",
+        "selfHelpSteps": [
+          "Type the code and press #.",
+          "Turn the handle within 5 seconds."
+        ]
+      },
+      {
+        "kind": "router",
+        "model": "FRITZ!Box 7590",
+        "location": "Hallway shelf",
+        "selfHelpSteps": [
+          "Unplug the router for 10 seconds.",
+          "Plug it back in and wait 3 minutes."
+        ]
+      },
+      {
+        "kind": "water_main",
+        "location": "The stop valve is under the kitchen sink.",
+        "selfHelpSteps": []
+      }
+    ],
+    "houseRules": [
+      "Quiet hours 22:00–07:00",
+      "No smoking",
+      "No parties"
+    ]
+  },
+  {
+    "id": "u_ham_ott_204",
+    "code": "HAM-OTT-204",
+    "name": "Modern 1-bedroom in Ottenser",
+    "buildingId": "b_ham_ott",
+    "ownerId": "o_hanse",
+    "managerId": "m_arbio",
+    "city": "Hamburg",
+    "floor": 2,
+    "bedrooms": 1,
+    "maxGuests": 2,
+    "access": {
+      "type": "keypad",
+      "code": "817185",
+      "instructions": "Keypad at the building door, then key from the keybox next to the apartment door."
+    },
+    "wifi": {
+      "ssid": "Stay-HAM-OTT-204",
+      "password": "stay-828575"
+    },
+    "appliances": [
+      {
+        "kind": "boiler",
+        "model": "Junkers Cerapur",
+        "location": "The boiler is in the bathroom behind the mirror door.",
+        "selfHelpSteps": [
+          "The boiler is in the bathroom behind the mirror door.",
+          "If the display shows an error code, press 'reset' once.",
+          "Wait 2 minutes, then run the hot tap."
+        ]
+      },
+      {
+        "kind": "smart_lock",
+        "model": "keypad",
+        "selfHelpSteps": [
+          "Type the code and press #.",
+          "Turn the handle within 5 seconds."
+        ]
+      },
+      {
+        "kind": "router",
+        "model": "FRITZ!Box 7590",
+        "location": "Hallway shelf",
+        "selfHelpSteps": [
+          "Unplug the router for 10 seconds.",
+          "Plug it back in and wait 3 minutes."
+        ]
+      },
+      {
+        "kind": "water_main",
+        "location": "The stop valve is under the kitchen sink.",
+        "selfHelpSteps": []
+      }
+    ],
+    "houseRules": [
+      "Quiet hours 22:00–07:00",
+      "No smoking",
+      "No parties"
+    ]
+  },
+  {
+    "id": "u_ham_ott_305",
+    "code": "HAM-OTT-305",
+    "name": "Bright 2-bedroom in Ottenser",
+    "buildingId": "b_ham_ott",
+    "ownerId": "o_hanse",
+    "managerId": "m_arbio",
+    "city": "Hamburg",
+    "floor": 3,
+    "bedrooms": 2,
+    "maxGuests": 4,
+    "access": {
+      "type": "keypad",
+      "code": "818147",
+      "instructions": "Keypad at the building door, then key from the keybox next to the apartment door."
+    },
+    "wifi": {
+      "ssid": "Stay-HAM-OTT-305",
+      "password": "stay-302439"
+    },
+    "appliances": [
+      {
+        "kind": "boiler",
+        "model": "Stiebel Eltron DHB-E (electric)",
+        "location": "The water heater is under the bathroom sink.",
+        "selfHelpSteps": [
+          "The water heater is under the bathroom sink.",
+          "Check the fuse box in the hallway: switch 'Durchlauferhitzer' must be up.",
+          "Run the hot tap for 1 minute."
+        ]
+      },
+      {
+        "kind": "smart_lock",
+        "model": "keypad",
+        "selfHelpSteps": [
+          "Type the code and press #.",
+          "Turn the handle within 5 seconds."
+        ]
+      },
+      {
+        "kind": "router",
+        "model": "FRITZ!Box 7590",
+        "location": "Hallway shelf",
+        "selfHelpSteps": [
+          "Unplug the router for 10 seconds.",
+          "Plug it back in and wait 3 minutes."
+        ]
+      },
+      {
+        "kind": "water_main",
+        "location": "The stop valve is under the kitchen sink.",
+        "selfHelpSteps": []
+      }
+    ],
+    "houseRules": [
+      "Quiet hours 22:00–07:00",
+      "No smoking",
+      "No parties"
+    ]
+  },
+  {
+    "id": "u_ham_ott_306",
+    "code": "HAM-OTT-306",
+    "name": "Quiet 2-bedroom in Ottenser",
+    "buildingId": "b_ham_ott",
+    "ownerId": "o_hanse",
+    "managerId": "m_arbio",
+    "city": "Hamburg",
+    "floor": 3,
+    "bedrooms": 2,
+    "maxGuests": 4,
+    "access": {
+      "type": "keypad",
+      "code": "818148",
+      "instructions": "Keypad at the building door, then key from the keybox next to the apartment door."
+    },
+    "wifi": {
+      "ssid": "Stay-HAM-OTT-306",
+      "password": "stay-131622"
+    },
+    "appliances": [
+      {
+        "kind": "boiler",
+        "model": "Vaillant ecoTEC plus",
+        "location": "Open the cupboard left of the kitchen sink.",
+        "selfHelpSteps": [
+          "Open the cupboard left of the kitchen sink.",
+          "Check the pressure gauge is between 1 and 2 bar.",
+          "Press the reset button (flame symbol) for 3 seconds.",
+          "Wait 2 minutes, then run the hot tap."
+        ]
+      },
+      {
+        "kind": "smart_lock",
+        "model": "keypad",
+        "selfHelpSteps": [
+          "Type the code and press #.",
+          "Turn the handle within 5 seconds."
+        ]
+      },
+      {
+        "kind": "router",
+        "model": "FRITZ!Box 7590",
+        "location": "Hallway shelf",
+        "selfHelpSteps": [
+          "Unplug the router for 10 seconds.",
+          "Plug it back in and wait 3 minutes."
+        ]
+      },
+      {
+        "kind": "water_main",
+        "location": "The stop valve is under the kitchen sink.",
+        "selfHelpSteps": []
+      }
+    ],
+    "houseRules": [
+      "Quiet hours 22:00–07:00",
+      "No smoking",
+      "No parties"
+    ]
+  },
+  {
+    "id": "u_lej_kls_101",
+    "code": "LEJ-KLS-101",
+    "name": "Quiet 2-bedroom in Karl-Liebknecht-Straße",
+    "buildingId": "b_lej_kls",
+    "ownerId": "o_nordwerk",
+    "managerId": "m_arbio",
+    "city": "Leipzig",
+    "floor": 1,
+    "bedrooms": 2,
+    "maxGuests": 4,
+    "access": {
+      "type": "keypad",
+      "code": "157157",
+      "instructions": "Keypad at the building door, then key from the keybox next to the apartment door."
+    },
+    "wifi": {
+      "ssid": "Stay-LEJ-KLS-101",
+      "password": "stay-156723"
+    },
+    "appliances": [
+      {
+        "kind": "boiler",
+        "model": "Junkers Cerapur",
+        "location": "The boiler is in the bathroom behind the mirror door.",
+        "selfHelpSteps": [
+          "The boiler is in the bathroom behind the mirror door.",
+          "If the display shows an error code, press 'reset' once.",
+          "Wait 2 minutes, then run the hot tap."
+        ]
+      },
+      {
+        "kind": "smart_lock",
+        "model": "keypad",
+        "selfHelpSteps": [
+          "Type the code and press #.",
+          "Turn the handle within 5 seconds."
+        ]
+      },
+      {
+        "kind": "router",
+        "model": "FRITZ!Box 7590",
+        "location": "Hallway shelf",
+        "selfHelpSteps": [
+          "Unplug the router for 10 seconds.",
+          "Plug it back in and wait 3 minutes."
+        ]
+      },
+      {
+        "kind": "water_main",
+        "location": "The stop valve is under the kitchen sink.",
+        "selfHelpSteps": []
+      }
+    ],
+    "houseRules": [
+      "Quiet hours 22:00–07:00",
+      "No smoking",
+      "No parties"
+    ]
+  },
+  {
+    "id": "u_lej_kls_102",
+    "code": "LEJ-KLS-102",
+    "name": "Cosy 2-bedroom in Karl-Liebknecht-Straße",
+    "buildingId": "b_lej_kls",
+    "ownerId": "o_nordwerk",
+    "managerId": "m_arbio",
+    "city": "Leipzig",
+    "floor": 1,
+    "bedrooms": 2,
+    "maxGuests": 4,
+    "access": {
+      "type": "keypad",
+      "code": "157158",
+      "instructions": "Keypad at the building door, then key from the keybox next to the apartment door."
+    },
+    "wifi": {
+      "ssid": "Stay-LEJ-KLS-102",
+      "password": "stay-885905"
+    },
+    "appliances": [
+      {
+        "kind": "boiler",
+        "model": "Stiebel Eltron DHB-E (electric)",
+        "location": "The water heater is under the bathroom sink.",
+        "selfHelpSteps": [
+          "The water heater is under the bathroom sink.",
+          "Check the fuse box in the hallway: switch 'Durchlauferhitzer' must be up.",
+          "Run the hot tap for 1 minute."
+        ]
+      },
+      {
+        "kind": "smart_lock",
+        "model": "keypad",
+        "selfHelpSteps": [
+          "Type the code and press #.",
+          "Turn the handle within 5 seconds."
+        ]
+      },
+      {
+        "kind": "router",
+        "model": "FRITZ!Box 7590",
+        "location": "Hallway shelf",
+        "selfHelpSteps": [
+          "Unplug the router for 10 seconds.",
+          "Plug it back in and wait 3 minutes."
+        ]
+      },
+      {
+        "kind": "water_main",
+        "location": "The stop valve is under the kitchen sink.",
+        "selfHelpSteps": []
+      }
+    ],
+    "houseRules": [
+      "Quiet hours 22:00–07:00",
+      "No smoking",
+      "No parties"
+    ]
+  },
+  {
+    "id": "u_lej_kls_203",
+    "code": "LEJ-KLS-203",
+    "name": "Spacious 3-bedroom in Karl-Liebknecht-Straße",
+    "buildingId": "b_lej_kls",
+    "ownerId": "o_nordwerk",
+    "managerId": "m_arbio",
+    "city": "Leipzig",
+    "floor": 2,
+    "bedrooms": 3,
+    "maxGuests": 6,
+    "access": {
+      "type": "keypad",
+      "code": "158120",
+      "instructions": "Keypad at the building door, then key from the keybox next to the apartment door."
+    },
+    "wifi": {
+      "ssid": "Stay-LEJ-KLS-203",
+      "password": "stay-359769"
+    },
+    "appliances": [
+      {
+        "kind": "boiler",
+        "model": "Vaillant ecoTEC plus",
+        "location": "Open the cupboard left of the kitchen sink.",
+        "selfHelpSteps": [
+          "Open the cupboard left of the kitchen sink.",
+          "Check the pressure gauge is between 1 and 2 bar.",
+          "Press the reset button (flame symbol) for 3 seconds.",
+          "Wait 2 minutes, then run the hot tap."
+        ]
+      },
+      {
+        "kind": "smart_lock",
+        "model": "keypad",
+        "selfHelpSteps": [
+          "Type the code and press #.",
+          "Turn the handle within 5 seconds."
+        ]
+      },
+      {
+        "kind": "router",
+        "model": "FRITZ!Box 7590",
+        "location": "Hallway shelf",
+        "selfHelpSteps": [
+          "Unplug the router for 10 seconds.",
+          "Plug it back in and wait 3 minutes."
+        ]
+      },
+      {
+        "kind": "water_main",
+        "location": "The stop valve is under the kitchen sink.",
+        "selfHelpSteps": []
+      }
+    ],
+    "houseRules": [
+      "Quiet hours 22:00–07:00",
+      "No smoking",
+      "No parties"
+    ]
+  },
+  {
+    "id": "u_lej_kls_204",
+    "code": "LEJ-KLS-204",
+    "name": "Modern 1-bedroom in Karl-Liebknecht-Straße",
+    "buildingId": "b_lej_kls",
+    "ownerId": "o_nordwerk",
+    "managerId": "m_arbio",
+    "city": "Leipzig",
+    "floor": 2,
+    "bedrooms": 1,
+    "maxGuests": 2,
+    "access": {
+      "type": "keypad",
+      "code": "158121",
+      "instructions": "Keypad at the building door, then key from the keybox next to the apartment door."
+    },
+    "wifi": {
+      "ssid": "Stay-LEJ-KLS-204",
+      "password": "stay-188952"
+    },
+    "appliances": [
+      {
+        "kind": "boiler",
+        "model": "Junkers Cerapur",
+        "location": "The boiler is in the bathroom behind the mirror door.",
+        "selfHelpSteps": [
+          "The boiler is in the bathroom behind the mirror door.",
+          "If the display shows an error code, press 'reset' once.",
+          "Wait 2 minutes, then run the hot tap."
+        ]
+      },
+      {
+        "kind": "smart_lock",
+        "model": "keypad",
+        "selfHelpSteps": [
+          "Type the code and press #.",
+          "Turn the handle within 5 seconds."
+        ]
+      },
+      {
+        "kind": "router",
+        "model": "FRITZ!Box 7590",
+        "location": "Hallway shelf",
+        "selfHelpSteps": [
+          "Unplug the router for 10 seconds.",
+          "Plug it back in and wait 3 minutes."
+        ]
+      },
+      {
+        "kind": "water_main",
+        "location": "The stop valve is under the kitchen sink.",
+        "selfHelpSteps": []
+      }
+    ],
+    "houseRules": [
+      "Quiet hours 22:00–07:00",
+      "No smoking",
+      "No parties"
+    ]
+  },
+  {
+    "id": "u_lej_kls_305",
+    "code": "LEJ-KLS-305",
+    "name": "Bright 2-bedroom in Karl-Liebknecht-Straße",
+    "buildingId": "b_lej_kls",
+    "ownerId": "o_nordwerk",
+    "managerId": "m_arbio",
+    "city": "Leipzig",
+    "floor": 3,
+    "bedrooms": 2,
+    "maxGuests": 4,
+    "access": {
+      "type": "keypad",
+      "code": "159083",
+      "instructions": "Keypad at the building door, then key from the keybox next to the apartment door."
+    },
+    "wifi": {
+      "ssid": "Stay-LEJ-KLS-305",
+      "password": "stay-562815"
+    },
+    "appliances": [
+      {
+        "kind": "boiler",
+        "model": "Stiebel Eltron DHB-E (electric)",
+        "location": "The water heater is under the bathroom sink.",
+        "selfHelpSteps": [
+          "The water heater is under the bathroom sink.",
+          "Check the fuse box in the hallway: switch 'Durchlauferhitzer' must be up.",
+          "Run the hot tap for 1 minute."
+        ]
+      },
+      {
+        "kind": "smart_lock",
+        "model": "keypad",
+        "selfHelpSteps": [
+          "Type the code and press #.",
+          "Turn the handle within 5 seconds."
+        ]
+      },
+      {
+        "kind": "router",
+        "model": "FRITZ!Box 7590",
+        "location": "Hallway shelf",
+        "selfHelpSteps": [
+          "Unplug the router for 10 seconds.",
+          "Plug it back in and wait 3 minutes."
+        ]
+      },
+      {
+        "kind": "water_main",
+        "location": "The stop valve is under the kitchen sink.",
+        "selfHelpSteps": []
+      }
+    ],
+    "houseRules": [
+      "Quiet hours 22:00–07:00",
+      "No smoking",
+      "No parties"
+    ]
+  },
+  {
+    "id": "u_szg_lnz_101",
+    "code": "SZG-LNZ-101",
+    "name": "Quiet 2-bedroom in Linzer",
+    "buildingId": "b_szg_lnz",
+    "ownerId": "o_nordwerk",
+    "managerId": "m_arbio",
+    "city": "Salzburg",
+    "floor": 1,
+    "bedrooms": 2,
+    "maxGuests": 4,
+    "access": {
+      "type": "keypad",
+      "code": "988207",
+      "instructions": "Keypad at the building door, then key from the keybox next to the apartment door."
+    },
+    "wifi": {
+      "ssid": "Stay-SZG-LNZ-101",
+      "password": "stay-431142"
+    },
+    "appliances": [
+      {
+        "kind": "boiler",
+        "model": "Junkers Cerapur",
+        "location": "The boiler is in the bathroom behind the mirror door.",
+        "selfHelpSteps": [
+          "The boiler is in the bathroom behind the mirror door.",
+          "If the display shows an error code, press 'reset' once.",
+          "Wait 2 minutes, then run the hot tap."
+        ]
+      },
+      {
+        "kind": "smart_lock",
+        "model": "keypad",
+        "selfHelpSteps": [
+          "Type the code and press #.",
+          "Turn the handle within 5 seconds."
+        ]
+      },
+      {
+        "kind": "router",
+        "model": "FRITZ!Box 7590",
+        "location": "Hallway shelf",
+        "selfHelpSteps": [
+          "Unplug the router for 10 seconds.",
+          "Plug it back in and wait 3 minutes."
+        ]
+      },
+      {
+        "kind": "water_main",
+        "location": "The stop valve is under the kitchen sink.",
+        "selfHelpSteps": []
+      }
+    ],
+    "houseRules": [
+      "Quiet hours 22:00–07:00",
+      "No smoking",
+      "No parties"
+    ]
+  },
+  {
+    "id": "u_szg_lnz_102",
+    "code": "SZG-LNZ-102",
+    "name": "Cosy 2-bedroom in Linzer",
+    "buildingId": "b_szg_lnz",
+    "ownerId": "o_nordwerk",
+    "managerId": "m_arbio",
+    "city": "Salzburg",
+    "floor": 1,
+    "bedrooms": 2,
+    "maxGuests": 4,
+    "access": {
+      "type": "keypad",
+      "code": "988208",
+      "instructions": "Keypad at the building door, then key from the keybox next to the apartment door."
+    },
+    "wifi": {
+      "ssid": "Stay-SZG-LNZ-102",
+      "password": "stay-260325"
+    },
+    "appliances": [
+      {
+        "kind": "boiler",
+        "model": "Stiebel Eltron DHB-E (electric)",
+        "location": "The water heater is under the bathroom sink.",
+        "selfHelpSteps": [
+          "The water heater is under the bathroom sink.",
+          "Check the fuse box in the hallway: switch 'Durchlauferhitzer' must be up.",
+          "Run the hot tap for 1 minute."
+        ]
+      },
+      {
+        "kind": "smart_lock",
+        "model": "keypad",
+        "selfHelpSteps": [
+          "Type the code and press #.",
+          "Turn the handle within 5 seconds."
+        ]
+      },
+      {
+        "kind": "router",
+        "model": "FRITZ!Box 7590",
+        "location": "Hallway shelf",
+        "selfHelpSteps": [
+          "Unplug the router for 10 seconds.",
+          "Plug it back in and wait 3 minutes."
+        ]
+      },
+      {
+        "kind": "water_main",
+        "location": "The stop valve is under the kitchen sink.",
+        "selfHelpSteps": []
+      }
+    ],
+    "houseRules": [
+      "Quiet hours 22:00–07:00",
+      "No smoking",
+      "No parties"
+    ]
+  },
+  {
+    "id": "u_szg_lnz_203",
+    "code": "SZG-LNZ-203",
+    "name": "Spacious 3-bedroom in Linzer",
+    "buildingId": "b_szg_lnz",
+    "ownerId": "o_nordwerk",
+    "managerId": "m_arbio",
+    "city": "Salzburg",
+    "floor": 2,
+    "bedrooms": 3,
+    "maxGuests": 6,
+    "access": {
+      "type": "keypad",
+      "code": "989170",
+      "instructions": "Keypad at the building door, then key from the keybox next to the apartment door."
+    },
+    "wifi": {
+      "ssid": "Stay-SZG-LNZ-203",
+      "password": "stay-634188"
+    },
+    "appliances": [
+      {
+        "kind": "boiler",
+        "model": "Vaillant ecoTEC plus",
+        "location": "Open the cupboard left of the kitchen sink.",
+        "selfHelpSteps": [
+          "Open the cupboard left of the kitchen sink.",
+          "Check the pressure gauge is between 1 and 2 bar.",
+          "Press the reset button (flame symbol) for 3 seconds.",
+          "Wait 2 minutes, then run the hot tap."
+        ]
+      },
+      {
+        "kind": "smart_lock",
+        "model": "keypad",
+        "selfHelpSteps": [
+          "Type the code and press #.",
+          "Turn the handle within 5 seconds."
+        ]
+      },
+      {
+        "kind": "router",
+        "model": "FRITZ!Box 7590",
+        "location": "Hallway shelf",
+        "selfHelpSteps": [
+          "Unplug the router for 10 seconds.",
+          "Plug it back in and wait 3 minutes."
+        ]
+      },
+      {
+        "kind": "water_main",
+        "location": "The stop valve is under the kitchen sink.",
+        "selfHelpSteps": []
+      }
+    ],
+    "houseRules": [
+      "Quiet hours 22:00–07:00",
+      "No smoking",
+      "No parties"
+    ]
+  },
+  {
+    "id": "u_szg_lnz_204",
+    "code": "SZG-LNZ-204",
+    "name": "Modern 1-bedroom in Linzer",
+    "buildingId": "b_szg_lnz",
+    "ownerId": "o_nordwerk",
+    "managerId": "m_arbio",
+    "city": "Salzburg",
+    "floor": 2,
+    "bedrooms": 1,
+    "maxGuests": 2,
+    "access": {
+      "type": "keypad",
+      "code": "989171",
+      "instructions": "Keypad at the building door, then key from the keybox next to the apartment door."
+    },
+    "wifi": {
+      "ssid": "Stay-SZG-LNZ-204",
+      "password": "stay-463371"
+    },
+    "appliances": [
+      {
+        "kind": "boiler",
+        "model": "Junkers Cerapur",
+        "location": "The boiler is in the bathroom behind the mirror door.",
+        "selfHelpSteps": [
+          "The boiler is in the bathroom behind the mirror door.",
+          "If the display shows an error code, press 'reset' once.",
+          "Wait 2 minutes, then run the hot tap."
+        ]
+      },
+      {
+        "kind": "smart_lock",
+        "model": "keypad",
+        "selfHelpSteps": [
+          "Type the code and press #.",
+          "Turn the handle within 5 seconds."
+        ]
+      },
+      {
+        "kind": "router",
+        "model": "FRITZ!Box 7590",
+        "location": "Hallway shelf",
+        "selfHelpSteps": [
+          "Unplug the router for 10 seconds.",
+          "Plug it back in and wait 3 minutes."
+        ]
+      },
+      {
+        "kind": "water_main",
+        "location": "The stop valve is under the kitchen sink.",
+        "selfHelpSteps": []
+      }
+    ],
+    "houseRules": [
+      "Quiet hours 22:00–07:00",
+      "No smoking",
+      "No parties"
+    ]
+  }
+]

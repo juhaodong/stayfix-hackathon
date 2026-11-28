@@ -1,0 +1,187 @@
+import type { Playbook } from "../types.js";
+
+/**
+ * Workflows the catalogue shows before the engine runs them: the Playbooks page lists
+ * them, nothing classifies a case into them. Each has what its row and its flow need.
+ */
+const comms = (paperStatement: string, acknowledge: string): Playbook["guestComms"] => ({
+  paperStatement,
+  acknowledge,
+  escalated: "I've asked a colleague to help with this. I'll write here as soon as I know more.",
+  ticketAcknowledged: "A colleague is on it.",
+  etaSet: "You'll hear from us by {eta}.",
+  resolvedCheck: "Is everything sorted?",
+});
+
+export const checkinDetailsMissing: Playbook = {
+  id: "checkin_details_missing",
+  saying: "I paid but have no address yet",
+  title: "Check-in details missing",
+  problemOf: "stay",
+  category: "checkin",
+  group: "access",
+  catalogueOnly: true,
+  signals: [],
+  defaultSeverity: "medium",
+  intake: [{ key: "paid", question: "Have you paid the stay already?", required: true }],
+  answers: ["address", "entrance", "checkInTime"],
+  escalateWhen: [{ kind: "guest_requests_human" }],
+  tickets: [],
+  ends: ["answered", "handed_to_person"],
+  guestComms: comms("Your check-in details were missing.", "Let me get you your check-in details."),
+  staffTips: ["The details show on the reservation page once the stay is paid: check the payment first."],
+};
+
+export const outstandingPayment: Playbook = {
+  id: "outstanding_payment",
+  saying: "How do I pay the rest?",
+  title: "Outstanding payment",
+  problemOf: "stay",
+  category: "billing",
+  group: "money",
+  catalogueOnly: true,
+  signals: [],
+  defaultSeverity: "low",
+  intake: [],
+  answers: ["payLink"],
+  escalateWhen: [{ kind: "guest_requests_human" }],
+  tickets: [],
+  ends: ["answered", "handed_to_person"],
+  guestComms: comms("You asked how to pay what is left.", "Here is how to pay what is left."),
+  staffTips: ["The guest pays on the reservation page; never take card numbers in the chat."],
+};
+
+export const moveApartment: Playbook = {
+  id: "move_apartment",
+  saying: "I want another apartment",
+  title: "Move to another apartment",
+  problemOf: "stay",
+  category: "checkin",
+  group: "stay",
+  catalogueOnly: true,
+  signals: [],
+  defaultSeverity: "high",
+  intake: [{ key: "why", question: "What makes the apartment hard to stay in?", required: true }],
+  escalateWhen: [{ kind: "always" }],
+  decision: {
+    by: "on_duty",
+    dueMinutes: 2 * 60,
+    guestLines: {
+      waiting: "A colleague is looking for another apartment for you. I'll write here as soon as there is one.",
+      yes: "We found another apartment for you. The address and how to get in are below.",
+      no: "We could not find another apartment for the rest of your stay. A colleague will talk you through what we can do instead.",
+    },
+  },
+  stayChange: "move",
+  papers: ["apartment_change"],
+  tickets: [],
+  ends: ["moved", "answered"],
+  guestComms: comms("You were moved to another apartment.", "I'm sorry. Let me see what we can do."),
+  staffTips: ["Moves stay within one manager and one city; the repair stays for the next guest."],
+};
+
+export const extendStay: Playbook = {
+  id: "extend_stay",
+  saying: "Can I stay two more nights?",
+  title: "Extend the stay",
+  problemOf: "stay",
+  category: "checkin",
+  group: "stay",
+  catalogueOnly: true,
+  signals: [],
+  defaultSeverity: "low",
+  intake: [{ key: "until", question: "Until when would you like to stay?", required: true }],
+  answers: ["checkInTime"],
+  escalateWhen: [{ kind: "always" }],
+  decision: {
+    by: "on_duty",
+    dueMinutes: 4 * 60,
+    guestLines: {
+      waiting: "A colleague is checking whether the apartment is free. I'll write here as soon as I know.",
+      yes: "You can stay longer. The new dates and the price are on your reservation page.",
+      no: "The apartment is booked after your stay. A colleague can offer you another apartment.",
+    },
+  },
+  stayChange: "extend",
+  tickets: [],
+  ends: ["extended", "answered"],
+  guestComms: comms("You asked to extend your stay.", "Let me check whether you can stay longer."),
+  staffTips: ["Check the next arrival first; a colleague confirms the price before anything is promised."],
+};
+
+export const cancelOrChangeBooking: Playbook = {
+  id: "cancel_or_change_booking",
+  saying: "I need to cancel",
+  title: "Cancel or change the booking",
+  problemOf: "stay",
+  category: "billing",
+  group: "stay",
+  catalogueOnly: true,
+  signals: [],
+  defaultSeverity: "low",
+  intake: [],
+  answers: ["checkInTime"],
+  escalateWhen: [{ kind: "guest_requests_human" }],
+  tickets: [],
+  ends: ["answered"],
+  guestComms: comms("You asked to cancel or change your booking.", "Cancellations and changes go through the platform you booked on."),
+  staffTips: ["Cancellations are made on the booking platform, not with us."],
+};
+
+export const invoiceOrProof: Playbook = {
+  id: "invoice_or_proof",
+  saying: "I need an invoice",
+  title: "Invoice or proof of stay",
+  problemOf: "stay",
+  category: "billing",
+  group: "info",
+  catalogueOnly: true,
+  signals: [],
+  defaultSeverity: "low",
+  intake: [{ key: "which", question: "Which paper do you need?", required: true }],
+  escalateWhen: [{ kind: "guest_requests_human" }],
+  papers: ["stay_confirmation", "landlord_confirmation"],
+  tickets: [],
+  ends: ["paper_sent", "handed_to_person"],
+  guestComms: comms("You asked for a paper about your stay.", "I can prepare that for you."),
+  staffTips: ["An invoice is done within 48 hours; a proof of stay is a stay confirmation Fixie writes."],
+};
+
+export const turnoverCleaning: Playbook = {
+  id: "turnover_cleaning",
+  title: "Turnover cleaning and laundry",
+  problemOf: "apartment",
+  category: "cleanliness",
+  group: "between_stays",
+  catalogueOnly: true,
+  start: { event: "checked_out" },
+  signals: [],
+  defaultSeverity: "medium",
+  intake: [],
+  escalateWhen: [{ kind: "always" }],
+  tickets: [
+    {
+      id: "turnover",
+      team: "cleaning",
+      title: "Turnover at {unit.code}",
+      description: "Clean the apartment and change the linen before the next guest arrives.",
+      priority: "p2",
+      slaMinutes: 4 * 60,
+      dueBeforeNextArrivalMinutes: 60,
+      scope: "unit",
+    },
+    {
+      id: "damage_check",
+      team: "local_ops",
+      title: "Look at damage reported at {unit.code}",
+      description: "The cleaner reported damage after check-out; look before the next guest arrives.",
+      priority: "p2",
+      slaMinutes: 4 * 60,
+      scope: "unit",
+      when: { kind: "next_checkin_within", hours: 24 },
+    },
+  ],
+  ends: ["ready_next_guest", "checked"],
+  guestComms: comms("The apartment was cleaned after your stay.", "The apartment is being prepared."),
+  staffTips: ["Same-day arrival: this cleaning comes first in the round."],
+};

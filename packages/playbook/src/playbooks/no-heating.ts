@@ -1,0 +1,62 @@
+import type { Playbook } from "../types.js";
+
+export const noHeating: Playbook = {
+  id: "no_heating",
+  title: "Heating not working",
+  problemOf: "apartment",
+  repairedThing: "the heating",
+  category: "utilities",
+  group: "repair",
+  saying: "The flat is cold",
+  ends: ["fixed_confirmed", "moved", "refund_sent"],
+  signals: ["heating", "radiator", "cold apartment", "freezing", "heizung"],
+  defaultSeverity: "high",
+  intake: [
+    { key: "rooms", question: "Is it cold in every room, or just one?", required: true },
+    { key: "thermostat", question: "What does the thermostat show?", required: false },
+  ],
+  selfServe: {
+    appliance: "heating",
+    fallbackSteps: [
+      "Check the thermostat in the hallway is set above 21 °C and not in 'away' mode.",
+      "Turn each radiator valve fully open (number 5).",
+      "If a radiator is cold at the top, it may need bleeding: we'll handle that.",
+    ],
+    maxRounds: 1,
+  },
+  escalateWhen: [{ kind: "self_serve_failed" }, { kind: "guest_requests_human" }, { kind: "night", fromHour: 20, toHour: 8 }],
+  tickets: [
+    {
+      id: "fix_heating",
+      widenBeforeArrival: true,
+      team: "maintenance",
+      title: "No heating at {unit.code}",
+      description: "Guest reports no heating; thermostat and valves checked.",
+      priority: "p2",
+      slaMinutes: 3 * 60,
+      scope: "reservation",
+      guestFacing: true,
+    },
+    {
+      id: "heater_drop",
+      team: "local_ops",
+      title: "Bring an electric heater to {unit.code}",
+      description: "Heating is down at night; bring a spare electric heater until the repair.",
+      priority: "p2",
+      slaMinutes: 60,
+      scope: "reservation",
+      when: { kind: "night", fromHour: 20, toHour: 8 },
+    },
+  ],
+  guestComms: {
+    paperStatement: "You had no heating.",
+    acknowledge: "Sorry it's cold. Let's warm the place up.",
+    selfServeIntro: "Two quick checks first, they solve it surprisingly often.",
+    escalated: "Thanks for checking. I've asked for a technician to fix the heating. I'll tell you here as soon as someone is on the way.",
+    ticketAcknowledged: "A technician has taken your case.",
+    etaSet: "The technician expects to arrive around {eta}.",
+    resolvedCheck: "Is it warming up?",
+  },
+  raiseAtNight: true,
+  staffTips: ["Families with small children → priority up, heater first.", "Check if the building's central heating is down (other apartments)."],
+};

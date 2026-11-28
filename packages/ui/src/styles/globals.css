@@ -1,0 +1,293 @@
+/*
+ * @stayfix/ui theme. Import once per app: `import "@stayfix/ui/globals.css"`.
+ * The rules are in DESIGN.md at the repo root: Geist; titles 18px 600/700, body 16 or 14px 400/500;
+ * text #181818, secondary text #6A6A6A; 90% black, white and grey, one accent (`primary`); spacing
+ * on the 4px grid; radius 8–40px; flat surfaces.
+ *
+ * Tailwind's default palettes (red-500, slate-200, …) are switched off below, so `bg-blue-500` does
+ * nothing. `success`, `info` and `brand-deep` are neutrals, `warning` and `brand` are the accent:
+ * nothing on screen is green, amber or blue. `destructive` red is only for a failed action's error
+ * text and a destructive confirmation.
+ */
+@import "tailwindcss";
+@import "tw-animate-css";
+@import "shadcn/tailwind.css";
+@import "@fontsource-variable/geist";
+
+@custom-variant dark (&:is(.dark *));
+
+/* Tailwind scans these for class names (the stylesheet lives outside the app's root). */
+@source "../**/*.{ts,tsx}";
+@source "../../../../apps/ops/src/**/*.{ts,tsx}";
+@source "../../../../apps/guest/src/**/*.{ts,tsx}";
+@source "../../../../apps/owner/src/**/*.{ts,tsx}";
+
+/* Switch off Tailwind's default colour palettes; keep only plain black and white. */
+@theme {
+  --color-*: initial;
+  --color-black: #000;
+  --color-white: #fff;
+}
+
+@theme inline {
+  --font-sans: "Geist Variable", ui-sans-serif, system-ui, sans-serif;
+  --font-heading: var(--font-sans);
+
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
+  --color-success: var(--success);
+  --color-success-foreground: var(--success-foreground);
+  --color-warning: var(--warning);
+  --color-warning-foreground: var(--warning-foreground);
+  --color-info: var(--info);
+  --color-info-foreground: var(--info-foreground);
+  --color-brand: var(--brand);
+  --color-brand-deep: var(--brand-deep);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-tint: var(--tint);
+  --color-tint-rim: var(--tint-rim);
+  --color-band: var(--band);
+  --color-shell: var(--shell);
+
+  --color-chart-1: var(--chart-1);
+  --color-chart-2: var(--chart-2);
+  --color-chart-3: var(--chart-3);
+  --color-chart-4: var(--chart-4);
+  --color-chart-5: var(--chart-5);
+
+  --color-sidebar: var(--sidebar);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar-primary: var(--sidebar-primary);
+  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+  --color-sidebar-border: var(--sidebar-border);
+  --color-sidebar-ring: var(--sidebar-ring);
+
+  /* DESIGN.md: 8–40px by size and level. Small controls 8–12, cards and panels 16–24, dialogs and the
+     largest surfaces up to 40. */
+  --radius-xs: 8px;
+  --radius-sm: 8px;
+  --radius-md: 8px;
+  --radius-lg: 12px;
+  --radius-xl: 16px;
+  --radius-2xl: 20px;
+  --radius-3xl: 24px;
+  --radius-4xl: 40px;
+
+  /* Flat surfaces: no shadow on cards; one very soft shadow for a floating layer (menu, dialog).
+     "0 0 #0000", not "none": Tailwind puts ring and shadow in one box-shadow list, and "none" in a
+     list makes the whole declaration invalid (the ring disappears too). */
+  --shadow-2xs: 0 0 #0000;
+  --shadow-xs: 0 0 #0000;
+  --shadow-sm: 0 0 #0000;
+  --shadow-md: 0 8px 32px -12px rgb(0 0 0 / 0.12);
+  --shadow-lg: 0 8px 32px -12px rgb(0 0 0 / 0.12);
+  --shadow-xl: 0 8px 32px -12px rgb(0 0 0 / 0.12);
+  --shadow-2xl: 0 8px 32px -12px rgb(0 0 0 / 0.12);
+  --drop-shadow-xs: 0 0 #0000;
+  --drop-shadow-sm: 0 0 #0000;
+  --drop-shadow-md: 0 0 #0000;
+  --drop-shadow-lg: 0 0 #0000;
+  --drop-shadow-xl: 0 0 #0000;
+  --drop-shadow-2xl: 0 0 #0000;
+}
+
+/* Light. Text #181818, secondary text #6A6A6A, white and greys; StayFix teal #007277 (5.7:1 on white) is
+   the one accent: `primary`, and also `brand` and `warning` (a case waiting for you is the key datum).
+   `success` and `info` are neutrals. Swap --primary here to rebrand. */
+:root {
+  --radius: 12px;
+
+  --brand: oklch(0.5 0.09 200); /* #007277, the accent */
+  --brand-deep: #181818;
+
+  --background: #ffffff;
+  --foreground: #181818;
+  --card: #ffffff;
+  --card-foreground: #181818;
+  --popover: #ffffff;
+  --popover-foreground: #181818;
+  --primary: oklch(0.5 0.09 200);
+  --primary-foreground: #ffffff;
+  --secondary: #f5f5f5;
+  --secondary-foreground: #181818;
+  --muted: #f5f5f5;
+  --muted-foreground: #6a6a6a;
+  --accent: #f5f5f5;
+  --accent-foreground: #181818;
+  --destructive: oklch(0.577 0.245 27.325);
+  --destructive-foreground: #ffffff;
+  --success: #181818;
+  --success-foreground: #ffffff;
+  --warning: oklch(0.5 0.09 200);
+  --warning-foreground: #ffffff;
+  --info: #6a6a6a;
+  --info-foreground: #ffffff;
+  --border: #e8e8e8;
+  --input: #e0e0e0;
+  --ring: oklch(0.5 0.09 200 / 60%);
+  /* The one tinted surface on a screen (the accent, very light), its border, and the page behind the panels. */
+  --tint: #e6f2f2;
+  --tint-rim: #bfdcdd;
+  /* A faint band behind columns of cards (the Board's lanes): lighter than muted. */
+  --band: #f8f8f8;
+  --shell: #f3f3f3;
+  /* People's illustrated avatars (compound/person-avatar.tsx): calm backgrounds near the
+     accent's family, skin and hair tones, shirts and the line of the eyes and mouth. Illustration, not UI. */
+  --avatar-bg-1: #e6f2f2;
+  --avatar-bg-2: #f1ece4;
+  --avatar-bg-3: #e7efe8;
+  --avatar-bg-4: #e6eaf0;
+  --avatar-bg-5: #ece8f0;
+  --avatar-skin-1: #f3d6c1;
+  --avatar-skin-2: #e0b591;
+  --avatar-skin-3: #b98563;
+  --avatar-skin-4: #7d5238;
+  --avatar-hair-1: #2b2420;
+  --avatar-hair-2: #6b4a32;
+  --avatar-hair-3: #b08a5a;
+  --avatar-hair-4: #8f8f8f;
+  --avatar-shirt-1: #5c7a7c;
+  --avatar-shirt-2: #7d6b5a;
+  --avatar-shirt-3: #6b7d6e;
+  --avatar-shirt-4: #646f80;
+  --avatar-line: #2b2420;
+
+  --chart-1: oklch(0.5 0.09 200);
+  --chart-2: #6a6a6a;
+  --chart-3: #181818;
+  --chart-4: #a3a3a3;
+  --chart-5: #d4d4d4;
+
+  --sidebar: #fafafa;
+  --sidebar-foreground: #181818;
+  --sidebar-primary: oklch(0.5 0.09 200);
+  --sidebar-primary-foreground: #ffffff;
+  --sidebar-accent: #f0f0f0;
+  --sidebar-accent-foreground: #181818;
+  --sidebar-border: #e8e8e8;
+  --sidebar-ring: oklch(0.5 0.09 200 / 60%);
+}
+
+/* Dark: the same idea inverted. Text #ededed, secondary text #a0a0a0, near-black and greys; the accent
+   lifts to a lighter teal so it keeps contrast (6.4:1 with its foreground). */
+.dark {
+  --brand: oklch(0.76 0.1 195);
+  --brand-deep: #ededed;
+
+  --background: #121212;
+  --foreground: #ededed;
+  --card: #1c1c1c;
+  --card-foreground: #ededed;
+  --popover: #1c1c1c;
+  --popover-foreground: #ededed;
+  --primary: oklch(0.76 0.1 195);
+  --primary-foreground: oklch(0.3 0.055 205);
+  --secondary: #262626;
+  --secondary-foreground: #ededed;
+  --muted: #262626;
+  --muted-foreground: #a0a0a0;
+  --accent: #262626;
+  --accent-foreground: #ededed;
+  --destructive: oklch(0.704 0.191 22.216);
+  --destructive-foreground: #1c1c1c;
+  --success: #ededed;
+  --success-foreground: #1c1c1c;
+  --warning: oklch(0.76 0.1 195);
+  --warning-foreground: oklch(0.3 0.055 205);
+  --info: #a0a0a0;
+  --info-foreground: #1c1c1c;
+  --border: rgb(255 255 255 / 10%);
+  --input: rgb(255 255 255 / 15%);
+  --ring: oklch(0.76 0.1 195 / 60%);
+  --tint: oklch(0.3 0.04 200);
+  --tint-rim: oklch(0.4 0.05 200);
+  --band: #161616;
+  --shell: #0c0c0c;
+  --avatar-bg-1: #23383a;
+  --avatar-bg-2: #3a352d;
+  --avatar-bg-3: #2c3a2f;
+  --avatar-bg-4: #2c3440;
+  --avatar-bg-5: #352f3c;
+
+  --chart-1: oklch(0.76 0.1 195);
+  --chart-2: #a0a0a0;
+  --chart-3: #ededed;
+  --chart-4: #6a6a6a;
+  --chart-5: #404040;
+
+  --sidebar: #171717;
+  --sidebar-foreground: #ededed;
+  --sidebar-primary: oklch(0.76 0.1 195);
+  --sidebar-primary-foreground: oklch(0.3 0.055 205);
+  --sidebar-accent: #262626;
+  --sidebar-accent-foreground: #ededed;
+  --sidebar-border: rgb(255 255 255 / 10%);
+  --sidebar-ring: oklch(0.76 0.1 195 / 60%);
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+  html {
+    @apply font-sans antialiased;
+  }
+  body {
+    @apply bg-background text-foreground;
+  }
+}
+
+/*
+ * Controls on intent (DESIGN.md §3.6): with a pointer that can hover, a secondary control stays hidden
+ * until its region is hovered, has focus inside it, or is in use (`data-active` on the region); it
+ * is still in the tab order and shows as soon as it, or anything in its region, has focus. Without
+ * hover (a phone, a tablet) the control is always visible: never hidden, never visible-but-dead. A
+ * control that is the only way to do something essential needs another way in (the composer's draft
+ * text itself starts editing) or must not use this. Regions can nest: a control shows for its
+ * nearest region. React helpers: `compound/intent.tsx`.
+ */
+@layer components {
+  @media (hover: hover) {
+    /* Fails open: the hiding rule lives inside @scope too, so a browser without @scope drops both
+       and the controls are simply always visible. A control answers to its nearest region only: a
+       region inside another (a candidate row inside the Fix tab) keeps its controls hidden while
+       only the outer one is hovered. */
+    @scope (.intent-region) to (.intent-region) {
+      .intent-control {
+        opacity: 0;
+        transition: opacity 120ms ease-out;
+      }
+      :scope:hover .intent-control,
+      :scope:focus-within .intent-control,
+      :scope[data-active] .intent-control {
+        opacity: 1;
+      }
+    }
+    .intent-control:focus-visible {
+      opacity: 1;
+    }
+  }
+  @media (hover: hover) and (prefers-reduced-motion: reduce) {
+    .intent-control {
+      transition: none;
+    }
+  }
+}

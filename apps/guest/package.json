@@ -1,0 +1,37 @@
+{
+  "name": "@stayfix/guest",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Guest app (skinned, mostly mock). Only the agent chat is real.",
+  "type": "module",
+  "scripts": {
+    "dev": "vite --port 5173",
+    "build": "tsc -p tsconfig.json && vite build",
+    "preview": "vite preview --port 5173",
+    "typecheck": "tsc -p tsconfig.json",
+    "test": "node --test test/*.test.ts && vitest run --config vitest.config.ts"
+  },
+  "dependencies": {
+    "@ai-sdk/react": "^4.0.186",
+    "@stayfix/contracts": "workspace:*",
+    "@stayfix/playbook": "workspace:*",
+    "@stayfix/ui": "workspace:*",
+    "@tanstack/react-query": "^5.108.4",
+    "@tanstack/react-router": "^1.170.46",
+    "ai": "^7.0.181",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
+  },
+  "devDependencies": {
+    "@tailwindcss/vite": "^4.3.5",
+    "@tanstack/router-plugin": "^1.169.0",
+    "@types/node": "^24.0.0",
+    "@types/react": "^19.2.0",
+    "@types/react-dom": "^19.2.0",
+    "@vitejs/plugin-react": "^6.3.0",
+    "tailwindcss": "^4.3.5",
+    "typescript": "~6.0.3",
+    "vite": "^8.3.8",
+    "vitest": "^4.1.2"
+  }
+}

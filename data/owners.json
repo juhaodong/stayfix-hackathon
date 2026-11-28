@@ -1,0 +1,86 @@
+[
+  {
+    "id": "o_weber",
+    "name": "Helga Weber",
+    "email": "helga.weber@example.com",
+    "language": "de",
+    "approvalLimitEur": 300,
+    "emergencyRule": "Water, gas, no heating in winter: act first, tell the owner within 24 hours.",
+    "contractEndsOn": "2027-12-31",
+    "whoPays": "Wear and tear: the owner. Damage by a guest: the guest’s deposit first.",
+    "insurer": "Allianz Versicherungs-AG",
+    "policyNumber": "WG-4471-2093"
+  },
+  {
+    "id": "o_kaiser",
+    "name": "Kaiser Immobilien GmbH",
+    "email": "verwaltung@kaiser-immo.example.com",
+    "language": "de",
+    "approvalLimitEur": 800,
+    "emergencyRule": "Water, gas, no heating in winter: act first, tell the owner within 24 hours.",
+    "contractEndsOn": "2028-06-30",
+    "whoPays": "Wear and tear: the owner. Damage by a guest: the guest’s deposit first.",
+    "insurer": "HDI Versicherung AG",
+    "policyNumber": "GB-88-310457"
+  },
+  {
+    "id": "o_brandt",
+    "name": "Dr. Thomas Brandt",
+    "email": "t.brandt@example.com",
+    "language": "de",
+    "approvalLimitEur": 500,
+    "emergencyRule": "Water, gas, no heating in winter: act first, tell the owner within 24 hours.",
+    "contractEndsOn": "2027-03-31",
+    "whoPays": "Wear and tear: the owner. Damage by a guest: the guest’s deposit first.",
+    "insurer": "Versicherungskammer Bayern",
+    "policyNumber": "VKB-2201-7764"
+  },
+  {
+    "id": "o_gruber",
+    "name": "Familie Gruber",
+    "email": "gruber@example.at",
+    "language": "de",
+    "approvalLimitEur": 400,
+    "emergencyRule": "Water and gas: act first, tell the owner the same day.",
+    "contractEndsOn": "2027-09-30",
+    "whoPays": "Wear and tear: the owner. Damage by a guest: the guest’s deposit first.",
+    "insurer": "Wiener Städtische",
+    "policyNumber": "WS-5530-118"
+  },
+  {
+    "id": "o_petersen",
+    "name": "Lars Petersen",
+    "email": "lars.petersen@example.com",
+    "language": "de",
+    "approvalLimitEur": 400,
+    "emergencyRule": "Water, gas, no heating in winter: act first, tell the owner within 24 hours.",
+    "contractEndsOn": "2028-03-31",
+    "whoPays": "Wear and tear: the owner. Damage by a guest: the guest’s deposit first.",
+    "insurer": "Allianz Versicherungs-AG",
+    "policyNumber": "WG-5120-0081"
+  },
+  {
+    "id": "o_nordwerk",
+    "name": "Nordwerk Wohnen GmbH",
+    "email": "vermietung@nordwerk.example.com",
+    "language": "de",
+    "approvalLimitEur": 600,
+    "emergencyRule": "Water, gas, no heating in winter: act first, tell the owner within 24 hours.",
+    "contractEndsOn": "2029-01-31",
+    "whoPays": "Wear and tear: the owner. Damage by a guest: the guest’s deposit first.",
+    "insurer": "HDI Versicherung AG",
+    "policyNumber": "GB-90-118230"
+  },
+  {
+    "id": "o_hanse",
+    "name": "Hanse Wohnen GmbH",
+    "email": "kontakt@hanse-wohnen.example.com",
+    "language": "de",
+    "approvalLimitEur": 700,
+    "emergencyRule": "Water, gas, no heating in winter: act first, tell the owner within 24 hours.",
+    "contractEndsOn": "2028-09-30",
+    "whoPays": "Wear and tear: the owner. Damage by a guest: the guest’s deposit first.",
+    "insurer": "Signal Iduna",
+    "policyNumber": "SI-7731-402"
+  }
+]

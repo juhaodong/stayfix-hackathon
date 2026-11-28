@@ -1,0 +1,209 @@
+import { createTool } from "@mastra/core/tools";
+import { getPlaybook, PERSON_CALLS, playbooks, selfHelpSkipped } from "@stayfix/playbook";
+import { followedRules, withoutSelfHelp } from "../rules-followed.js";
+import { z } from "zod";
+import { KIND_WORDS, MarkerKind } from "@stayfix/contracts";
+import type { AgentDeps } from "../deps.js";
+import { boundOf, scopeOf } from "./scope.js";
+
+/** Tools for the guest-facing concierge. No ids in their inputs: the conversation comes from the run. */
+export function createConciergeTools(deps: AgentDeps["concierge"]) {
+  const listPlaybooks = createTool({
+    id: "list_playbooks",
+    description: "List the kinds of guest problems we have a playbook for, with phrases that hint at each. Use 'other' when none fits.",
+    inputSchema: z.object({}),
+    execute: async () => playbooks.map((p) => ({ id: p.id, title: p.title, signals: p.signals })),
+  });
+
+  const readPlaybook = createTool({
+    id: "read_playbook",
+    description: "Read how to handle one kind of problem with the guest: intake questions, self-serve steps and what to tell the guest.",
+    inputSchema: z.object({ playbookId: z.string() }),
+    execute: async ({ playbookId }, context) => {
+      const found = getPlaybook(playbookId);
+      if (!found) return { error: `No playbook ${playbookId}` };
+      // A published change that skips the steps for what the guest said: no steps, and why.
+      const said = boundOf(context)?.guestSaid ?? "";
+      const skipped = said ? selfHelpSkipped(found, said) : null;
+      const p = skipped ? withoutSelfHelp(found) : found;
+      // Guest-safe projection: no tickets, teams or staff tips.
+      return { id: p.id, title: p.title, intake: p.intake, selfServe: p.selfServe ?? null, ...(skipped ? { selfHelp: skipped.line } : {}), guestComms: p.guestComms, language: "These texts are English examples: say them in the guest's language." };
+    },
+  });
+
+  const getStay = createTool({
+    id: "get_stay",
+    description:
+      "The guest's stay: reservation, apartment (address, wifi, access, appliances with self-help steps, house rules), whether someone arrives after them, the case in progress, and the time now.",
+    inputSchema: z.object({}),
+    execute: async (_input, context) => {
+      const scope = scopeOf(context);
+      const stay = await deps.stayContext(scope);
+      // A published change that skips the steps for what the guest said: the apartment's steps go too.
+      const followed = followedRules(stay, scope.guestSaid ?? "");
+      return followed.skipped ? { ...followed.stay, selfHelp: followed.skipped.line } : stay;
+    },
+  });
+
+  const openCase = createTool({
+    id: "open_case",
+    description: "Open a case once you know which playbook fits (playbookId = playbook id, or 'other'). Returns the case already open, if any. After the guest was moved to another apartment because of a problem, that same problem opens again only with confirmedInNewApartment: true (otherwise opened: false, with the reason); any other case opens as usual.",
+    inputSchema: z.object({
+      playbookId: z.string(),
+      summary: z
+        .string()
+        .max(48, "At most 48 characters: the problem only, at most 6 words")
+        .describe(
+          "The case's title for the team, in English: the problem only, at most 6 words, no full stop (\"Washing machine leaked\", \"No hot water\"). Not the story, not the guest's wishes: those go into report_progress's note.",
+        ),
+      confirmedInNewApartment: z
+        .boolean()
+        .optional()
+        .describe("Only after a move, for the problem the guest was moved for: true only when the guest's own words say it is also wrong in the apartment they are in now"),
+    }),
+    execute: async (input, context) => deps.openCase(scopeOf(context), input),
+  });
+
+  const reportProgress = createTool({
+    id: "report_progress",
+    description:
+      "Report how the case is going after each round of steps. The playbook rules decide: if escalated, people take over and guestMessage is what to base your reply on. If not, keep helping the guest yourself.",
+    inputSchema: z.object({
+      selfServeFailed: z.boolean().describe("The guest tried the steps and it didn't help"),
+      selfServeRounds: z.number().int().min(0).describe("How many rounds of steps the guest has tried"),
+      guestRequestedHuman: z.boolean().describe("The guest asked for a person (in words like 'a person', 'a human', 'someone real'); not a question about when someone comes"),
+      note: z
+        .string()
+        .optional()
+        .describe(
+          "For the team, in English, one line. The first note of a case is the summary; after that only what is new (a changed detail, a new request, urgency such as 'phone at 8%'). Leave it out when nothing is new. Never repeat what you wrote before.",
+        ),
+    }),
+    execute: async (input, context) => deps.reportProgress(scopeOf(context), input),
+  });
+
+  const callColleague = createTool({
+    id: "call_colleague",
+    description: `Pull a colleague from our team into this chat, now, in this turn. When (the playbook's rules): ${PERSON_CALLS.map((c) => `${c.kind}: ${c.when}`).join(" ")} Never ask the guest to confirm first. guestMessage says who answers; base your reply on it and promise nothing more (no amount, no date, no time for the answer). alreadyAsked: a colleague already had this before this message; say they have it and will answer here, never that you just passed it on. Call it again only for a new request or a new reason, not when the guest asks about the same one.`,
+    inputSchema: z.object({
+      kind: z.enum(["asked_for_person", "money", "needs_answer", "urgent"]),
+      reason: z
+        .string()
+        .max(160, "At most 160 characters: one short sentence")
+        .describe(
+          "One short English sentence for the team, in the guest's terms, with the first name: 'Mei asks when the technician comes; there is no time yet.', 'Noah asks for a refund for last night.' Money is 'a refund' in what the team reads; quote the guest's own word only in quotation marks.",
+        ),
+      topic: z.string().max(48).optional().describe("Only when there is no case yet: the request in at most 6 words, never the guest's name ('Late check-out', 'Move to another apartment')."),
+    }),
+    execute: async (input, context) => deps.callPerson(scopeOf(context), input),
+  });
+
+  const giveSteps = createTool({
+    id: "give_steps",
+    description:
+      "Call in the turn you give the guest steps to try (the apartment's own steps, a first round or a new one), before you write them. Then write them as a numbered list (1., 2., …) in the guest's language. Not in a turn that only asks a question or answers one: then the guest has nothing to try.",
+    inputSchema: z.object({}),
+    // The chat records the fact: the guest's "That worked / Still not working" answer these steps.
+    execute: async () => ({ ok: true, write: "The steps now, as a numbered list (1., 2., …), in the guest's language; then ask them to tell you whether it worked." }),
+  });
+
+  const confirmFixed = createTool({
+    id: "confirm_fixed",
+    description: "Call when the guest confirms the problem is fixed. When `refused` is set nothing was closed: say that, in your own words, and nothing else about it being fixed.",
+    inputSchema: z.object({}),
+    execute: async (_input, context) => deps.confirmFixed(scopeOf(context)),
+  });
+
+  const requestDocument = createTool({
+    id: "request_document",
+    description:
+      "Draft a paper the guest asks for: a confirmation of their stay (for an employer, a visa, proof of address) or the landlord's confirmation for registering at the registration office (Wohnungsgeberbestätigung, Anmeldung). Call it in the turn the guest asks, also while a problem is being handled; do not open a case for a paper. A colleague checks it before it is sent. status says whether it now waits for a colleague, was already sent earlier, or a colleague had said it is not needed (they are asked again); guestMessage is what to base your reply on. Never promise more than it says.",
+    inputSchema: z.object({ kind: z.enum(["stay_confirmation", "landlord_confirmation"]) }),
+    execute: async (input, context) => deps.requestDocument(scopeOf(context), input),
+  });
+
+  const lookUpApartmentFile = createTool({
+    id: "look_up_apartment_file",
+    description:
+      "Search this apartment's own manuals and guides (the boiler's or the washing machine's manual, the house rules, the check-in instructions) for the guest's question. Returns up to three passages of text. Use it when the guest asks how something in the apartment works, a setting, an error code or a rule, and the note does not already say it. Answer only from what the passages say; never quote a code (door codes come from the stay, never from a file). An empty list: the files do not say it.",
+    inputSchema: z.object({ question: z.string().min(3).max(300).describe("What to look for, in English, a few words: 'boiler pressure too low'") }),
+    // The model reads the passages' words only: never which file or page, so it cannot tell the
+    // guest. The api keeps the whole hits for this turn and stores them as the reply's sources (team only).
+    execute: async ({ question }, context) => ({ passages: ((await deps.lookUpApartmentFile?.(scopeOf(context), { question })) ?? []).map((h, i) => ({ ref: `p${i + 1}`, text: h.text })) }),
+  });
+
+  const whereIs = createTool({
+    id: "where_is",
+    description: `Where something is in the guest's apartment or its building (the fuse box, the main water valve, the boiler, the router, the bins, the first aid kit, an iron), from the floor plan the team keeps. Call it whenever the guest asks where something is, before you answer. kind: the thing, from the guest's words in any language (${Object.entries(KIND_WORDS)
+      .map(([k, w]) => `${k}: ${w.slice(0, 4).join(", ")}`)
+      .join("; ")}); other for anything else. words: the guest's words for it, as they wrote them. found: say where in one sentence in the guest's language from sentence (room, the furniture it is in or on, the door or piece beside it), then the note's key half sentence; the plan card is attached to your reply for you, never describe it. several: say each briefly. team_only: say only that the thing of that kind is somewhere only our team can open, never where; if there is an alternative, say that one; ask what is wrong if they need it. access (keys, keyboxes): never say whether there is one or where; treat it as a question about getting in: ask what is happening, follow the lock-out playbook, or call a colleague. not_marked or no_plan: say honestly that it is not on the apartment's plan, so you cannot say where it is; never guess. not_now: say you can show it on the plan from fromLocal.`,
+    inputSchema: z.object({ kind: MarkerKind.optional(), words: z.string().min(1).max(200) }),
+    execute: async (input, context) => deps.whereIs(scopeOf(context), input),
+  });
+
+  // Keys are the names the model sees; keep them equal to the ids the prompt uses.
+  return {
+    look_up_apartment_file: lookUpApartmentFile,
+    list_playbooks: listPlaybooks,
+    read_playbook: readPlaybook,
+    get_stay: getStay,
+    open_case: openCase,
+    report_progress: reportProgress,
+    give_steps: giveSteps,
+    call_colleague: callColleague,
+    confirm_fixed: confirmFixed,
+    request_document: requestDocument,
+    where_is: whereIs,
+  };
+}
+
+/** Read-only tools for staff-side agents. */
+export function createStaffTools(deps: AgentDeps["staff"]) {
+  const readPlaybook = createTool({
+    id: "read_playbook",
+    description: "Read a playbook in full: intake, self-serve, escalation rules, ticket templates, guest wording, staff tips.",
+    inputSchema: z.object({ playbookId: z.string() }),
+    execute: async ({ playbookId }) => getPlaybook(playbookId) ?? { error: `No playbook ${playbookId}` },
+  });
+
+  const getCaseContext = createTool({
+    id: "get_case_context",
+    description: "The conversation's reservation, apartment, building, next arrival and open tickets in the apartment.",
+    inputSchema: z.object({}),
+    execute: async (_input, context) => deps.reservationContext(scopeOf(context).reservationId),
+  });
+
+  const getReservationContext = createTool({
+    id: "get_reservation_context",
+    description: "A reservation's apartment, building, next arrival and open tickets.",
+    inputSchema: z.object({ reservationId: z.string() }),
+    execute: async ({ reservationId }, context) => deps.reservationContext(reservationId, boundOf(context)),
+  });
+
+  const listTickets = createTool({
+    id: "list_tickets",
+    description: "List tickets for a case or an apartment, with status, team, priority and ETA.",
+    inputSchema: z.object({ caseId: z.string().optional(), unitId: z.string().optional() }),
+    execute: async (filter, context) => deps.listTickets(filter, boundOf(context)),
+  });
+
+  return { read_playbook: readPlaybook, get_case_context: getCaseContext, get_reservation_context: getReservationContext, list_tickets: listTickets };
+}
+
+export type ConciergeTools = ReturnType<typeof createConciergeTools>;
+
+/** What the guest sees while the concierge uses a tool. Never the tool's name, input or output. */
+export const CONCIERGE_ACTIVITY: Record<string, string> = {
+  get_stay: "Checking your apartment…",
+  list_playbooks: "Looking up what to do…",
+  read_playbook: "Looking up what to do…",
+  open_case: "Making a note…",
+  report_progress: "Checking what happens next…",
+  give_steps: "Looking up what to do…",
+  call_colleague: "Asking a colleague…",
+  confirm_fixed: "Wrapping up…",
+  request_document: "Preparing your document…",
+  look_up_apartment_file: "Checking the apartment's manual…",
+  where_is: "Looking at the plan…",
+};
+export type StaffTools = ReturnType<typeof createStaffTools>;

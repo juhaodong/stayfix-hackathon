@@ -1,0 +1,246 @@
+/*
+ * A document as a sheet of A4 paper. Paper stays paper in
+ * dark mode, so these colours are the sheet's own and not theme tokens: neutrals and the one accent
+ * (DESIGN.md). Its type sizes are an A4 page's, scaled with the sheet.
+ */
+.sf-paper {
+  --ink: #181818;
+  --quiet: #6a6a6a;
+  --soft: #404040;
+  --rule: #e2e2e2;
+  --box: #f3f3f3;
+  --wait: #007277;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  width: 794px;
+  min-height: 1123px;
+  padding: 60px 72px 48px;
+  background: #ffffff;
+  color: var(--ink);
+  font-family: "Geist Variable", ui-sans-serif, system-ui, sans-serif;
+  font-size: 16px;
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+  text-align: left;
+}
+.sf-paper h1,
+.sf-paper h2,
+.sf-paper p,
+.sf-paper dl,
+.sf-paper dd,
+.sf-paper figure {
+  margin: 0;
+}
+.sf-paper-head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.sf-paper-mark {
+  width: 22px;
+  height: 22px;
+  border-radius: 6px;
+  background: var(--ink);
+}
+.sf-paper-issuer {
+  flex: 1;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+.sf-paper-small {
+  font-size: 14.5px;
+  color: var(--quiet);
+}
+.sf-paper-title {
+  margin-top: 52px !important;
+  margin-bottom: 6px !important;
+  font-size: 32px;
+  line-height: 1.2;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+.sf-paper-quiet {
+  color: var(--quiet);
+}
+.sf-paper-soft {
+  color: var(--soft);
+}
+.sf-paper-parties {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 24px;
+  margin-top: 36px;
+  padding: 20px 0;
+  border-top: 1px solid var(--rule);
+  border-bottom: 1px solid var(--rule);
+}
+.sf-paper-col {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.sf-paper-strong {
+  font-weight: 600;
+}
+.sf-paper-sections {
+  display: flex;
+  flex-direction: column;
+  gap: 28px;
+  padding-top: 32px;
+}
+.sf-paper-section {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.sf-paper-section h2 {
+  font-size: 16px;
+  font-weight: 700;
+}
+.sf-paper-facts {
+  display: grid;
+  grid-template-columns: 170px minmax(0, 1fr);
+  gap: 8px 20px;
+}
+.sf-paper-facts dt {
+  color: var(--quiet);
+}
+.sf-paper-money-row {
+  display: flex;
+  gap: 20px;
+  padding: 8px 0;
+  border-top: 1px solid var(--rule);
+}
+.sf-paper-money-row:first-child {
+  border-top: 0;
+}
+.sf-paper-money-row.is-total {
+  font-weight: 700;
+}
+.sf-paper-money-row.is-total:not(:first-child) {
+  border-top: 1.5px solid var(--ink);
+}
+.sf-paper-money-row span:first-child {
+  flex: 1;
+}
+.sf-paper-num {
+  font-variant-numeric: tabular-nums;
+}
+.sf-paper-times {
+  display: grid;
+  /* "26 Nov" or "22:31" usually; free text may be longer: the column grows, up to 40%. */
+  grid-template-columns: fit-content(40%) minmax(0, 1fr);
+  gap: 6px 20px;
+}
+.sf-paper-times > :nth-child(odd) {
+  min-width: 64px;
+}
+.sf-paper-photos {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+.sf-paper-photo {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  width: 200px;
+}
+.sf-paper-photo-img {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 132px;
+  overflow: hidden;
+  border-radius: 10px;
+  background: #ececec;
+  color: #808080;
+}
+.sf-paper-photo-img img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.sf-paper-signs {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 32px;
+  padding-top: 12px;
+}
+.sf-paper-sign-line {
+  display: flex;
+  align-items: flex-end;
+  min-height: 44px;
+  padding-bottom: 6px;
+  border-bottom: 1.5px solid var(--ink);
+  font-weight: 600;
+}
+.sf-paper-sign-line.is-waiting {
+  font-weight: 400;
+  color: var(--wait);
+}
+.sf-paper-box {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 16px 20px;
+  border-radius: 12px;
+  background: var(--box);
+}
+.sf-paper-spacer {
+  flex: 1 1 0;
+  min-height: 40px;
+}
+.sf-paper-foot {
+  padding-top: 16px;
+  border-top: 1px solid var(--rule);
+}
+
+/*
+ * Printing ("Download"). The print copy is mounted only while the viewer prints (it brings its own
+ * @page rule), so these rules do nothing on any other page and ⌘P elsewhere prints that page. A
+ * paper longer than a sheet flows onto the next one with the margins of @page; rows, amounts,
+ * photos and the signatures do not break across sheets.
+ */
+.sf-print {
+  display: none;
+}
+@media print {
+  body:has(> .sf-print) {
+    background: #ffffff !important;
+  }
+  body:has(> .sf-print) > *:not(.sf-print) {
+    display: none !important;
+  }
+  .sf-print {
+    display: block;
+  }
+  .sf-print .sf-paper {
+    width: auto;
+    min-height: 0;
+    padding: 0;
+    print-color-adjust: exact;
+    -webkit-print-color-adjust: exact;
+  }
+  .sf-print .sf-paper-spacer {
+    display: none;
+  }
+  .sf-print .sf-paper-foot {
+    margin-top: 40px;
+    break-inside: avoid;
+  }
+  .sf-print .sf-paper-head,
+  .sf-print .sf-paper-parties,
+  .sf-print .sf-paper-money-row,
+  .sf-print .sf-paper-facts > *,
+  .sf-print .sf-paper-times > *,
+  .sf-print .sf-paper-photo,
+  .sf-print .sf-paper-signs,
+  .sf-print .sf-paper-box {
+    break-inside: avoid;
+  }
+  .sf-print .sf-paper-section h2 {
+    break-after: avoid;
+  }
+}

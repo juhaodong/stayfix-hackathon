@@ -1,0 +1,45 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "api",
+      "runtimeExecutable": "pnpm",
+      "runtimeArgs": [
+        "--filter",
+        "@stayfix/api",
+        "dev"
+      ],
+      "port": 3000
+    },
+    {
+      "name": "guest",
+      "runtimeExecutable": "pnpm",
+      "runtimeArgs": [
+        "--filter",
+        "@stayfix/guest",
+        "dev"
+      ],
+      "port": 5173
+    },
+    {
+      "name": "ops",
+      "runtimeExecutable": "pnpm",
+      "runtimeArgs": [
+        "--filter",
+        "@stayfix/ops",
+        "dev"
+      ],
+      "port": 5174
+    },
+    {
+      "name": "owner",
+      "runtimeExecutable": "pnpm",
+      "runtimeArgs": [
+        "--filter",
+        "@stayfix/owner",
+        "dev"
+      ],
+      "port": 5175
+    }
+  ]
+}

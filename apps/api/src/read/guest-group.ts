@@ -1,0 +1,98 @@
+import type { EntityManager } from "@mikro-orm/postgresql";
+import { approvalOf } from "../domain/decisions.js";
+import type * as C from "@stayfix/contracts";
+import { clockTime,timeZoneOf } from "../domain/time.js";
+import { CaseSchema,EventSchema,OwnerSchema,TicketSchema } from "../entities/index.js";
+import { guestWork, ticketHistory } from "./facts/work.js";
+import { type CaseFacts, type TicketFacts } from "./facts/types.js";
+import { firstName,OPEN_OR_DONE } from "./case-view/group.js";
+
+/**
+ * One group per case. Pure functions over the case's facts: who is in the group, what
+ * happened in its work as one line each, and the guest's projection of both. Nothing is stored:
+ * the group is the case's room (`Conversation.members`) plus the people its work and its decisions
+ * bring in (a job's assignee). The owner is never a member; their answer is an event.
+ */
+
+
+
+
+/** What the guest's group is derived from: a few of a case's facts (`loadGuestGroupFacts` reads only these). */
+export type GuestGroupFacts = Pick<CaseFacts, "guest" | "timeZone" | "closedAt" | "closedBy"> & {
+  /** "Linienstraße 112 · C-142": the building's street address and the case's number. */
+  name?: string;
+  tickets: Pick<TicketFacts, "team" | "assignee" | "status" | "eta" | "guestFacing" | "playbookStep" | "ownerApproval" | "ownerName" | "acceptedAt" | "etaSetAt" | "startedAt" | "blocks" | "blockedAt" | "doneAt">[];
+};
+
+/**
+ * The guest's group's facts in four queries (the guest's stream reads them on every case event, so
+ * not the board's whole `CaseFacts`): the case with its guest and apartment, its jobs, their events
+ * and the case's closing, and the owners of open approvals.
+ */
+export async function loadGuestGroupFacts(em: EntityManager, caseId: string): Promise<GuestGroupFacts | null> {
+  const c = await em.findOne(CaseSchema, caseId, { populate: ["reservation", "unit", "unit.building"] });
+  if (!c) return null;
+  const tickets = await em.find(TicketSchema, { case: caseId }, { orderBy: { createdAt: "asc" } });
+  const ids = tickets.map((t) => t.id);
+  const [events, owners] = await Promise.all([
+    em.find(EventSchema, { $or: [...(ids.length ? [{ ticketId: { $in: ids } }] : []), { caseId, type: "case.status_changed" }] }, { orderBy: { at: "asc" } }),
+    em.find(OwnerSchema, { id: { $in: [...new Set(tickets.flatMap((t) => (approvalOf(t) ? [approvalOf(t)!.ownerId] : [])))] } }),
+  ]);
+  const closed = c.status === "resolved" || c.status === "closed";
+  const closing = events.filter((e) => e.payload.type === "case.status_changed" && (e.payload.to === "resolved" || e.payload.to === "closed")).at(-1);
+  return {
+    name: `${c.unit.building.address.split(",")[0]!.trim()} · ${c.key}`,
+    guest: c.reservation ? { name: c.reservation.guest.name, checkOut: c.reservation.checkOut } : null,
+    timeZone: timeZoneOf(c.unit.city),
+    closedAt: closed ? (closing?.at ?? c.updatedAt) : null,
+    closedBy: closed ? (closing?.actor ?? null) : null,
+    tickets: tickets.map((t) => ({
+      team: t.team,
+      assignee: t.assignee?.name ?? null,
+      status: t.status,
+      eta: t.eta ?? null,
+      guestFacing: t.guestFacing,
+      playbookStep: t.playbookStep ?? null,
+      ownerApproval: approvalOf(t) ?? null,
+      ownerName: (approvalOf(t) && owners.find((o) => o.id === approvalOf(t)!.ownerId)?.name) ?? null,
+      ...ticketHistory(events.filter((e) => e.ticketId === t.id), t.playbookStep),
+    })),
+  };
+}
+
+/** A kind of job as the guest names its person (`GuestRole`). */
+const GUEST_ROLE: Record<C.TeamKind, C.GuestRole> = { guest_comms: "support", maintenance: "technician", cleaning: "cleaner", local_ops: "local_team" };
+
+/**
+ * The group as the guest sees it. Members by first name and role: the guest, Fixie, the
+ * colleagues `present` (who answer or wrote to the guest: the guest app's presence), the person who
+ * has the job the guest waits for once they accepted it, gave a time, started or finished. Never
+ * the owner (their answer reaches the guest as the status line, without name or amount). Events only about that job, as facts the guest
+ * app words: never an amount, a reason (it may name one), a team, a note or a key.
+ */
+export function guestGroupOf(f: GuestGroupFacts, present: string[]): C.GuestGroup {
+  const work = f.tickets.filter((t) => guestWork(t) && OPEN_OR_DONE(t));
+  const members: C.GuestGroup["members"] = [];
+  if (f.guest) members.push({ name: firstName(f.guest.name), role: "guest", side: "guest" });
+  members.push({ name: "Fixie", role: "assistant", side: "fixie" });
+  const names = new Set<string>();
+  // A colleague who has the job is named by it ("Tom · technician"), also when they wrote to the guest.
+  const jobRole = new Map(work.flatMap((t) => (t.assignee ? [[firstName(t.assignee), GUEST_ROLE[t.team]] as const] : [])));
+  for (const p of present) if (!names.has(p)) (names.add(p), members.push({ name: p, role: jobRole.get(p) ?? "support", side: "team" }));
+  const events: C.GuestGroup["events"] = [];
+  type Kind = C.GuestGroup["events"][number]["kind"];
+  for (const t of work) {
+    const person = t.assignee && (t.acceptedAt || t.etaSetAt || t.startedAt || t.doneAt) ? firstName(t.assignee) : null;
+    const role = GUEST_ROLE[t.team];
+    if (person && !names.has(person)) (names.add(person), members.push({ name: person, role, side: "team" }));
+    const add = (at: Date | null | undefined, kind: Kind, time?: string) => at && events.push({ at: at.toISOString(), kind, who: person, role, ...(time ? { time } : {}) });
+    add(t.acceptedAt, "accepted");
+    if (t.eta && t.status !== "done") add(t.etaSetAt, "arrives", clockTime(t.eta, f.timeZone));
+    add(t.startedAt, "started");
+    for (const b of t.blocks) (add(b.from, "on_hold"), add(b.to, "resumed"));
+    add(t.blockedAt, "on_hold");
+    add(t.doneAt, "done");
+  }
+  if (f.closedAt && f.closedBy?.type === "guest") events.push({ at: f.closedAt.toISOString(), kind: "confirmed", who: null, role: "guest" });
+  return { ...(f.name ? { name: f.name } : {}), members, events: events.sort((a, b) => a.at.localeCompare(b.at)) };
+}

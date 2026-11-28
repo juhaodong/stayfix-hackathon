@@ -1,0 +1,41 @@
+{
+  "name": "@stayfix/ops",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Ops console: cases as group chats, a board of jobs, case view with the live copilot, ticket timelines.",
+  "type": "module",
+  "scripts": {
+    "dev": "vite --port 5174",
+    "build": "tsc -p tsconfig.json && vite build",
+    "preview": "vite preview --port 5174",
+    "typecheck": "tsc -p tsconfig.json",
+    "test": "vitest run --config vitest.config.ts"
+  },
+  "dependencies": {
+    "@ai-sdk/react": "^4.0.186",
+    "@protomaps/basemaps": "5.7.2",
+    "@stayfix/contracts": "workspace:*",
+    "@stayfix/playbook": "workspace:*",
+    "@stayfix/ui": "workspace:*",
+    "@tanstack/react-query": "^5.108.4",
+    "@tanstack/react-router": "^1.170.46",
+    "ai": "^7.0.181",
+    "maplibre-gl": "6.18.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "sonner": "^2.0.8"
+  },
+  "devDependencies": {
+    "@tailwindcss/vite": "^4.3.5",
+    "@tanstack/router-plugin": "^1.169.0",
+    "@types/node": "^24.0.0",
+    "@types/react": "^19.2.0",
+    "@types/react-dom": "^19.2.0",
+    "@vitejs/plugin-react": "^6.3.0",
+    "happy-dom": "15.11.7",
+    "tailwindcss": "^4.3.5",
+    "typescript": "~6.0.3",
+    "vite": "^8.3.8",
+    "vitest": "^4.1.2"
+  }
+}

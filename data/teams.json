@@ -1,0 +1,144 @@
+[
+  {
+    "id": "t_comms",
+    "kind": "guest_comms",
+    "name": "Guest Communication",
+    "city": null,
+    "managerId": "m_arbio",
+    "people": [
+      {
+        "id": "lena",
+        "name": "Lena Meyer"
+      }
+    ],
+    "onDutyId": "lena"
+  },
+  {
+    "id": "t_building_berlin",
+    "kind": "maintenance",
+    "name": "Building services",
+    "city": "Berlin",
+    "managerId": "m_arbio",
+    "buildingWide": true,
+    "people": [
+      {
+        "id": "erik",
+        "name": "Erik Lange"
+      }
+    ],
+    "about": "Lifts, hallways, shared heating."
+  },
+  {
+    "id": "t_clean_berlin",
+    "kind": "cleaning",
+    "name": "Cleaning Berlin",
+    "city": "Berlin",
+    "managerId": "m_arbio",
+    "people": [
+      {
+        "id": "marta",
+        "name": "Marta Kowalski"
+      }
+    ]
+  },
+  {
+    "id": "t_maint_berlin",
+    "kind": "maintenance",
+    "name": "Maintenance Berlin",
+    "city": "Berlin",
+    "managerId": "m_arbio",
+    "people": [
+      {
+        "id": "jonas",
+        "name": "Jonas Becker"
+      },
+      {
+        "id": "hannes",
+        "name": "Hannes Haas"
+      },
+      {
+        "id": "tom",
+        "name": "Tom Weber"
+      }
+    ],
+    "leadId": "jonas"
+  },
+  {
+    "id": "t_local_berlin",
+    "kind": "local_ops",
+    "name": "Local team Berlin",
+    "city": "Berlin",
+    "managerId": "m_arbio",
+    "people": [
+      {
+        "id": "sven",
+        "name": "Sven Hoffmann"
+      },
+      {
+        "id": "aylin",
+        "name": "Aylin Demir"
+      }
+    ],
+    "leadId": "sven",
+    "onDutyId": "aylin",
+    "about": "Check-ins, keys, checks before arrival."
+  },
+  {
+    "id": "t_clean_munich",
+    "kind": "cleaning",
+    "name": "Isar Homes Cleaning",
+    "city": "Munich",
+    "managerId": "m_isar",
+    "about": "Cleaning between stays, and again when a guest finds it not clean."
+  },
+  {
+    "id": "t_maint_munich",
+    "kind": "maintenance",
+    "name": "Isar Homes Maintenance",
+    "city": "Munich",
+    "managerId": "m_isar",
+    "people": [
+      {
+        "id": "katrin",
+        "name": "Katrin Huber"
+      },
+      {
+        "id": "david",
+        "name": "David Thaler"
+      }
+    ],
+    "leadId": "katrin"
+  },
+  {
+    "id": "t_local_munich",
+    "kind": "local_ops",
+    "name": "Isar Homes Local team",
+    "city": "Munich",
+    "managerId": "m_isar",
+    "about": "Check-ins, keys, checks before arrival."
+  },
+  {
+    "id": "t_clean_vienna",
+    "kind": "cleaning",
+    "name": "Cleaning Vienna",
+    "city": "Vienna",
+    "managerId": "m_arbio",
+    "about": "Cleaning between stays, and again when a guest finds it not clean."
+  },
+  {
+    "id": "t_maint_vienna",
+    "kind": "maintenance",
+    "name": "Maintenance Vienna",
+    "city": "Vienna",
+    "managerId": "m_arbio",
+    "about": "Repairs in the apartments: water, heating, appliances."
+  },
+  {
+    "id": "t_local_vienna",
+    "kind": "local_ops",
+    "name": "Local team Vienna",
+    "city": "Vienna",
+    "managerId": "m_arbio",
+    "about": "Check-ins, keys, checks before arrival."
+  }
+]
