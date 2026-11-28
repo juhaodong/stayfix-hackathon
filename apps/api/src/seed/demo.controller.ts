@@ -62,7 +62,7 @@ export class DemoController {
       const settle = () => new Promise<void>((r) => setTimeout(r, 300));
       const base = await seedBase(this.orm, { restartKeys: false });
       await seedDemo({ orm: this.orm, conversations: this.conversations, cases: this.cases, tickets: this.tickets, workflow: this.workflow, owners: this.owners, settle, story });
-      if (story) await seedStory(this.orm);
+      if (story) await seedStory(this.orm, this.conversations);
       await settle();
       // seedBase removed the marker; only a reset that got this far writes it again.
       await markSeeded(this.orm.em);
