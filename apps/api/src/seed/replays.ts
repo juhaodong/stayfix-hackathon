@@ -1,7 +1,9 @@
 /**
  * Frozen situations (`data/stayfix/replays/*.json`): the rows a recorded run left behind, put back as
- * they were, without a model. Times move by whole weeks from the week the run was recorded in to now.
- * A file whose stay is not in the pack, or whose rows do not fit, is skipped with a warning.
+ * they were, without a model. Each replay keeps its own spacing and ends a few minutes to about two
+ * hours before now, staggered, so the console reads live at any hour; dates move by whole weeks from
+ * the week the run was recorded in. A file that does not parse, whose stay is not in the pack, or
+ * whose rows do not fit, is skipped with a warning.
  */
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import type { MikroORM } from "@mikro-orm/postgresql";
@@ -42,6 +44,19 @@ export type Replay = z.infer<typeof Replay>;
 const DATETIME = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(:\d{2}(\.\d+)?)?(Z|[+-]\d{2}:\d{2})$/;
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
 
+/** How long before now each replay's last move lands: spread over the replays, the first latest. */
+export const REPLAY_END_MINUTES = { first: 3, last: 118 } as const;
+
+/** Minutes before now the `i`th of `n` replays ends. */
+export const endsBefore = (i: number, n: number) =>
+  n <= 1 ? REPLAY_END_MINUTES.first : Math.round(REPLAY_END_MINUTES.first + ((REPLAY_END_MINUTES.last - REPLAY_END_MINUTES.first) * i) / (n - 1));
+
+/** The replay's last move: its latest event or message. */
+function lastMove(replay: Replay): string | null {
+  const times = [...replay.rows.domain_event.map((e) => e.at), ...replay.rows.message.map((m) => m.created_at)].filter((t): t is string => typeof t === "string" && DATETIME.test(t));
+  return times.sort((a, b) => Date.parse(a) - Date.parse(b)).at(-1) ?? null;
+}
+
 function moved(v: unknown, at: (iso: string) => Date, shift: number): unknown {
   if (typeof v === "string") return DATETIME.test(v) ? at(v).toISOString() : DATE.test(v) ? shiftDay(v, shift) : v;
   if (Array.isArray(v)) return v.map((x) => moved(x, at, shift));
@@ -51,12 +66,20 @@ function moved(v: unknown, at: (iso: string) => Date, shift: number): unknown {
 
 const asParam = (v: unknown) => (v !== null && typeof v === "object" ? JSON.stringify(v) : v);
 
-export function readReplays(dir: URL = REPLAYS): { file: string; replay: Replay }[] {
+export type ReplayFile = { file: string; replay: Replay } | { file: string; error: Error };
+
+export function readReplays(dir: URL = REPLAYS): ReplayFile[] {
   if (!existsSync(dir)) return [];
   return readdirSync(dir)
     .filter((f) => /^[A-Za-z0-9_-]+\.json$/.test(f))
     .sort()
-    .map((file) => ({ file, replay: Replay.parse(JSON.parse(readFileSync(new URL(file, dir), "utf8"))) }));
+    .map((file) => {
+      try {
+        return { file, replay: Replay.parse(JSON.parse(readFileSync(new URL(file, dir), "utf8"))) };
+      } catch (err) {
+        return { file, error: err as Error };
+      }
+    });
 }
 
 export async function restoreReplays(
@@ -65,7 +88,16 @@ export async function restoreReplays(
 ): Promise<{ restored: string[]; skipped: string[] }> {
   const restored: string[] = [];
   const skipped: string[] = [];
-  for (const { file, replay } of readReplays(dir)) {
+  const files = readReplays(dir);
+  const live = files.flatMap((f) => ("replay" in f && !skip.includes(f.replay.situation) ? [f.replay.situation] : []));
+  for (const f of files) {
+    const { file } = f;
+    if ("error" in f) {
+      console.warn(`replay ${file}: ${f.error.message.split("\n")[0]}, skipped`);
+      skipped.push(file.replace(/\.json$/, ""));
+      continue;
+    }
+    const { replay } = f;
     if (skip.includes(replay.situation)) continue;
     const em = orm.em.fork();
     if (!(await em.findOne(ReservationSchema, replay.refs.reservationResourceId))) {
@@ -74,7 +106,11 @@ export async function restoreReplays(
       continue;
     }
     const shift = weeksShift(replay.snapshot, now);
-    const at = packClock({ timezone }, shift);
+    const weeks = packClock({ timezone }, shift);
+    const last = lastMove(replay);
+    const end = now.getTime() - endsBefore(live.indexOf(replay.situation), live.length) * 60_000;
+    const toNow = last ? end - weeks(last).getTime() : 0;
+    const at = (iso: string) => new Date(weeks(iso).getTime() + toNow);
     try {
       await em.transactional(async (tx) => {
         const db = tx.getConnection();
