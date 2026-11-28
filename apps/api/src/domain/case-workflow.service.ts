@@ -472,35 +472,49 @@ export class CaseWorkflowService {
   }
 
   /**
-   * The guest says it works again while the case still has work open. Nobody has taken any of it: the
-   * work is cancelled, the case resolved, and `done` tells Fixie what to say. Someone has taken it:
-   * nothing is cancelled; the room asks them whether it is still needed and Fixie suggests cancelling
-   * it. Null when the case has no work of a team (the old path decides).
+   * The guest says it works again while the case still has work open. Only the case's own repair for
+   * the symptom is cancelled on their word, and only while nobody has taken it: the playbook's first
+   * job of a team, for this flat or stay, not due before the next arrival, carrying no insurance
+   * notice, not a sub-job. Everything else (a building's repair, a lock change, a check before the next
+   * guest, work someone has taken) stays open: the room asks whether it is still needed and Fixie
+   * suggests cancelling it. With nothing left open the case is resolved and `done` tells Fixie what to
+   * say. Null when the case has no work of a team (the old path decides).
    */
   private async settleOnGuestWord(caseId: string, first: string, said: string, actor: C.Actor): Promise<{ done: string } | { refused: string } | null> {
     const em = this.em.fork();
+    const c = await em.findOneOrFail(CaseSchema, caseId, { populate: CASE_POPULATE });
     const work = (await em.find(TicketSchema, { case: caseId, status: { $nin: ["done", "cancelled"] } })).filter((t) => t.playbookStep !== HANDOVER_STEP && t.team !== "guest_communication");
     if (!work.length) return null;
-    const taken = work.filter((t) => t.assignee);
-    if (!taken.length) {
+    const own = (c.playbookId ? playbookFor(c.playbookId) : undefined)?.tickets.find((t) => t.team !== "guest_communication");
+    const ownRepair = (t: Ticket) =>
+      !!own && t.playbookStep === own.id && own.scope !== "building" && !own.dueBeforeNextArrivalMinutes && !own.insuranceNotice && t.scope.kind !== "building" && !t.parentId && !t.assignee;
+    const cancel = work.filter(ownRepair);
+    const ask = work.filter((t) => !ownRepair(t));
+    if (cancel.length)
       await this.bus.run(async (uow) => {
-        for (const t of work) await this.tickets.changeStatus(t.id, { to: "cancelled", reason: `${first} reports it is fixed` }, actor, uow);
+        for (const t of cancel) await this.tickets.changeStatus(t.id, { to: "cancelled", reason: `${first} reports it is fixed` }, actor, uow);
       });
+    if (!ask.length) {
       await this.resolve({ caseId, guestConfirmed: true }, actor);
       return { done: "The case is closed and the visit nobody had taken yet is cancelled. Be glad with the guest, say the visit is cancelled and they can write here if it stops working again." };
     }
+    const takers = [...new Set(ask.flatMap((t) => (t.assignee ? [t.assignee.name.split(" ")[0]] : [])))];
     await this.bus.run(async (uow) => {
-      const c = await uow.em.findOneOrFail(CaseSchema, caseId, { populate: CASE_POPULATE });
-      const names = [...new Set(taken.map((t) => t.assignee!.name.split(" ")[0]))].join(" and ");
-      await this.conversations.post(c.conversation.id, { role: "agent", text: `${names}: ${first} says it works now (“${said.trim().slice(0, 160)}”). Is ${taken.map((t) => t.key).join(" and ")} still needed?`, audience: "team" }, actor, uow);
+      await this.conversations.post(
+        c.conversation.id,
+        { role: "agent", text: `${takers.length ? `${takers.join(" and ")}: ` : ""}${first} says it works now (“${said.trim().slice(0, 160)}”). Is ${ask.map((t) => t.key).join(" and ")} still needed?`, audience: "team" },
+        actor,
+        uow,
+      );
     });
     // Imported when needed: suggestions import relocation, which imports this file.
     const { SuggestionsService } = await import("./suggestions.service.js");
     const suggestions = this.moduleRef?.get(SuggestionsService, { strict: false });
-    for (const t of taken) await suggestions?.propose(caseId, { kind: "status", ticketKey: t.key, to: "cancelled" }, `${first} says it works now.`, actor);
+    if (!suggestions) this.log.warn(`No suggestions service: "cancel" not suggested for ${ask.map((t) => t.key).join(", ")}`);
+    else for (const t of ask) await suggestions.propose(caseId, { kind: "status", ticketKey: t.key, to: "cancelled" }, `${first} says it works now.`, actor);
     return {
       refused:
-        "Nothing was closed yet: a colleague has the visit and is asked whether it is still needed. Be glad with the guest that it works again; say the colleague will confirm and close it here. Never mention jobs or anything being marked done.",
+        "Nothing was closed yet: a colleague is asked whether the remaining work is still needed. Be glad with the guest that it works again; say a colleague will confirm and close it here. Never mention jobs or anything being marked done.",
     };
   }
 
