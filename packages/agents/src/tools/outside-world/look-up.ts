@@ -119,6 +119,7 @@ const PERSONAL_PATTERNS: RegExp[] = [
   /\b(rsv|res|R)-[A-Za-z0-9]{4,}\b/,
   /\b[\p{L}-]*(stra(ß|ss)e|str\.|gasse|weg|allee|platz|damm|ufer|ring|street|st\.|road|rd\.|avenue|ave\.|lane)\s*\d+/iu,
   /\b\d+[a-z]?\s*,?\s*\d{4,5}\s+\p{L}/iu,
+  /\b\d+[a-z]?\s+(?:\p{L}[\p{L}-]*\s+)*[\p{L}-]*(?:stra(?:ß|ss)e|str\.?|gasse|weg|allee|platz|damm|ufer|ring|street|st\.?|road|rd\.?|avenue|ave\.?|lane)(?![\p{L}])/iu,
   /\b\d{4,}\b/,
 ];
 
