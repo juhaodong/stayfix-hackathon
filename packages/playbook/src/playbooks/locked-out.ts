@@ -17,6 +17,7 @@ export const lockedOut: Playbook = {
   ],
   selfServe: {
     appliance: "smart_lock",
+    door: ["smart_lock"],
     fallbackSteps: [
       "Press the lock's wake button (or touch the keypad) until it lights up.",
       "Type the code slowly, then press the confirm key.",

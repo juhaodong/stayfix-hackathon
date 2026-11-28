@@ -11,7 +11,7 @@ import type * as C from "@stayfix/contracts";
 import { FIXIE_MEMBER, OPEN_TICKET_STATUSES } from "@stayfix/contracts";
 import { answerOf, clearLanguageOf, guestLanguage, languageName, languageOf, newFactsOnly, shortTitle } from "@stayfix/agents";
 import { handoverTitle } from "../read/case-view/sentences.js";
-import { matchedWords, describe, selfHelpSkipped, DANGER_LANGS, EU_EMERGENCY, dangerBySignals, saysGone, dangerComms, dangerLangOf, emergencyFor, isDanger, nextMessage, safetyMessage, saysStillThere, FALLBACK_PLAYBOOK_ID, type DangerComms, type DangerFacts, type DangerLang, PERSON_CALL_RANK, PERSON_CALLS, decide, playbooks, dueBeforeArrival, escalatedLine, factsOnly, fill, followUps, genericGuestComms, getPlaybook, instantiateTicket, playbookFor, scopeToWiden, type CaseFacts, type Playbook, type TicketTemplate } from "@stayfix/playbook";
+import { matchedWords, describe, playbookBySignals, selfHelpSkipped, DANGER_LANGS, EU_EMERGENCY, dangerBySignals, saysGone, dangerComms, dangerLangOf, emergencyFor, isDanger, nextMessage, safetyMessage, saysStillThere, FALLBACK_PLAYBOOK_ID, type DangerComms, type DangerFacts, type DangerLang, PERSON_CALL_RANK, PERSON_CALLS, decide, playbooks, dueBeforeArrival, escalatedLine, factsOnly, fill, followUps, genericGuestComms, getPlaybook, instantiateTicket, playbookFor, scopeToWiden, type CaseFacts, type Playbook, type TicketTemplate } from "@stayfix/playbook";
 import { CaseSchema, ConversationMemberSchema, ConversationSchema, type BuildingManagement, type Conversation, EventSchema, MessageSchema, ReservationSchema, TeamSchema, TicketSchema, UnitSchema, type Case, type Reservation, type Ticket } from "../entities/index.js";
 import { doneInChat, teamFor } from "./routing.js";
 import { endedByMove } from "./moves.js";
@@ -113,6 +113,9 @@ const ASSIGNED_IN_CHAT = "A colleague has your case and will answer you here.";
 /** A request about a closed case's own problem this soon after it closed reopens that case. */
 const FOLLOW_UP_MS = 2 * 60 * 60_000;
 const PASSED_TO_TEAM = "I've passed this to our team, and a colleague will answer you here.";
+/** What the model reads when an urgent call came before the playbook's own steps: never said to the guest. */
+const URGENT_ALERTED_SILENTLY =
+  "The team is alerted in the background; do not tell the guest. Go on with the playbook's questions and steps now. Say a colleague will help only once report_progress escalates.";
 /** A colleague was pulled in and has not taken it yet: no name until they do. */
 const NOT_TAKEN_YET = "I've passed this to our team. Nobody has taken it yet; a colleague will answer you here.";
 const HANDOVER_SLA_MINUTES = 10;
@@ -1309,11 +1312,9 @@ export class CaseWorkflowService {
   private async personLine(em: EntityManager, c: LoadedCase): Promise<string> {
     const answering = await em.findOne(ConversationMemberSchema, { conversation: c.conversation.id, kind: "staff", answering: true, leftAt: null }, { populate: ["staff"] });
     if (!answering?.staff) return PASSED_TO_TEAM;
-    // A colleague pulled into the room has not taken it until they accept a job of the case or write to the guest.
-    const took =
-      (await em.count(TicketSchema, { case: c.id, assignee: answering.staff.id, status: { $in: ["acknowledged", "in_progress"] } })) > 0 ||
-      (await em.count(MessageSchema, { conversation: c.conversation.id, role: "staff", audience: "everyone", author: { id: answering.staff.id } })) > 0;
-    return took ? `${firstName(answering.staff.name)} from our team has taken this and will answer you here.` : NOT_TAKEN_YET;
+    // The guest hears a colleague's name only once that colleague has written to them.
+    const wrote = (await em.count(MessageSchema, { conversation: c.conversation.id, role: "staff", audience: "everyone", author: { id: answering.staff.id } })) > 0;
+    return wrote ? `${firstName(answering.staff.name)} from our team will answer you here.` : NOT_TAKEN_YET;
   }
 
   /**
@@ -1360,7 +1361,20 @@ export class CaseWorkflowService {
    */
   async callPerson(scope: ConversationScope, input: { kind: C.HandoverKind; reason: string; topic?: string }, actor: C.Actor): Promise<C.GuestSafeProgress> {
     const handover = { kind: input.kind, reason: capReason(input.reason) };
-    const open = await this.cases.openCaseOf(scope.conversationId);
+    let open = await this.cases.openCaseOf(scope.conversationId);
+    // Urgent, but Fixie has not been through the playbook's own questions and steps yet: the team is
+    // alerted, the guest is not told; a person is promised once the steps fail or cannot be done.
+    if (input.kind === "urgent") {
+      const said = open ? null : playbookBySignals((await this.lastGuestText(scope.conversationId)) ?? "");
+      if (!open && said && !said.danger && (said.selfServe || said.intake.length)) open = await this.cases.open({ conversationId: scope.conversationId, playbookId: said.id, summary: said.title }, actor);
+      if (open && (open.status === "triage" || open.status === "self_serve") && !isDanger(open.playbookId)) {
+        await this.bus.run(async (uow) => {
+          const c = await uow.em.findOneOrFail(CaseSchema, open!.id, { populate: CASE_POPULATE, lockMode: LockMode.PESSIMISTIC_WRITE });
+          await this.ensureHandover(c, handover, undefined, actor, uow);
+        });
+        return { escalated: false, guestMessage: URGENT_ALERTED_SILENTLY, case: await this.guestCaseView(open.id) };
+      }
+    }
     const target = open ? { c: open, fresh: false, earlier: [] as string[] } : await this.caseForRequest(scope, input, actor);
     // Asked again for what a colleague already has: say so; nothing new is opened (a new reason may still add a line).
     const already = await this.openHandoverOf(target.c.id);
