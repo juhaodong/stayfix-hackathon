@@ -148,6 +148,7 @@ export const PlaybookShape = z.strictObject({
     .optional(),
   papers: z.array(DocumentKind).max(6).optional(),
   stayChange: z.enum(["move", "dates", "extend"]).optional(),
+  answerOnly: z.strictObject({ how: text(600), fault: text(300), rulesReply: text(300) }).optional(),
   settle: z
     .strictObject({
       changes: z.array(StayTimeChange).min(1).max(3),

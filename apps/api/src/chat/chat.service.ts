@@ -921,6 +921,7 @@ export function contextNote(given: GuestSafeContext, history: Message[], extra: 
         selfServe: p.selfServe && stepsApplyBehind(p, stay.unit.access.door) ? p.selfServe : null,
         ...(followed.skipped ? { selfHelp: `${followed.skipped.line} Offer no steps to try.` } : {}),
         guestComms: p.guestComms,
+        ...(p.answerOnly ? { answerOnly: { how: p.answerOnly.how, fault: p.answerOnly.fault } } : {}),
         // Fixie settles it alone: no colleague unless the playbook names one.
         ...(p.settle
           ? {

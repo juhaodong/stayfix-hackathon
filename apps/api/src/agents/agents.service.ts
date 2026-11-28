@@ -110,6 +110,8 @@ export class AgentsService {
           if (moved && confirmedInNewApartment && input.playbookId === moved.playbookId && moved.lastGuestText !== null && onlyThanks(moved.lastGuestText)) {
             return { opened: false as const, reason: NOT_OPENED_ON_THANKS };
           }
+          const answerOnly = getPlaybook(input.playbookId)?.answerOnly;
+          if (answerOnly) return { opened: false as const, reason: answerOnly.how };
           // A short title, the problem only: the rest of what was written goes into the team note.
           // Only a case without a playbook title shows the summary as its title.
           const titled = !!getPlaybook(input.playbookId) && input.playbookId !== FALLBACK_PLAYBOOK_ID;
