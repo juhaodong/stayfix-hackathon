@@ -5,16 +5,15 @@ import { boardQueryFor } from "./api";
 
 /**
  * What the right panel shows, kept in the root route's search params so it survives navigation
- * on the left: one case (its tab and open document), a guest who is only chatting, or the private
+ * on the left: one case (its tab), a guest who is only chatting, or the private
  * chat with Fixie (over the case, which comes back when Fixie closes). `view` says which panel is
  * expanded; the other one is a rail. `scope` is whose cases the board shows; the case panel asks
  * with the same scope so its sentence agrees with the board.
  */
-export type CaseTab = "chat" | "fix" | "docs" | "stay" | "apartment" | "playbook";
+export type CaseTab = "chat" | "fix" | "stay" | "apartment" | "playbook";
 export type PanelSearch = {
   case?: string;
   tab?: CaseTab;
-  doc?: string;
   /** The job open in Work (its key). */
   job?: string;
   chat?: string;
@@ -22,14 +21,13 @@ export type PanelSearch = {
   view?: "case" | "board";
   scope?: BoardScope;
 };
-export const PANEL_KEYS = ["case", "tab", "doc", "job", "chat", "fixie", "view", "scope"] as const satisfies readonly (keyof PanelSearch)[];
+export const PANEL_KEYS = ["case", "tab", "job", "chat", "fixie", "view", "scope"] as const satisfies readonly (keyof PanelSearch)[];
 
 const str = (v: unknown) => (typeof v === "string" && v ? v : undefined);
 export function parsePanelSearch(s: Record<string, unknown>): PanelSearch {
   return {
     case: str(s.case),
-    tab: s.tab === "chat" || s.tab === "fix" || s.tab === "docs" || s.tab === "stay" || s.tab === "apartment" || s.tab === "playbook" ? s.tab : undefined,
-    doc: str(s.doc),
+    tab: s.tab === "chat" || s.tab === "fix" || s.tab === "stay" || s.tab === "apartment" || s.tab === "playbook" ? s.tab : undefined,
     job: str(s.job),
     chat: str(s.chat),
     fixie: s.fixie === true || s.fixie === "true" || s.fixie === 1 ? true : undefined,
@@ -52,25 +50,21 @@ export function usePanel() {
   return {
     ...search,
     openCase: (caseId: string, opts: { replace?: boolean } = {}) =>
-      open({ case: caseId, tab: undefined, doc: undefined, job: undefined, chat: undefined, fixie: undefined, view: roomForRight }, opts.replace),
+      open({ case: caseId, tab: undefined, job: undefined, chat: undefined, fixie: undefined, view: roomForRight }, opts.replace),
     /** One case with Work on one of its jobs (the Board's list). */
-    openCaseJob: (caseId: string, job: string) => open({ case: caseId, tab: "fix", doc: undefined, job, chat: undefined, fixie: undefined, view: roomForRight }),
+    openCaseJob: (caseId: string, job: string) => open({ case: caseId, tab: "fix", job, chat: undefined, fixie: undefined, view: roomForRight }),
     /** A guest who is only chatting with Fixie (no case). */
     openChat: (conversationId: string, opts: { replace?: boolean } = {}) =>
-      open({ case: undefined, tab: undefined, doc: undefined, chat: conversationId, fixie: undefined, view: roomForRight }, opts.replace),
+      open({ case: undefined, tab: undefined, chat: conversationId, fixie: undefined, view: roomForRight }, opts.replace),
     /** Fixie opens over what is open; closing it brings that back. */
     // A playbook's page keeps Fixie beside it: editing a playbook with Fixie.
     toggleFixie: () => (isPlaybookPage(here) ? set({ fixie: search.fixie ? undefined : true, view: roomForRight }) : open({ fixie: search.fixie ? undefined : true, view: roomForRight })),
-    setTab: (tab: CaseTab, opts: { replace?: boolean } = {}) => set({ tab, doc: undefined, job: undefined }, opts.replace),
+    setTab: (tab: CaseTab, opts: { replace?: boolean } = {}) => set({ tab, job: undefined }, opts.replace),
     /** Work on one job's detail, or (undefined) back on the list. */
-    openJob: (job: string | undefined) => set({ tab: "fix", doc: undefined, job }),
-    /** The Documents tab, on one document or (undefined) on the list. */
-    openDoc: (doc: string | undefined) => set({ tab: "docs", doc }),
-    /** One case's Documents tab on one paper, from anywhere ("Read it again" after a refund was refused). */
-    openCaseDoc: (caseId: string, doc: string) => set({ case: caseId, tab: "docs", doc, chat: undefined, fixie: undefined, view: roomForRight }),
+    openJob: (job: string | undefined) => set({ tab: "fix", job }),
     expand: (view: "case" | "board" | undefined) => set({ view }),
     /** Nothing open on the right (a phone goes back to the list). */
-    close: () => set({ case: undefined, tab: undefined, doc: undefined, job: undefined, chat: undefined, fixie: undefined, view: undefined }),
+    close: () => set({ case: undefined, tab: undefined, job: undefined, chat: undefined, fixie: undefined, view: undefined }),
     setScope: (scope: BoardScope) => set({ scope }),
   };
 }

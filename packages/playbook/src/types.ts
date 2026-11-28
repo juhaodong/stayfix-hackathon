@@ -1,4 +1,4 @@
-import type { ApplianceKind, DocumentKind, DoorKind, Priority, Severity, StayTimeChange, TeamKind } from "@stayfix/contracts";
+import type { ApplianceKind, DoorKind, Priority, Severity, StayTimeChange, TeamKind } from "@stayfix/contracts";
 
 export type { DoorKind } from "@stayfix/contracts";
 
@@ -85,8 +85,8 @@ export interface Playbook {
   answers?: StayFactKey[];
   /** A person decides (a refund, a move): who, up to what, by when, and what the guest reads meanwhile. */
   decision?: DecisionStep;
-  /** The papers it sends (a refund letter, an apartment change, a stay confirmation). */
-  papers?: DocumentKind[];
+  /** What a person sends the guest at its end (a refund, the new apartment and its access, a stay confirmation). */
+  papers?: PlaybookPaper[];
   /** It changes the stay itself. */
   stayChange?: "move" | "dates" | "extend";
   /**
@@ -202,7 +202,7 @@ export interface Danger {
  * The status lines and chat updates of a danger case in one language: the playbook's
  * `guestComms` keys, and the generic lines a danger case would otherwise say in English.
  */
-export type DangerComms = Omit<GuestComms, "paperStatement"> & {
+export type DangerComms = GuestComms & {
   /** Somebody has the work and has not accepted it yet. */
   assigned: string;
   /** The work is on hold. */
@@ -341,12 +341,10 @@ export interface VisitSettings {
   guestLines: { offer: string; booked: string; reminder?: string };
 }
 
+export const PLAYBOOK_PAPERS = ["compensation", "apartment_change", "stay_confirmation", "landlord_confirmation"] as const;
+export type PlaybookPaper = (typeof PLAYBOOK_PAPERS)[number];
+
 export interface GuestComms {
-  /**
-   * What happened, in one sentence to the guest, for a paper (a refund letter): "You had no hot
-   * water.", "The apartment was not clean when you arrived." Never the case's title pushed into a frame.
-   */
-  paperStatement: string;
   acknowledge: string;
   selfServeIntro?: string;
   escalated: string;

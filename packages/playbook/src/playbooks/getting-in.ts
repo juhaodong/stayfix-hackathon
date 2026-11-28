@@ -70,7 +70,6 @@ export const gettingIn: Playbook = {
     { kind: "fixed_confirmed", from: "handover", label: "Let in by the local team" },
   ],
   guestComms: {
-    paperStatement: "You had trouble getting into the apartment.",
     acknowledge: "Here is how to get in.",
     selfServeIntro: "The entrance and the key box are below; the code comes on your arrival day.",
     escalated: "I've asked a colleague to help you get in. I'll write here as soon as someone is on the way.",

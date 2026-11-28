@@ -14,7 +14,7 @@ import { ReservationSchema, TeamMemberSchema, UnitSchema } from "../src/entities
 import { ConversationsController } from "../src/http/conversations.controller.js";
 import { ApartmentsService } from "../src/read/apartments.service.js";
 import { JobViewService } from "../src/read/job-view.js";
-import { CaseViewService, noDocuments } from "../src/read/case-view/service.js";
+import { CaseViewService } from "../src/read/case-view/service.js";
 import { RoomFactsService } from "../src/read/room-facts.service.js";
 import { OwnerPortalService } from "../src/read/owner-portal.service.js";
 import { wireDemoListeners } from "../src/seed/listeners.js";
@@ -56,7 +56,7 @@ async function hotWater() {
   await s.workflow.escalate({ caseId: c.id, selfServeFailed: true, selfServeRounds: 1, guestRequestedHuman: true, note: "Guest asks to talk to a real person" }, concierge);
   await settle();
   const fix = (await s.tickets.list({ caseId: c.id })).find((t) => t.playbookStep === "fix_boiler")!;
-  return { s, settle, conv, c, fix, cb: new CaseViewService(orm.em, noDocuments) };
+  return { s, settle, conv, c, fix, cb: new CaseViewService(orm.em) };
 }
 
 it("1. shows a guest who writes again after a person answered, at once, above a suggestion", async () => {
@@ -127,7 +127,7 @@ it("2. says the owner's decision, never the old block reason; withdraws suggesti
 
 it("2. withdraws suggestions when the owner approves", async () => {
   const { s, settle, c, fix } = await hotWater();
-  const cb = new CaseViewService(orm.em, noDocuments);
+  const cb = new CaseViewService(orm.em);
   const suggestions = new SuggestionsService(orm.em, s.bus, s.tickets, s.relocation);
   const runner = new DispatcherAgentService(orm.em, new AgentsService(s.cases, s.tickets, s.workflow), s.cases, s.conversations, s.tickets, s.workflow, suggestions, s.relocation, new ApartmentsService(orm.em, new JobViewService(orm.em, s.conversations), cb));
   const dispatching: Promise<void>[] = [];
@@ -328,7 +328,7 @@ it("4. lists a guest-communication job that waits for this owner's OK", async ()
 
 it("5. withdraws every suggestion written before the change, and the brief says it may come back", async () => {
   const { s, settle, c, fix } = await hotWater();
-  const cb = new CaseViewService(orm.em, noDocuments);
+  const cb = new CaseViewService(orm.em);
   const suggestions = new SuggestionsService(orm.em, s.bus, s.tickets, s.relocation);
   const runner = new DispatcherAgentService(orm.em, new AgentsService(s.cases, s.tickets, s.workflow), s.cases, s.conversations, s.tickets, s.workflow, suggestions, s.relocation, new ApartmentsService(orm.em, new JobViewService(orm.em, s.conversations), cb));
   const dispatching: Promise<void>[] = [];

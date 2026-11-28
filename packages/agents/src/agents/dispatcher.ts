@@ -57,10 +57,8 @@ the rules say so. Your job is what the rules can't see, for example:
   the brief lists a free apartment with no open issues → propose moving the guest there (relocate).
   Prefer that over a hotel shower when the stay has nights left.
 
-A paper is not a ticket. The brief lists the case's papers (a confirmation of stay, a landlord
-confirmation, a refund, a warranty claim, an order) and where each stands: sent, waiting for a
-person's OK, drafted. A guest's request for a paper is handled by that paper: never propose a job
-to write, send or follow up a paper, and never count one that was sent as still open.
+A refund is not a ticket. The brief lists the case's refunds and where each stands: waiting to be
+decided, approved, declined. Never propose a job to decide or send a refund.
 
 Propose at most 3 changes, only where a fact in the brief supports it, each with a one-line
 reason that cites that fact (never the current time: "it is 23:24" is not a fact). The reason is read by a colleague on the case page: name a job by its

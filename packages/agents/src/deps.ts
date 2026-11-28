@@ -87,15 +87,6 @@ export interface ConciergeDeps {
   stayTimes?(scope: ConversationScope): Promise<StayTimesNow>;
   /** Move the check-in or check-out within what the plan allows; the cleaning and the door code follow. */
   changeStayTimes?(scope: ConversationScope, input: { change: StayTimeChange; date?: string; time: string; confirmed?: boolean }): Promise<StayTimesResult>;
-  /** Ask for a paper about the stay. A person checks it before it reaches the guest. */
-  requestDocument(
-    scope: ConversationScope,
-    input: { kind: "stay_confirmation" | "landlord_confirmation" },
-  ): Promise<{
-    /** waiting: a colleague checks it; already_sent: it is in the chat already; asked_again: a colleague had said it is not needed and is asked again. */
-    status: "waiting" | "already_sent" | "asked_again";
-    guestMessage: string;
-  }>;
   /**
    * Search the apartment's own files: manuals, house rules, check-in instructions, only those a
    * person switched on for Fixie, never a contract. The best pages for the question, door codes taken
@@ -156,6 +147,19 @@ export interface AssistantAsker {
   manager?: string;
   /** The playbook page they ask from: Fixie's playbook tools are bound to it, and the step chosen on it. */
   playbook?: { id: string; step?: string };
+  /** The case's room they ask in, or the one open in the console: Fixie's refund proposal is bound to it. */
+  conversationId?: string;
+}
+
+/** What `propose_refund` answers: the refund Fixie proposed, waiting on the case's card for a person's OK. */
+export interface ProposedRefund {
+  ok: true;
+  title: string;
+  amountEur: number;
+  /** Who may approve it: the team within the manager's limit for the stay, else a lead (named). */
+  waitsFor: string;
+  /** The asker may approve it themselves. */
+  yours: boolean;
 }
 
 /** How a playbook's cases went (`playbook_stats`): counts from closed cases' traces, never a model's. */
@@ -206,7 +210,7 @@ export interface AssistantCase {
    * name, "Fixie" for the AI, "guest"), when, what. For a guest's case, what the guest saw or wrote.
    */
   lastMessages: { by: string; role: "guest" | "colleague" | "fixie"; at: When; text: string }[];
-  /** What the record shows was offered or done for the guest (a refund paper and its state, a move). */
+  /** What the record shows was offered or done for the guest (a refund and its state, a move). */
   offered: string[];
   jobs: { key: string; title: string; status: string; team: string; assignee: string | null; eta: When | null; dueAt: When | null; late: boolean; onHoldBecause: string | null }[];
   /** Fixie's suggestions waiting for a person's yes or no ("a new job: Check router on site"): not done yet. */
@@ -224,11 +228,11 @@ export interface AssistantCases {
 /**
  * Something we told a guest we would do that is still open, from the record, not from text: a
  * time told for a job (or one that no longer holds), a colleague Fixie said will answer, a money question
- * passed on, a refund paper waiting, a job on hold the guest was told we will write about, a check before
+ * passed on, a refund waiting to be decided, a job on hold the guest was told we will write about, a check before
  * the next arrival that is due.
  */
 export interface OpenPromise {
-  kind: "time_told" | "time_withdrawn" | "asked_to_answer" | "money_question" | "refund_paper" | "on_hold_will_write" | "check_due";
+  kind: "time_told" | "time_withdrawn" | "asked_to_answer" | "money_question" | "refund_waiting" | "on_hold_will_write" | "check_due";
   /** One plain sentence about it, written by the api from the facts. */
   what: string;
   caseId: string;
@@ -292,6 +296,8 @@ export interface OpsDeps {
   knowledge?(search: { question: string; apartment?: string }, asker: AssistantAsker): Promise<KnowledgeHit[]>;
   /** The shared ops mailbox, by words: offers, building management notices, new door codes. */
   mail?(search: { question: string }, asker: AssistantAsker): Promise<MailHit[]>;
+  /** A refund for the case of the asker's room, proposed by Fixie for a person to approve; never approved here. */
+  proposeRefund?(input: { amountEur?: number; reason: string }, asker: AssistantAsker): Promise<ProposedRefund | NotAvailable>;
   /**
    * What a tool result looks like to the model: the api adds each time's local text beside its
    * ISO field (`etaLocal: "19:08 today"`, in the apartment's zone) and drops what the model must not

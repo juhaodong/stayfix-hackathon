@@ -31,7 +31,6 @@ export function Room({
   reopening,
   events,
   decision,
-  onPaper,
   onJob,
   jobTitles,
   worker = false,
@@ -47,10 +46,9 @@ export function Room({
   quietSend?: boolean;
   /** The viewer has a job of this case (a technician): they speak to everyone by default. */
   worker?: boolean;
-  /** The group's work events, open decisions and papers, in the thread by time. */
+  /** The group's work events, open decisions, in the thread by time. */
   events?: GroupEvent[];
   decision?: (calloutKey: string) => ReactNode;
-  onPaper?: (documentId: string) => void;
   /** Opens a job's detail in Work (its key). */
   onJob?: (key: string) => void;
   conversationId: string;
@@ -185,7 +183,6 @@ export function Room({
           onRetry={(o) => void post(o)}
           events={events}
           decision={decision}
-          onPaper={onPaper}
           onJob={onJob}
           jobTitles={jobTitles}
           onShare={(text) => {

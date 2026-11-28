@@ -16,7 +16,6 @@ import { HTTP_GLOBALS } from "../src/app.module.js";
 import { currentSecret, guestDoorCode, setSecret } from "../src/domain/access-codes.js";
 import { FloorPlansService } from "../src/domain/floor-plans.service.js";
 import { floorPlanProblems } from "../src/seed/base.js";
-import { DocumentsModule } from "../src/documents/documents.module.js";
 import { DomainModule } from "../src/domain/domain.module.js";
 import { AttachmentSchema, CaseSchema, EventSchema, FloorPlanSchema, ManagerSchema, PlanMarkerSchema, ReservationSchema, UnitSchema } from "../src/entities/index.js";
 import { AccessModule } from "../src/http/access.js";
@@ -95,7 +94,7 @@ beforeAll(async () => {
   await em.nativeUpdate(UnitSchema, { idReference: PARTNER_APT }, { manager: "m_partner" });
   class TestApp {}
   Module({
-    imports: [MikroOrmModule.forRoot({ ...config, clientUrl: orm.config.get("clientUrl") }), EventEmitterModule.forRoot({ wildcard: true, delimiter: "." }), DomainModule, AccessModule, ReadModule, DocumentsModule],
+    imports: [MikroOrmModule.forRoot({ ...config, clientUrl: orm.config.get("clientUrl") }), EventEmitterModule.forRoot({ wildcard: true, delimiter: "." }), DomainModule, AccessModule, ReadModule],
     controllers: [FloorPlansController, AttachmentsController],
     providers: [...HTTP_GLOBALS],
   })(TestApp);

@@ -12,7 +12,6 @@ const ALWAYS = ["board-cases", "jobs", "case"] as const;
 const ROOM = [...ALWAYS, "messages", "teams", "apartments", "apartment"];
 const JOB = [...ALWAYS, "teams", "apartments", "apartment", "relocation"];
 const CASE = [...ALWAYS, "messages", "teams", "apartments", "apartment", "relocation"];
-const PAPER = [...ALWAYS, "documents", "apartments", "apartment"];
 const PLAYBOOK = [...ALWAYS, "playbooks"];
 const OTHER = [...ALWAYS];
 // An apartment's own change: its page and the list.
@@ -36,7 +35,7 @@ export const INVALIDATES: Record<DomainEvent["type"], readonly string[]> = {
   "case.escalated": CASE,
   "case.guest_status_set": CASE,
   "case.hold_accepted": CASE,
-  // The guest's money request and its decision: the case and its row (a withdrawn draft is its own document.changed).
+  // The guest's money request and its decision: the case and its row (a refund taken back is its own decision.withdrawn).
   "case.refund_requested": CASE,
   "case.refund_settled": CASE,
   "ticket.created": JOB,
@@ -55,6 +54,7 @@ export const INVALIDATES: Record<DomainEvent["type"], readonly string[]> = {
   "ticket.cost_estimated": JOB,
   "decision.requested": JOB,
   "decision.decided": JOB,
+  "decision.withdrawn": JOB,
   // A visit's times, booking, the guest's answer and its end: the job, its case and the person's day.
   "appointment.offered": JOB,
   "appointment.booked": JOB,
@@ -69,7 +69,6 @@ export const INVALIDATES: Record<DomainEvent["type"], readonly string[]> = {
   "reservation.relocated": CASE,
   "reservation.times_changed": CASE,
   "unit.changed": UNIT,
-  "document.changed": PAPER,
   "playbook.proposal_changed": PLAYBOOK,
   "playbook.published": PLAYBOOK,
 };

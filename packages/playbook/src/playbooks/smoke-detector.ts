@@ -40,7 +40,6 @@ export const smokeDetector: Playbook = {
   ],
   ends: ["fixed_confirmed", "handed_to_person"],
   guestComms: {
-    paperStatement: "A smoke detector in the apartment kept beeping.",
     acknowledge: "Sorry about the beeping, that is no fun at night.",
     selfServeIntro: "First, to be safe:",
     escalated: "I've asked for a technician to replace the smoke detector.",

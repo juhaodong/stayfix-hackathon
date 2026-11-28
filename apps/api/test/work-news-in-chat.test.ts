@@ -7,7 +7,7 @@ import type { Actor, GuestStreamEvent, Message } from "@stayfix/contracts";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { clockTime } from "../src/domain/time.js";
 import { TeamSchema, UnitSchema } from "../src/entities/index.js";
-import { CaseViewService, noDocuments } from "../src/read/case-view/service.js";
+import { CaseViewService } from "../src/read/case-view/service.js";
 import { workProgress } from "../src/domain/guest-view.js";
 import { wireDemoListeners } from "../src/seed/listeners.js";
 import { SlaSweeper } from "../src/sla/sla.sweeper.js";
@@ -191,7 +191,7 @@ describe("answers, withdrawn times, one click", () => {
     await s.tickets.take(fix.id, { assignee: "Tom Weber", eta: new Date(Date.now() + 40 * MIN).toISOString() }, tom);
     await settle();
     expect((await updates()).length).toBeGreaterThan(0);
-    const cb = new CaseViewService(orm.em, noDocuments);
+    const cb = new CaseViewService(orm.em);
     const detail = await cb.detail(c.id, { staffId: "lena", name: "Lena Meyer" });
     expect(detail.card.needsYou?.reason).toBe("guest_waiting");
     expect((await cb.waitingGuests()).some((w) => w.conversationId === conv.id)).toBe(true);

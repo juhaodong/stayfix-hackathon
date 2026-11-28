@@ -28,7 +28,6 @@
     "@nestjs/platform-express": "^12.6.0",
     "@stayfix/agents": "workspace:*",
     "@stayfix/contracts": "workspace:*",
-    "@stayfix/documents": "workspace:*",
     "@stayfix/playbook": "workspace:*",
     "ai": "^7.0.181",
     "reflect-metadata": "^0.2.2",

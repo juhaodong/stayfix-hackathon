@@ -14,7 +14,7 @@ import { ConversationsController } from "../src/http/conversations.controller.js
 import { HANDOVER_STEP } from "../src/domain/tickets.service.js";
 import { ApartmentsService } from "../src/read/apartments.service.js";
 import { JobViewService } from "../src/read/job-view.js";
-import { CaseViewService, noDocuments } from "../src/read/case-view/service.js";
+import { CaseViewService } from "../src/read/case-view/service.js";
 import { wireDemoListeners } from "../src/seed/listeners.js";
 import { createTeam, createTestOrm, resetDb, services, equipmentOf } from "./db.js";
 
@@ -47,7 +47,7 @@ beforeEach(async () => {
 async function hotWater() {
   const s = services(orm);
   const settle = wireDemoListeners({ orm, emitter: s.emitter, conversations: s.conversations, tickets: s.tickets, workflow: s.workflow });
-  const cb = new CaseViewService(orm.em, noDocuments);
+  const cb = new CaseViewService(orm.em);
   const suggestions = new SuggestionsService(orm.em, s.bus, s.tickets, s.relocation);
   const runner = new DispatcherAgentService(orm.em, new AgentsService(s.cases, s.tickets, s.workflow), s.cases, s.conversations, s.tickets, s.workflow, suggestions, s.relocation, new ApartmentsService(orm.em, new JobViewService(orm.em, s.conversations), cb));
   const dispatching: Promise<void>[] = [];

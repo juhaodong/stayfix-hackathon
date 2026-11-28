@@ -6,7 +6,7 @@ import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
 import { toast } from "sonner";
 
-import { QuietTextButton } from "@/components/docs/ui";
+import { QuietTextButton } from "@/components/shell/page-parts";
 import { PrimaryButton, QuietButton } from "@/components/shell/buttons";
 import { Status, TEAM_ONLY_SURFACE } from "@/components/shell/status";
 import { FlowLanes } from "@/components/playbooks/flow-lanes";
@@ -41,7 +41,6 @@ const CHAPTER_STEP: Record<string, (f: PlaybookFlow) => string | undefined> = {
   // A rule that skips the steps (F28) is about the steps; another hand-over rule about the rules.
   "People take over when": (f) => (f.nodes.some((n) => n.key === "self_serve") ? "self_serve" : f.nodes.find((n) => n.kind === "rule")?.key),
   "Work that opens": (f) => f.nodes.find((n) => n.kind === "ticket")?.key,
-  "Documents Fixie writes": (f) => f.nodes.find((n) => n.kind === "ticket")?.key,
   // A staff tip about the decision (a refund's amount) is about the decision.
   "Do not miss": (f) => f.nodes.find((n) => n.kind === "decision")?.key ?? "start",
 };

@@ -9,8 +9,9 @@ import { HeldPublish, useDecide } from "@/components/playbooks/decide";
 import { ME } from "@/lib/api";
 import { useBoardQuery, usePanel } from "@/lib/panel";
 import { caseQuery } from "@/lib/queries";
-import { Buttons, FocalCard, QuietTextButton, Row, RowLoading } from "@/components/docs/ui";
-import { dayMonth, when } from "@/components/docs/words";
+import { Buttons, FocalCard, QuietTextButton, RowLoading } from "@/components/shell/page-parts";
+import { Row } from "@/components/shell/rows";
+import { dayMonth, when } from "@/lib/format";
 import { bringBackProposal, failure, playbookQuery, proposalQuery } from "@/lib/queries-docs";
 
 import { actorName, ChapterList } from "./-ref/chapter-list";

@@ -14,7 +14,6 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { AgentsService } from "../src/agents/agents.service.js";
 import { HTTP_GLOBALS } from "../src/app.module.js";
 import { AssistantModule } from "../src/assistant/assistant.module.js";
-import { DocumentsModule } from "../src/documents/documents.module.js";
 import { DomainModule } from "../src/domain/domain.module.js";
 import { AccessModule } from "../src/http/access.js";
 import { LearningModule } from "../src/learning/learning.module.js";
@@ -62,7 +61,7 @@ beforeAll(async () => {
   await em.flush();
   class TestApp {}
   Module({
-    imports: [MikroOrmModule.forRoot({ ...config, clientUrl: orm.config.get("clientUrl") }), EventEmitterModule.forRoot({ wildcard: true, delimiter: "." }), DomainModule, AccessModule, ReadModule, DocumentsModule, LearningModule, AssistantModule],
+    imports: [MikroOrmModule.forRoot({ ...config, clientUrl: orm.config.get("clientUrl") }), EventEmitterModule.forRoot({ wildcard: true, delimiter: "." }), DomainModule, AccessModule, ReadModule, LearningModule, AssistantModule],
     providers: [...HTTP_GLOBALS],
   })(TestApp);
   const moduleRef = await Test.createTestingModule({ imports: [TestApp] }).compile();

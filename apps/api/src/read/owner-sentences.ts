@@ -1,7 +1,6 @@
 import type * as C from "@stayfix/contracts";
 import { approvalOf } from "../domain/decisions.js";
 import { OPEN_TICKET_STATUSES } from "@stayfix/contracts";
-import { applianceName } from "../documents/record.js";
 import { clockTime } from "../domain/time.js";
 import type { Ticket } from "../entities/index.js";
 
@@ -79,22 +78,6 @@ export function askedByTeamOf(manager: string, actor: C.Actor | null, jobTeam: C
   const person = actor && (actor.type === "staff") ? actor : null;
   const team = person ? teams.find((x) => (x.people ?? []).some((p) => (person.type === "staff" && p.id === person.staffId) || p.name === person.name)) : undefined;
   return `${manager} ${TRADE[team?.kind ?? jobTeam]}`;
-}
-
-/**
- * The warranty in one sentence for the approval card, for this job's claim. Sent: "We have
- * asked Heizungsservice Krüger to pay for this under the warranty. We will tell you what they
- * answer." Before it is sent (a draft no person has OK'd yet), the fact and what is true about it:
- * "The boiler was serviced on 5 November. We are checking whether the warranty covers this.", the
- * date from the appliance's record. Dismissed, or no service on record: nothing.
- */
-export function warrantyOf(claim: { status: C.DocumentStatus; body: C.DocumentBody } | null | undefined, appliance: C.Appliance | null, tz = "Europe/Berlin"): string | null {
-  if (!claim || claim.status === "dismissed") return null;
-  if (claim.status === "sent") return `We have asked ${claim.body.to.name} to pay for this under the warranty. We will tell you what they answer.`;
-  if (!appliance?.lastServicedAt) return null;
-  const what = applianceName(appliance);
-  const on = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "long", timeZone: tz }).format(new Date(appliance.lastServicedAt));
-  return `The ${what} was serviced on ${on}. We are checking whether the warranty covers this.`;
 }
 
 /** Who took a job, by its kind of work: a role, never a name. */

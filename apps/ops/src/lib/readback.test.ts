@@ -44,12 +44,4 @@ describe("reading a command back", () => {
     expect(await landed({ kind: "relocate", caseId: "c1", body: { unitId: "u204" }, code: "BER-MIT-204" }, { at: Date.now() })).toBe(true);
     expect(await landed({ kind: "relocate", caseId: "c1", body: { unitId: "u205" }, code: "BER-MIT-205" }, { at: Date.now() })).toBe(false);
   });
-
-  it("a reminder: reminded at or after the click, by the server's clock", async () => {
-    const at = Date.now();
-    serve({ "/documents/d1": () => ({ remindedAt: new Date(serverNow() + 100).toISOString() }) });
-    expect(await landed({ kind: "remind", documentId: "d1", remindedAt: null }, { at })).toBe(true);
-    serve({ "/documents/d1": () => ({ remindedAt: new Date(serverNow() - 600_000).toISOString() }) });
-    expect(await landed({ kind: "remind", documentId: "d1", remindedAt: null }, { at })).toBe(false);
-  });
 });

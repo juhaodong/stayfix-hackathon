@@ -13,7 +13,7 @@ import * as S from "./sentences.js";
  */
 
 import type { TicketFacts, CaseFacts, Viewer } from "../facts/types.js";
-import { CLOSED, OPEN, STAGES, stageOf, isLate, isMine, openWorkOf, mentionsWarranty, mayEstimate, untakenAllOf, approvalOvertaken } from "../facts/work.js";
+import { CLOSED, OPEN, STAGES, stageOf, isLate, isMine, openWorkOf, mayEstimate, untakenAllOf, approvalOvertaken } from "../facts/work.js";
 import { guestInHouse, noLongerNeeded } from "../facts/guest.js";
 import { movedOut, holdWithTime } from "../facts/moves.js";
 import { NeedsYou, guestDecisionOf, decidesForGuest, needsOf, pendingSuggestions } from "./needs.js";
@@ -293,9 +293,8 @@ export function calloutsOf(
     const ownerName = t.ownerName ?? ap.ownerId;
     const base = { kind: "owner_approval" as const, ticketId: t.id, ownerName, limitEur: t.ownerLimitEur ?? 0, approval: ap, mayEstimate: mayEstimate(t, viewer) };
     if (ap.status === "pending") {
-      // Counted from the ask, or from the last reminder of this job's cost approval.
-      const paper = f.documents.find((x) => x.kind === "cost_approval" && x.status === "waiting_signature" && (!x.ref || x.ref.startsWith(`${t.id}@`)));
-      const from = Math.max(Date.parse(ap.requestedAt), paper?.remindedAt ? Date.parse(paper.remindedAt) : 0);
+      // Counted from the ask, or from the last reminder of it.
+      const from = Math.max(Date.parse(ap.requestedAt), t.ownerRemindedAt ? t.ownerRemindedAt.getTime() : 0);
       const remindAt = new Date(from + OWNER_REPLY_MS);
       e.push({ ...base, remindAt: remindAt.toISOString(), quiet: now < remindAt });
       continue;
@@ -304,18 +303,9 @@ export function calloutsOf(
     if (ap.status === "declined" && t.status === "blocked" && !S.declinedNow(t)) continue;
     // A granted approval is news only until something newer happened on the case.
     if (ap.status === "approved" && approvalOvertaken(f, t)) continue;
-    // The newest unsent warranty claim for this same job, when the owner's note mentions the warranty.
-    const paper = mentionsWarranty(ap.note)
-      ? f.documents
-          .filter((x) => x.kind === "warranty_claim" && (x.status === "needs_ok" || x.status === "draft") && x.ref === t.id)
-          .sort((x, y) => y.createdAt.localeCompare(x.createdAt))[0]
-      : undefined;
-    const supplier = paper ? paper.title.replace(/^Warranty claim to\s+/i, "") || "the service company" : null;
-    const callout: C.FixCallout = paper
-      ? { ...base, claim: { documentId: paper.id, supplier: supplier! }, title: `${ownerName} mentions the warranty`, body: `A claim to ${supplier} is ready to read and send.` }
-      : { ...base, claim: null };
-    // A "no", or a "yes" with a question or the warranty in it, needs a move from the team; a plain "yes" only informs.
-    if (ap.status === "declined" || paper || (!!ap.note && ap.note.includes("?"))) d.push(callout);
+    const callout: C.FixCallout = base;
+    // A "no", or a "yes" with a question in it, needs a move from the team; a plain "yes" only informs.
+    if (ap.status === "declined" || (!!ap.note && ap.note.includes("?"))) d.push(callout);
     else info.push(callout);
   }
   let out = [...a, ...b, ...c, ...d, ...e, ...rest, ...info];
@@ -341,39 +331,34 @@ export function calloutsOf(
   return out;
 }
 
-/** A refund paper that is a lead's move: it waits for their OK, or its pay job was cancelled. */
-export const waitsForLead = (d: Pick<C.DocumentSummary, "status" | "kind" | "waitingFor">) =>
-  !!d.waitingFor?.length && (d.status === "waiting_lead" || (d.kind === "compensation" && d.status === "sent"));
+/** A refund that is a lead's move: it waits for their OK. */
+export const waitsForLead = (d: Pick<C.Decision, "status" | "decider" | "waitingFor">) => d.status === "open" && d.decider === "lead" && d.waitingFor.length > 0;
 
 /**
- * The guest's money request that is still open: asked, no "No refund" since, no refund sent
- * since, and none waiting for a lead (then it is the lead's move, named on the paper).
+ * The guest's money request that is still open: asked, no "No refund" since, no refund decided
+ * since, and none waiting for a lead (then it is the lead's move).
  */
-export function openRefundAsk(f: Pick<CaseFacts, "refundMarks" | "documents">): { at: Date } | null {
-  const refunds = f.documents.filter((d) => d.kind === "compensation");
-  if (refunds.some((d) => d.status === "waiting_lead")) return null;
-  const sent: RefundMark[] = refunds.flatMap((d) => (d.status === "sent" && d.sentAt ? [{ kind: "decided" as const, at: new Date(d.sentAt) }] : []));
-  const at = refundAskOpenSince([...(f.refundMarks ?? []), ...sent]);
+export function openRefundAsk(f: Pick<CaseFacts, "refundMarks" | "refunds">): { at: Date } | null {
+  if (f.refunds.some(waitsForLead)) return null;
+  const decided: RefundMark[] = f.refunds.flatMap((d) => (d.status === "decided" && d.decidedAt ? [{ kind: "decided" as const, at: new Date(d.decidedAt) }] : []));
+  const at = refundAskOpenSince([...(f.refundMarks ?? []), ...decided]);
   return at ? { at } : null;
 }
 
-/**
- * "Sofia asks for a refund": the refund paper not sent yet if there is one (Fixie's draft,
- * one waiting for a lead), and one sentence on where it stands.
- */
-export function refundRequestOf(f: Pick<CaseFacts, "guest" | "documents" | "refundMarks" | "timeZone">, since?: Date): Extract<C.FixCallout, { kind: "refund_request" }> {
+/** "Sofia asks for a refund": the refund proposed if there is one, and one sentence on where it stands. */
+export function refundRequestOf(f: Pick<CaseFacts, "guest" | "refunds" | "refundMarks" | "timeZone">, since?: Date): Extract<C.FixCallout, { kind: "refund_request" }> {
   const first = S.firstName(f.guest?.name ?? "The guest");
-  const open = [...f.documents].filter((d) => d.kind === "compensation" && ["draft", "needs_ok", "waiting_lead"].includes(d.status)).sort((a, b) => b.createdAt.localeCompare(a.createdAt))[0];
-  const waits = open?.status === "waiting_lead" ? (open.waitingFor ?? []).map((l) => S.firstName(l.name)).join(" or ") : null;
+  const open = [...f.refunds].filter((d) => d.status === "open").sort((a, b) => b.askedAt.localeCompare(a.askedAt))[0];
+  const waits = open && waitsForLead(open) ? open.waitingFor.map((l) => S.firstName(l.name)).join(" or ") : null;
   const body = !open
-    ? `Fixie writes the refund paper with a suggested amount. You set what goes out, or say there is none.`
+    ? "Propose what to refund, or say there is none."
     : waits
-      ? `Waiting for ${waits}. ${open.line}`
-      : open.line;
+      ? `Waiting for ${waits}. ${open.title}: ${open.reason}`
+      : `${open.title} waits for an OK. ${open.reason}`;
   const at = openRefundAsk(f)?.at ?? since;
   // Under another callout it stays one line until decided: "Priya asked for a refund at 11:43. Not decided."
   const line = at ? `${first} asked for a refund at ${S.clock(at, f.timeZone)}. ${waits ? `Waiting for ${waits}.` : "Not decided."}` : `${first} asks for a refund`;
-  return { kind: "refund_request", title: `${first} asks for a refund`, body, documentId: open?.id ?? null, guestName: f.guest?.name ?? "The guest", line };
+  return { kind: "refund_request", title: `${first} asks for a refund`, body, decisionId: open?.id ?? null, guestName: f.guest?.name ?? "The guest", line };
 }
 
 /** The callout a need of the board points at, by key: who takes the job, not fixed, the suggestion, the owner. */
@@ -433,14 +418,13 @@ export function calloutTitle(c: C.FixCallout): string {
  * The Fix tab's top, decided here: the callout it opens on (the first that is not a status
  * line) and every line under it in order. A second job nobody has taken reads "Nobody has taken “…”
  * either"; Fixie's suggestions that do not touch the guest share one line; waiting for the owner
- * while it is a state is a status line; papers that wait for an OK (not the claim the owner's answer
- * points at) come last. The console lists them all but the one that is open. Pure.
+ * while it is a state is a status line; refunds that wait for an OK come last. The console lists them all but the one that is open. Pure.
  */
-export function fixTopOf(callouts: C.FixCallout[], f: Pick<CaseFacts, "documents" | "tickets">, closed: boolean, first: NeedsYou | null = null, viewer: Viewer = { staffId: null, name: null }): { lead: string | null; lines: C.FixLine[] } {
+export function fixTopOf(callouts: C.FixCallout[], f: Pick<CaseFacts, "refunds" | "tickets">, closed: boolean, first: NeedsYou | null = null, viewer: Viewer = { staffId: null, name: null }): { lead: string | null; lines: C.FixLine[] } {
   const isStatus = (c: C.FixCallout) => c.kind === "owner_approval" && c.approval.status === "pending" && !!c.quiet;
-  // The board's row is about a paper: the paper's line comes first and no callout opens over it.
-  const paperFirst = first?.reason === "document";
-  const lead = paperFirst ? undefined : callouts.find((c) => !isStatus(c));
+  // The board's row is about a refund: its line comes first and no callout opens over it.
+  const refundFirst = first?.reason === "refund";
+  const lead = refundFirst ? undefined : callouts.find((c) => !isStatus(c));
   const lines: C.FixLine[] = [];
   const grouped = callouts.filter((c) => c.kind === "suggestion" && !c.forGuest);
   const firstUntaken = callouts.find((c) => c.kind === "unassigned");
@@ -456,18 +440,12 @@ export function fixTopOf(callouts: C.FixCallout[], f: Pick<CaseFacts, "documents
     const either = c.kind === "unassigned" && c !== firstUntaken ? f.tickets.find((t) => t.id === c.ticketId) : undefined;
     lines.push({ kind: "callout", key: calloutKey(c), label: either ? `Nobody has taken “${either.title}” either` : calloutTitle(c) });
   }
-  const claimed = new Set(callouts.flatMap((c) => (c.kind === "owner_approval" && c.claim ? [c.claim.documentId] : [])));
-  const papers = closed ? [] : f.documents.filter((x) => x.status === "needs_ok" && !claimed.has(x.id));
-  const paper: C.FixLine | null =
-    papers.length === 1 ? { kind: "paper", documentId: papers[0]!.id, label: `${papers[0]!.title} waits for your OK` } : papers.length > 1 ? { kind: "paper", documentId: null, label: `${papers.length} papers wait for your OK` } : null;
-  if (paper) paperFirst ? lines.unshift(paper) : lines.push(paper);
-  // A refund waiting for a lead: who it waits for.
-  for (const x of f.documents.filter((d) => waitsForLead(d) && (!closed || d.status === "sent"))) {
-    const mine = !!viewer.staffId && (x.waitingFor ?? []).some((l) => l.id === viewer.staffId);
-    const who = (x.waitingFor ?? []).map((l) => S.firstName(l.name)).join(" or ") || "a lead";
-    const label = x.status === "sent" ? x.line : `${x.title} waits for ${mine ? "your OK" : who}`;
-    const line: C.FixLine = { kind: "paper", documentId: x.id, label };
-    paperFirst && first?.document?.id === x.id ? lines.unshift(line) : lines.push(line);
+  // A refund that waits for an OK: whose.
+  for (const x of closed ? [] : f.refunds.filter((d) => d.status === "open")) {
+    const mine = !!viewer.staffId && x.waitingFor.some((l) => l.id === viewer.staffId);
+    const who = x.decider === "lead" ? x.waitingFor.map((l) => S.firstName(l.name)).join(" or ") || "a lead" : "an OK";
+    const line: C.FixLine = { kind: "refund", decisionId: x.id, label: `${x.title} waits for ${mine ? "your OK" : who}` };
+    refundFirst && first?.refund?.id === x.id ? lines.unshift(line) : lines.push(line);
   }
   return { lead: lead ? calloutKey(lead) : null, lines };
 }

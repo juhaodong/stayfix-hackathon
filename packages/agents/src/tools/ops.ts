@@ -56,7 +56,7 @@ export function createOpsTools(deps: OpsDeps) {
   const getApartment = createTool({
     id: "get_apartment",
     description:
-      "One apartment by code: who's in tonight, next arrival, owner and approval limit, the contract's terms, appliances with their last service and who did it, open case, stays, tickets, and the documents written for it.",
+      "One apartment by code: who's in tonight, next arrival, owner and approval limit, the contract's terms, appliances with their last service and who did it, open case, stays and tickets.",
     inputSchema: z.object({ code: z.string() }),
     execute: async ({ code }, context) => {
       const a = await deps.apartment(code, viewerOf(context));
@@ -98,7 +98,7 @@ export function createOpsTools(deps: OpsDeps) {
   const openPromises = createTool({
     id: "open_promises",
     description:
-      "What the record shows we told guests we would do that is still open: a time told for a job (still to come or passed) or one that no longer holds, a colleague Fixie said will answer, a money question passed on, a refund paper waiting, a job on hold the guest was told we will write about, a check before the next arrival that is due. Each with the guest, the apartment, since when and whose move it is. Promises made only in words are not in the record: read the note.",
+      "What the record shows we told guests we would do that is still open: a time told for a job (still to come or passed) or one that no longer holds, a colleague Fixie said will answer, a money question passed on, a refund waiting to be decided, a job on hold the guest was told we will write about, a check before the next arrival that is due. Each with the guest, the apartment, since when and whose move it is. Promises made only in words are not in the record: read the note.",
     inputSchema: z.object({}),
     execute: async (_input, context) => (deps.openPromises ? present(await deps.openPromises(askerOf(context))) : { error: "Not available here" }),
   });
@@ -147,7 +147,16 @@ export function createOpsTools(deps: OpsDeps) {
     execute: async (input, context) => (deps.mail ? { mails: await deps.mail(input, askerOf(context)) } : { error: "Not available here" }),
   });
 
+  const proposeRefund = createTool({
+    id: "propose_refund",
+    description:
+      "Propose a refund for the guest of this case's room, when a colleague asks you to decide or suggest one. Without an amount it proposes Fixie's suggestion: a quarter of one night, kept within what the asker may approve for the stay. It goes on the case's card for a person to approve or change; you never approve it. Say the amount, why, and who approves it (waitsFor).",
+    inputSchema: z.object({ amountEur: z.number().positive().max(1000).optional(), reason: z.string().min(3).max(300) }),
+    execute: async (input, context) => (deps.proposeRefund ? deps.proposeRefund(input, askerOf(context)) : { ok: false as const, reason: "Not available here" }),
+  });
+
   return {
+    propose_refund: proposeRefund,
     look_up_knowledge: lookUpKnowledge,
     search_mail: searchMail,
     playbook_stats: playbookStats,

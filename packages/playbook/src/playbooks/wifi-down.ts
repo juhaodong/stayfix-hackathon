@@ -52,7 +52,6 @@ export const wifiDown: Playbook = {
     },
   ],
   guestComms: {
-    paperStatement: "The Wi-Fi in the apartment did not work.",
     acknowledge: "Sorry about the Wi-Fi. Let's get you back online.",
     selfServeIntro: "A quick router restart fixes this most of the time.",
     escalated: "Thanks for trying. I've asked a colleague to check the connection. I'll tell you here as soon as someone has it.",

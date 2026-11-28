@@ -10,7 +10,6 @@ import { isClosed, useReopen } from "@/components/case/closed";
 import { Callout } from "@/components/case/fix-tab";
 import { PeopleMenu } from "@/components/case/people-menu";
 import { calloutKey } from "@/components/case/lead-callout";
-import { DocsTab } from "@/components/docs/docs-tab";
 import { PersonAvatar } from "@stayfix/ui/compound/person-avatar";
 import { FixieAvatar } from "@/components/fixie/fixie-avatar";
 import { Room } from "@/components/messages/room";
@@ -37,14 +36,13 @@ import { LiveCall } from "./live-call";
 import { apartmentPlanQuery } from "@/components/apartments/queries";
 
 /**
- * One case as one group. The panel is the chat: a top row with the name,
- * what happened, the guest's stay and the status word, then who is in the group (avatars) and the two
- * buttons that open the team's own drawer, Work and Documents. Under it what needs the viewer now is a
- * slim bar (the board's own choice), then one timeline of everything, messenger style (the full width;
- * only the bubbles have a maximum): everyone's messages, the work's events as compact lines, open
- * decisions as cards where they arose, papers as attachments. The drawer (Work: the decision on top,
- * the steps, the next jobs and their actions; Documents: the papers) docks beside the chat on a wide
- * panel and lies over it on a narrower one; it remembers per viewer whether it was open.
+ * One case as one group. The panel is the chat: a top row with the name, what happened, the guest's
+ * stay and the status word, then who is in the group (avatars) and the button that opens the team's
+ * own drawer (Work, Stay, Apartment). Under it what needs the viewer now is a slim bar (the board's own
+ * choice), then one timeline of everything, messenger style (the full width; only the bubbles have a
+ * maximum): everyone's messages, the work's events as compact lines, open decisions as cards where
+ * they arose. The drawer docks beside the chat on a wide panel and lies over it on a narrower one; it
+ * remembers per viewer whether it was open.
  */
 export function CaseGroup({
   caseId,
@@ -84,7 +82,7 @@ const WIDE_COLUMN = "w-full px-10 max-md:px-4";
 /** Wide enough for the chat and the drawer side by side: below it the drawer lies over the chat. */
 const DOCK_WIDTH = 1180;
 const DRAWER_KEY = "stayfix.drawer";
-type DrawerTab = "fix" | "docs" | "stay" | "apartment" | "playbook";
+type DrawerTab = "fix" | "stay" | "apartment" | "playbook";
 const DRAWER_TABS: { id: DrawerTab; label: string }[] = [
   { id: "fix", label: "Work" },
   { id: "stay", label: "Stay" },
@@ -145,15 +143,15 @@ function useKeptOpen(): [boolean, (open: boolean) => void] {
 }
 
 /**
- * The drawer's state from the address and the viewer's habit. `tab=fix` (Work) or `tab=docs`
- * (Documents, `doc` a paper) opens it on that tab: "Open Work", a paper in the chat, a ticket's link.
+ * The drawer's state from the address and the viewer's habit. `tab=fix` (Work), `tab=stay` or
+ * `tab=apartment` opens it on that tab: "Open Work", a ticket's link.
  * `tab=chat` closes it. Without a tab it stands open on Work beside a wide chat when the viewer
  * keeps it open; a narrow panel opens it only when asked.
  */
 function useDrawer(wide: boolean) {
   const panel = usePanel();
   const [kept, setKept] = useKeptOpen();
-  const asked = panel.tab === "fix" || panel.tab === "docs" || panel.tab === "stay" || panel.tab === "apartment" || panel.tab === "playbook" ? panel.tab : null;
+  const asked = panel.tab === "fix" || panel.tab === "stay" || panel.tab === "apartment" || panel.tab === "playbook" ? panel.tab : null;
   const open = asked ? true : panel.tab === "chat" ? false : wide && kept;
   const tab: DrawerTab = asked ?? lastTab();
   return {
@@ -172,15 +170,15 @@ function useDrawer(wide: boolean) {
   };
 }
 
-/** A paper that waits for this person: an OK, or a refund that waits for them as a lead. */
-const waitsForMe = (x: PanelCase["documents"][number]) => x.status === "needs_ok" || (x.status === "waiting_lead" && !!x.waitingFor?.some((l) => l.id === ME.id));
+/** An open refund that waits for this person's OK. */
+const waitsForMe = (r: PanelCase["refunds"][number]) => r.status === "open" && (r.decider !== "lead" || r.waitingFor.some((l) => l.id === ME.id));
 
 function GroupView({ d, caseId, staleSince, onClose, sharing }: { d: PanelCase; caseId: string; staleSince: number | null; onClose?: () => void; sharing: boolean }) {
   const root = useRef<HTMLDivElement>(null);
   const wide = useWidth(root) >= DOCK_WIDTH;
   const drawer = useDrawer(wide);
   const { data: callsOn } = useQuery(callsQuery);
-  const waitingPapers = d.documents.filter(waitsForMe).length;
+  const waitingRefunds = d.refunds.filter(waitsForMe).length;
   // Where focus was when the drawer opened over the chat: it goes back there when it closes.
   const opener = useRef<HTMLElement | null>(null);
   const overlay = drawer.open && !wide;
@@ -212,11 +210,11 @@ function GroupView({ d, caseId, staleSince, onClose, sharing }: { d: PanelCase; 
   };
 
   const body = (
-    <DrawerBody d={d} caseId={caseId} tab={drawer.tab} waitingPapers={waitingPapers} onTab={drawer.show} onClose={drawer.close} autoFocusClose={overlay} />
+    <DrawerBody d={d} caseId={caseId} tab={drawer.tab} waitingRefunds={waitingRefunds} onTab={drawer.show} onClose={drawer.close} autoFocusClose={overlay} />
   );
   return (
     <div ref={root} className="@container relative flex min-h-0 flex-1 flex-col">
-      <TopRow d={d} drawer={drawer} waitingPapers={waitingPapers} onClose={onClose} />
+      <TopRow d={d} drawer={drawer} waitingRefunds={waitingRefunds} onClose={onClose} />
       {sharing && (
         <div className={cn(WIDE_COLUMN, "empty:hidden shrink-0 pt-4")}>
           <MySharingBar />
@@ -231,13 +229,13 @@ function GroupView({ d, caseId, staleSince, onClose, sharing }: { d: PanelCase; 
         </div>
         {/* Wide: the drawer docks beside the chat, which narrows; nothing is covered. */}
         {drawer.open && wide && (
-          <aside id="case-drawer" aria-label="Work and documents, team only" className={cn("flex min-h-0 w-[440px] shrink-0 flex-col border-l border-border", TEAM_ONLY_SURFACE)}>
+          <aside id="case-drawer" aria-label="Team panel, team only" className={cn("flex min-h-0 w-[440px] shrink-0 flex-col border-l border-border", TEAM_ONLY_SURFACE)}>
             {body}
           </aside>
         )}
         {/* Narrower: it lies over the chat, from the right. */}
         {overlay && (
-          <div id="case-drawer" role="dialog" aria-modal="true" aria-label="Work and documents, team only" onKeyDown={onOverlayKey} className="absolute inset-y-0 right-0 z-20 flex w-[min(440px,100%)] flex-col border-l border-border bg-background shadow-lg">
+          <div id="case-drawer" role="dialog" aria-modal="true" aria-label="Team panel, team only" onKeyDown={onOverlayKey} className="absolute inset-y-0 right-0 z-20 flex w-[min(440px,100%)] flex-col border-l border-border bg-background shadow-lg">
             <div className={cn("flex min-h-0 flex-1 flex-col", TEAM_ONLY_SURFACE)}>{body}</div>
           </div>
         )}
@@ -247,11 +245,10 @@ function GroupView({ d, caseId, staleSince, onClose, sharing }: { d: PanelCase; 
 }
 
 /**
- * The team's own drawer: two tabs, Work (the decision that matters first, the steps, the next
- * jobs and their actions) and Documents (the papers). Its first line says it once: only the team sees it.
+ * The team's own drawer: Work (the decision that matters first, the steps, the next jobs and their
+ * actions), Stay and Apartment. Its first line says it once: only the team sees it.
  */
-function DrawerBody({ d, caseId, tab, waitingPapers, onTab, onClose, autoFocusClose }: { d: PanelCase; caseId: string; tab: DrawerTab; waitingPapers: number; onTab: (t: DrawerTab) => void; onClose: () => void; autoFocusClose: boolean }) {
-  const panel = usePanel();
+function DrawerBody({ d, caseId, tab, waitingRefunds, onTab, onClose, autoFocusClose }: { d: PanelCase; caseId: string; tab: DrawerTab; waitingRefunds: number; onTab: (t: DrawerTab) => void; onClose: () => void; autoFocusClose: boolean }) {
   const tabs = useRef<(HTMLButtonElement | null)[]>([]);
   const shown = DRAWER_TABS.filter((t) => t.id !== "stay" || d.card.origin === "guest");
   const onKey = (e: KeyboardEvent) => {
@@ -285,7 +282,7 @@ function DrawerBody({ d, caseId, tab, waitingPapers, onTab, onClose, autoFocusCl
               )}
             >
               {t.label}
-              {t.id === "docs" && tab !== "docs" && waitingPapers > 0 && <span role="img" aria-label="a paper needs your OK" className="ml-1 inline-block size-2 rounded-full bg-primary" />}
+              {t.id === "fix" && tab !== "fix" && waitingRefunds > 0 && <span role="img" aria-label="a refund needs your OK" className="ml-1 inline-block size-2 rounded-full bg-primary" />}
             </button>
           ))}
         </div>
@@ -303,11 +300,9 @@ function DrawerBody({ d, caseId, tab, waitingPapers, onTab, onClose, autoFocusCl
             <WorkHistory caseId={caseId} />
           </>
         ) : tab === "stay" ? (
-          <StayOf caseId={caseId} onPaper={panel.openDoc} />
-        ) : tab === "apartment" ? (
-          <ApartmentOf caseId={caseId} />
+          <StayOf caseId={caseId} />
         ) : (
-          <DocsTab caseId={caseId} docId={panel.doc} onOpenDoc={panel.openDoc} hasGuest={!!d.card.guestName} inset />
+          <ApartmentOf caseId={caseId} />
         )}
       </div>
     </>
@@ -337,9 +332,9 @@ function HandBackButton({ conversationId }: { conversationId: string }) {
 /**
  * The panel's one top row: the name, what happened, the guest's stay and the status word
  * (cut short when there is no room, whole on hover); who is in the group as avatars; the buttons that
- * open the drawer on Work or Documents; expand.
+ * open the drawer; expand.
  */
-function TopRow({ d, drawer, waitingPapers, onClose }: { d: PanelCase; drawer: ReturnType<typeof useDrawer>; waitingPapers: number; onClose?: () => void }) {
+function TopRow({ d, drawer, waitingRefunds, onClose }: { d: PanelCase; drawer: ReturnType<typeof useDrawer>; waitingRefunds: number; onClose?: () => void }) {
   const panel = usePanel();
   const members = d.group?.members ?? [];
   const code = d.unitCode && d.card.place === d.unitCode ? d.unitCode : null;
@@ -385,7 +380,7 @@ function TopRow({ d, drawer, waitingPapers, onClose }: { d: PanelCase; drawer: R
       {/* One way into the team's panel: an icon button, pressed while it is open; it opens on the tab read last. */}
       <QuietButton
         size="sm"
-        aria-label={waitingPapers > 0 ? "Team panel (a paper needs your OK)" : "Team panel"}
+        aria-label={waitingRefunds > 0 ? "Team panel (a refund needs your OK)" : "Team panel"}
         title="Team panel"
         aria-pressed={drawer.open}
         aria-controls="case-drawer"
@@ -393,7 +388,7 @@ function TopRow({ d, drawer, waitingPapers, onClose }: { d: PanelCase; drawer: R
         onClick={() => (drawer.open ? drawer.close() : drawer.show(drawer.tab))}
       >
         <SidebarIcon aria-hidden="true" />
-        {!drawer.open && waitingPapers > 0 && <span aria-hidden="true" className="absolute top-1 right-1 inline-block size-2 rounded-full bg-primary" />}
+        {!drawer.open && waitingRefunds > 0 && <span aria-hidden="true" className="absolute top-1 right-1 inline-block size-2 rounded-full bg-primary" />}
       </QuietButton>
       <ExpandButton />
       {onClose && (
@@ -464,7 +459,7 @@ function pinnedPrimary(d: PanelCase): boolean {
   if (myJobOf(d)) return true;
   const need = d.card.needsYou?.reason;
   const forViewer = d.card.next !== "other" && d.card.next !== "none";
-  if (forViewer && need === "document") return d.documents.some(waitsForMe);
+  if (forViewer && need === "refund") return d.refunds.some(waitsForMe);
   const lead = d.fix.lead ? d.fix.callouts.find((c) => calloutKey(c) === d.fix.lead) : undefined;
   // The guest's words after "is it fixed?" are the decision itself: pinned with its buttons.
   if (lead?.kind === "guest_answered") return true;
@@ -481,14 +476,14 @@ function Pinned({ d, onOpenWork }: { d: PanelCase; onOpenWork: () => void }) {
   const forViewer = d.card.next !== "other" && d.card.next !== "none";
   let card: ReactNode = null;
   if (closed) card = canReopen ? <ClosedLine onReopen={reopen} busy={reopening} /> : null;
-  // The board's own choice: a guest waiting or a paper for the viewer's OK is what the board shows the
+  // The board's own choice: a guest waiting is what the board shows the
   // case by; other needs are the callout the api leads with; else the viewer's own job.
   // Someone with an open job of the case (a technician) sees their job first: it is what they do here.
   else if (mine) card = <MyJob d={d} job={mine} />;
   // What the guest wrote after "is it fixed?" waits for this decision, not for a reply: "It is
   // not fixed" / "It is fixed" are pinned even while the board shows the case as a guest waiting.
   else if (lead?.kind === "guest_answered") card = <Callout key={calloutKey(lead)} c={lead} d={d} primary />;
-  else if (forViewer && (need === "guest_waiting" || need === "document")) card = <Need d={d} />;
+  else if (forViewer && (need === "guest_waiting" || need === "refund")) card = <Need d={d} />;
   else if (lead && lead.kind !== "nothing_needed" && lead.kind !== "suggestion") card = <Callout key={calloutKey(lead)} c={lead} d={d} primary />;
   else if (forViewer && need) card = <Need d={d} />;
   if (!card) return null;
@@ -509,19 +504,11 @@ function Pinned({ d, onOpenWork }: { d: PanelCase; onOpenWork: () => void }) {
 }
 
 /**
- * The board's need, as its top card says it (a guest waits for an answer, a paper waits for the
- * viewer's OK): the headline and the sentence, and for a paper the one move. A guest's answer is
- * the box's (Fixie's draft is in it).
+ * The board's need, as its top card says it (a guest waits for an answer): the headline and the
+ * sentence. A guest's answer is the box's (Fixie's draft is in it).
  */
 function Need({ d }: { d: PanelCase }) {
-  const panel = usePanel();
   const need = d.card.needsYou!;
-  const paper = d.documents.find(waitsForMe);
-  const action =
-    need.reason === "document" && paper
-      ? { label: "Read it", run: () => panel.openDoc(paper.id) }
-      : // A guest waiting: the answer is the box's (Fixie's draft is in it), no second button here.
-        null;
   const quote = need.quote ? `What the guest wrote: ${need.quote.original}` : undefined;
   // The board's headline names the case and its place, which the header says already: then the sentence
   // is the line (said once). A headline that says more ("Anna Nguyen asked for a person") leads it.
@@ -532,11 +519,6 @@ function Need({ d }: { d: PanelCase }) {
         {says && <span className="font-semibold">{says} · </span>}
         <span className={says ? "text-muted-foreground" : undefined}>{need.body}</span>
       </p>
-      {action && (
-        <PrimaryButton size="sm" className="shrink-0" onClick={action.run}>
-          {action.label}
-        </PrimaryButton>
-      )}
     </div>
   );
 }
@@ -552,7 +534,7 @@ function ClosedLine({ onReopen, busy }: { onReopen: () => void; busy: boolean })
   );
 }
 
-/** The group's timeline and box: the room with the work's events, decisions and papers in it. */
+/** The group's timeline and box: the room with the work's events and decisions in it. */
 function GroupRoom({ d }: { d: PanelCase }) {
   const panel = usePanel();
   const byKey = new Map(d.fix.callouts.map((c) => [calloutKey(c), c] as [string, FixCallout]));
@@ -579,7 +561,6 @@ function GroupRoom({ d }: { d: PanelCase }) {
         const c = byKey.get(key);
         return c ? <Callout c={c} d={d} primary={false} /> : null;
       }}
-      onPaper={(id) => panel.openDoc(id)}
       onJob={(key) => panel.openJob(key)}
       jobTitles={d.jobTitles}
       worker={worksOnCase(d)}
@@ -604,11 +585,11 @@ function WorkHistory({ caseId }: { caseId: string }) {
   return <div className="px-6 pt-6 pb-6">{<History items={data.history} />}</div>;
 }
 
-function StayOf({ caseId, onPaper }: { caseId: string; onPaper: (id: string) => void }) {
+function StayOf({ caseId }: { caseId: string }) {
   const { data: view } = useQuery(caseViewQuery(caseId));
   const { data } = useQuery(caseStayQuery(caseId));
   if (!data || !view?.guest) return <p className="px-6 pt-4 text-muted-foreground">Loading…</p>;
-  return <StayTab stay={data} guest={view.guest} onPaper={onPaper} bare />;
+  return <StayTab stay={data} guest={view.guest} bare />;
 }
 
 function ApartmentOf({ caseId }: { caseId: string }) {

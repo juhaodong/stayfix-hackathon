@@ -4,7 +4,7 @@ import { MessagePart, WebSourcePart } from "./floor-plan.js";
 import { CaseStatus, Severity } from "./case.js";
 import { BoardView, CaseCard, PanelCase, FixCallout, FixLine, FixStep, NeedsYouReason } from "./console.js";
 import { ConversationMode, Message, RoomMember } from "./conversation.js";
-import { DocumentSummary } from "./document.js";
+import { Decision } from "./decision.js";
 import { CaseGroup, GroupEvent, GroupMember } from "./group.js";
 import { DomainEvent } from "./events.js";
 import { BoardJob, MapBuilding, TechnicianOnMap } from "./jobs.js";
@@ -24,7 +24,7 @@ import { WaitingFor } from "./job-phase.js";
  * reuses one (`GuestCaseView`, `Owner*` stay separate), and a test checks the marks.
  *
  * Shapes reuse what exists where it already says the thing (`CaseCard`, `FixCallout`, `FixStep`,
- * `GroupMember`, `GroupEvent`, `DocumentSummary`, `BoardJob`); what is new here is optional on the
+ * `GroupMember`, `GroupEvent`, `BoardJob`); what is new here is optional on the
  * existing schemas or lives in new ones.
  */
 
@@ -291,7 +291,6 @@ export const NeedsYouBar = z.object({
   action: z
     .discriminatedUnion("kind", [
       z.object({ kind: z.literal("open_work"), label: z.string() }),
-      z.object({ kind: z.literal("read_paper"), label: z.string(), documentId: z.string() }),
       z.object({ kind: z.literal("decide"), label: z.string(), calloutKey: z.string() }),
     ])
     .nullable(),
@@ -424,8 +423,6 @@ export const CaseView = z.object({
     /** Who a message or a team note can @mention besides Fixie: the people with a job of the case ("@Tom"). */
     mentions: z.array(PersonRef).optional(),
   }),
-  /** Badges on the team panel's tabs: papers waiting for the viewer. */
-  teamPanel: z.object({ papersForYou: z.number().int() }),
   /**
    * The people menu's "Add someone": colleagues who may join this group, with their role in it
    * ("Ops lead, Arbio"), from the apartment's manager's teams (today's `candidates`, widened to people
@@ -509,6 +506,8 @@ export type PlaybookProgress = z.infer<typeof PlaybookProgress>;
 /** `GET /cases/:id/work`: the Work tab (team only). The decision first, the steps, the playbook, the next jobs, the history. */
 export const CaseWork = z.object({
   callouts: z.array(FixCallout),
+  /** The case's refunds, open and decided, newest first. */
+  refunds: z.array(Decision),
   lead: z.string().nullable(),
   lines: z.array(FixLine),
   steps: z.array(FixStep),
@@ -526,9 +525,6 @@ export const CaseWork = z.object({
 }).meta({ audience: "team" });
 export type CaseWork = z.infer<typeof CaseWork>;
 
-/** `GET /cases/:id/documents`: the case's papers, the one that needs the viewer first. */
-export const CaseDocuments = z.object({ documents: z.array(DocumentSummary) }).meta({ audience: "team" });
-export type CaseDocuments = z.infer<typeof CaseDocuments>;
 
 /**
  * `GET /cases/:id/stay`: the Stay tab (team only; never in the owner portal). Null for a team case.
@@ -550,7 +546,7 @@ export const CaseStay = z.object({
   payment: z.object({ totalEur: z.number(), paidEur: z.number(), openEur: z.number(), paidAt: z.iso.datetime().nullable(), paidBy: z.string().nullable(), /** What the total covers: "4 nights, cleaning included". */ includes: z.string().nullable() }).nullable(),
   /** Extras; `charge` says when it is paid ("on check-out"), `chargedAt` once it was (`reservation_charge`). */
   extras: z.array(z.object({ title: z.string(), amountEur: z.number(), status: z.string(), askedAt: z.iso.datetime().nullable(), charge: z.enum(["now", "on_check_out", "with_booking"]), chargedAt: z.iso.datetime().nullable() })),
-  refunds: z.array(z.object({ documentId: z.string(), title: z.string(), amountEur: z.number(), status: StatusMark, line: z.string() })),
+  refunds: z.array(z.object({ decisionId: z.string(), title: z.string(), amountEur: z.number(), status: StatusMark, line: z.string() })),
   otherCases: z.array(z.object({ caseId: z.string(), key: z.string(), title: z.string(), status: StatusMark, /** Who closed it and when: "Fixed by Fixie · Thursday 17:02". */ line: z.string() })),
 }).meta({ audience: "team" });
 export type CaseStay = z.infer<typeof CaseStay>;

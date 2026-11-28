@@ -80,7 +80,6 @@ export const noHotWater: Playbook = {
     },
   ],
   guestComms: {
-    paperStatement: "You had no hot water.",
     acknowledge: "Sorry about the cold water. Let's get it sorted.",
     selfServeIntro: "Most of the time a boiler reset fixes it. It takes about 3 minutes.",
     escalated: "Thanks for trying. I've asked for a technician to fix the boiler. I'll tell you here as soon as someone is on the way.",

@@ -16,7 +16,7 @@ export function fixTop(d: Pick<PanelCase, "fix">, chosen: string | undefined): {
   // Fixtures without a lead or lines: every callout one line, in order.
   const lines: FixLine[] =
     d.fix.lines ?? callouts.map((c) => (isStatusLine(c) ? { kind: "owner_status", key: calloutKey(c) } : { kind: "callout", key: calloutKey(c), label: "title" in c && c.title ? c.title : "Nothing needed from you" }));
-  // The api's lead may be none (the board's row is about a paper: its line comes first).
+  // The api's lead may be none (the board's row is about a refund: its line comes first).
   const lead = byKey(chosen) ?? (d.fix.lines ? byKey(d.fix.lead) : callouts.find((c) => !isStatusLine(c)));
   const open = lead ? calloutKey(lead) : null;
   const rest = lines.flatMap((l): FixLine[] => {

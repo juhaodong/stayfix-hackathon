@@ -6,7 +6,7 @@ import { actionFailed, api, endAct as endActOf, keyOfAct, ME, onServerClock, ref
 
 /**
  * The commands the Fix tab runs: a ticket's status, ETA, assignee and cost estimate, a new job, a
- * decision on Fixie's suggestion, moving the guest, closing the case, reminding the owner. The stream refetches the case; this refetches it at once too.
+ * decision on Fixie's suggestion, moving the guest, closing the case. The stream refetches the case; this refetches it at once too.
  */
 type Command =
   | { kind: "status"; ticketId: string; body: MoveJob }
@@ -22,11 +22,6 @@ type Command =
   /** `code`: the chosen apartment's code, for reading the move back (not sent). */
   | { kind: "relocate"; caseId: string; body: { unitId: string; basedOn?: number }; code?: string }
   | { kind: "case_status"; caseId: string; body: { to: CaseStatus; basedOn?: number } }
-  /**
-   * Remind the owner: a decision on the cost approval they have not signed.
-   * `remindedAt`: the paper's last reminder as the screen showed it, for reading it back (not sent).
-   */
-  | { kind: "remind"; documentId: string; remindedAt?: string | null }
   /** "No refund" or "Not a refund request" for the guest's money request. */
   | { kind: "refund_request"; caseId: string; body: SettleRefundRequest }
   /** The time(s) the technician offered; nobody opened. */
@@ -69,8 +64,6 @@ const call = (c: Command, key: string) => {
       return send("POST", `/cases/${c.caseId}/move-guest`, c.body, key);
     case "case_status":
       return c.body.to === "in_progress" ? send("POST", `/cases/${c.caseId}/reopen`, {}, key) : send("POST", `/cases/${c.caseId}/close`, { to: c.body.to, ...(c.body.basedOn !== undefined ? { basedOn: c.body.basedOn } : {}) }, key);
-    case "remind":
-      return send("POST", `/documents/${c.documentId}/remind`, {}, key);
     case "refund_request":
       return send("POST", `/cases/${c.caseId}/refund-request`, c.body, key);
     case "visit":
@@ -81,7 +74,7 @@ const call = (c: Command, key: string) => {
 };
 
 /** One act per command (`keyOfAct` in lib/api.ts): what it asks, without what is only for reading it back. */
-const signature = (c: Command) => JSON.stringify({ ...c, code: undefined, remindedAt: undefined, name: undefined });
+const signature = (c: Command) => JSON.stringify({ ...c, code: undefined, name: undefined });
 export const actKey = (c: Command) => keyOfAct(signature(c));
 export const endAct = (c: Command) => endActOf(signature(c));
 
@@ -111,7 +104,7 @@ export function beforeOf(qc: QueryClient, c: Command): Before {
   return { at };
 }
 
-const REFETCH = ["case", "board-cases", "jobs", "messages", "relocation", "documents"];
+const REFETCH = ["case", "board-cases", "jobs", "messages", "relocation"];
 
 /**
  * What did not happen, in the person's words, when a command failed on our side: "The estimate was not saved. Try again." Nothing in the panel shows it as done:
@@ -156,8 +149,6 @@ export function notDone(c: Command): Outcome {
       return c.body.to === "resolved" || c.body.to === "closed"
         ? o("The case was not closed.", "We could not confirm that the case was closed.")
         : o("The case's status was not changed.", "We could not confirm that the case's status was changed.");
-    case "remind":
-      return o("The owner was not reminded.", "We could not confirm that the owner was reminded.");
     case "refund_request":
       return c.body.decision === "no_refund"
         ? o("“No refund” was not saved.", "We could not confirm that “No refund” was saved.")
@@ -228,14 +219,6 @@ export async function landed(c: Command, before: Before): Promise<boolean> {
         // The guest is in the chosen apartment now.
         if (!c.code) return false;
         return (await api<CaseView>(`/cases/${c.caseId}`)).guest?.nowIn === c.code;
-      }
-      case "remind": {
-        // Reminded at or after the click by the server's clock; without one, a reminder other than the one shown.
-        const doc = await api<{ remindedAt?: string | null }>(`/documents/${c.documentId}`);
-        if (!doc.remindedAt) return false;
-        const since = onServerClock(before.at);
-        if (since !== null) return Date.parse(doc.remindedAt) >= since;
-        return c.remindedAt !== undefined && doc.remindedAt !== c.remindedAt;
       }
       default:
         return false;

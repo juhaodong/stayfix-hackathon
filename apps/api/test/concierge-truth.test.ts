@@ -11,7 +11,7 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { AgentsService } from "../src/agents/agents.service.js";
 import { ChatService } from "../src/chat/chat.service.js";
 import { TeamSchema, TicketSchema, UnitSchema } from "../src/entities/index.js";
-import { CaseViewService, noDocuments } from "../src/read/case-view/service.js";
+import { CaseViewService } from "../src/read/case-view/service.js";
 import { createTeam, createTestOrm, resetDb, services, equipmentOf } from "./db.js";
 import { scriptedModel } from "./mock-model.js";
 
@@ -71,7 +71,7 @@ function withRules() {
 
 const notes = async (s: ReturnType<typeof services>, conversationId: string) =>
   (await s.conversations.messages(conversationId, { includeInternal: true })).filter((m) => m.internal && m.author?.id === "fixie").map((m) => m.text);
-const board = () => new CaseViewService(orm.em, noDocuments);
+const board = () => new CaseViewService(orm.em);
 
 describe("nothing is coming before someone accepted", () => {
   it("the model's 'is coming' becomes the true sentence while nobody has accepted, and stays once someone has", async () => {

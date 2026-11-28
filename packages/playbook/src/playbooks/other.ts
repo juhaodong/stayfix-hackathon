@@ -25,7 +25,6 @@ export const other: Playbook = {
     },
   ],
   guestComms: {
-    paperStatement: "You reported a problem with the apartment.",
     acknowledge: "Thanks for letting us know.",
     escalated: "I've passed this to a colleague. I'll tell you here as soon as someone has it.",
     ticketAcknowledged: "A colleague is looking into it.",

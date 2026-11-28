@@ -51,7 +51,6 @@ export function viewOfDetail(d: PanelCase, now: string): CaseView {
     needsYou: null,
     events: d.group?.events ?? [],
     composer: { defaultAudience: "everyone", sendLabel: c.guestName ? `Send to ${c.guestName.split(" ")[0]}` : "Send" },
-    teamPanel: { papersForYou: 0 },
     addable: [],
     basedOn: 0,
   };
@@ -65,4 +64,5 @@ export const workOfDetail = (d: PanelCase): CaseWork => ({
   playbook: null,
   teamNotes: [],
   history: [],
+  refunds: d.refunds,
 });

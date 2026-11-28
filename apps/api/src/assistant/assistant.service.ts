@@ -111,6 +111,7 @@ export class AssistantService {
           ...(board.team ? { team: board.team } : {}),
           ...scopeOf(partner, board.manager),
           ...(page?.playbookId && getPlaybook(page.playbookId) ? { playbook: { id: page.playbookId, ...(page.playbookStep ? { step: page.playbookStep } : {}) } } : {}),
+          ...(page?.conversationId ? { conversationId: page.conversationId } : {}),
         };
         const note = await this.contextNote(page, actor, partner, "console");
         const history = await convertToModelMessages(messages.map(({ id: _id, ...m }) => m));
@@ -245,7 +246,7 @@ export class AssistantService {
       // One deadline for the answer and its fallback turn.
       const deadline = Date.now() + TIMEOUT_MS;
       const left = () => AbortSignal.timeout(Math.max(1, deadline - Date.now()));
-      const out = await assistant.generate(question, { maxSteps: 8, abortSignal: left(), ...turnOptions(), requestContext: askerContext({ channel: "room", staffId: e.actor.staffId, name: e.actor.name, ...scopeOf(partner) }) });
+      const out = await assistant.generate(question, { maxSteps: 8, abortSignal: left(), ...turnOptions(), requestContext: askerContext({ channel: "room", staffId: e.actor.staffId, name: e.actor.name, conversationId: e.conversationId, ...scopeOf(partner) }) });
       // Some models end on a tool result with no words: one more turn, tools off, answers from what the tools found.
       const text = out.text.trim()
         ? out.text

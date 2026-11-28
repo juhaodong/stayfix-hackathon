@@ -49,7 +49,6 @@ export const noHeating: Playbook = {
     },
   ],
   guestComms: {
-    paperStatement: "You had no heating.",
     acknowledge: "Sorry it's cold. Let's warm the place up.",
     selfServeIntro: "Two quick checks first, they solve it surprisingly often.",
     escalated: "Thanks for checking. I've asked for a technician to fix the heating. I'll tell you here as soon as someone is on the way.",

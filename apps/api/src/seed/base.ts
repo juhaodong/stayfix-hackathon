@@ -298,7 +298,7 @@ export async function seedBase(orm: MikroORM, { restartKeys = true, now = new Da
     const nights = Math.max(1, Math.round((Date.parse(departureDate) - Date.parse(arrivalDate)) / 86_400_000));
     const when = localInstant(arrival, r.checkInTime, tz);
     const charge = (key: string, kind: "stay" | "extra", title: string, eur: number) =>
-      eur > 0 && em.create(ReservationChargeSchema, { id: `chg-${hex12(`${resourceId}:${key}`)}`, reservation: resourceId, kind, title, amountCents: Math.round(eur * 100), status, documentId: null, at: when });
+      eur > 0 && em.create(ReservationChargeSchema, { id: `chg-${hex12(`${resourceId}:${key}`)}`, reservation: resourceId, kind, title, amountCents: Math.round(eur * 100), status, decisionId: null, at: when });
     charge("stay", "stay", `${nights} ${nights === 1 ? "night" : "nights"}`, r.pricing.accommodation);
     charge("cleaning", "extra", "Cleaning fee", r.pricing.cleaningFee);
     for (const [i, x] of r.pricing.extras.entries()) charge(`extra${i}`, "extra", x.name, x.amount);

@@ -1,6 +1,6 @@
-import { ApplianceKind, DocumentKind, DoorKind, Priority, Severity, StayTimeChange, TeamKind } from "@stayfix/contracts";
+import { ApplianceKind, DoorKind, Priority, Severity, StayTimeChange, TeamKind } from "@stayfix/contracts";
 import { z } from "zod";
-import { DANGER_LANGS, END_KINDS, PLAYBOOK_GROUPS, STAY_FACTS, type EndKind, type Playbook } from "./types.js";
+import { DANGER_LANGS, END_KINDS, PLAYBOOK_GROUPS, PLAYBOOK_PAPERS, STAY_FACTS, type EndKind, type Playbook } from "./types.js";
 
 /**
  * The rules every playbook keeps, as one function: the package tests check the playbooks in code
@@ -112,9 +112,7 @@ export const PlaybookShape = z.strictObject({
     .optional(),
   escalateWhen: z.array(Condition).min(1).max(12),
   tickets: z.array(TicketTemplate).max(10),
-  // What happened, said to the guest on a paper (a refund letter): only the playbook's own comms,
-  // not a danger's per-language status lines.
-  guestComms: GuestCommsShape.extend({ paperStatement: text(200) }),
+  guestComms: GuestCommsShape,
   staffTips: z.array(text(300)).max(10),
   raiseAtNight: z.boolean().optional(),
   danger: z
@@ -146,7 +144,7 @@ export const PlaybookShape = z.strictObject({
       guestLines: z.strictObject({ waiting: text(300), yes: text(300), no: text(300) }),
     })
     .optional(),
-  papers: z.array(DocumentKind).max(6).optional(),
+  papers: z.array(z.enum(PLAYBOOK_PAPERS)).max(6).optional(),
   stayChange: z.enum(["move", "dates", "extend"]).optional(),
   answerOnly: z.strictObject({ how: text(600), fault: text(300) }).optional(),
   settle: z
@@ -263,16 +261,13 @@ export function parsePlaybook(input: unknown, { base = [] }: ValidateOptions = {
       // Every language has every line the English has: the same optional texts, the same status lines.
       const en = p.danger.texts.en;
       if (!!t.gasLine !== !!en.gasLine || !!t.whereUnknown !== !!en.whereUnknown) problems.push(`danger.texts.${lang}: the same texts as the English (gasLine, whereUnknown)`);
-      // The paper's sentence is the playbook's own, not a status line: not in a language's comms.
-      const { paperStatement: _paper, ...statusLines } = p.guestComms;
-      if (keys(t.comms) !== keys({ ...statusLines, assigned: "", onHold: "", timeWithdrawn: "" })) problems.push(`danger.texts.${lang}.comms: one line for each of the playbook's guestComms, and assigned, onHold, timeWithdrawn`);
+      if (keys(t.comms) !== keys({ ...p.guestComms, assigned: "", onHold: "", timeWithdrawn: "" })) problems.push(`danger.texts.${lang}.comms: one line for each of the playbook's guestComms, and assigned, onHold, timeWithdrawn`);
       // No number written into a sentence: the numbers are data, by country.
       const said = [t.first, ...t.steps, t.call, t.after, t.next, ...t.intake, t.repeat, t.falseAlarm, t.thanks].join(" ");
       if (/\b\d{3}\b/.test(said)) problems.push(`danger.texts.${lang}: an emergency number is written into a sentence; use {emergency.fire} in fireLine`);
     }
     // The English status lines are the playbook's own.
     for (const [k, line] of Object.entries(p.guestComms)) {
-      if (k === "paperStatement") continue;
       if (p.danger.texts.en && (p.danger.texts.en.comms as unknown as Record<string, string | undefined>)[k] !== line) problems.push(`danger.texts.en.comms.${k}: the same as guestComms.${k}`);
     }
   }

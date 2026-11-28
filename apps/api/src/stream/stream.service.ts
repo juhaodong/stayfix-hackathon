@@ -7,7 +7,7 @@ import type { DomainEvent, FixieActivity, GuestCaseView, GuestOnTheWay, GuestChi
 import { concatMap, EMPTY, filter, from, fromEvent, map, merge, mergeMap, share, type Observable } from "rxjs";
 import { FIXIE_ACTIVITY } from "../assistant/fixie-activity.js";
 import { CaseWorkflowService } from "../domain/case-workflow.service.js";
-import { CasesService, DOCUMENT_REQUEST } from "../domain/cases.service.js";
+import { CasesService } from "../domain/cases.service.js";
 import { ConversationsService } from "../domain/conversations.service.js";
 import { DEMO_RESET, DOMAIN_EVENT } from "../domain/event-bus.js";
 import { toMessageDto } from "../domain/mappers.js";
@@ -206,7 +206,7 @@ export class StreamService {
       }
       // The case follows: steps handed (`tryingSteps`) and which quick replies answer this message.
       const latest = await this.cases.latestCaseOf(e.conversationId);
-      if (latest && latest.kind !== DOCUMENT_REQUEST) out.push({ type: "case", case: await this.guestCase(latest.id) });
+      if (latest) out.push({ type: "case", case: await this.guestCase(latest.id) });
       return out;
     }
     const out = await one();
@@ -214,7 +214,7 @@ export class StreamService {
       // Who is in the room changes which quick replies fit ("a person" once one is asked or here):
       // the case view follows in the same batch.
       const latest = await this.cases.latestCaseOf(e.conversationId);
-      return latest && latest.kind !== DOCUMENT_REQUEST && out.type === "presence"
+      return latest && out.type === "presence"
         ? [out, { type: "case", case: await this.guestCase(latest.id, undefined, out.presence) }]
         : [out];
     }
@@ -257,7 +257,7 @@ export class StreamService {
       case "case.guest_status_set": {
         // A document request is not the guest's problem: no "We're on it" / "Fixed" card for it.
         const c = await this.em.fork().findOne(CaseSchema, e.caseId, { fields: ["kind"] });
-        if (!c || c.kind === DOCUMENT_REQUEST) return null;
+        if (!c) return null;
         // A new status line: translated now, once (≤ 3 s, then English).
         if (e.type === "case.guest_status_set" && !e.asWritten) await this.delivery?.deliverStatus(e.caseId);
         return { type: "case", case: await this.guestCase(e.caseId) };

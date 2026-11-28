@@ -87,7 +87,6 @@ export const waterQuality: Playbook = {
     },
   ],
   guestComms: {
-    paperStatement: "The tap water in the apartment was not clean.",
     acknowledge: "Sorry about that. Please don't drink it for now.",
     selfServeIntro: "One thing first, it often clears it.",
     escalated: "Thanks for trying. I've asked for a technician to check the water. Until then, please don't drink it. I'll tell you here as soon as someone is on the way.",

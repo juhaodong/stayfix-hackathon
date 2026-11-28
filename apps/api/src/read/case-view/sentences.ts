@@ -6,7 +6,6 @@
  * The facts come from CaseViewService; what is derived from them (stage, why a case needs you)
  * is passed in, so this file only words things.
  */
-import { DOCUMENT_REQUEST } from "../../domain/cases.service.js";
 import { languageNameOf } from "@stayfix/agents";
 import { doneInChat } from "../../domain/routing.js";
 import { clockTime } from "../../domain/time.js";
@@ -364,44 +363,42 @@ const OPEN_WORK: C.TicketStatus[] = ["todo", "acknowledged", "in_progress", "blo
 const openWork = (f: CaseFacts) => f.tickets.filter((t) => OPEN_WORK.includes(t.status) && t.playbookStep !== "guest_asked_for_person");
 
 /** A case with no work job, only the money hand-over or a job to pay a refund: its state is the refund's. */
-export function refundOnly(f: Pick<CaseFacts, "guest" | "tickets" | "documents" | "refundMarks">): boolean {
+export function refundOnly(f: Pick<CaseFacts, "guest" | "tickets" | "refunds" | "refundMarks">): boolean {
   if (!f.guest) return false;
   if (!f.tickets.every((t) => t.playbookStep === "guest_asked_for_person" || t.playbookStep?.startsWith("pay_refund:"))) return false;
-  return f.documents.some((d) => d.kind === "compensation") || !!f.refundMarks?.length;
+  return f.refunds.length > 0 || !!f.refundMarks?.length;
 }
 
 const dayLong = (d: Date, tz: string) => new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "long", timeZone: tz }).format(d);
 
 /**
- * Where a refund-only case stands, for its row and its header: "Refund of €60 sent at 14:51.
+ * Where a refund-only case stands, for its row and its header: "Refund of €60 approved at 14:51.
  * To pay by 4 December." → "Paid on 2 December."; "No refund, said Lena."; "Waits for Jonas: €180."
  * Null while nothing is decided (the need says it) or for a case with work.
  */
 export function refundStateOf(f: CaseFacts): { status: string; line: string } | null {
   if (!refundOnly(f)) return null;
   const tz = f.timeZone;
-  const refunds = f.documents.filter((d) => d.kind === "compensation");
-  const waiting = refunds.find((d) => d.status === "waiting_lead");
+  const waiting = f.refunds.find((d) => d.status === "open");
   if (waiting) {
-    const who = (waiting.waitingFor ?? []).map((l) => firstName(l.name)).join(" or ") || "a lead";
-    return { status: `Waiting for ${who}`, line: `Waits for ${who}: ${eur((waiting.amountCents ?? 0) / 100)}.` };
+    const who = waiting.decider === "lead" ? waiting.waitingFor.map((l) => firstName(l.name)).join(" or ") || "a lead" : "an OK";
+    return { status: `Waiting for ${who}`, line: `Waits for ${who}: ${eur(waiting.amountCents / 100)}.` };
   }
-  const sent = refunds.filter((d) => d.status === "sent" && d.sentAt).sort((a, b) => a.sentAt!.localeCompare(b.sentAt!)).at(-1);
+  const given = f.refunds.filter((d) => d.status === "decided" && d.outcome === "approved" && d.decidedAt).sort((a, b) => a.decidedAt!.localeCompare(b.decidedAt!)).at(-1);
   const settled = (f.refundMarks ?? []).filter((m) => m.kind === "decided").sort((a, b) => a.at.getTime() - b.at.getTime()).at(-1);
-  // A refund sent stays the case's state (it is to pay, or paid); a "No refund" said after it answers a
+  // A refund approved stays the case's state (it is to pay, or paid); a "No refund" said after it answers a
   // further ask and is said after it.
   const by = settled?.by ? firstName(settled.by) : "a colleague";
-  if (settled && !sent) {
+  if (settled && !given) {
     return settled.outcome === "not_a_request" ? { status: "No refund asked", line: `Not a refund request, said ${by}.` } : { status: "No refund", line: `No refund, said ${by}.` };
   }
-  if (!sent) return null;
-  const after = settled && settled.at.getTime() > Date.parse(sent.sentAt!) ? (settled.outcome === "not_a_request" ? ` Not a refund request, said ${by}.` : ` No more refund, said ${by}.`) : "";
-  const amount = eur((sent.amountCents ?? 0) / 100);
-  if (sent.undelivered || sent.waitingFor?.length) return { status: "Refund sent", line: sent.line };
+  if (!given) return null;
+  const after = settled && settled.at.getTime() > Date.parse(given.decidedAt!) ? (settled.outcome === "not_a_request" ? ` Not a refund request, said ${by}.` : ` No more refund, said ${by}.`) : "";
+  const amount = eur(given.amountCents / 100);
   const pay = [...f.tickets].filter((t) => t.playbookStep?.startsWith("pay_refund:")).sort((a, b) => a.createdAt.getTime() - b.createdAt.getTime()).at(-1);
   if (pay?.status === "done") return { status: "Paid", line: `Paid on ${dayLong(pay.doneAt ?? pay.createdAt, tz)}.${after}` };
   const due = pay?.dueAt ? ` To pay by ${dayLong(pay.dueAt, tz)}.` : "";
-  return { status: "Refund sent", line: `Refund of ${amount} sent at ${clock(new Date(sent.sentAt!), tz)}.${due}${after}` };
+  return { status: "Refund approved", line: `Refund of ${amount} approved at ${clock(new Date(given.decidedAt!), tz)}.${due}${after}` };
 }
 
 /**
@@ -412,19 +409,17 @@ export function caseLine(f: CaseFacts, stage: C.CaseStage, need: NeedsYou | null
   const tz = f.timeZone;
   // "your" only when the move is the viewer's.
   const your = opts.yours === false ? "an" : "your";
-  // After a move, a quiet row is about the apartment and its next guests; a paper waiting for
+  // After a move, a quiet row is about the apartment and its next guests; a refund waiting for
   // the viewer's own OK still says so.
   if (f.movedTo && f.closedAt && !opts.forPlace && openWork(f).length && (!need || (need.reason !== "guest_waiting" && opts.yours === false))) return closedLine(f, main, now);
-  // A paper waiting for an OK is what the person has to know, closed case or not.
-  if (need?.reason === "document") {
-    // A refund that waits for a lead says who asked for how much: "Lena asks to refund €180. Fixie suggested €45."
-    // Everyone but the lead reads where a refund-only case's refund stands ("Waits for Jonas: €180.").
-    const r = need.document?.kind === "compensation" && opts.yours === false ? refundStateOf(f) : null;
+  // A refund waiting for an OK is what the person has to know, closed case or not.
+  if (need?.reason === "refund") {
+    // Everyone but the decider reads where a refund-only case's refund stands ("Waits for Jonas: €180.").
+    const r = opts.yours === false ? refundStateOf(f) : null;
     if (r) return r.line;
-    if (need.document?.status === "waiting_lead" || (need.document?.kind === "compensation" && need.document.status === "sent" && need.document.waitingFor?.length)) return need.document.line;
-    const paper = need.document ? `${need.document.title} waits for ${your} OK.` : `A document waits for ${your} OK.`;
+    const refund = need.refund ? `${need.refund.title} waits for ${your} OK.` : `A refund waits for ${your} OK.`;
     const t = need.alsoUntaken;
-    return t ? `${paper} Nobody has taken “${t.title}” yet.` : paper;
+    return t ? `${refund} Nobody has taken “${t.title}” yet.` : refund;
   }
   // A refund-only case says where its refund stands, not a repair it never had; also to
   // everyone but the lead while the refund waits for them ("Waits for Jonas: €180.").
@@ -432,7 +427,6 @@ export function caseLine(f: CaseFacts, stage: C.CaseStage, need: NeedsYou | null
     const r = refundStateOf(f);
     if (r) return r.line;
   }
-  if (f.closedAt && f.kind === DOCUMENT_REQUEST) return requestLine(f, tz);
   if (f.closedAt) return closedLine(f, main, now, opts.forPlace);
   if (need) {
     const t = need.ticket;
@@ -563,10 +557,8 @@ export function needsYouText(f: CaseFacts, need: NeedsYou, now: Date, opts: { yo
     // callout or paper carries the title of the suggestion or the paper).
     case "decision":
       return { headline: `${f.title}, ${f.place}`, body: need.suggestion ? `Fixie suggests ${suggestionPhrase(need.suggestion, f.tickets)}.` : "Fixie suggests something." };
-    case "document":
-      if (need.document?.status === "waiting_lead" || (need.document?.kind === "compensation" && need.document.status === "sent" && need.document.waitingFor?.length))
-        return { headline: `${f.title}, ${f.place}`, body: need.document.line };
-      return { headline: `${f.title}, ${f.place}`, body: `${need.document ? `The ${lowerFirst(need.document.title)}` : "A document"} waits for ${opts.yours === false ? "an" : "your"} OK.` };
+    case "refund":
+      return { headline: `${f.title}, ${f.place}`, body: `${need.refund ? need.refund.title : "A refund"} waits for ${opts.yours === false ? "an" : "your"} OK.` };
     case "not_fixed":
       return { headline: `${f.title}, ${f.place}`, body: t ? notFixedLine(f, t, now) : `${firstName(f.guest?.name ?? "The guest")} says it is not fixed.` };
     case "check_before_repair":
@@ -632,7 +624,7 @@ export function statusOf(
     // A refund drafted since this hold began is not sent: it stays the colleague's. One that waits
     // for a lead is no longer this need (`guestDecisionOf`): the lead's paper is.
     const drafted = !!need.refundDrafted;
-    return { status: drafted ? "Refund drafted, not sent" : next && next.group !== "you" && next.name ? `Waiting for ${next.name}` : "On hold", statusTone: "waiting" };
+    return { status: drafted ? "Refund not decided yet" : next && next.group !== "you" && next.name ? `Waiting for ${next.name}` : "On hold", statusTone: "waiting" };
   }
   // A hold with a time given during it says so, as its step does.
   if (need?.reason === "blocked" && need.ticket && timedHold(need.ticket)) return { status: "On hold", statusTone: "stuck" };
@@ -650,7 +642,6 @@ export function statusOf(
 
 /** The name of a step in the checklist. */
 export function stepLabel(f: CaseFacts, stage: C.CaseStage): string {
-  if (f.kind === DOCUMENT_REQUEST) return REQUEST_STEPS[stage];
   if (stage !== "confirmed") return STAGE_LABEL[stage];
   // "Confirmed by Anna" only when the guest confirmed (or still can); otherwise it was closed.
   if (f.guest && (!f.closedAt || guestConfirmed(f))) return `Confirmed by ${firstName(f.guest.name)}`;
@@ -664,13 +655,6 @@ export const guestConfirmed = (f: Pick<CaseFacts, "closedBy" | "guest">) =>
 /** One sentence under a step that has happened or is happening now. */
 export function stepDetail(f: CaseFacts, stage: C.CaseStage, main: TicketFacts | undefined, current: boolean, now: Date): string | null {
   const g = f.guest ? firstName(f.guest.name) : null;
-  if (f.kind === DOCUMENT_REQUEST) {
-    if (stage === "reported") return `${g ?? "The guest"} asked for it: ${sentence(f.summary)}`;
-    if (stage === "assigned") return "Fixie filled it in from the booking.";
-    if (stage === "in_progress") return f.closedAt ? null : "It waits for your OK in Documents.";
-    if ((stage === "fixed" || stage === "confirmed") && f.closedAt) return requestLine(f, f.timeZone);
-    return null;
-  }
   switch (stage) {
     case "reported":
       if (current && main && !main.assignee) return `${main.teamName} has it. Nobody has taken it yet.`;
@@ -812,8 +796,6 @@ export function stepNote(f: CaseFacts, stage: C.CaseStage, t: TicketFacts | unde
 
 /** "Nothing needed from you" callout. */
 export function nothingNeeded(f: CaseFacts, stage: C.CaseStage, main: TicketFacts | undefined): string {
-  // A paper the guest asked for: no fix, no steps to help with.
-  if (f.kind === DOCUMENT_REQUEST) return f.closedAt ? requestLine(f, f.timeZone) : "The paper waits for your OK in Documents.";
   if (f.guest) {
     const g = firstName(f.guest.name);
     if (!main && f.conversation.mode !== "agent") return talkingTo(f, g);
@@ -988,27 +970,6 @@ export function teamWord(w: C.TeamWork): { word: string; tone: "quiet" | "strong
   if (w.inProgress) return { word: `${w.inProgress} in progress`, tone: "quiet" };
   return { word: "Nothing open", tone: "quiet" };
 }
-
-/**
- * A closed document request says what happened to its papers: "Sent by Lena at 11:20." or "Not
- * needed." (never "Fixed in …").
- */
-export function requestLine(f: Pick<CaseFacts, "documents">, tz: string): string {
-  const decided = [...f.documents].filter((d) => d.status !== "planned").sort((a, b) => (a.updatedAt ?? "").localeCompare(b.updatedAt ?? "")).at(-1);
-  if (!decided) return "Not needed.";
-  if (decided.status === "dismissed") return "Not needed.";
-  const by = decided.decidedBy && (decided.decidedBy.type === "staff") ? ` by ${firstName(decided.decidedBy.name)}` : "";
-  return decided.sentAt ? `Sent${by} at ${clock(new Date(decided.sentAt), tz)}.` : `Sent${by}.`;
-}
-
-/** A document request's checklist: asked for a paper → sent or not needed. */
-const REQUEST_STEPS: Record<C.CaseStage, string> = {
-  reported: "Asked for a paper",
-  assigned: "Written by Fixie",
-  in_progress: "Waiting for an OK",
-  fixed: "Sent or not needed",
-  confirmed: "Closed",
-};
 
 /**
  * The "asked for a person" ticket's title, by why the person was called. Money is a refund in

@@ -4,7 +4,7 @@ import { Status, TEAM_ONLY_SURFACE, TeamOnly } from "@/components/shell/status";
 import { FixieLine } from "./fixie-line";
 import { ChatText } from "./rich-text";
 import { cn } from "@stayfix/ui/lib/utils";
-import { BroomIcon, ChevronDownIcon, DocumentIcon, ImageIcon, LockIcon, RepairIcon } from "@stayfix/ui/compound/icon";
+import { BroomIcon, ChevronDownIcon, ImageIcon, LockIcon, RepairIcon } from "@stayfix/ui/compound/icon";
 import { useLayoutEffect, useRef, useState, type ReactNode } from "react";
 
 import { PersonAvatar } from "@stayfix/ui/compound/person-avatar";
@@ -38,7 +38,6 @@ export function Thread({
   before,
   events = [],
   decision,
-  onPaper,
   onJob,
   jobTitles,
   onShare,
@@ -50,8 +49,6 @@ export function Thread({
   events?: GroupEvent[];
   /** The card of an open decision, by its callout key, drawn where it arose. */
   decision?: (calloutKey: string) => ReactNode;
-  /** Opens a paper (its A4 view). */
-  onPaper?: (documentId: string) => void;
   outgoing: Outgoing[];
   /** null for a case no guest reported. */
   guestName: string | null;
@@ -117,7 +114,6 @@ export function Thread({
   );
   timeline.forEach((x) => {
     if ("e" in x) {
-      if (x.e.kind === "paper" && /^Repair order/i.test(x.e.text)) return;
       const last = items.at(-1);
       if (x.e.job && last?.kind === "jobs" && last.events[0]!.job!.ticketId === x.e.job.ticketId) last.events.push(x.e);
       else if (x.e.job) items.push({ kind: "jobs", events: [x.e] });
@@ -166,7 +162,7 @@ export function Thread({
         ) : it.kind === "jobs" ? (
           <JobUpdates key={`${it.events[0]!.job!.ticketId}:${it.events[0]!.at}`} events={it.events} guest={guest} told={(e) => guestSaw(said, e, events.find((x) => x.job?.ticketId === e.job?.ticketId && x.at > e.at)?.at)} onJob={onJob} />
         ) : it.kind === "event" ? (
-          <Event key={`${it.e.kind}:${it.e.at}:${it.e.text}`} e={it.e} decision={decision} onPaper={onPaper} />
+          <Event key={`${it.e.kind}:${it.e.at}:${it.e.text}`} e={it.e} decision={decision} />
         ) : (
           <One key={it.m.id} m={it.m} meta={it.meta} guest={guest} guestName={guestName} />
         ),
@@ -368,28 +364,13 @@ function TeamNote({ who, at, pending, person, children }: { who: string; at: str
 
 /**
  * Something that happened in the work, where it happened: a compact centred line ("Tom
- * Weber accepted the job · 14:02"); a paper as an attachment that opens its A4 view; an open
- * decision as its card, with its buttons.
+ * Weber accepted the job · 14:02"); an open decision as its card, with its buttons.
  */
-function Event({ e, decision, onPaper }: { e: GroupEvent; decision?: (key: string) => ReactNode; onPaper?: (id: string) => void }) {
+function Event({ e, decision }: { e: GroupEvent; decision?: (key: string) => ReactNode }) {
   if (e.kind === "decision" && e.calloutKey && decision) {
     const card = decision(e.calloutKey);
     if (card) return <div className="self-stretch rounded-2xl border border-border px-5 py-5">{card}</div>;
   }
-  if (e.kind === "paper" && e.documentId)
-    return (
-      <button
-        type="button"
-        onClick={() => onPaper?.(e.documentId!)}
-        className="flex max-w-[86%] cursor-pointer items-center gap-3 self-center rounded-2xl border border-border px-4 py-3 text-left outline-none hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring/50"
-      >
-        <DocumentIcon className="shrink-0 text-muted-foreground" aria-hidden="true" />
-        <span className="flex min-w-0 flex-col">
-          <span className="truncate text-base font-medium">{e.text}</span>
-          <span className="text-sm text-muted-foreground">Written by Fixie · {clock(e.at)}</span>
-        </span>
-      </button>
-    );
   return (
     <p className="m-0 max-w-[92%] self-center text-center text-sm text-muted-foreground">
       {e.text} · {clock(e.at)}

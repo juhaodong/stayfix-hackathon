@@ -3,6 +3,8 @@
  * (`case-view.ts`), the chat never carries a team note, and the commands under `/cases/:id/*`
  * change what they name.
  */
+import { RefundsService } from "../src/domain/refunds.service.js";
+import { DecidersService } from "../src/http/deciders.js";
 import type { MikroORM } from "@mikro-orm/postgresql";
 import * as C from "@stayfix/contracts";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
@@ -10,7 +12,7 @@ import { CaseSchema } from "../src/entities/index.js";
 import { CaseViewController } from "../src/http/case-view.controller.js";
 import { CasesController } from "../src/http/cases.controller.js";
 import { jobTeamOf } from "../src/domain/routing.js";
-import { CaseViewService, noDocuments } from "../src/read/case-view/service.js";
+import { CaseViewService } from "../src/read/case-view/service.js";
 import { wireDemoListeners } from "../src/seed/listeners.js";
 import { createTeam, createTestOrm, resetDb, services, settle as wait } from "./db.js";
 
@@ -41,8 +43,9 @@ async function boiler() {
   const c = await s.cases.open({ conversationId: conv.id, playbookId: "no_hot_water", summary: "No hot water" }, concierge);
   await s.workflow.escalate({ caseId: c.id, selfServeFailed: true, selfServeRounds: 1, guestRequestedHuman: true }, concierge);
   await settle();
-  const api = new CaseViewController(new CaseViewService(orm.em, noDocuments), orm.em, s.cases, s.workflow, s.conversations, s.relocation, s.bus);
-  const cases = new CasesController(s.cases, s.workflow, s.relocation, s.bus);
+  const refunds = new RefundsService(orm.em, s.bus, s.conversations, s.cases, s.tickets, new DecidersService(orm.em));
+  const api = new CaseViewController(new CaseViewService(orm.em), orm.em, s.cases, s.workflow, s.conversations, s.relocation, s.bus, refunds);
+  const cases = new CasesController(s.cases, s.workflow, s.relocation, s.bus, refunds);
   return { s, settle, conv, c, api, cases };
 }
 
@@ -120,7 +123,7 @@ it("refuses to put the guest's answers in the hands of someone who is no colleag
 
 it("says what the case board says: the same rows, the same card, the same Work: everything the panel reads", async () => {
   const { c, api } = await boiler();
-  const views = new CaseViewService(orm.em, noDocuments);
+  const views = new CaseViewService(orm.em);
   const viewer = { staffId: "lena", name: "Lena Meyer" };
   const board = await views.board({ scope: "all" }, viewer);
   const list = await api.list({ scope: "all" }, lena);

@@ -5,8 +5,8 @@ import { useEffect, useState, useSyncExternalStore } from "react";
  * to the component that started it: the line above the panels ("€60 goes to Mei in 7 s · Undo") stays
  * wherever the person goes, and the timer here is the only thing that sends, once, when its time ends.
  * Leaving the panel, closing a dialog, going to another case sends nothing early. Closing or reloading
- * the tab before the time ends sends nothing at all: there is no request on `pagehide`, so the paper
- * is still a draft and the move never happened. A failure afterwards is said in the same line.
+ * the tab before the time ends sends nothing at all: there is no request on `pagehide`, so the refund
+ * is still undecided and the move never happened. A failure afterwards is said in the same line.
  */
 export const MONEY_HOLD_MS = 10_000;
 /** A timer that fires this late (the computer slept) sends nothing: "Not sent: held too long." */
@@ -34,7 +34,7 @@ export type MoneyHold = {
   reread?: boolean;
 };
 
-/** A failure that asks the person to read the paper again before they decide (409 with `reread`). */
+/** A failure that asks the person to read the refund again before they decide (409 with `reread`). */
 export class RereadError extends Error {
   readonly reread = true;
 }
@@ -121,7 +121,7 @@ export function undoMoney(key: string) {
   publish();
 }
 
-/** "Read it again": the paper it was about opens, and the line goes (the person decides anew there). */
+/** "Read it again": what it was about opens, and the line goes (the person decides anew there). */
 export function rereadMoney(key: string) {
   const e = entries.find((x) => x.key === key && x.state === "failed" && x.reread);
   if (!e) return;

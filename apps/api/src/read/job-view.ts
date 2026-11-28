@@ -14,7 +14,6 @@ import { accessStepsOf, addressOf, PLACE_POPULATE, resolvedOf } from "../domain/
 import { SECRET_LABEL } from "./apartment-view/sentences.js";
 import { BuildingSchema, CaseSchema, EventSchema, ReservationSchema, StaffLocationSchema, TicketSchema, UnitSchema, type Building, type StaffLocation, type Team, type Ticket } from "../entities/index.js";
 import { loadFactsOf, loadViewer, workFactsOf, type CaseFacts, type TicketFacts, type Viewer } from "./facts.js";
-import { noDocuments } from "./case-view/service.js";
 
 const DAY = 86_400_000;
 
@@ -321,7 +320,7 @@ export class JobViewService {
       em.find(CaseSchema, { id: { $in: caseIds } }),
       loadTeams(em),
       // What every card says the same way (late, the guest waiting, why on hold, the owner's OK) needs no papers.
-      loadFactsOf(em, noDocuments, caseIds, now),
+      loadFactsOf(em, caseIds, now),
     ]);
     const buildingIds = [...new Set([...tickets.flatMap((t) => (t.scope.kind === "building" ? [t.scope.buildingId] : [])), ...units.map((u) => u.building.id)])];
     const buildings = await em.find(BuildingSchema, { id: { $in: buildingIds } });

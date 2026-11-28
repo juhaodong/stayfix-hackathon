@@ -7,7 +7,7 @@ import type { Actor } from "@stayfix/contracts";
 import { afterAll, beforeAll, beforeEach, expect, it } from "vitest";
 import { ReservationSchema, TeamSchema } from "../src/entities/index.js";
 import { JobViewService } from "../src/read/job-view.js";
-import { CaseViewService, noDocuments } from "../src/read/case-view/service.js";
+import { CaseViewService } from "../src/read/case-view/service.js";
 import { RoomFactsService } from "../src/read/room-facts.service.js";
 import { StreamService } from "../src/stream/stream.service.js";
 import { createTeam, createTestOrm, resetDb, services, tomorrowAt, legacyReservation } from "./db.js";
@@ -45,7 +45,7 @@ beforeEach(async () => {
   await em.flush();
 });
 
-const board = (s: ReturnType<typeof services>) => new CaseViewService(orm.em, noDocuments);
+const board = (s: ReturnType<typeof services>) => new CaseViewService(orm.em);
 
 it("opens a team case with its own team-only conversation", async () => {
   const s = services(orm);
@@ -175,7 +175,7 @@ it("draws the case panel of a team case", async () => {
     unitCode: "U2",
     members: [{ id: "lena", name: "Lena Meyer" }],
     subtitle: "Test 1 · 2 guests arrive tomorrow",
-    documents: [],
+    refunds: [],
   });
   expect(d.fix.callouts).toMatchObject([{ kind: "owner_approval", ticketId: t.id, ownerName: "Helga Test", limitEur: 300, approval: { status: "pending", amountEur: 640 } }]);
   expect(d.fix.steps.map((x) => x.state)).toEqual(["done", "done", "stuck", "todo", "todo"]);

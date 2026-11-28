@@ -3,6 +3,8 @@
  * facts that must not drift (solved by Fixie, the reported message, who is staying), and the two
  * read endpoints through Nest (header → viewer, the guest stream's 404).
  */
+import { RefundsService } from "../src/domain/refunds.service.js";
+import { DecidersService } from "../src/http/deciders.js";
 import type { MikroORM } from "@mikro-orm/postgresql";
 import type { INestApplication } from "@nestjs/common";
 import { Test } from "@nestjs/testing";
@@ -13,7 +15,7 @@ import { ManagerSchema, MessageSchema, ReservationSchema, TeamSchema, UnitSchema
 import { CaseViewController } from "../src/http/case-view.controller.js";
 import { DispatcherReaction } from "../src/reactions/dispatcher.reaction.js";
 import { GuestStatusReaction } from "../src/reactions/guest-status.reaction.js";
-import { CaseViewService, noDocuments } from "../src/read/case-view/service.js";
+import { CaseViewService } from "../src/read/case-view/service.js";
 import { AccessService } from "../src/http/access.js";
 import { StreamController } from "../src/stream/stream.controller.js";
 import { StreamRefsService } from "../src/stream/stream-refs.js";
@@ -102,7 +104,7 @@ it("escalates a team case without a guest: no guest-facing work, no guest status
   expect(closing?.actor).toEqual({ type: "agent", agentId: "dispatcher" });
 
   // The line says it was closed, not that nobody did; and a team case is never "by Fixie alone".
-  const [card] = (await new CaseViewService(orm.em, noDocuments).board({ scope: "all" }, viewer)).closedToday;
+  const [card] = (await new CaseViewService(orm.em).board({ scope: "all" }, viewer)).closedToday;
   expect(card).toMatchObject({ caseId: c.id, solvedByFixie: false });
   expect(card!.line).toMatch(/^Fixed in \d+ minutes?\. Closed at \d{1,2}:\d\d\.$/);
 });
@@ -147,7 +149,7 @@ it("stays solved by Fixie when people write in the conversation after it closed"
   // Afterwards Lena writes in the same room, and a second case opens there.
   await s.conversations.post(conv.id, { role: "staff", text: "Glad it worked out, Anna!", audience: "everyone" }, lena);
   await s.cases.open({ conversationId: conv.id, playbookId: "other", summary: "Late check-out" }, lena);
-  const board = await new CaseViewService(orm.em, noDocuments).board({ scope: "all" }, viewer);
+  const board = await new CaseViewService(orm.em).board({ scope: "all" }, viewer);
   expect(board.closedToday).toMatchObject([{ caseId: c.id, solvedByFixie: true }]);
   expect(board.closedToday[0]!.line).toMatch(/^Fixie solved it alone with Anna Test at /);
 });
@@ -162,7 +164,7 @@ it("quotes the message that reported the problem, not one after the case opened"
   await s.workflow.escalate({ caseId: c.id, selfServeFailed: true, selfServeRounds: 1, guestRequestedHuman: false }, concierge);
   const fix = (await s.tickets.list({ caseId: c.id }))[0]!;
   await s.tickets.changeStatus(fix.id, { to: "acknowledged" }, tom);
-  const d = await new CaseViewService(orm.em, noDocuments).detail(c.id, viewer);
+  const d = await new CaseViewService(orm.em).detail(c.id, viewer);
   expect(d.fix.steps[0]!.detail).toBe("Anna told Fixie: “There is no hot water in the shower.”");
 
   // A case opened before the guest said anything quotes the first message after it.
@@ -179,7 +181,7 @@ it("never says an occupied place is empty", async () => {
   const conv = await s.conversations.findOrStart({ reservationId: "r1", channel: "app_chat" });
   const c = await s.cases.open({ conversationId: conv.id, playbookId: "other", summary: "Bulb out" }, concierge);
   await s.tickets.create({ caseId: c.id, title: "Change the bulb", description: "", team: "property_management", scope: { kind: "unit", unitId: "u1" }, priority: "p3", slaMinutes: null, playbookStep: null, guestFacing: false }, concierge);
-  const cb = new CaseViewService(orm.em, noDocuments);
+  const cb = new CaseViewService(orm.em);
   const card = (await cb.board({ scope: "team", team: "property_management" }, { staffId: "jonas", name: "Jonas" })).needsYou[0]!;
   expect(card.needsYou).toMatchObject({ reason: "unassigned" });
   // The card names the case and where; the need first, then who is there, never "empty".
@@ -203,7 +205,7 @@ it("shows a partner their own cases and nobody else's", async () => {
   const s = services(orm);
   const mine = await s.cases.openTeam({ playbookId: "other", summary: "Partner's leak", unitId: "u2", wholeBuilding: false }, lena);
   const arbio = await s.cases.openTeam({ playbookId: "other", summary: "Arbio's leak", unitId: "u1", wholeBuilding: false }, lena);
-  const cb = new CaseViewService(orm.em, noDocuments);
+  const cb = new CaseViewService(orm.em);
   const ids = (b: Awaited<ReturnType<CaseViewService["board"]>>) => [...b.needsYou, ...b.onTrack].map((c) => c.caseId);
   expect(ids(await cb.board({ scope: "all", manager: "m_partner" }, viewer))).toEqual([mine.id]);
   expect(ids(await cb.board({ scope: "all", manager: "7f3c2a10-5b8e-4c61-9d2f-0a1b2c3d4e5f" }, viewer))).toEqual([arbio.id]);
@@ -213,7 +215,7 @@ it("says what is true about a guest who is only chatting", async () => {
   const s = services(orm);
   const conv = await s.conversations.findOrStart({ reservationId: "r1", channel: "app_chat" });
   await s.conversations.post(conv.id, { role: "guest", text: "Where can we park?", audience: "everyone" }, { type: "guest" });
-  const cb = new CaseViewService(orm.em, noDocuments);
+  const cb = new CaseViewService(orm.em);
   expect((await cb.board({ scope: "all" }, viewer)).chatting[0]!.line).toMatch(/Fixie is answering\.$/);
   // Ten minutes later and still nothing: the guest waits. Not "Nobody has answered · No problem" in
   // the quiet list, but a card that needs you and opens the chat.
@@ -236,7 +238,7 @@ it("serves the read endpoints through Nest: the header is the viewer, the guest 
   const mod = await Test.createTestingModule({
     controllers: [CaseViewController, StreamController],
     providers: [
-      { provide: CaseViewService, useValue: new CaseViewService(orm.em, noDocuments) },
+      { provide: CaseViewService, useValue: new CaseViewService(orm.em) },
       { provide: StreamService, useValue: new StreamService(s.emitter, orm.em, s.workflow, s.cases, s.conversations) },
       { provide: StreamRefsService, useValue: new StreamRefsService(orm.em) },
       { provide: AccessService, useValue: new AccessService(orm.em) },
@@ -246,6 +248,7 @@ it("serves the read endpoints through Nest: the header is the viewer, the guest 
       { provide: ConversationsService, useValue: s.conversations },
       { provide: RelocationService, useValue: s.relocation },
       { provide: EventBus, useValue: s.bus },
+      { provide: RefundsService, useValue: new RefundsService(orm.em, s.bus, s.conversations, s.cases, s.tickets, new DecidersService(orm.em)) },
     ],
   }).compile();
   const app: INestApplication = mod.createNestApplication({ logger: false });
@@ -314,7 +317,7 @@ it("briefs the dispatcher agent on a team case from the apartment and the room's
     s.workflow,
     new SuggestionsService(orm.em, s.bus, s.tickets, s.relocation),
     s.relocation,
-    new ApartmentsService(orm.em, new JobViewService(orm.em, s.conversations), new CaseViewService(orm.em, noDocuments)),
+    new ApartmentsService(orm.em, new JobViewService(orm.em, s.conversations), new CaseViewService(orm.em)),
   );
   const brief = await runner.brief(c.id);
   expect(brief).toContain("No guest: a team found this problem");
@@ -330,7 +333,7 @@ it("names who answers the guest, and only a team conversation is one", async () 
   const conv = await s.conversations.findOrStart({ reservationId: "r1", channel: "app_chat" });
   await s.conversations.post(conv.id, { role: "guest", text: "No hot water", audience: "everyone" }, { type: "guest" });
   const c = await s.cases.open({ conversationId: conv.id, playbookId: "no_hot_water", summary: "No hot water" }, concierge);
-  const cb = new CaseViewService(orm.em, noDocuments);
+  const cb = new CaseViewService(orm.em);
   expect((await cb.detail(c.id, viewer)).assignee).toBeNull();
   await s.conversations.setMode(conv.id, { mode: "assisted", assigneeId: "lena" }, lena);
   expect((await cb.detail(c.id, viewer)).assignee).toEqual({ id: "lena", name: "Lena Meyer" });

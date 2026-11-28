@@ -41,7 +41,6 @@ export const earlyCheckout: Playbook = {
   ],
   ends: ["answered", "handed_to_person"],
   guestComms: {
-    paperStatement: "You checked out earlier than booked.",
     acknowledge: "Of course, let me change that for you.",
     escalated: "I've asked a colleague to help with this. They will answer you here.",
     ticketAcknowledged: "A colleague has taken this on.",

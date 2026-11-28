@@ -12,7 +12,7 @@ type Place = { position: "bottom-left" | "top-left"; offset: { left: number; bot
  * Where a toast goes: never over the sidebar (the pages, Ask Fixie, who is signed in), a
  * panel's header or its controls. With the left panel open it stands centred at the bottom of that
  * panel, over the end of its list. When the left panel is a rail (the case expanded), it stands
- * centred under the case's tab row (Chat / Fix / Documents), over the first lines of the tab's
+ * centred under the case's tab row (Work / Stay / Apartment), over the first lines of the tab's
  * content: never on the title, the "now in …, moved from …" line, the tabs or the people menu. A
  * right panel without tabs (Fixie, a chat) has it at the top of its content, clear of the title row.
  * `width` is the most a toast may take; each toast is as wide as its text needs, from 280px.

@@ -114,14 +114,6 @@ export function createConciergeTools(deps: AgentDeps["concierge"]) {
     execute: async (_input, context) => deps.confirmFixed(scopeOf(context)),
   });
 
-  const requestDocument = createTool({
-    id: "request_document",
-    description:
-      "Draft a paper the guest asks for: a confirmation of their stay (for an employer, a visa, proof of address) or the landlord's confirmation for registering at the registration office (Wohnungsgeberbestätigung, Anmeldung). Call it in the turn the guest asks, also while a problem is being handled; do not open a case for a paper. A colleague checks it before it is sent. status says whether it now waits for a colleague, was already sent earlier, or a colleague had said it is not needed (they are asked again); guestMessage is what to base your reply on. Never promise more than it says.",
-    inputSchema: z.object({ kind: z.enum(["stay_confirmation", "landlord_confirmation"]) }),
-    execute: async (input, context) => deps.requestDocument(scopeOf(context), input),
-  });
-
   const lookUpApartmentFile = createTool({
     id: "look_up_apartment_file",
     description:
@@ -218,7 +210,6 @@ export function createConciergeTools(deps: AgentDeps["concierge"]) {
     give_steps: giveSteps,
     call_colleague: callColleague,
     confirm_fixed: confirmFixed,
-    request_document: requestDocument,
     stay_times: stayTimes,
     change_stay_times: changeStayTimes,
     where_is: whereIs,
@@ -270,7 +261,6 @@ export const CONCIERGE_ACTIVITY: Record<string, string> = {
   give_steps: "Looking up what to do…",
   call_colleague: "Asking a colleague…",
   confirm_fixed: "Wrapping up…",
-  request_document: "Preparing your document…",
   look_up_apartment_file: "Checking the apartment's manual…",
   look_up_knowledge: "Checking our notes…",
   where_is: "Looking at the plan…",

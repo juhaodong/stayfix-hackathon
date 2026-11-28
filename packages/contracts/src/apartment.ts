@@ -1,7 +1,6 @@
 import { z } from "zod";
 import { CaseStatus } from "./case.js";
 import { CaseStage } from "./console.js";
-import { DocumentSummary } from "./document.js";
 import { ReservationStatus } from "./property.js";
 import { JobView } from "./case-view.js";
 
@@ -99,8 +98,6 @@ export const ApartmentDetail = ApartmentSummary.extend({
       policyNumber: z.string().nullable(),
     })
     .optional(),
-  /** Documents Fixie wrote about this apartment, newest first. */
-  documents: z.array(DocumentSummary).optional(),
 });
 export type ApartmentDetail = z.infer<typeof ApartmentDetail>;
 

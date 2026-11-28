@@ -101,7 +101,7 @@ function TicketLink({ ticketKey }: { ticketKey: string }) {
     const caseId = await caseIdForTicket(ticketKey).catch(() => null);
     // Not there, another manager's, or a job without a case: said, never a click that does nothing.
     if (!caseId) return void toast.error(`Ticket ${ticketKey} is not on your board.`);
-    void navigate({ to: ".", search: (prev: Record<string, unknown>) => ({ ...prev, case: caseId, tab: "fix" as const, doc: undefined, chat: undefined, fixie: undefined }) });
+    void navigate({ to: ".", search: (prev: Record<string, unknown>) => ({ ...prev, case: caseId, tab: "fix" as const, chat: undefined, fixie: undefined }) });
   };
   return (
     <button type="button" data-ticket-key={ticketKey} onClick={() => void open()} className={`${LINK} font-medium whitespace-nowrap`}>

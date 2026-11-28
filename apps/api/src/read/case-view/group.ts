@@ -183,10 +183,6 @@ export function groupEventsOf(f: CaseFacts, callouts: C.FixCallout[], lead: stri
               : (refundAskOpenSince(f.refundMarks ?? [])?.toISOString() ?? f.createdAt); // the guest's money request
     add(arose, "decision", calloutTitle(c), { calloutKey: calloutKey(c) });
   }
-  for (const d of f.documents) {
-    if (d.status === "planned" || d.status === "dismissed") continue;
-    add(d.createdAt, "paper", d.title, { documentId: d.id });
-  }
   return out.sort((a, b) => a.at.localeCompare(b.at));
 }
 
@@ -228,11 +224,11 @@ const PRESSING: Record<C.JobPhase, number> = { on_hold: 0, unassigned: 1, booked
  * Who or what the case waits for, most pressing first: the viewer's own move, then each open
  * job by its phase. The top bar names the first; the Work brief lists them all.
  */
-export function waitingForOf(f: CaseFacts, d: Pick<C.PanelCase, "card" | "documents">, viewerId: string | null, now: Date): C.WaitingFor[] {
+export function waitingForOf(f: CaseFacts, d: Pick<C.PanelCase, "card">, viewerId: string | null, now: Date): C.WaitingFor[] {
   const out: C.WaitingFor[] = [];
   const guest = f.origin === "guest" && f.guest ? firstName(f.guest.name) : null;
-  const refund = d.documents.find((x) => x.kind === "compensation" && (x.status === "needs_ok" || (x.status === "waiting_lead" && !!viewerId && !!x.waitingFor?.some((l) => l.id === viewerId))));
-  if (refund) out.push({ who: "You", label: refund.amountCents ? `Your OK · refund ${euros(refund.amountCents / 100)}` : "Your OK · refund", you: true });
+  const refund = f.refunds.find((x) => x.status === "open" && (x.decider === "team" || (!!viewerId && x.waitingFor.some((l) => l.id === viewerId))));
+  if (refund) out.push({ who: "You", label: `Your OK · refund ${euros(refund.amountCents / 100)}`, you: true });
   const n = d.card.needsYou;
   if (n?.reason === "guest_waiting" && guest) out.push({ who: guest, label: `${guest} is waiting for you`, you: true });
   else if (n?.reason === "not_fixed" && guest) out.push({ who: guest, label: `${guest} says it is not fixed`, you: true });

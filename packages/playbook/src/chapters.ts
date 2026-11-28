@@ -13,7 +13,7 @@ export interface PlaybookChapter {
   lines: string[];
 }
 
-export const CHAPTERS = ["Fixie asks first", "The guest tries", "People take over when", "Work that opens", "Documents Fixie writes", "Do not miss"] as const;
+export const CHAPTERS = ["Fixie asks first", "The guest tries", "People take over when", "Work that opens", "Do not miss"] as const;
 
 export const TEAM_LABEL: Record<TeamKind, string> = {
   guest_communication: "Guest Communication",
@@ -46,19 +46,6 @@ const PLAIN = { unit: { code: "the apartment", name: "the apartment" }, case: { 
 const capitalise = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 const conditionLine = (c: Condition) => (c.kind === "guest_says" && c.line ? c.line : capitalise(describe(c)));
 
-/** What Fixie writes for a case of this playbook (see the documents rules). */
-function documents(p: Playbook): string[] {
-  const doers = [...new Set(p.tickets.filter((t) => t.team !== "guest_communication").map((t) => TEAM_LABEL[t.team]))];
-  return [
-    ...(doers.length ? [`A repair order for ${doers.join(" and ")} when they take the work.`] : []),
-    "An incident report for the owner when the case closes.",
-    ...(p.selfServe?.appliance ? [`A warranty claim if the ${applianceLabel(p.selfServe.appliance)} was serviced in the last 6 months.`] : []),
-    ...(p.tickets.some((t) => t.scope === "building") ? ["A notice to every guest in the building."] : []),
-    // `insuranceNotice` comes with the documents work; typed here so this compiles before and after it lands.
-    ...(p.tickets.some((t) => !!(t as { insuranceNotice?: { title: string; why: string } }).insuranceNotice) ? ["An insurance notice."] : []),
-  ];
-}
-
 /** What the guest is told to keep safe, as the reference page says it (English), and the emergency numbers. */
 function dangerLines(p: Playbook): string[] {
   const d = p.danger!;
@@ -85,8 +72,7 @@ export function playbookChapters(p: Playbook): PlaybookChapter[] {
     { chapter: CHAPTERS[1], lines: p.danger ? dangerLines(p) : (p.selfServe?.fallbackSteps ?? []) },
     { chapter: CHAPTERS[2], lines: p.escalateWhen.map(conditionLine) },
     { chapter: CHAPTERS[3], lines: tickets },
-    { chapter: CHAPTERS[4], lines: documents(p) },
-    { chapter: CHAPTERS[5], lines: p.staffTips },
+    { chapter: CHAPTERS[4], lines: p.staffTips },
   ];
 }
 

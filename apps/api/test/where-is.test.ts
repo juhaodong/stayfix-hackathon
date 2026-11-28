@@ -17,7 +17,6 @@ import { AgentsService } from "../src/agents/agents.service.js";
 import { HTTP_GLOBALS } from "../src/app.module.js";
 import { planCardOf } from "../src/chat/chat.service.js";
 import { DomainModule } from "../src/domain/domain.module.js";
-import { DocumentsModule } from "../src/documents/documents.module.js";
 import { PlanMarkerSchema, ReservationSchema } from "../src/entities/index.js";
 import { AccessModule } from "../src/http/access.js";
 import { FloorPlansController } from "../src/http/floor-plans.controller.js";
@@ -56,7 +55,7 @@ beforeAll(async () => {
   agents = new AgentsService(s.cases, s.tickets, s.workflow, undefined, undefined, undefined, undefined, undefined, undefined, undefined, view);
   class TestApp {}
   Module({
-    imports: [MikroOrmModule.forRoot({ ...config, clientUrl: orm.config.get("clientUrl") }), EventEmitterModule.forRoot({ wildcard: true, delimiter: "." }), DomainModule, AccessModule, ReadModule, DocumentsModule],
+    imports: [MikroOrmModule.forRoot({ ...config, clientUrl: orm.config.get("clientUrl") }), EventEmitterModule.forRoot({ wildcard: true, delimiter: "." }), DomainModule, AccessModule, ReadModule],
     controllers: [FloorPlansController],
     providers: [...HTTP_GLOBALS],
   })(TestApp);

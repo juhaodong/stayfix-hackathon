@@ -4,7 +4,7 @@ import type { MastraModelConfig } from "@mastra/core/llm";
 import { createStayfixMastra, NOT_OPENED_AFTER_MOVE, NOT_OPENED_ON_THANKS, onlyThanks, refusedAfterMove, shortTitle, truthful, type AgentDeps, type OpsDeps, type StayfixMastra } from "@stayfix/agents";
 import type { Actor, FileHit } from "@stayfix/contracts";
 import { FALLBACK_PLAYBOOK_ID, getPlaybook, isDanger } from "@stayfix/playbook";
-import { DocumentsService } from "../documents/documents.service.js";
+import { RefundsService } from "../domain/refunds.service.js";
 import { CaseWorkflowService } from "../domain/case-workflow.service.js";
 import { CasesService } from "../domain/cases.service.js";
 import { TicketsService } from "../domain/tickets.service.js";
@@ -68,7 +68,7 @@ export class AgentsService {
     @Optional() @Inject(AGENT_MODEL) model?: MastraModelConfig,
     @Optional() board?: JobViewService,
     @Optional() apartments?: ApartmentsService,
-    @Optional() documents?: DocumentsService,
+    @Optional() refunds?: RefundsService,
     @Optional() access?: AccessService,
     @Optional() assistantFacts?: AssistantFactsService,
     @Optional() files?: ApartmentFilesService,
@@ -172,18 +172,6 @@ export class AgentsService {
               changeStayTimes: (scope, input) => stayTimes.change(scope.conversationId, input, concierge),
             }
           : {}),
-        requestDocument: async (scope, input) => {
-          const { doc, outcome } = await need(documents).requestForConversation(scope.conversationId, input.kind, concierge);
-          const what = input.kind === "stay_confirmation" ? "confirmation of your stay" : "landlord's confirmation for the registration office";
-          const on = doc.sentAt ? ` on ${new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "long", timeZone: "Europe/Berlin" }).format(new Date(doc.sentAt))}` : "";
-          const guestMessage =
-            outcome === "already_sent"
-              ? `The ${what} was already sent to you here${on}.`
-              : outcome === "asked_again"
-                ? `A colleague had decided the ${what} was not needed. I've asked them to look at it again.`
-                : `A colleague checks the ${what} and sends it to you here.`;
-          return { status: outcome, guestMessage };
-        },
       },
       // Bound to the run's conversation: the copilot reads only its apartment's manager's.
       staff: {
@@ -224,6 +212,7 @@ export class AgentsService {
         openPromises: (asker) => need(assistantFacts).openPromises(asker),
         knowledge: (search) => need(knowledge).search(search),
         mail: (search) => need(knowledge).mail(search),
+        proposeRefund: async (input, asker) => (refunds ? refunds.proposeForAsker(input, asker) : { ok: false, reason: "Refunds are not available here" }),
         waiting: (asker) => need(assistantFacts).waiting(asker),
         // Bound by the learning module; where it is not loaded the tools say so, as an answer, not an error.
         playbookStats: async (id, asker) => (this.playbookTools ? this.playbookTools.playbookStats(id, asker) : NO_PLAYBOOK_TOOLS),

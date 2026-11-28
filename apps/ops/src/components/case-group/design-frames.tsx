@@ -5,10 +5,10 @@ import type { ReactNode } from "react";
 import { CaseGroup } from "./case-group";
 import { Composer } from "./chat";
 import { AudienceMenu, AvatarStack, MembersTip, PeopleMenu } from "./people";
-import { caseApartmentQuery, caseDocumentsQuery, caseStayQuery, caseViewQuery, caseWorkQuery, documentQuery } from "./queries";
+import { caseApartmentQuery, caseStayQuery, caseViewQuery, caseWorkQuery } from "./queries";
 import { apartmentPlanQuery } from "@/components/apartments/queries";
 
-import { ApartmentPlace, ApartmentPlan, ApartmentTeams, DocsTab, History, NextJobs, PaperSheet, PlaybookSection, StayTab, TAB_BODY, TeamNotes, TeamTabs, WorkDecision, WorkSteps, type TeamTab } from "./team-panel";
+import { ApartmentPlace, ApartmentPlan, ApartmentTeams, History, NextJobs, PlaybookSection, StayTab, TAB_BODY, TeamNotes, TeamTabs, WorkDecision, WorkSteps, type TeamTab } from "./team-panel";
 import { OnlyYourTeam, QB, TEAM_SURFACE, TEXT } from "./ui";
 
 /**
@@ -29,10 +29,10 @@ function PanelFrame({ w, h, children }: { w: number; h: number; children: ReactN
 }
 
 /** One of the team panel's cards: 480px, the team's grey, the tab bar when the card shows one. */
-function Card({ tab, papers = 1, children }: { tab?: TeamTab; papers?: number; children: ReactNode }) {
+function Card({ tab, children }: { tab?: TeamTab; children: ReactNode }) {
   return (
     <div data-frame="" className={cn("w-[477.33px] overflow-hidden rounded-2xl border border-border", TEAM_SURFACE, TEXT)}>
-      {tab && <TeamTabs tab={tab} onTab={() => undefined} onClose={() => undefined} papersForYou={papers} withStay inset="card" />}
+      {tab && <TeamTabs tab={tab} onTab={() => undefined} onClose={() => undefined} withStay inset="card" />}
       <div className={TAB_BODY.card}>{children}</div>
     </div>
   );
@@ -45,8 +45,6 @@ function Loaded<T>({ data, children }: { data: T | undefined; children: (d: T) =
 export function DesignFrame({ screen }: { screen: string }) {
   const view = useQuery(caseViewQuery(CASE)).data;
   const work = useQuery({ ...caseWorkQuery(CASE), enabled: screen.startsWith("G3-") }).data;
-  const docs = useQuery({ ...caseDocumentsQuery(CASE), enabled: screen === "G3-3" }).data;
-  const paper = useQuery({ ...documentQuery("doc_refund"), enabled: screen === "G3-4" }).data;
   const stay = useQuery({ ...caseStayQuery(CASE), enabled: screen === "G3-7" }).data;
   const apt = useQuery({ ...caseApartmentQuery(CASE), enabled: screen === "G3-8" || screen === "G3-8-plan" || screen === "G3-9" }).data;
   const now = new Date();
@@ -91,10 +89,6 @@ export function DesignFrame({ screen }: { screen: string }) {
           )}
         </Loaded>
       );
-    case "G3-3":
-      return <Loaded data={docs}>{(d) => <CardTab tab="docs">{<DocsTab docs={d} inset="card" />}</CardTab>}</Loaded>;
-    case "G3-4":
-      return <Loaded data={paper}>{(p) => <CardTab tab="docs">{<PaperSheet doc={p} guestFirst={guestFirst} inset="card" />}</CardTab>}</Loaded>;
     case "G3-5":
       return (
         <Loaded data={view}>
@@ -156,11 +150,11 @@ export function DesignFrame({ screen }: { screen: string }) {
   }
 }
 
-/** A card whose tab draws its own body (Documents, Stay): the tab bar, then the tab as the panel draws it. */
+/** A card whose tab draws its own body (Stay): the tab bar, then the tab as the panel draws it. */
 function CardTab({ tab, children }: { tab: TeamTab; children: ReactNode }) {
   return (
     <div data-frame="" className={cn("w-[477.33px] overflow-hidden rounded-2xl border border-border", TEAM_SURFACE, TEXT)}>
-      <TeamTabs tab={tab} onTab={() => undefined} onClose={() => undefined} papersForYou={1} withStay inset="card" />
+      <TeamTabs tab={tab} onTab={() => undefined} onClose={() => undefined} withStay inset="card" />
       {children}
     </div>
   );

@@ -1,7 +1,6 @@
 import { z } from "zod";
 import { AttachmentRef } from "./conversation.js";
 import { Owner } from "./property.js";
-import { DocumentBody } from "./document.js";
 import { OwnerApproval, Priority, TicketStatus } from "./ticket.js";
 
 /**
@@ -40,7 +39,7 @@ export const OwnerTicketView = z.object({
   status: TicketStatus,
   priority: Priority,
   costEstimateEur: z.number().int().nullable(),
-  /** With when a colleague last reminded the owner of it (the cost approval paper's reminder). */
+  /** With when a colleague last reminded the owner of it. */
   approval: OwnerApproval.extend({ remindedAt: z.iso.datetime().nullable().optional() }).nullable(),
   /** Photos the guest sent of the problem. */
   photos: z.array(AttachmentRef),
@@ -56,13 +55,6 @@ export const OwnerTicketView = z.object({
    * declined €640 on Thursday at 18:36: “Too expensive.”".
    */
   earlier: z.array(z.string()).optional(),
-  /**
-   * The warranty of this job, in one sentence for the approval card: before the claim is sent, "The
-   * boiler was serviced on 5 November. We are checking whether the warranty covers this." (from the
-   * appliance's record, while a claim draft exists); sent, who was asked to pay; dismissed, nothing
-   *.
-   */
-  warranty: z.string().nullable().optional(),
   /**
    * What the decision is about, in fixed sentences from facts: "Guests are staying there now."
    * or "Nobody is staying there right now.", and "The next guests arrive on Sat 28 Nov at 16:00." when
@@ -84,10 +76,6 @@ export const OwnerTicketView = z.object({
    * your decision with your note, went on, on hold, done; only this owner's own requests.
    */
   history: z.array(z.object({ at: z.iso.datetime(), when: z.string(), text: z.string() })).optional(),
-  /** The papers sent to this owner for the job (cost approval, incident report): open with GET /owners/:id/documents/:docId. */
-  papers: z.array(z.object({ id: z.string(), title: z.string(), when: z.string() })).optional(),
-  /** A warranty claim sent for this job, as one line of status: "Warranty claim sent to X, no answer yet.". */
-  claim: z.string().nullable().optional(),
   /** The apartment's time zone: the portal writes "Asked Fri 27 Nov at 09:45" in it. */
   timeZone: z.string().optional(),
   /**
@@ -110,9 +98,5 @@ export const OwnerOverview = z.object({
   recent: z.array(OwnerTicketView),
 });
 export type OwnerOverview = z.infer<typeof OwnerOverview>;
-
-/** GET /owners/:id/documents/:docId: a paper sent to this owner, read-only. */
-export const OwnerPaper = z.object({ id: z.string(), title: z.string(), body: DocumentBody });
-export type OwnerPaper = z.infer<typeof OwnerPaper>;
 
 

@@ -12,7 +12,7 @@ import { AccessService } from "../src/http/access.js";
 import { whoHandles, whoWorks } from "../src/learning/playbooks.service.js";
 import { ApartmentsService } from "../src/read/apartments.service.js";
 import { JobViewService } from "../src/read/job-view.js";
-import { CaseViewService, noDocuments } from "../src/read/case-view/service.js";
+import { CaseViewService } from "../src/read/case-view/service.js";
 import { RoomFactsService } from "../src/read/room-facts.service.js";
 import { StreamController } from "../src/stream/stream.controller.js";
 import { StreamService } from "../src/stream/stream.service.js";
@@ -41,7 +41,7 @@ const lena = { type: "staff" as const, staffId: "lena", name: "Lena Meyer" };
 function setup(model?: ReturnType<typeof scriptedModel>["model"]) {
   const s = services(orm);
   const board = new JobViewService(orm.em, s.conversations);
-  const apartments = new ApartmentsService(orm.em, board, new CaseViewService(orm.em, noDocuments));
+  const apartments = new ApartmentsService(orm.em, board, new CaseViewService(orm.em));
   const access = new AccessService(orm.em);
   const assistant = new AssistantService(new AgentsService(s.cases, s.tickets, s.workflow, model, board, apartments), board, new RoomFactsService(orm.em, s.conversations, board), apartments, s.conversations, access, undefined, s.emitter);
   const streams = new StreamService(s.emitter, orm.em, s.workflow, s.cases, s.conversations);

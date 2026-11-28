@@ -67,7 +67,7 @@ export function AppSidebar() {
             // Only Cases has the right panel: leaving it leaves the open case behind (Cases opens the
             // most urgent one again), so Board's redirect of a `?ticket=` link never sends the person back.
             search={(p: PanelSearch) =>
-              n.to === "/cases" ? { ...p, view: p.view === "case" ? undefined : p.view } : { ...p, case: undefined, chat: undefined, fixie: undefined, tab: undefined, doc: undefined, view: undefined }
+              n.to === "/cases" ? { ...p, view: p.view === "case" ? undefined : p.view } : { ...p, case: undefined, chat: undefined, fixie: undefined, tab: undefined, view: undefined }
             }
             aria-current={active ? "page" : undefined}
             className={cn(item, active ? on : off)}

@@ -12,7 +12,7 @@ import { open, seal } from "../src/domain/secret-box.js";
 import { AccessCodeSchema, AccessLogSchema, BuildingSchema, CitySchema, EventSchema, LockAccessCodeSchema, ManagerSchema, PersonSchema, ReservationSchema, UnitBlockSchema, UnitSchema } from "../src/entities/index.js";
 import { ApartmentsService } from "../src/read/apartments.service.js";
 import { JobViewService } from "../src/read/job-view.js";
-import { CaseViewService, noDocuments } from "../src/read/case-view/service.js";
+import { CaseViewService } from "../src/read/case-view/service.js";
 import { seedBase } from "../src/seed/base.js";
 import { seedDemo } from "../src/seed/demo.js";
 import { wireDemoListeners } from "../src/seed/listeners.js";
@@ -32,7 +32,7 @@ const GARDEN_FLAT = "unt-f781c5368a2e";
 const KANALBLICK_LOFT = "unt-01c572fed84c";
 const STADTBAHN = "unt-cab3955b7c25";
 const ANNA = "rsv-3eeb36b503f1";
-const apartments = () => new ApartmentsService(orm.em, new JobViewService(orm.em, services(orm).conversations), new CaseViewService(orm.em, noDocuments));
+const apartments = () => new ApartmentsService(orm.em, new JobViewService(orm.em, services(orm).conversations), new CaseViewService(orm.em));
 const scope = async (reservationId: string) => {
   const s = services(orm);
   const conv = await s.conversations.findOrStart({ reservationId, channel: "app_chat" });

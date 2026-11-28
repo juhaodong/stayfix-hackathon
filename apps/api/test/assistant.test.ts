@@ -5,7 +5,7 @@ import { AgentsService } from "../src/agents/agents.service.js";
 import { AssistantService } from "../src/assistant/assistant.service.js";
 import { ApartmentsService } from "../src/read/apartments.service.js";
 import { JobViewService } from "../src/read/job-view.js";
-import { CaseViewService, noDocuments } from "../src/read/case-view/service.js";
+import { CaseViewService } from "../src/read/case-view/service.js";
 import { RoomFactsService } from "../src/read/room-facts.service.js";
 import { createTestOrm, resetDb, services } from "./db.js";
 import { scriptedModel } from "./mock-model.js";
@@ -26,8 +26,8 @@ it("answers in the side panel, knowing which ticket is on screen", async () => {
   const t = await s.tickets.create({ caseId: null, title: "Leak under the sink", description: "", team: "property_management", scope: { kind: "unit", unitId: "u1" }, priority: "p2", slaMinutes: null, playbookStep: null, guestFacing: false }, { type: "system" });
   const { model, prompts } = scriptedModel([{ tools: [{ name: "get_ticket", input: { key: t.key } }] }, { text: `${t.key} is waiting for maintenance.` }]);
   const board = new JobViewService(orm.em, s.conversations);
-  const agents = new AgentsService(s.cases, s.tickets, s.workflow, model, board, new ApartmentsService(orm.em, board, new CaseViewService(orm.em, noDocuments)));
-  const assistant = new AssistantService(agents, board, new RoomFactsService(orm.em, s.conversations, board), new ApartmentsService(orm.em, board, new CaseViewService(orm.em, noDocuments)), s.conversations);
+  const agents = new AgentsService(s.cases, s.tickets, s.workflow, model, board, new ApartmentsService(orm.em, board, new CaseViewService(orm.em)));
+  const assistant = new AssistantService(agents, board, new RoomFactsService(orm.em, s.conversations, board), new ApartmentsService(orm.em, board, new CaseViewService(orm.em)), s.conversations);
 
   const ask: UIMessage = { id: "m1", role: "user", parts: [{ type: "text", text: "what's going on with this ticket?" }] };
   const chunks: UIMessageChunk[] = [];
@@ -44,7 +44,7 @@ it("joins a guest's room when a colleague writes @Fixie, and answers team-only",
   const s = services(orm);
   const { model } = scriptedModel([{ text: "Nothing is open for this apartment yet." }]);
   const board = new JobViewService(orm.em, s.conversations);
-  const apartments = new ApartmentsService(orm.em, board, new CaseViewService(orm.em, noDocuments));
+  const apartments = new ApartmentsService(orm.em, board, new CaseViewService(orm.em));
   const assistant = new AssistantService(new AgentsService(s.cases, s.tickets, s.workflow, model, board, apartments), board, new RoomFactsService(orm.em, s.conversations, board), apartments, s.conversations);
   const lena = { type: "staff" as const, staffId: "lena", name: "Lena Meyer" };
   const conv = await s.conversations.findOrStart({ reservationId: "r1", channel: "app_chat" });
