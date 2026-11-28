@@ -794,9 +794,8 @@ export class ChatService {
     return photos;
   }
 
-  /** Run work after the conversation's previous turn has finished. */
   /** Until this conversation's guest messages are stored and its rounds have ended (at most `withinMs`). */
-  async settled(conversationId: string, withinMs = 30_000): Promise<void> {
+  async settled(conversationId: string, withinMs = SETTLED_WITHIN_MS): Promise<void> {
     const until = Date.now() + withinMs;
     await new Promise((r) => setTimeout(r, 300));
     while ((this.storing.get(conversationId) ?? 0) > 0 && Date.now() < until) await new Promise((r) => setTimeout(r, 50));
@@ -804,6 +803,7 @@ export class ChatService {
     if (queue) await Promise.race([queue.catch(() => undefined), new Promise((r) => setTimeout(r, Math.max(0, until - Date.now())))]);
   }
 
+  /** Run work after the conversation's previous turn has finished. */
   private serial<T>(key: string, work: () => Promise<T>): Promise<T> {
     const prev = this.queues.get(key) ?? Promise.resolve();
     const next = prev.catch(() => undefined).then(work);
@@ -888,6 +888,8 @@ function callOfRound(history: Message[], round?: string): string | undefined {
 }
 
 const PHONE_MAX_STEPS = 5;
+/** Longer than a turn may run, so a call's summary includes its last reply. */
+const SETTLED_WITHIN_MS = 120_000;
 
 const PHONE_CALL =
   "This turn is a phone call. A voice reads your reply aloud; the guest hears it and cannot see it. Speak English. Answer in one to three short spoken sentences: no lists, numbering, links, markdown or emoji. Give self-help steps one at a time: say one step, then ask the guest to tell you when it is done. Never read out a door code, a Wi-Fi password or any other code: say it is in the chat. When you hand the guest to a person, say that a colleague will join this call shortly.";
