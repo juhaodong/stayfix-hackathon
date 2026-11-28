@@ -23,7 +23,7 @@
         "name": "Lindenhof Studio 13",
         "headline": "Compact studio in the front building",
         "description": "Studio for two with a small kitchen and a shower.",
-        "unitNumber": "51",
+        "unitNumber": "13",
         "unitType": "studio",
         "area": 29,
         "floor": 1,
@@ -89,7 +89,7 @@
               {
                 "resourceId": "acm-53ee96c2b3fc",
                 "type": "pin_code",
-                "instructions": "Apartment 51. Type your personal code on the keypad next to the door and press the check mark; the lock turns by itself."
+                "instructions": "Apartment 13. Type your personal code on the keypad next to the door and press the check mark; the lock turns by itself."
               }
             ],
             "lock": {
@@ -277,7 +277,7 @@
         "name": "Lindenhof Courtyard 12",
         "headline": "Quiet one-bedroom on the courtyard",
         "description": "One bedroom flat facing the quiet courtyard.",
-        "unitNumber": "52",
+        "unitNumber": "12",
         "unitType": "apartment",
         "area": 46,
         "floor": 1,
@@ -355,7 +355,7 @@
               {
                 "resourceId": "acm-374f3c2f1b12",
                 "type": "pin_code",
-                "instructions": "Apartment 52. Type the door code on the keypad above the handle, then turn the handle."
+                "instructions": "Apartment 12. Type the door code on the keypad above the handle, then turn the handle."
               }
             ],
             "lock": {
@@ -650,7 +650,7 @@
         "name": "Lindenhof Garden Flat 03",
         "headline": "Family flat with garden terrace",
         "description": "Family flat with two bedrooms and a small garden terrace.",
-        "unitNumber": "53",
+        "unitNumber": "03",
         "unitType": "apartment",
         "area": 72,
         "floor": 0,
@@ -752,7 +752,7 @@
               {
                 "resourceId": "acm-93b9d0300c62",
                 "type": "pin_code",
-                "instructions": "Apartment 53. Type your personal code on the keypad next to the door and press the check mark; the lock turns by itself."
+                "instructions": "Apartment 03. Type your personal code on the keypad next to the door and press the check mark; the lock turns by itself."
               }
             ],
             "lock": {
@@ -1099,7 +1099,7 @@
         "name": "Lindenhof Attic 41",
         "headline": "Attic flat with skylights",
         "description": "Attic flat under the roof with sloped ceilings.",
-        "unitNumber": "54",
+        "unitNumber": "41",
         "unitType": "apartment",
         "area": 51,
         "floor": 4,
@@ -1169,7 +1169,7 @@
               {
                 "resourceId": "acm-df4735779648",
                 "type": "pin_code",
-                "instructions": "Apartment 54. Type the door code on the keypad above the handle, then turn the handle."
+                "instructions": "Apartment 41. Type the door code on the keypad above the handle, then turn the handle."
               }
             ],
             "lock": {
@@ -1413,7 +1413,7 @@
         "name": "Kanalblick Studio 11",
         "headline": "Studio with a desk",
         "description": "Studio with a desk, good for a work trip.",
-        "unitNumber": "55",
+        "unitNumber": "11",
         "unitType": "studio",
         "area": 27,
         "floor": 1,
@@ -1479,7 +1479,7 @@
               {
                 "resourceId": "acm-3342e87a7f35",
                 "type": "key_box",
-                "instructions": "The key to apartment 55 is in its own key box in the entrance hall, marked 55; the key box code opens it. Put the key back when you leave."
+                "instructions": "The key to apartment 11 is in its own key box in the entrance hall, marked 11; the key box code opens it. Put the key back when you leave."
               }
             ],
             "lock": {
@@ -1659,7 +1659,7 @@
         "name": "Kanalblick Balcony 22",
         "headline": "Balcony over the canal",
         "description": "One bedroom flat with a balcony over the canal.",
-        "unitNumber": "56",
+        "unitNumber": "22",
         "unitType": "apartment",
         "area": 48,
         "floor": 2,
@@ -1737,7 +1737,7 @@
               {
                 "resourceId": "acm-9f3d5f460e95",
                 "type": "key_box",
-                "instructions": "The key to apartment 56 is in its own key box in the entrance hall, marked 56; the key box code opens it. Put the key back when you leave."
+                "instructions": "The key to apartment 22 is in its own key box in the entrance hall, marked 22; the key box code opens it. Put the key back when you leave."
               }
             ],
             "lock": {
@@ -2036,7 +2036,7 @@
         "name": "Kanalblick Family 31",
         "headline": "Three bedrooms for families",
         "description": "Three bedrooms for a family or a group.",
-        "unitNumber": "57",
+        "unitNumber": "31",
         "unitType": "apartment",
         "area": 94,
         "floor": 3,
@@ -2142,7 +2142,7 @@
               {
                 "resourceId": "acm-40aa075cdcbb",
                 "type": "key_box",
-                "instructions": "The key to apartment 57 is in its own key box in the entrance hall, marked 57; the key box code opens it. Put the key back when you leave."
+                "instructions": "The key to apartment 31 is in its own key box in the entrance hall, marked 31; the key box code opens it. Put the key back when you leave."
               }
             ],
             "lock": {
@@ -2511,7 +2511,7 @@
         "name": "Kanalblick Canal View 42",
         "headline": "Two bedrooms over the canal",
         "description": "Two bedrooms with a view over the canal.",
-        "unitNumber": "58",
+        "unitNumber": "42",
         "unitType": "apartment",
         "area": 68,
         "floor": 4,
@@ -2601,7 +2601,7 @@
               {
                 "resourceId": "acm-cb5832bb5998",
                 "type": "key_box",
-                "instructions": "The key to apartment 58 is in its own key box in the entrance hall, marked 58; the key box code opens it. Put the key back when you leave."
+                "instructions": "The key to apartment 42 is in its own key box in the entrance hall, marked 42; the key box code opens it. Put the key back when you leave."
               }
             ],
             "lock": {
