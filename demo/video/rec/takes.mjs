@@ -5,7 +5,7 @@ import { CAST, PHONE, URLS, api, sleep, startTake, storyReset, until, WORK } fro
 
 export const LENA = { "stayfix-ops-persona": CAST.lena.id };
 /** The guest app's demo switcher is a stand-in for signing in; it is not part of what the video shows. */
-export const NO_DEMO_BAR = "div:has(> label > select){display:none!important}";
+export const NO_DEMO_BAR = "div:has(> label > select),div:has(> span.font-mono.uppercase + span.truncate){display:none!important}";
 export const GUEST_URL = `${URLS.guest}/?r=${CAST.anna.reservationId}`;
 export const LOFT = { latitude: 52.5352, longitude: 13.4085 };
 
