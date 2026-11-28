@@ -43,6 +43,9 @@ export const boardCasesQuery = (q: BoardQuery) =>
     queryFn: async ({ signal }) => toBoardView(await api<CaseList>(`/cases?${params(q)}`, { signal })),
     // The board keeps trying while the server cannot be reached.
     retry: retryWhileUnreachable,
+    refetchInterval: 30_000,
+    // The chime and the tab's unread count read it while the tab is in the background.
+    refetchIntervalInBackground: true,
   });
 
 /**
@@ -72,6 +75,8 @@ export const messagesQuery = (conversationId: string) =>
     queryKey: ["messages", conversationId],
     queryFn: ({ signal }) => api<Message[]>(`/conversations/${conversationId}/messages?internal=1`, { signal }),
     retry: retryWhileUnreachable,
+    // The live stream refreshes it at once; this catches what a stream that went quiet missed.
+    refetchInterval: 15_000,
   });
 
 /** A conversation's room: who is in it and who answers (for a guest who is only chatting). */
