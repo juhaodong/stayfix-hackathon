@@ -1,0 +1,70 @@
+import { mkdirSync, mkdtempSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { pathToFileURL } from "node:url";
+import type { MikroORM } from "@mikro-orm/postgresql";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { CaseSchema, ConversationSchema, MessageSchema } from "../src/entities/index.js";
+import { seedBase } from "../src/seed/base.js";
+import { readPack } from "../src/seed/pack.js";
+import { restoreReplays } from "../src/seed/replays.js";
+import { createTestOrm } from "./db.js";
+
+let orm: MikroORM;
+const pack = readPack();
+const week = 7 * 86_400_000;
+const folder = (files: Record<string, unknown>) => {
+  const dir = mkdtempSync(join(tmpdir(), "replays-"));
+  mkdirSync(dir, { recursive: true });
+  for (const [name, body] of Object.entries(files)) writeFileSync(join(dir, name), JSON.stringify(body));
+  return pathToFileURL(`${dir}/`);
+};
+
+beforeAll(async () => {
+  orm = await createTestOrm();
+  await seedBase(orm);
+});
+afterAll(async () => {
+  await orm?.close();
+});
+
+describe("frozen situations", () => {
+  it("seed fine from an empty or missing folder", async () => {
+    expect(await restoreReplays(orm, { timezone: pack.meta.timezone, dir: folder({}) })).toEqual({ restored: [], skipped: [] });
+    expect(await restoreReplays(orm, { timezone: pack.meta.timezone, dir: pathToFileURL("/nonexistent-replays/") })).toEqual({ restored: [], skipped: [] });
+  });
+
+  it("put the rows back with their times moved by whole weeks, and skip a stay the pack does not have", async () => {
+    const snapshot = "2026-01-03T10:00:00.000Z";
+    const now = new Date(Date.parse(snapshot) + 3 * week + 3_600_000);
+    const sent = "2026-01-03T09:30:00.000Z";
+    const dir = folder({
+      "S01.json": {
+        situation: "S01",
+        snapshot,
+        refs: { reservationResourceId: "rsv-3eeb36b503f1" },
+        rows: {
+          conversation: [{ id: "cnv-aaaaaaaaaaaa", reservation_id: "rsv-3eeb36b503f1", channel: "app_chat", mode: "agent", created_at: sent }],
+          message: [
+            { id: "msg-aaaaaaaaaaa2", conversation_id: "cnv-aaaaaaaaaaaa", role: "agent", text: "Let's check the boiler.", author: { id: "x", name: "Fixie" }, seq: 9, created_at: "2026-01-03T09:31:00.000Z" },
+            { id: "msg-aaaaaaaaaaa1", conversation_id: "cnv-aaaaaaaaaaaa", role: "guest", text: "No hot water", seq: 8, created_at: sent },
+          ],
+          guest_case: [{ id: "cas-aaaaaaaaaaaa", key: "C-900", conversation_id: "cnv-aaaaaaaaaaaa", reservation_id: "rsv-3eeb36b503f1", unit_id: "unt-a80ad179fd0b", severity: "high", status: "open", summary: "No hot water", playbook_trace: { at: sent }, created_at: sent, updated_at: sent }],
+        },
+      },
+      "S99.json": { situation: "S99", snapshot, refs: { reservationResourceId: "rsv-000000000000" }, rows: {} },
+      "notes.txt": "ignored",
+    });
+
+    expect(await restoreReplays(orm, { timezone: pack.meta.timezone, now, dir })).toEqual({ restored: ["S01"], skipped: ["S99"] });
+
+    const em = orm.em.fork();
+    expect((await em.findOneOrFail(ConversationSchema, "cnv-aaaaaaaaaaaa")).createdAt.toISOString()).toBe(new Date(Date.parse(sent) + 3 * week).toISOString());
+    const messages = await em.find(MessageSchema, { conversation: "cnv-aaaaaaaaaaaa" }, { orderBy: { seq: "asc" } });
+    expect(messages.map((m) => m.text)).toEqual(["No hot water", "Let's check the boiler."]);
+    const c = await em.findOneOrFail(CaseSchema, "cas-aaaaaaaaaaaa");
+    expect(c.playbookTrace).toEqual({ at: new Date(Date.parse(sent) + 3 * week).toISOString() });
+    const [{ n }] = await em.getConnection().execute<{ n: string }[]>("select nextval('case_key_seq') as n");
+    expect(Number(n)).toBeGreaterThan(900);
+  });
+});

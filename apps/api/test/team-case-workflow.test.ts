@@ -183,8 +183,8 @@ it("never says an occupied place is empty", async () => {
   const card = (await cb.board({ scope: "team", team: "property_management" }, { staffId: "jonas", name: "Jonas" })).needsYou[0]!;
   expect(card.needsYou).toMatchObject({ reason: "unassigned" });
   // The card names the case and where; the need first, then who is there, never "empty".
-  expect(card.needsYou).toMatchObject({ headline: "Bulb out, U1" });
-  expect(card.needsYou!.body).toMatch(/^Nobody has taken it yet\. U1 has Anna Test staying until .+\.$/);
+  expect(card.needsYou).toMatchObject({ headline: "Bulb out, Unit u1" });
+  expect(card.needsYou!.body).toMatch(/^Nobody has taken it yet\. Unit u1 has Anna Test staying until .+\.$/);
 
   // A whole building: who arrives, never "empty".
   const lift = await s.cases.openTeam({ playbookId: "lift_out_of_order", summary: "Lift", unitId: "u1", wholeBuilding: true }, lena);

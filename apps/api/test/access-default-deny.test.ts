@@ -26,7 +26,7 @@ import { JobsController } from "../src/http/jobs.controller.js";
 import config from "../src/mikro-orm.config.js";
 import { ReadModule } from "../src/read/read.module.js";
 import { seedBase } from "../src/seed/base.js";
-import { seedDemo } from "../src/seed/demo.js";
+import { seedDemoWithCases } from "./demo-cases.js";
 import { wireDemoListeners } from "../src/seed/listeners.js";
 import { StreamModule } from "../src/stream/stream.module.js";
 import { createTestOrm, services } from "./db.js";
@@ -158,7 +158,7 @@ beforeAll(async () => {
   await seedBase(orm);
   const s = services(orm);
   const done = wireDemoListeners({ orm, emitter: s.emitter, conversations: s.conversations, tickets: s.tickets, workflow: s.workflow });
-  await seedDemo({ orm, conversations: s.conversations, cases: s.cases, tickets: s.tickets, workflow: s.workflow, owners: s.owners, settle: done });
+  await seedDemoWithCases({ orm, conversations: s.conversations, cases: s.cases, tickets: s.tickets, workflow: s.workflow, owners: s.owners, settle: done });
   const c = await orm.em.fork().findOneOrFail(CaseSchema, { origin: "guest", status: { $nin: ["resolved", "closed"] }, unit: { manager: ORGANISATION_ID } }, { populate: ["unit"], orderBy: { createdAt: "desc" } });
   caseId = c.id;
   conversationId = c.conversation.id;

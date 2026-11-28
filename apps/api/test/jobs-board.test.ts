@@ -12,7 +12,7 @@ import { BuildingSchema, ManagerSchema, PersonSchema, StaffLocationSchema, TeamM
 import { inJobScope, JobViewService, metres, seesTechnician } from "../src/read/job-view.js";
 import { seedBase } from "../src/seed/base.js";
 import { CAST } from "../src/seed/cast.js";
-import { seedDemo } from "../src/seed/demo.js";
+import { seedDemoWithCases } from "./demo-cases.js";
 import { wireDemoListeners } from "../src/seed/listeners.js";
 import { createTeam, createTestOrm, legacyBuilding, services, testUnit } from "./db.js";
 
@@ -36,7 +36,7 @@ beforeAll(async () => {
   await seedBase(orm);
   s = services(orm);
   const settle = wireDemoListeners({ orm, emitter: s.emitter, conversations: s.conversations, tickets: s.tickets, workflow: s.workflow });
-  await seedDemo({ orm, conversations: s.conversations, cases: s.cases, tickets: s.tickets, workflow: s.workflow, owners: s.owners, settle });
+  await seedDemoWithCases({ orm, conversations: s.conversations, cases: s.cases, tickets: s.tickets, workflow: s.workflow, owners: s.owners, settle });
   jobs = new JobViewService(orm.em, s.conversations);
   locations = new StaffLocationService(orm.em);
 

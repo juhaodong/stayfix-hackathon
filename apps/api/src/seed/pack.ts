@@ -1,5 +1,6 @@
 import { readFileSync } from "node:fs";
 import { z } from "zod";
+import { localInstant } from "../domain/stays.js";
 import {
   CityRecord,
   EmailRecord,
@@ -101,3 +102,14 @@ export const shiftDay = (ymd: string, shift: number): string => new Date(Date.pa
 
 /** The pack's check-in steps with every device code taken out: the codes live encrypted in `access_code`. */
 export const withoutCodes = (steps: CheckInStep[]): CheckInStep[] => steps.map((s) => ({ ...s, lock: { ...s.lock, defaultCode: null } }));
+
+/** A pack time moved by the shift on the pack's local wall clock: a check-in at 15:00 stays at 15:00 across a change of summer time. */
+export function packClock(meta: { timezone: string }, shift: number) {
+  const parts = new Intl.DateTimeFormat("en-CA", { timeZone: meta.timezone, year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", second: "2-digit", hourCycle: "h23" });
+  return (iso: string): Date => {
+    const d = new Date(iso);
+    const p = Object.fromEntries(parts.formatToParts(d).map((x) => [x.type, x.value]));
+    const local = localInstant(shiftDay(`${p.year}-${p.month}-${p.day}`, shift), `${p.hour}:${p.minute}:${p.second}`, meta.timezone);
+    return new Date(local.getTime() + d.getUTCMilliseconds());
+  };
+}

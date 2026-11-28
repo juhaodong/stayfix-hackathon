@@ -140,7 +140,7 @@ it("draws the board: needs you, on track, closed today, only chatting", async ()
   await s.conversations.post(conv.id, { role: "agent", text: "I've asked for a late check-out.", audience: "everyone" }, concierge);
   const later = await cb.board({ scope: "all" }, viewer);
   expect(later.closedToday).toMatchObject([{ caseId: water.id, stage: "confirmed", solvedByFixie: true }]);
-  expect(later.chatting).toMatchObject([{ conversationId: conv.id, guestName: "Anna Test", place: "U1", topic: "Late check-out" }]);
+  expect(later.chatting).toMatchObject([{ conversationId: conv.id, guestName: "Anna Test", place: "Unit u1", topic: "Late check-out" }]);
   expect(later.chatting[0]!.line).toMatch(/^Anna Test asked at \d{1,2}:\d\d\. Fixie answered\.$/);
 });
 
@@ -250,7 +250,7 @@ it("lets the dispatcher's suggestions hang on a team case", async () => {
   expect((await board(s).board({ scope: "all" }, viewer)).needsYou[0]).toMatchObject({ caseId: t.caseId, needsYou: { reason: "unassigned" } });
   await s.tickets.assign(t.id, { assignee: "Erik Lange" }, erik);
   const card = (await board(s).board({ scope: "all" }, viewer)).needsYou[0]!;
-  expect(card).toMatchObject({ caseId: t.caseId, needsYou: { reason: "decision", headline: "Dishwasher leaks, U2", body: "Fixie suggests a new job: Check the floor for water damage." } });
+  expect(card).toMatchObject({ caseId: t.caseId, needsYou: { reason: "decision", headline: "Dishwasher leaks, Unit u2", body: "Fixie suggests a new job: Check the floor for water damage." } });
   // Accepted, "this stay" means the apartment.
   const accepted = await suggestions.resolve(sug!.id, { decision: "accept" }, lena);
   expect(await s.tickets.get(accepted.resultTicketId!)).toMatchObject({ caseId: t.caseId, scope: { kind: "unit", unitId: "u2" } });

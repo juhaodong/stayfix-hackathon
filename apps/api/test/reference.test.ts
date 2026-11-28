@@ -13,7 +13,7 @@ import { teamLine, teamWord } from "../src/read/case-view/sentences.js";
 import { TeamsService } from "../src/read/teams.service.js";
 import { seedBase } from "../src/seed/base.js";
 import { CAST } from "../src/seed/cast.js";
-import { seedDemo } from "../src/seed/demo.js";
+import { seedDemoWithCases } from "./demo-cases.js";
 import { wireDemoListeners } from "../src/seed/listeners.js";
 import { BuildingSchema, ManagerSchema, ReservationSchema, UnitSchema } from "../src/entities/index.js";
 import { createTeam, createTestOrm, legacyBuilding, services, testReservation, testUnit } from "./db.js";
@@ -81,7 +81,7 @@ describe("on the seeded demo", () => {
     await seedBase(orm);
     const s = services(orm);
     const settle = wireDemoListeners({ orm, emitter: s.emitter, conversations: s.conversations, tickets: s.tickets, workflow: s.workflow });
-    await seedDemo({ orm, conversations: s.conversations, cases: s.cases, tickets: s.tickets, workflow: s.workflow, owners: s.owners, settle });
+    await seedDemoWithCases({ orm, conversations: s.conversations, cases: s.cases, tickets: s.tickets, workflow: s.workflow, owners: s.owners, settle });
     const concierge = { type: "agent", agentId: "concierge" } as const;
 
     // The lift in Hofgarten Residenz: a team case for the whole building, a technician took it, and the
@@ -140,8 +140,8 @@ describe("on the seeded demo", () => {
     const teams = await teamsOf();
     const by = (name: string) => teams.find((t) => t.name === name)!;
     // The guests whose chat ends on their own line wait once each; Carlos's correction is work to pick up.
-    expect(by("Guest Communication")).toMatchObject({ word: "4 guests waiting", tone: "alert", onDutyId: CAST.lena.staffId, line: `${isOn("Lena Hartmann")} Aylin Demir, Marek Nowak, Tomás Ribeiro. Answers guests in every channel. Night phone from 23:00.` });
-    expect(by("Guest Communication").work).toEqual({ guestsWaiting: 4, toPickUp: 1, inProgress: 0, blocked: 0, late: 0 });
+    expect(by("Guest Communication")).toMatchObject({ word: "1 to pick up", tone: "strong", onDutyId: CAST.lena.staffId, line: `${isOn("Lena Hartmann")} Aylin Demir, Marek Nowak, Tomás Ribeiro. Answers guests in every channel. Night phone from 23:00.` });
+    expect(by("Guest Communication").work).toEqual({ guestsWaiting: 0, toPickUp: 1, inProgress: 1, blocked: 0, late: 0 });
     // Nobody has Anna's boiler yet; Sophie has the smart lock.
     expect(by("Property Management Berlin")).toMatchObject({
       line: `${isOn("Sophie Wendt")} Jonas Albrecht leads. ElektroBlitz Berlin, Haustechnik Kowalczyk. Owners, technicians, cleaning partners and visits in Berlin.`,
@@ -188,8 +188,8 @@ describe("on the seeded demo", () => {
     expect(board.closedToday).toEqual([]);
     // The lock is not due now (U1-12). It stays on the board, not waiting for her.
     expect(board.needsYou).toHaveLength(0);
-    const keypad = board.onTrack.find((c) => c.place === "LST-9901")!;
-    expect(keypad).toMatchObject({ place: "LST-9901", stage: "confirmed", needsYou: null, word: "Follow-up work" });
+    const keypad = board.onTrack.find((c) => c.place === "Partner Flat 1")!;
+    expect(keypad).toMatchObject({ place: "Partner Flat 1", stage: "confirmed", needsYou: null, word: "Follow-up work" });
     expect(keypad.line).toMatch(/^Yuki confirmed at \d{1,2}:\d\d\. Still open: .+, nobody has taken it yet\.$/);
     // Its panel can still give it out: the callout on the open lock ticket.
     const d = await cb.detail(keypad.caseId, katrin, { team: undefined }, now);
@@ -216,8 +216,8 @@ describe("on the seeded demo", () => {
     }
     // An apartment with a case of its own shows that one.
     expect(list.find((a) => a.code === "LST-7309")!.openCase).toMatchObject({ title: "Dishwasher leaks", stage: "reported", attention: null, wholeBuilding: false });
-    // Anna is waiting for a person; the smart lock is Sophie's.
-    expect(list.find((a) => a.code === "LST-7304")!.openCase).toMatchObject({ title: "Heating not working", attention: "waiting" });
+    // Lena has answered Anna; the smart lock is Sophie's.
+    expect(list.find((a) => a.code === "LST-7304")!.openCase).toMatchObject({ title: "Heating not working", attention: null });
     expect(list.find((a) => a.code === "LST-7301")!.openCase).toMatchObject({ attention: null, line: "Sophie has it and has not accepted yet." });
     // Elsewhere nothing.
     expect(list.find((a) => a.code === "LST-7302")!.openCase).toBeNull();

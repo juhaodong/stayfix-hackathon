@@ -23,7 +23,8 @@ import { hoursLine } from "../src/read/people.service.js";
 import { mergePatch } from "@stayfix/playbook";
 import { ReadModule } from "../src/read/read.module.js";
 import { seedBase } from "../src/seed/base.js";
-import { DEMO, seedDemo } from "../src/seed/demo.js";
+import { DEMO } from "../src/seed/demo.js";
+import { seedDemoWithCases } from "./demo-cases.js";
 import { wireDemoListeners } from "../src/seed/listeners.js";
 import { createTeam, createTestOrm, services, testUnit } from "./db.js";
 
@@ -89,7 +90,7 @@ beforeAll(async () => {
   await seedBase(orm);
   const s = services(orm);
   const done = wireDemoListeners({ orm, emitter: s.emitter, conversations: s.conversations, tickets: s.tickets, workflow: s.workflow });
-  await seedDemo({ orm, conversations: s.conversations, cases: s.cases, tickets: s.tickets, workflow: s.workflow, owners: s.owners, settle: done });
+  await seedDemoWithCases({ orm, conversations: s.conversations, cases: s.cases, tickets: s.tickets, workflow: s.workflow, owners: s.owners, settle: done });
   await seedIsarHomes(orm);
   // A repair waiting for its owner's OK: Anna's boiler job (S01), estimated above the owner's limit.
   const anna = await orm.em.fork().findOneOrFail(TicketSchema, { scope: { reservationId: DEMO.anna.reservationId }, team: "property_management" } as never);
