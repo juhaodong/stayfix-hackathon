@@ -127,6 +127,8 @@ describe("instantiateTicket", () => {
       priority: "p2",
       slaMinutes: 120,
       playbookStep: "fix_boiler",
+      parentId: null,
+      blocksParent: false,
     });
   });
 

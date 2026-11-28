@@ -3,11 +3,12 @@ import { lazy, Suspense } from "react";
 
 import { HEAD, HEAD_TOP } from "@/components/shell/panel";
 
-import { usePanel } from "@/lib/panel";
+import { useBoardQuery, usePanel } from "@/lib/panel";
+import { boardCasesQuery } from "@/lib/queries";
+import { useQuery } from "@tanstack/react-query";
 
 import { CaseGroup } from "@/components/case-group/case-group";
 
-import { PanelMessage } from "./case-panel";
 import { ChatPanel } from "./chat-panel";
 
 // Fixie's chat renders markdown with a large library: loaded the first time it opens.
@@ -45,5 +46,35 @@ export function RightPanel({ onClose }: { onClose?: () => void } = {}) {
     );
   if (panel.case) return <CaseGroup key={panel.case} caseId={panel.case} onClose={onClose} sharing={!onClose} />;
   if (panel.chat) return <ChatPanel key={panel.chat} conversationId={panel.chat} />;
-  return <PanelMessage title="Pick a case" />;
+  return <TodayGlance />;
+}
+
+/** No case open: how the day stands, from the Cases list's own read, and where a case opens. */
+function TodayGlance() {
+  const { data } = useQuery(boardCasesQuery(useBoardQuery()));
+  const open = data ? [...data.needsYou, ...(data.waitingForOthers ?? []), ...data.onTrack] : [];
+  const stats: [string, number | string][] = [
+    ["Open cases", data ? open.length : "…"],
+    ["Need someone", data ? open.filter((c) => c.handler?.state === "needs_someone").length : "…"],
+    ["Fixie is handling", data ? open.filter((c) => c.handler?.state === "fixie").length : "…"],
+    ["Closed today", data ? data.closedToday.length : "…"],
+  ];
+  return (
+    <div className="flex flex-1 flex-col justify-center px-10 pb-24">
+      <div className="mx-auto flex w-full max-w-[520px] flex-col gap-6">
+        <div className="flex flex-col gap-1">
+          <h2 className="text-lg font-semibold tracking-[-0.01em]">Today at a glance</h2>
+          <p className="text-muted-foreground">Pick a case on the left to see it here.</p>
+        </div>
+        <dl className="m-0 grid grid-cols-2 gap-3">
+          {stats.map(([label, value]) => (
+            <div key={label} className="flex flex-col gap-1 rounded-xl border border-border px-4 py-3">
+              <dt className="text-sm text-muted-foreground">{label}</dt>
+              <dd className="m-0 text-2xl font-semibold tabular-nums">{value}</dd>
+            </div>
+          ))}
+        </dl>
+      </div>
+    </div>
+  );
 }

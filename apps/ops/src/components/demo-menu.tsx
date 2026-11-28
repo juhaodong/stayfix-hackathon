@@ -18,7 +18,7 @@ import { toast } from "sonner";
 import { actionFailed, api, API_URL, FIXTURES } from "@/lib/api";
 
 /** Whether this api runs the demo (DEMO_RESET on): only then is there a demo to reset. */
-const demoQuery = queryOptions({
+export const demoQuery = queryOptions({
   queryKey: ["demo-available"],
   queryFn: async () => {
     if (FIXTURES) return false;
@@ -114,4 +114,24 @@ export function DemoMenu({ className }: { className?: string }) {
       </DropdownMenu>
     </>
   );
+}
+
+/** "Load demo situations" where there is nothing yet: the demo's situations added, no reset first. */
+export function useLoadDemoSituations() {
+  const qc = useQueryClient();
+  const [busy, setBusy] = useState(false);
+  const load = async () => {
+    setBusy(true);
+    try {
+      quietAlerts();
+      const added = await api<Imported>("/demo/replays", { method: "POST" });
+      await qc.invalidateQueries();
+      toast.success(added.imported.length ? `${added.imported.length} demo situation${added.imported.length === 1 ? "" : "s"} added.` : "The demo situations are already here.");
+    } catch (e) {
+      toast.error(actionFailed(e, { not: "The demo situations were not added.", unsure: "We could not confirm that the demo situations were added." }));
+    } finally {
+      setBusy(false);
+    }
+  };
+  return { load, busy };
 }

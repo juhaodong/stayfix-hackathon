@@ -30,14 +30,6 @@ export function BoardError({ message, retrying, onRetry }: { message: string; re
   );
 }
 
-/** No cases at all (or none under the filter the menu names): the title only. */
-export function BoardEmpty({ title = "No cases yet" }: { title?: string }) {
-  return (
-    <div className="flex flex-col gap-2 pt-24 pb-10">
-      <span className="text-lg leading-tight font-bold tracking-[-0.02em]">{title}</span>
-    </div>
-  );
-}
 
 /**
  * Nothing needs the viewer: said where the first case would be, on the panel (no tinted card). It

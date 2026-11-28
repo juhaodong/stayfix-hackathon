@@ -12,6 +12,7 @@ import { actionFailed, send } from "@/lib/api";
 import { clock, firstName } from "@/lib/format";
 import { messagesQuery } from "@/lib/queries";
 import { PersonAvatar } from "@stayfix/ui/compound/person-avatar";
+import { EmptyState } from "@/components/shell/empty-state";
 
 const SHOWN = 12;
 
@@ -46,7 +47,7 @@ export function TeamNotes({ conversationId }: { conversationId: string }) {
           Show all {notes.length}
         </QuietButton>
       )}
-      {shown.length === 0 && <p className="text-sm text-muted-foreground">No notes yet.</p>}
+      {shown.length === 0 && <EmptyState compact title="No notes yet" body="Notes here are for the team only; the guest never sees them." />}
       <ul className="m-0 flex list-none flex-col gap-4 p-0">
         {shown.map((m) => {
           const fixie = m.author?.id === "fixie" || m.role === "agent";
