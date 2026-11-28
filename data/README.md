@@ -1,0 +1,27 @@
+# Data
+
+The `*.json` files here are the challenge data pack, unchanged:
+https://github.com/Namainchick/arbio-bbh-2026 (its `data/` folder). Everything in it is invented. It is a
+snapshot taken on Saturday 28 November 2026 at 10:00 (Europe/Berlin); the seed moves every time in it by
+whole weeks so the snapshot falls in the current week.
+
+| File | What |
+|---|---|
+| `_meta.json` | Snapshot time, time zone, the organisation's id |
+| `properties.json` | Cities, properties and buildings, linked by `pmsId` / `parent` |
+| `units.json` | The apartments, their own layer (they inherit the rest; their own values win) |
+| `reservations.json` | Stays around the snapshot |
+| `conversations.json` | Guest chats with their messages |
+| `knowledge.json` | Knowledge entries the team wrote |
+| `people.json` | Teams, colleagues, cleaners, technicians, owners, the automatic replies |
+| `cleaning_and_repairs.json` | The cleaning and repair plan (imported as jobs) |
+| `smart_locks.json` | Lock devices and each reservation's codes |
+| `emails.json` | The shared ops mailbox |
+| `situations.json` | The example situations (not played by the seed) |
+
+`stayfix/` holds what we add and the pack has no field for:
+
+| File | What |
+|---|---|
+| `stayfix/overlay.json` | Each team's kind, display name, city, lead and person on duty; structured shifts; owners' approval limits and contract terms; building names and districts; keybox codes the pack names only in messages; demo positions of people who share their location |
+| `stayfix/floor_plans.json` | Floor plans drawn on our platform (Lindenhof Loft 31 and the Lindenhof courtyard) |

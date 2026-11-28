@@ -1,11 +1,11 @@
 [
  {
-  "id": "fp_ber_krz_101",
-  "unitId": "u_ber_krz_101",
+  "id": "fpl-a80ad1790001",
+  "unitId": "unt-a80ad179fd0b",
   "buildingId": null,
-  "name": "Apartment · 1st floor",
+  "name": "Apartment · 3rd floor",
   "order": 0,
-  "by": "Aylin Demir",
+  "by": "Lena Hartmann",
   "shapes": {
    "size": [
     9,
@@ -214,7 +214,7 @@
    "rooms": [
     {
      "id": "liv",
-     "name": "Living + kitchen",
+     "name": "Living room with kitchen",
      "label": [
       2.95,
       3.2
@@ -222,7 +222,7 @@
     },
     {
      "id": "bd1",
-     "name": "Bedroom 1",
+     "name": "Bedroom",
      "label": [
       6.0,
       2.7
@@ -246,7 +246,7 @@
     },
     {
      "id": "bd2",
-     "name": "Bedroom 2",
+     "name": "Gallery",
      "label": [
       7.3,
       3.85
@@ -337,7 +337,7 @@
     {
      "id": "f_desk",
      "type": "desk",
-     "name": "Desk",
+     "name": "Stairs to the gallery",
      "x": 5.5,
      "y": 0,
      "w": 1.2,
@@ -387,7 +387,7 @@
     {
      "id": "f_wash",
      "type": "washer",
-     "name": "Washing machine",
+     "name": "Towel shelf",
      "x": 2.35,
      "y": 5.35,
      "w": 0.6,
@@ -397,7 +397,7 @@
     {
      "id": "f_hcab",
      "type": "cabinet",
-     "name": "Hallway cabinet",
+     "name": "Hallway cupboard",
      "x": 3.05,
      "y": 5.0,
      "w": 0.45,
@@ -448,7 +448,7 @@
   },
   "markers": [
    {
-    "id": "mk_101_fuse",
+    "id": "pmk-a80ad1790000",
     "kind": "fuse_box",
     "name": "Fuse box",
     "x": 5.12,
@@ -457,13 +457,13 @@
      "furnitureId": "f_shoe",
      "rel": "above"
     },
-    "note": "White cover at head height. Switches up = on.",
+    "note": "Next to the entrance, white cover. Switches up = on.",
     "applianceKind": null,
     "visibility": "everyone",
     "aliases": []
    },
    {
-    "id": "mk_101_router",
+    "id": "pmk-a80ad1790001",
     "kind": "router",
     "name": "Wi-Fi router",
     "x": 3.28,
@@ -472,7 +472,7 @@
      "furnitureId": "f_hcab",
      "rel": "on"
     },
-    "note": "The FRITZ!Box. Unplug it for 10 seconds to restart it.",
+    "note": "FRITZ!Box on the floor. Unplug it for 10 seconds to restart it.",
     "applianceKind": "router",
     "visibility": "everyone",
     "aliases": [
@@ -480,7 +480,7 @@
     ]
    },
    {
-    "id": "mk_101_key",
+    "id": "pmk-a80ad1790002",
     "kind": "spare_key",
     "name": "Spare key",
     "x": 3.28,
@@ -495,7 +495,7 @@
     "aliases": []
    },
    {
-    "id": "mk_101_ext",
+    "id": "pmk-a80ad1790003",
     "kind": "fire_extinguisher",
     "name": "Fire extinguisher",
     "x": 3.64,
@@ -507,37 +507,41 @@
     "aliases": []
    },
    {
-    "id": "mk_101_boiler",
+    "id": "pmk-a80ad1790004",
     "kind": "boiler",
-    "name": "Boiler",
-    "x": 0.3,
-    "y": 0.32,
+    "name": "Gas boiler",
+    "x": 0.4,
+    "y": 3.75,
     "anchor": {
-     "furnitureId": "f_cup",
-     "rel": "in"
+     "furnitureId": "f_basin",
+     "rel": "next to"
     },
-    "note": "The pressure needle should be between 1 and 2 bar.",
+    "note": "Vaillant ecoTEC on the wall. F.28 means it did not ignite: hold the round button with the flame for 3 seconds once.",
     "applianceKind": "boiler",
     "visibility": "everyone",
-    "aliases": []
+    "aliases": [
+     "Gastherme",
+     "Therme",
+     "boiler"
+    ]
    },
    {
-    "id": "mk_101_aid",
+    "id": "pmk-a80ad1790005",
     "kind": "first_aid",
     "name": "First aid kit",
-    "x": 2.7,
-    "y": 0.95,
+    "x": 1.05,
+    "y": 0.4,
     "anchor": {
-     "furnitureId": "f_fridge",
-     "rel": "on"
+     "furnitureId": "f_sink",
+     "rel": "under"
     },
-    "note": "In the white box on top of the fridge.",
+    "note": "Kitchen, the drawer under the sink.",
     "applianceKind": null,
     "visibility": "everyone",
     "aliases": []
    },
    {
-    "id": "mk_101_water",
+    "id": "pmk-a80ad1790006",
     "kind": "water_main",
     "name": "Water valve",
     "x": 0.55,
@@ -546,47 +550,57 @@
      "furnitureId": "f_basin",
      "rel": "under"
     },
-    "note": "Red handle. Turn it clockwise to close it.",
+    "note": "Under the washbasin, red handle. Turn it clockwise to close it.",
     "applianceKind": "water_main",
     "visibility": "everyone",
     "aliases": []
    },
    {
-    "id": "mk_101_wash",
-    "kind": "washing_machine",
-    "name": "Washing machine",
-    "x": 2.65,
-    "y": 5.3,
-    "anchor": null,
-    "note": "Detergent is in the cabinet above it.",
-    "applianceKind": "washing_machine",
-    "visibility": "everyone",
-    "aliases": []
-   },
-   {
-    "id": "mk_101_heat",
+    "id": "pmk-a80ad1790007",
     "kind": "heating",
-    "name": "Radiator bleed key",
-    "x": 8.6,
-    "y": 4.7,
+    "name": "Electric heater",
+    "x": 3.28,
+    "y": 5.6,
     "anchor": {
-     "furnitureId": "f_rad",
-     "rel": "next to"
+     "furnitureId": "f_hcab",
+     "rel": "in"
     },
-    "note": "Taped under the windowsill.",
+    "note": "One Rowenta heater, for the living room.",
     "applianceKind": "heating",
     "visibility": "team",
-    "aliases": []
+    "aliases": [
+     "heater",
+     "Heizlüfter"
+    ]
+   },
+   {
+    "id": "pmk-a80ad1790008",
+    "kind": "other",
+    "name": "Travel cot",
+    "x": 3.5,
+    "y": 5.6,
+    "anchor": {
+     "furnitureId": "f_hcab",
+     "rel": "in"
+    },
+    "note": "Folded, next to the heater.",
+    "applianceKind": null,
+    "visibility": "everyone",
+    "aliases": [
+     "cot",
+     "baby bed",
+     "Reisebett"
+    ]
    }
   ]
  },
  {
-  "id": "fp_ber_kreuz_yard",
+  "id": "fpl-650cdd7b0001",
   "unitId": null,
-  "buildingId": "b_ber_kreuz",
-  "name": "Courtyard · building",
+  "buildingId": "bld-650cdd7b0c00",
+  "name": "Courtyard · Lindenhof",
   "order": 1,
-  "by": "Aylin Demir",
+  "by": "Lena Hartmann",
   "shapes": {
    "size": [
     9,
@@ -690,7 +704,7 @@
      "at": 2.52,
      "len": 1.2,
      "entrance": true,
-     "name": "Archway from the street"
+     "name": "Courtyard gate"
     },
     {
      "id": "y_stb",
@@ -731,7 +745,7 @@
     },
     {
      "id": "stb",
-     "name": "Staircase B",
+     "name": "Back building staircase",
      "label": [
       7.5,
       1.4
@@ -779,7 +793,7 @@
   },
   "markers": [
    {
-    "id": "mk_kreuz_bins",
+    "id": "pmk-650cdd7b0000",
     "kind": "bins",
     "name": "Bins",
     "x": 5.0,
@@ -794,13 +808,13 @@
     "aliases": []
    },
    {
-    "id": "mk_kreuz_bike",
+    "id": "pmk-650cdd7b0001",
     "kind": "other",
     "name": "Bike room",
     "x": 7.6,
     "y": 3.6,
     "anchor": null,
-    "note": "Open it with the apartment key.",
+    "note": "Left side of the courtyard.",
     "applianceKind": null,
     "visibility": "everyone",
     "aliases": [
@@ -809,16 +823,31 @@
     ]
    },
    {
-    "id": "mk_kreuz_main",
+    "id": "pmk-650cdd7b0002",
     "kind": "water_main",
     "name": "Main water valve (building)",
     "x": 8.4,
     "y": 5.5,
     "anchor": null,
-    "note": "Cellar room 3, locked. The caretaker has the key.",
+    "note": "In the cellar, locked. The building management has the key.",
     "applianceKind": null,
     "visibility": "team",
     "aliases": []
+   },
+   {
+    "id": "pmk-650cdd7b0003",
+    "kind": "keybox",
+    "name": "Backup key box",
+    "x": 7.4,
+    "y": 3.9,
+    "anchor": null,
+    "note": "Only when the keypad does not work. Ask the team.",
+    "applianceKind": null,
+    "visibility": "team",
+    "aliases": [
+     "key box",
+     "Schlüsselbox"
+    ]
    }
   ]
  }
