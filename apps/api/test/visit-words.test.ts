@@ -1,7 +1,7 @@
 import type * as C from "@stayfix/contracts";
 import { describe, expect, it } from "vitest";
 import { pickedTime, visitActionOf } from "@stayfix/agents";
-import { guestIsIn } from "../src/domain/visits/guest-visit.js";
+import { doesWhat, guestIsIn } from "../src/domain/visits/guest-visit.js";
 
 describe("the guest's typed words about a visit (rules)", () => {
   const offered = ["Today, 12:00–13:00", "Mon 30 Nov, 08:00–09:00", "Mon 30 Nov, 12:00–13:00"];
@@ -77,5 +77,13 @@ describe("whose visit it is", () => {
   it("a building's job: a guest in that building, never one moved to another building", () => {
     expect(guestIsIn(job({ kind: "building", buildingId: "b1", unitIds: ["u1"] }), inB1)).toBe(true);
     expect(guestIsIn(job({ kind: "building", buildingId: "b1", unitIds: ["u1"] }), { id: "u9", building: { id: "b2" } })).toBe(false);
+  });
+});
+
+describe("what the pinned visit says they come for", () => {
+  it("the playbook step's name, else a neutral phrase by role", () => {
+    expect(doesWhat("Swap the router", "technician")).toBe("swaps the router");
+    expect(doesWhat(null, "technician")).toBe("does the repair");
+    expect(doesWhat(null, "cleaner")).toBe("does the cleaning");
   });
 });

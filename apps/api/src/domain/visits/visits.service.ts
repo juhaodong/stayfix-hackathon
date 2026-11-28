@@ -181,12 +181,14 @@ export class VisitsService {
       const open = await this.ofConversation(conversationId, u.em);
       if (!open || open.status !== "booked" || !open.start || !open.end) return null;
       const x = await this.ctx(u.em, open.ticket.id, true);
+      const a = await this.row(u.em, x.t.id);
+      if (!a || a.status !== "booked" || !a.start || !a.end) return null;
       const entry = answer === "key" ? "key" : "guest_in";
-      open.entry = entry;
-      open.entryAsked = false;
+      a.entry = entry;
+      a.entryAsked = false;
       await u.em.flush();
       u.emit(makeEvent("appointment.entry_set", actor, { ...this.keys(x), entry }));
-      return bookedSay({ lines: x.settings.guestLines, when: visitWhen(open.start, open.end, x.timeZone), who: open.person ? visitorName(open.person) : null, role: x.role, entry });
+      return bookedSay({ lines: x.settings.guestLines, when: visitWhen(a.start, a.end, x.timeZone), who: a.person ? visitorName(a.person) : null, role: x.role, entry });
     });
   }
 
