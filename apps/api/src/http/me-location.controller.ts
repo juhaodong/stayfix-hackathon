@@ -1,4 +1,4 @@
-import { BadRequestException, Body, Controller, Get, Post, Put } from "@nestjs/common";
+import { BadRequestException, Body, Controller, Get, HttpCode, Param, Post, Put } from "@nestjs/common";
 import * as C from "@stayfix/contracts";
 import { StaffLocationService } from "../domain/staff-location.service.js";
 import { CurrentActor } from "./actor.js";
@@ -29,6 +29,15 @@ export class MeLocationController {
   @Access.none("the caller's own position")
   report(@Body() body: unknown, @CurrentActor() actor: C.Actor) {
     return this.locations.report(staffOf(actor), parse(C.ReportLocation, body));
+  }
+
+  /** The caller sets off to their own accepted job: its guest sees where they are until they arrive (`StaffLocationService.startOnTheWay`). */
+  @Post("jobs/:key/on-my-way")
+  @HttpCode(200)
+  @Access.owns("ticket", "key", "job")
+  @Access.external("a job given to them")
+  onMyWay(@Param("key") key: string, @CurrentActor() actor: C.Actor) {
+    return this.locations.startOnTheWay(staffOf(actor), key);
   }
 }
 
