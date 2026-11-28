@@ -29,7 +29,7 @@ const comes = (who: string | null, role: string) => (who ? `${who}, a ${role},` 
 export function offerSay(input: { lines?: VisitSettings["guestLines"]; role: string; who: string | null; options: string[] }): Say {
   const replies: QuickReply[] = [...input.options.map((label, i) => ({ id: `slot:${i}`, label, kind: "slot" as const })), NONE_REPLY];
   const times = input.options.join(" or ");
-  if (input.lines?.offer) return { text: fill(input.lines.offer, { role: input.role }), values: [], replies };
+  if (input.lines?.offer) return { text: fill(input.lines.offer, { slot: times, firstName: input.who ?? `a ${input.role}`, role: input.role }), values: [...(input.who ? [input.who] : []), ...input.options], replies };
   return { text: `${comes(input.who, input.role)} can come ${times}. Which works for you?`, values: [...(input.who ? [input.who] : []), ...input.options], replies };
 }
 
