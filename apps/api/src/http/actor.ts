@@ -10,11 +10,10 @@ import { staffIdOf } from "./access.js";
  */
 export const CurrentActor = createParamDecorator((_: unknown, ctx: ExecutionContext): Actor => {
   const req = ctx.switchToHttp().getRequest<Request>();
-  // The owner portal (mock login) says which owner is acting.
-  const ownerId = req.header("x-owner-id");
-  if (ownerId) return { type: "owner", ownerId, name: req.header("x-owner-name") ?? ownerId };
-  // The same id the guard accepted: the header, or `?staff=` on a GET (never a write).
+  // The same caller the guard admitted (`callerOf`): a staff id wins over `x-owner-id`.
   const staffId = staffIdOf(req);
   if (staffId) return { type: "staff", staffId, name: req.header("x-staff-name") ?? staffId };
+  const ownerId = req.header("x-owner-id");
+  if (ownerId) return { type: "owner", ownerId, name: req.header("x-owner-name") ?? ownerId };
   return { type: "system" };
 });
