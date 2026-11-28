@@ -418,8 +418,10 @@ export class CallHub {
     };
     const filler = setTimeout(fill, FILLER_AFTER_MS);
     const answer = (text: string, flush = true) => {
-      answered = true;
-      clearTimeout(progress);
+      if (text.trim()) {
+        answered = true;
+        clearTimeout(progress);
+      }
       out(text, flush);
     };
     try {
