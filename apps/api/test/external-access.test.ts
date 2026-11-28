@@ -133,6 +133,7 @@ afterAll(async () => {
 
 /** The team's routes a partner never reaches: 404, the body of a route that is not there. */
 const teamOnly = (x: Theirs) => [
+  `/cases/${x.caseId}`,
   `/cases/${x.caseId}/work`,
   `/cases/${x.caseId}/stay`,
   `/cases/${x.caseId}/apartment`,
@@ -165,7 +166,7 @@ describe.each([
     expect((await get(`/jobs/${x.jobKey}`, x.who)).status).toBe(200);
     expect((await get(`/jobs/${x.jobId}`, x.who)).status).toBe(200);
     expect(await get(`/jobs/${other.jobKey}`, x.who)).toEqual({ status: 404, body: { error: { code: "not_found", message: `No job ${other.jobKey}` } } });
-    for (const path of [`/cases/${x.caseId}`, `/cases/${x.caseId}/messages`]) expect([path, (await get(path, x.who)).status]).toEqual([path, 200]);
+    expect((await get(`/cases/${x.caseId}/messages`, x.who)).status).toBe(200);
     const said = (await get(`/cases/${x.caseId}/messages`, x.who)).body as { audience: string }[];
     expect(said.every((m) => m.audience === "everyone")).toBe(true);
     for (const path of [`/cases/${other.caseId}`, `/cases/${other.caseId}/messages`, `/cases/${other.caseId}/work`]) expect([path, (await get(path, x.who)).status]).toEqual([path, 404]);
@@ -204,7 +205,7 @@ describe.each([
     await em.nativeUpdate(TicketSchema, { id: x.jobId }, { status: "done", updatedAt: new Date(Date.now() - HOUR) });
     expect((await get(`/cases/${x.caseId}/messages`, x.who)).status).toBe(200);
     await em.nativeUpdate(TicketSchema, { id: x.jobId }, { updatedAt: new Date(Date.now() - 25 * HOUR) });
-    for (const path of [`/cases/${x.caseId}`, `/cases/${x.caseId}/messages`, `/jobs/${x.jobKey}`]) expect([path, (await get(path, x.who)).status]).toEqual([path, 404]);
+    for (const path of [`/cases/${x.caseId}/messages`, `/jobs/${x.jobKey}`]) expect([path, (await get(path, x.who)).status]).toEqual([path, 404]);
     await em.nativeUpdate(TicketSchema, { id: x.jobId }, { status: "todo", updatedAt: new Date() });
   });
 });

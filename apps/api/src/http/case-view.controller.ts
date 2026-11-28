@@ -70,7 +70,6 @@ export class CaseViewController {
 
   @Get(":id")
   @Access.owns("case")
-  @Access.external("the case of a job given to them")
   @Access.manager()
   view(@Param("id") id: string, @Query() query: unknown, @CurrentActor() actor: C.Actor): Promise<C.CaseView> {
     return this.views.view(id, viewerOf(actor), parse(C.BoardQuery, query));
