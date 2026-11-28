@@ -3,14 +3,12 @@ import { queryOptions } from "@tanstack/react-query";
 import { api, retryDelay, retryWhileUnreachable, setGuestToken } from "./api";
 
 const KEY = "stayfix.demo-target";
-/** Anna at Lindenhof Loft 31 (situation S01): the story's guest. */
-const DEFAULT_RESERVATION = "rsv-3eeb36b503f1";
 
 /**
- * Which stay the demo shows: `?r=<reservation id>` (the demo's sign-in). Remembered for the tab, so
- * links inside the app keep it.
+ * Which stay the demo shows: `?r=<reservation id>` (the demo's sign-in), remembered for the tab so
+ * links inside the app keep it. Null before one was chosen: the start page then offers one.
  */
-export function demoTarget(): { reservationId: string } {
+export function demoTarget(): { reservationId: string } | null {
   const fromUrl = new URLSearchParams(window.location.search).get("r");
   try {
     if (fromUrl) sessionStorage.setItem(KEY, fromUrl);
@@ -19,8 +17,21 @@ export function demoTarget(): { reservationId: string } {
   } catch {
     // storage blocked: fall through
   }
-  return { reservationId: fromUrl ?? DEFAULT_RESERVATION };
+  return fromUrl?.startsWith("rsv-") ? { reservationId: fromUrl } : null;
 }
+
+/** Back to the start page: this tab forgets its stay. */
+export function leaveStay() {
+  try {
+    sessionStorage.removeItem(KEY);
+  } catch {
+    // storage blocked: nothing kept
+  }
+  window.location.assign("/start");
+}
+
+/** Into a stay: the app opens on its reservation page. */
+export const enterStay = (reservationId: string) => window.location.assign(`/?r=${encodeURIComponent(reservationId)}`);
 
 /** The number to call from the last successful load (an urgent problem was open), for when we cannot connect. */
 const CALL_US = "stayfix.call-us";
@@ -48,8 +59,10 @@ async function loadSession(): Promise<GuestSession | null> {
 }
 
 async function readSession(): Promise<GuestSession | null> {
+  const target = demoTarget();
+  if (!target) return null;
   try {
-    const session = await api<GuestSession>("/guest/session", { method: "POST", body: JSON.stringify(demoTarget()) });
+    const session = await api<GuestSession>("/guest/session", { method: "POST", body: JSON.stringify(target) });
     setGuestToken(session);
     return session;
   } catch (err) {

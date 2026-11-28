@@ -1,13 +1,14 @@
 import { useQuery, useQueryClient, type QueryClient } from "@tanstack/react-query";
 import { useEffect } from "react";
-import { createRootRouteWithContext, Link, Outlet, useRouterState } from "@tanstack/react-router";
+import { createRootRouteWithContext, Link, Navigate, Outlet, useRouterState } from "@tanstack/react-router";
 import { CalendarIcon, ChatIcon } from "@stayfix/ui/compound/icon";
+import { cn } from "@stayfix/ui/lib/utils";
 
 import { DemoBar } from "@/components/demo-bar";
 
 import { setLanguage, useT } from "@/lib/i18n";
 import { useOutboxRunner } from "@/lib/outbox";
-import { sessionQuery } from "@/lib/session";
+import { demoTarget, sessionQuery } from "@/lib/session";
 
 export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()({
   errorComponent: ({ error, reset }) => (
@@ -46,20 +47,30 @@ function RootLayout() {
   const t = useT();
   // The design harness draws a phone alone: no shell, no session, no outbox.
   const design = useRouterState({ select: (s) => import.meta.env.VITE_FIXTURES === "1" && s.location.pathname.startsWith("/design/") });
+  const onStart = useRouterState({ select: (s) => s.location.pathname === "/start" });
   if (design) return <Outlet />;
+  // No stay chosen yet in this tab: the start page offers one.
+  if (!onStart && !demoTarget()) return <Navigate to="/start" replace />;
   return (
     <>
       <OutboxRunner />
       <div className="flex min-h-dvh flex-col items-center justify-center bg-muted/40">
-        <DemoBar />
-        <div className="relative flex h-[calc(100dvh-2.5rem)] w-full max-w-[420px] flex-col overflow-hidden bg-background sm:h-[min(860px,calc(100dvh-4rem))] sm:rounded-4xl sm:border">
+        {!onStart && <DemoBar />}
+        <div
+          className={cn(
+            "relative flex w-full max-w-[420px] flex-col overflow-hidden bg-background sm:rounded-4xl sm:border",
+            onStart ? "h-dvh sm:h-[min(860px,calc(100dvh-2rem))]" : "h-[calc(100dvh-2.5rem)] sm:h-[min(860px,calc(100dvh-4rem))]",
+          )}
+        >
           <main className="flex-1 overflow-y-auto">
             <Outlet />
           </main>
-          <nav className="grid grid-cols-2 border-t bg-background pt-2 pb-3 text-sm">
-            <Tab to="/" icon={<CalendarIcon />} label={t("tab.reservation")} />
-            <Tab to="/chat" icon={<ChatIcon />} label={t("tab.messages")} />
-          </nav>
+          {!onStart && (
+            <nav className="grid grid-cols-2 border-t bg-background pt-2 pb-3 text-sm">
+              <Tab to="/" icon={<CalendarIcon />} label={t("tab.reservation")} />
+              <Tab to="/chat" icon={<ChatIcon />} label={t("tab.messages")} />
+            </nav>
+          )}
         </div>
       </div>
     </>

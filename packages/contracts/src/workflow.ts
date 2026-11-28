@@ -228,6 +228,10 @@ export type GuestSafeProgress = z.infer<typeof GuestSafeProgress>;
 export const StartGuestSession = z.object({ reservationId: z.string().regex(/^rsv-[0-9a-f]{12}$/) });
 export type StartGuestSession = z.infer<typeof StartGuestSession>;
 
+/** A prepared situation the guest app offers to try (`GET /guest/situations`): one stay of the data pack. */
+export const GuestSituation = z.object({ id: z.string(), title: z.string(), about: z.string(), reservationId: z.string(), guest: z.string(), apartment: z.string(), city: z.string() });
+export type GuestSituation = z.infer<typeof GuestSituation>;
+
 /** The demo's "new guest" (`POST /guest/new-stay`): a name to use and a booking channel, else invented. */
 export const NewGuestStay = z.object({ name: z.string().trim().min(1).max(60).optional(), channel: ChannelName.optional() });
 export type NewGuestStay = z.infer<typeof NewGuestStay>;
