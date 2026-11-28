@@ -179,14 +179,14 @@ export class AssistantService {
     const mode: "private" | "group" | "team" = privateTo ? "private" : e.internal ? "team" : "group";
     // Whether the asker was told Fixie is working: then they are also told how that ended.
     let working = false;
+    // Without the model Fixie answers a group question to the asker only: the guest sees no typing.
+    const reads = mode === "group" && !this.agents.hasModel ? "private" : mode;
     try {
       const thread = await this.conversations.messages(e.conversationId, { includeInternal: true, ...(privateTo ? { viewer: privateTo } : {}) });
       const asked = thread.find((m) => m.id === e.messageId);
       if (!asked) return;
       if (mode !== "private" && !/@fixie\b/i.test(asked.text)) return;
       working = true;
-      // Without the model Fixie answers a group question to the asker only: the guest sees no typing.
-      const reads = mode === "group" && !this.agents.hasModel ? "private" : mode;
       this.signal(e.conversationId, e.messageId, "thinking", undefined, privateTo, reads);
       const fixie: Actor = { type: "agent", agentId: "fixie" };
       const asker = e.actor.staffId;
@@ -259,7 +259,7 @@ export class AssistantService {
     } catch (err) {
       this.log.warn(`Fixie couldn't answer in ${e.conversationId}: ${String(err).slice(0, 200)}`);
       // No answer will come: the asker stops being told Fixie is thinking and is told so.
-      if (working) this.signal(e.conversationId, e.messageId, "failed", undefined, privateTo, mode);
+      if (working) this.signal(e.conversationId, e.messageId, "failed", undefined, privateTo, reads);
     }
   }
 

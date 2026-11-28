@@ -191,16 +191,7 @@ export function PlaybookSection({ progress, guestFirst }: { progress: PlaybookPr
             </span>
             <div className="min-w-0 flex-1">
               <div className={cn(s.state === "now" && "font-semibold", (s.state === "todo" || s.state === "skipped") && "text-muted-foreground")}>{s.title}</div>
-              <div className="text-muted-foreground">
-                {s.kind === "ticket" && progress.jobs.length
-                  ? progress.jobs.map((j, i) => (
-                      <Fragment key={j.templateId}>
-                        {i > 0 && <br />}
-                        <b className="font-semibold">{j.title}</b> · {jobLine(j)}
-                      </Fragment>
-                    ))
-                  : s.detail}
-              </div>
+              <div className="text-muted-foreground">{((j) => (j ? jobLine(j) : s.detail))(progress.jobs.find((j) => j.templateId === s.key))}</div>
             </div>
           </div>
         ))}

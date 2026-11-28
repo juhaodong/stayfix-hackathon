@@ -82,7 +82,7 @@ export function CaseGroup({
 /** The chat's column (messenger style): the panel's whole width, the panel's side padding. */
 const WIDE_COLUMN = "w-full px-10 max-md:px-4";
 /** Wide enough for the chat and the drawer side by side: below it the drawer lies over the chat. */
-const DOCK_WIDTH = 1180;
+const DOCK_WIDTH = 1080;
 const DRAWER_KEY = "stayfix.drawer";
 type DrawerTab = "fix" | "docs" | "stay" | "apartment" | "playbook";
 const DRAWER_TABS: { id: DrawerTab; label: string }[] = [
@@ -215,20 +215,22 @@ function GroupView({ d, caseId, staleSince, onClose, sharing }: { d: PanelCase; 
     <DrawerBody d={d} caseId={caseId} tab={drawer.tab} waitingPapers={waitingPapers} onTab={drawer.show} onClose={drawer.close} autoFocusClose={overlay} />
   );
   return (
-    <div ref={root} className="@container relative flex min-h-0 flex-1 flex-col">
-      <TopRow d={d} drawer={drawer} waitingPapers={waitingPapers} onClose={onClose} />
-      {sharing && (
-        <div className={cn(WIDE_COLUMN, "empty:hidden shrink-0 pt-4")}>
-          <MySharingBar />
-        </div>
-      )}
-      {staleSince && <StaleNote since={staleSince} className={cn(WIDE_COLUMN, "flex items-start gap-3 pt-4 text-base leading-6 text-warning")} />}
-      <div className="relative flex min-h-0 flex-1">
+    <div ref={root} className="@container relative flex min-h-0 flex-1">
+      {/* The chat column: the toolbar spans only it; the team's panel is its own full-height column. */}
+      <div className="@container flex min-h-0 min-w-0 flex-1 flex-col">
+        <TopRow d={d} drawer={drawer} waitingPapers={waitingPapers} onClose={onClose} />
+        {sharing && (
+          <div className={cn(WIDE_COLUMN, "empty:hidden shrink-0 pt-4")}>
+            <MySharingBar />
+          </div>
+        )}
+        {staleSince && <StaleNote since={staleSince} className={cn(WIDE_COLUMN, "flex items-start gap-3 pt-4 text-base leading-6 text-warning")} />}
         <div className="flex min-h-0 min-w-0 flex-1 flex-col">
           {callsOn && d.card.origin === "guest" && <LiveCall conversationId={d.conversationId} className={WIDE_COLUMN} />}
           <Pinned d={d} onOpenWork={() => drawer.show("fix")} />
           <GroupRoom d={d} />
         </div>
+      </div>
         {/* Wide: the drawer docks beside the chat, which narrows; nothing is covered. */}
         {drawer.open && wide && (
           <aside id="case-drawer" aria-label="Work and documents, team only" className={cn("flex min-h-0 w-[440px] shrink-0 flex-col border-l border-border", TEAM_ONLY_SURFACE)}>
@@ -241,7 +243,6 @@ function GroupView({ d, caseId, staleSince, onClose, sharing }: { d: PanelCase; 
             <div className={cn("flex min-h-0 flex-1 flex-col", TEAM_ONLY_SURFACE)}>{body}</div>
           </div>
         )}
-      </div>
     </div>
   );
 }
@@ -264,7 +265,7 @@ function DrawerBody({ d, caseId, tab, waitingPapers, onTab, onClose, autoFocusCl
   };
   return (
     <>
-      <div className="flex shrink-0 items-center gap-2 border-b border-border px-6">
+      <div className="flex h-16 shrink-0 items-center gap-2 border-b border-border px-6">
         <div role="tablist" aria-label="The team's own views" onKeyDown={onKey} className="flex flex-1 gap-6">
           {DRAWER_TABS.filter((t) => t.id !== "stay" || d.card.origin === "guest").map((t, i) => (
             <button
@@ -280,7 +281,7 @@ function DrawerBody({ d, caseId, tab, waitingPapers, onTab, onClose, autoFocusCl
               tabIndex={tab === t.id ? 0 : -1}
               onClick={() => onTab(t.id)}
               className={cn(
-                "-mb-px flex h-14 shrink-0 cursor-pointer items-center gap-1 border-b-2 text-base outline-none focus-visible:ring-3 focus-visible:ring-ring/50",
+                "-mb-px flex h-16 shrink-0 cursor-pointer items-center gap-1 border-b-2 text-base outline-none focus-visible:ring-3 focus-visible:ring-ring/50",
                 tab === t.id ? "border-foreground font-semibold text-foreground" : "border-transparent text-muted-foreground hover:text-foreground",
               )}
             >
@@ -353,7 +354,7 @@ function TopRow({ d, drawer, waitingPapers, onClose }: { d: PanelCase; drawer: R
   const word = waits?.label ?? d.status;
   const line = [`${d.card.place}${d.card.caseKey ? ` · ${d.card.caseKey}` : ""}`, d.card.title, rest, word].filter(Boolean).join(" · ");
   return (
-    <header className="flex min-h-16 shrink-0 items-center gap-3 border-b border-border px-6 py-3 @[640px]:px-10">
+    <header className="flex h-16 shrink-0 items-center gap-3 border-b border-border px-6 @[640px]:px-10">
       {/* A phone shows one panel: back to the list. */}
       <button type="button" aria-label="Back to the list" onClick={panel.close} className={cn(buttonClass("outlined", "sm"), "size-9 px-0 md:hidden")}>
         <ChevronLeftIcon />
@@ -374,8 +375,10 @@ function TopRow({ d, drawer, waitingPapers, onClose }: { d: PanelCase; drawer: R
           <span className="font-medium">{d.card.title}</span>
           {rest && <span className="text-muted-foreground"> · {rest}</span>}
         </p>
-        <span className="shrink-0 @max-[479px]:hidden">
-          <Status tone={tone}>{word}</Status>
+        <span className="flex min-w-0 @max-[479px]:hidden">
+          <Status tone={tone} className="min-w-0 shrink">
+            <span className="truncate">{word}</span>
+          </Status>
         </span>
       </div>
       {d.card.origin === "guest" && d.mode !== "agent" && !isClosed(d) && <HandBackButton conversationId={d.conversationId} />}
