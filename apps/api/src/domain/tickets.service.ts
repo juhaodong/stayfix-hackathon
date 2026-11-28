@@ -3,12 +3,12 @@ import { roomOf } from "./room.js";
 import { MONEY_LEAD_KINDS } from "./people.js";
 import { LockMode } from "@mikro-orm/core";
 import { EntityManager } from "@mikro-orm/postgresql";
-import { BadRequestException, ForbiddenException, Injectable, NotFoundException, UnprocessableEntityException } from "@nestjs/common";
+import { BadRequestException, ConflictException, ForbiddenException, Injectable, NotFoundException, UnprocessableEntityException } from "@nestjs/common";
 import { OPEN_TICKET_STATUSES, TICKET_TRANSITIONS, holdText } from "@stayfix/contracts";
 import type * as C from "@stayfix/contracts";
 import { CaseSchema, ConversationSchema, DecisionSchema, EventSchema, ReservationChargeSchema, ReservationSchema, PersonSchema, TeamMemberSchema, TicketSchema, UnitSchema, type Person, type Ticket } from "../entities/index.js";
 import { DocumentSchema } from "../documents/document.entity.js";
-import { answerDecision, askDecision } from "./decisions.js";
+import { answerDecision, approvalOf, askDecision } from "./decisions.js";
 import { FALLBACK_PLAYBOOK_ID } from "@stayfix/playbook";
 import { CasesService } from "./cases.service.js";
 import { EventBus, makeEvent, type Uow } from "./event-bus.js";
@@ -328,6 +328,11 @@ export class TicketsService {
       if (from === "done" || from === "cancelled") {
         t.eta = null;
         t.etaMissedFor = null;
+      }
+      const owner = approvalOf(t);
+      if (input.hold?.kind === "owner" && actor.type !== "system") throw new UnprocessableEntityException("A job waits for the owner's OK only through a cost estimate above their limit.");
+      if (from === "blocked" && owner?.status === "pending" && input.to !== "cancelled" && actor.type !== "owner" && actor.type !== "system") {
+        throw new ConflictException(`${t.key} waits for the owner's OK on €${owner.amountEur}: it goes on when they answer.`);
       }
       if (from === "blocked" && OPEN_TICKET_STATUSES.includes(input.to) && t.hold?.kind === "job") {
         const waits = await em.findOne(TicketSchema, { parentId: t.id, blocksParent: true, status: { $in: [...OPEN_TICKET_STATUSES] } }, { fields: ["key"], orderBy: { createdAt: "asc" } });
