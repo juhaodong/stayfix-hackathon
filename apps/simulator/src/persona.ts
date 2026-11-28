@@ -2,7 +2,8 @@ import { PERSONA_MODEL } from "./config.js";
 import { generateJson, type Usage } from "./llm.js";
 import type { PackReservation, Situation, SituationEvent } from "./pack.js";
 
-export type Line = { who: "guest" | "fixie" | "staff" | "system"; name?: string; text: string };
+/** `host`: the host's own automatic messages from before Fixie; `history`: written before this run. */
+export type Line = { who: "guest" | "fixie" | "host" | "staff" | "system"; name?: string; text: string; history?: boolean };
 
 export type PersonaTurn = { message: string | null; usedBeat: boolean; skipBeat: boolean; done: boolean };
 
@@ -12,7 +13,6 @@ export type Persona = {
   language: string;
   reservation?: PackReservation;
   history: string[];
-  standIn: boolean;
 };
 
 const LANGUAGES: Record<string, string> = { en: "English", de: "German", fr: "French", it: "Italian", es: "Spanish", pl: "Polish", nl: "Dutch", pt: "Portuguese" };
@@ -26,9 +26,6 @@ function system(p: Persona): string {
     ``,
     `Your situation (what is true; you only know what a guest would know, not the host's internals):`,
     p.situation.whatIsGoingOn,
-    p.standIn
-      ? `The apartment's real name and address in the app may differ from the story: go by what the app says about your stay.`
-      : "",
     p.history.length ? `\nWhat was written before today, oldest first:\n${p.history.slice(-12).join("\n")}` : "",
     ``,
     `How you write:`,
@@ -54,9 +51,9 @@ export async function nextGuestTurn(
   const transcript = thread.length
     ? thread.map((l) => `${l.who === "guest" ? "You" : l.who === "fixie" ? "Fixie" : (l.name ?? l.who)}: ${l.text}`).join("\n")
     : "(nothing yet: you open the chat now)";
-  const opening = !thread.some((l) => l.who === "guest");
+  const opening = !thread.some((l) => l.who === "guest" && !l.history);
   const beatLine = opening
-    ? `You open the chat now: describe your problem the way you would write it the first time, with what you see (a code on a display, what you tried). Do not bring in the next thing yet.`
+    ? `You open the host's app chat now: say what is going on the way you would write it there, with what you see (a code on a display, what you tried); if you already wrote about it on another channel, follow up from where that left off. Do not bring in the next thing yet.`
     : beat
     ? `Next thing that happens to you (bring it in when it fits, in your own words; it is fine to first answer a question Fixie just asked): "${beat.text}"${/^if\b/i.test(beat.text) ? ` It only happens if its condition came true in the chat; if it did not, set skipBeat.` : ""}`
     : beatsLeft === 0

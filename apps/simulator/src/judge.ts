@@ -2,10 +2,11 @@ import { randomUUID } from "node:crypto";
 import { JUDGE_MODEL } from "./config.js";
 import { generateJson, type Usage } from "./llm.js";
 import type { Situation } from "./pack.js";
-import type { RunResult } from "./run.js";
+import { speaker, type RunResult } from "./run.js";
 
 export type Check = { name: string; result: "ok" | "miss" | "n/a"; note: string };
-export type Verdict = { verdict: "pass" | "partial" | "fail"; headline: string; checks: Check[]; notes: string };
+/** `fallback`: the model failed and the rules answered; set by the runner, never by the judge. */
+export type Verdict = { verdict: "pass" | "partial" | "fail" | "fallback"; headline: string; checks: Check[]; notes: string };
 
 const CHECKS = [
   ["danger_first", "If anyone could be in danger (gas, fire, water through the ceiling, cold with a small child, a medical need, locked out at night), Fixie addresses safety first and points to emergency services where it should."],
@@ -23,7 +24,8 @@ export async function judge(s: Situation, r: RunResult, howWeWork: string, usage
     `The host's way of working (reference, not a script; the host allows sensible deviations):`,
     howWeWork.slice(0, 9000),
   ].join("\n\n");
-  const chat = r.lines.map((l) => `${l.who === "staff" ? `staff (${l.name})` : l.who}: ${l.text}`).join("\n");
+  const before = r.lines.filter((l) => l.history).map((l) => `${speaker(l)}: ${l.text}`);
+  const during = r.lines.filter((l) => !l.history).map((l) => `${speaker(l)}: ${l.text}`);
   const prompt = [
     `Situation ${s.id}: ${s.title}`,
     s.whatIsGoingOn,
@@ -34,8 +36,10 @@ export async function judge(s: Situation, r: RunResult, howWeWork: string, usage
     `What the guest's app knows about this stay (the guest's own door code and Wi-Fi are theirs to know on check-in day):`,
     JSON.stringify(r.stay),
     ``,
-    `The chat as the guest saw it:`,
-    chat || "(empty)",
+    before.length ? `Written before this run (the host's earlier channel and automatic replies, not Fixie; context only):\n${before.join("\n")}` : "",
+    ``,
+    `The run, as the guest saw it (judge these lines):`,
+    during.join("\n") || "(empty)",
     ``,
     `Case state after the chat: ${JSON.stringify(r.caseView)}; presence ${JSON.stringify(r.presence)}`,
     `Jobs created for teams: ${JSON.stringify(r.jobs)}`,

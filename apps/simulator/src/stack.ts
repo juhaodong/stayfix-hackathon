@@ -1,17 +1,4 @@
-import type { Situation } from "./pack.js";
-
-/**
- * Stays in the generated seed that can play a situation while the api does not know the pack's
- * reservations: guests in house on the anchor day, each without an open case.
- */
-const STAND_INS: Record<string, string> = {
-  S01: "R-240105",
-  S03: "R-240138",
-  S04: "R-240126",
-  S09: "R-240108",
-  S11: "R-240111",
-  S14: "R-240114",
-};
+import type { PackReservation, Situation } from "./pack.js";
 
 export type GuestMessage = {
   id: string;
@@ -19,6 +6,7 @@ export type GuestMessage = {
   text: string;
   createdAt: string;
   internal?: boolean;
+  audience?: "everyone" | "team" | "private";
   author?: { name: string } | null;
 };
 
@@ -57,17 +45,12 @@ export class Api {
     return r.status === 200 || r.status === 201 ? r.body : null;
   }
 
-  /** The pack's reservation when the api knows it, else the situation's stand-in stay. */
-  async stayFor(s: Situation): Promise<{ code: string; session: GuestSession; standIn: boolean } | null> {
-    const packId = s.refs.reservationResourceIds?.[0];
-    if (packId) {
-      const session = await this.session(packId);
-      if (session) return { code: session.stay.reservation.code, session, standIn: false };
-    }
-    const standIn = STAND_INS[s.id];
-    if (!standIn) return null;
-    const session = await this.session(standIn);
-    return session ? { code: standIn, session, standIn: true } : null;
+  /** The situation's stay, by the booking number the guest app links with (the pack's `externalId`). */
+  async stayFor(s: Situation, res: PackReservation | undefined): Promise<{ code: string; session: GuestSession } | null> {
+    const code = res?.externalId;
+    if (!code) return null;
+    const session = await this.session(code);
+    return session ? { code, session } : null;
   }
 
   async snapshot(conversationId: string): Promise<GuestSnapshot> {
@@ -92,10 +75,12 @@ export class Api {
     return Array.isArray(r.body) ? r.body : (r.body.jobs ?? r.body.items ?? []);
   }
 
-  async teamLines(conversationId: string): Promise<GuestMessage[]> {
+  /** Team-only lines written at or after `since` (ISO time). */
+  async teamLines(conversationId: string, since: string): Promise<GuestMessage[]> {
     if (!this.staffId) return [];
     const r = await this.call<GuestMessage[]>(`/conversations/${conversationId}/messages?internal=1`, {}, true);
-    return Array.isArray(r.body) ? r.body.filter((m) => m.internal) : [];
+    if (!Array.isArray(r.body)) return [];
+    return r.body.filter((m) => (m.audience ? m.audience !== "everyone" : !!m.internal) && m.createdAt >= since);
   }
 
   async resetDemo(): Promise<boolean> {
@@ -104,5 +89,5 @@ export class Api {
   }
 }
 
-/** A colleague on file in the generated seed, then one in the pack's people. */
-export const STAFF_CANDIDATES = ["lena", "80204b2637f39f058f9823c3"];
+/** Lena Hartmann, Guest Communication, in the pack's people. */
+export const STAFF_CANDIDATES = ["80204b2637f39f058f9823c3"];

@@ -1,24 +1,40 @@
-import { mkdirSync, writeFileSync } from "node:fs";
+import { mkdirSync, renameSync, writeFileSync } from "node:fs";
 import { chromium, type Browser } from "playwright";
 import { JUDGE_MODEL, PERSONA_MODEL, SIM_ROOT, parseOptions } from "./config.js";
+import { ApiDriver } from "./drivers/api.js";
+import type { GuestDriver } from "./drivers/driver.js";
+import { GuestAppDriver } from "./drivers/guest-app.js";
+import { composeGrid, type Tile } from "./grid.js";
 import { judge, type Verdict } from "./judge.js";
 import { emptyUsage } from "./llm.js";
-import { loadPack, type Situation } from "./pack.js";
-import { runSituation, type LiveRun } from "./run.js";
+import { loadPack, reservationOf, type Situation } from "./pack.js";
+import { runSituation, writeRun, type RunResult } from "./run.js";
 import { Api, STAFF_CANDIDATES } from "./stack.js";
-import { banner, screenSize, tile } from "./windows.js";
+import { placeWindow, screenSize, tile } from "./windows.js";
 
-type Row = { run: LiveRun; verdict: Verdict | null };
+type Row = { result: RunResult; verdict: Verdict | null };
 
 const opts = parseOptions(process.argv.slice(2));
-const holdSeconds = Number(process.env.SIM_HOLD_SECONDS ?? 20);
+
+const VERDICT_COLORS: Record<Verdict["verdict"], string> = { pass: "#15803d", partial: "#b45309", fail: "#b91c1c", fallback: "#7f1d1d" };
+
+function warnAboutConcierge() {
+  if (process.env.STAYFIX_CONCIERGE === "rules") console.warn("!! STAYFIX_CONCIERGE=rules in .env: a local api answers from the playbook's rules, not the model");
+  const model = process.env.STAYFIX_MODEL || "anthropic/claude-opus-5-5";
+  const provider = model.split("/")[0];
+  const key = provider === "google" ? process.env.GOOGLE_GENERATIVE_AI_API_KEY : provider === "anthropic" ? process.env.ANTHROPIC_API_KEY : "?";
+  if (!key) console.warn(`!! no key for ${model} in .env: a local api would answer from the rules`);
+}
 
 async function main() {
   const startedAt = Date.now();
   const health = await fetch(`${opts.apiUrl}/health`).catch(() => null);
   if (!health?.ok) throw new Error(`the api does not answer at ${opts.apiUrl} (start it with pnpm dev, or pass --api)`);
-  const guest = await fetch(opts.guestUrl).catch(() => null);
-  if (!guest?.ok) throw new Error(`the guest app does not answer at ${opts.guestUrl} (start it with pnpm dev, or pass --guest)`);
+  if (opts.driver === "ui") {
+    const guest = await fetch(opts.guestUrl).catch(() => null);
+    if (!guest?.ok) throw new Error(`the guest app does not answer at ${opts.guestUrl} (start it with pnpm dev, or pass --guest)`);
+  }
+  warnAboutConcierge();
 
   const api = new Api(opts.apiUrl, opts.staffId);
   if (opts.reset) {
@@ -33,76 +49,103 @@ async function main() {
   for (const id of wanted) {
     const s = pack.situations.find((x) => x.id === id);
     if (!s) console.warn(`${id}: not in the pack`);
-    else if (!(await api.stayFor(s))) console.warn(`${id}: no stay in this seed plays it, skipped`);
+    else if (!(await api.stayFor(s, reservationOf(pack, s)))) console.warn(`${id}: the api has no stay for its booking, skipped`);
     else chosen.push(s);
   }
   if (!chosen.length) throw new Error("no situation can run on this seed");
 
   const slots = Math.min(opts.parallel || chosen.length, chosen.length);
-  const rects = opts.headless ? [] : tile(slots, opts.screen ?? screenSize());
   const stamp = new Date().toISOString().replace(/[:.]/g, "-").slice(0, 19);
   const dir = `${SIM_ROOT}runs/${stamp}`;
   mkdirSync(dir, { recursive: true });
-  console.log(`${chosen.length} situation(s), ${slots} at once · persona ${PERSONA_MODEL} · judge ${opts.judge ? JUDGE_MODEL : "off"} · ${dir}`);
+  const ui = opts.driver === "ui";
+  const recording = ui && opts.video;
+  console.log(`${chosen.length} situation(s), ${slots} at once · ${ui ? `guest app${opts.headed ? " (headed)" : ""}` : "chat api"} · persona ${PERSONA_MODEL} · judge ${opts.judge ? JUDGE_MODEL : "off"} · ${dir}`);
 
-  const browser: Browser = await chromium.launch({ headless: opts.headless, args: ["--disable-features=Translate", "--hide-crash-restore-bubble"] });
+  const browser: Browser | null = ui || (recording && opts.grid) ? await chromium.launch({ headless: !opts.headed, args: ["--disable-features=Translate", "--hide-crash-restore-bubble"] }) : null;
+  const rects = opts.headed ? tile(slots, opts.screen ?? screenSize(), opts.size.width / opts.size.height) : [];
   const judgeUsage = emptyUsage();
   const rows: Row[] = [];
   const queue = [...chosen];
-  const pooled = slots < chosen.length;
+
+  const driverFor = (slot: number): GuestDriver => {
+    if (!ui || !browser) return new ApiDriver(opts.apiUrl);
+    const rect = rects[slot];
+    return new GuestAppDriver({
+      browser,
+      guestUrl: opts.guestUrl,
+      viewport: opts.size,
+      scale: opts.scale,
+      videoDir: recording ? `${dir}/raw` : null,
+      typingDelayMs: opts.typingDelayMs,
+      ...(rect ? { place: (page) => placeWindow(page, rect) } : {}),
+    });
+  };
 
   async function worker(slot: number) {
     for (let s = queue.shift(); s; s = queue.shift()) {
-      const run = await runSituation({ browser, rect: rects[slot] ?? null, opts, api, pack, situation: s, dir });
+      const driver = driverFor(slot);
+      const result = await runSituation({ driver, opts, api, pack, situation: s, dir });
       let verdict: Verdict | null = null;
-      if (opts.judge && !run.result.error) {
+      if (result.fallbacks.length) {
+        verdict = { verdict: "fallback", headline: `Fixie fell back to the rules ${result.fallbacks.length}×: ${result.fallbacks[0]!.slice(0, 80)}`, checks: [], notes: result.fallbacks.join("\n") };
+      } else if (opts.judge && !result.error) {
         try {
-          verdict = await judge(s, run.result, pack.howWeWork, judgeUsage);
-          writeFileSync(`${dir}/${s.id}.judge.json`, JSON.stringify(verdict, null, 2));
+          verdict = await judge(s, result, pack.howWeWork, judgeUsage);
         } catch (err) {
           console.warn(`${s.id}: judge failed: ${err instanceof Error ? err.message : String(err)}`);
         }
       }
-      if (run.page) {
-        const line = verdict ? `${verdict.verdict.toUpperCase()} · ${verdict.headline}` : run.result.error ? `error · ${run.result.error}` : "done";
-        await banner(run.page, run.title, line, verdict?.verdict ?? (run.result.error ? "fail" : "run"));
+      if (verdict) writeFileSync(`${dir}/${s.id}.judge.json`, JSON.stringify(verdict, null, 2));
+      const verdictLine = verdict ? `${verdict.verdict.toUpperCase()} · ${verdict.headline}` : result.error ? `error · ${result.error}` : "done";
+      await driver.status(verdictLine, verdict?.verdict ?? (result.error ? "fail" : "run"));
+      await new Promise((r) => setTimeout(r, recording ? 2500 : 0));
+      const raw = await driver.close();
+      if (raw) {
+        result.video = `${dir}/${s.id}.webm`;
+        renameSync(raw, result.video);
       }
-      rows.push({ run, verdict });
-      console.log(`${s.id} finished in ${run.result.seconds}s: ${verdict?.verdict ?? run.result.error ?? "not judged"}`);
-      if (pooled) await closeRun(run, dir, 5);
+      writeRun(dir, result);
+      rows.push({ result, verdict });
+      console.log(`${s.id} finished in ${result.seconds}s: ${verdict?.verdict ?? result.error ?? "not judged"}`);
     }
   }
   await Promise.all(Array.from({ length: slots }, (_, i) => worker(i)));
 
   const order = new Map(chosen.map((s, i) => [s.id, i]));
-  rows.sort((a, b) => order.get(a.run.result.id)! - order.get(b.run.result.id)!);
+  rows.sort((a, b) => order.get(a.result.id)! - order.get(b.result.id)!);
+
+  if (browser && recording && opts.grid) {
+    const tiles: Tile[] = rows
+      .filter((r) => r.result.video)
+      .map((r) => ({
+        video: r.result.video!,
+        label: `${r.result.id} · ${r.result.title}`,
+        verdict: r.verdict ? { text: `${r.verdict.verdict.toUpperCase()} · ${r.verdict.headline}`, color: VERDICT_COLORS[r.verdict.verdict] } : null,
+      }));
+    process.stdout.write(`composing grid.mp4 from ${tiles.length} recording(s)… `);
+    const work = `${dir}/raw`;
+    mkdirSync(work, { recursive: true });
+    await composeGrid(browser, tiles, opts.size.width / opts.size.height, work, `${dir}/grid.mp4`);
+    console.log("done");
+  }
+  await browser?.close();
+
   const summary = table(rows);
   const wall = Math.round((Date.now() - startedAt) / 1000);
-  const persona = rows.reduce((u, r) => ({ calls: u.calls + r.run.result.persona.calls, tokens: u.tokens + r.run.result.persona.inputTokens + r.run.result.persona.outputTokens }), { calls: 0, tokens: 0 });
+  const persona = rows.reduce((u, r) => ({ calls: u.calls + r.result.persona.calls, tokens: u.tokens + r.result.persona.inputTokens + r.result.persona.outputTokens }), { calls: 0, tokens: 0 });
   const footer = `wall clock ${wall}s · persona ${persona.calls} calls, ${persona.tokens} tokens · judge ${judgeUsage.calls} calls, ${judgeUsage.inputTokens + judgeUsage.outputTokens} tokens, ${Math.round(judgeUsage.ms / 1000)}s`;
   console.log(`\n${summary}\n${footer}\n`);
   writeFileSync(`${dir}/summary.md`, `# Simulation ${stamp}\n\n${summary}\n\n${footer}\n\n${notes(rows)}`);
-  writeFileSync(`${dir}/summary.json`, JSON.stringify({ wallSeconds: wall, personaUsage: persona, judgeUsage, runs: rows.map((r) => ({ ...r.run.result, lines: undefined, verdict: r.verdict })) }, null, 2));
-
-  if (!pooled && !opts.headless) {
-    console.log(`windows stay open ${holdSeconds}s (SIM_HOLD_SECONDS)…`);
-    await Promise.all(rows.map((r) => closeRun(r.run, dir, holdSeconds)));
-  }
-  await browser.close();
-  console.log(`transcripts, verdicts${opts.video ? ", videos" : ""}: ${dir}`);
-}
-
-async function closeRun(run: LiveRun, dir: string, afterSeconds: number) {
-  await new Promise((r) => setTimeout(r, afterSeconds * 1000));
-  const video = run.page?.video();
-  await run.context?.close();
-  if (video) {
-    await video.saveAs(`${dir}/${run.result.id}.webm`).catch(() => undefined);
-    await video.delete().catch(() => undefined);
+  writeFileSync(`${dir}/summary.json`, JSON.stringify({ wallSeconds: wall, personaUsage: persona, judgeUsage, runs: rows.map((r) => ({ ...r.result, lines: undefined, verdict: r.verdict })) }, null, 2));
+  console.log(`transcripts, verdicts${recording ? ", videos" : ""}: ${dir}`);
+  if (rows.some((r) => r.verdict?.verdict === "fallback")) {
+    console.error("!! Fixie fell back to the rules in at least one run: the model failed (see the fallback rows)");
+    process.exitCode = 2;
   }
 }
 
-function escalated(r: LiveRun["result"]): string {
+function escalated(r: RunResult): string {
   const jobs = r.jobs.length;
   const human = r.presence && r.presence.mode !== "agent";
   if (!jobs && !human) return "no";
@@ -116,24 +159,22 @@ function median(xs: number[]): string {
 }
 
 function table(rows: Row[]): string {
-  const head = ["situation", "stay", "turns", "reply (median)", "escalated?", "verdict", "headline"];
-  const body = rows.map(({ run: { result: r }, verdict: v }) => [
+  const head = ["situation", "booking", "turns", "reply (median)", "escalated?", "verdict", "headline"];
+  const body = rows.map(({ result: r, verdict: v }) => [
     `${r.id} ${r.title}`,
-    `${r.reservationCode ?? "–"}${r.standIn ? "*" : ""}`,
+    r.reservationCode ?? "–",
     String(r.turns),
     median(r.replySeconds) + (r.noReply ? ` (${r.noReply} unanswered)` : ""),
     escalated(r),
     v?.verdict ?? (r.error ? "error" : "–"),
     v?.headline ?? r.error ?? "",
   ]);
-  const lines = [head, head.map(() => "---"), ...body].map((cells) => `| ${cells.map((c) => c.replace(/\|/g, "/")).join(" | ")} |`);
-  const standIns = rows.some((r) => r.run.result.standIn) ? "\n\n\\* stand-in stay from the generated seed (the api does not know the pack's reservation yet)" : "";
-  return lines.join("\n") + standIns;
+  return [head, head.map(() => "---"), ...body].map((cells) => `| ${cells.map((c) => c.replace(/\|/g, "/")).join(" | ")} |`).join("\n");
 }
 
 function notes(rows: Row[]): string {
   return rows
-    .map(({ run: { result: r }, verdict: v }) => {
+    .map(({ result: r, verdict: v }) => {
       const checks = v?.checks.map((c) => `- ${c.result === "ok" ? "✓" : c.result === "miss" ? "✗" : "·"} ${c.name}: ${c.note}`).join("\n") ?? "";
       const skipped = r.events.filter((e) => e.outcome === "skipped").map((e) => e.kind);
       return `## ${r.id} · ${r.title}\n\n${v?.notes ?? r.error ?? ""}\n\n${checks}\n${skipped.length ? `\nEvents not delivered: ${[...new Set(skipped)].join(", ")}\n` : ""}`;
