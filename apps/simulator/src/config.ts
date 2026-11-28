@@ -28,6 +28,7 @@ export type Options = {
   staffId: string | null;
   reset: boolean;
   keepColleague: boolean;
+  freeze: boolean;
 };
 
 const HELP = `pnpm simulate [S01 S03 … | all] [options]
@@ -48,6 +49,8 @@ const HELP = `pnpm simulate [S01 S03 … | all] [options]
   --fast               type instantly (default types like a person)
   --reset              reset the demo data first (POST /demo/reset; wipes the database)
   --keep-colleague     leave a chat the seed gave to a colleague with them (default: hand it back to Fixie)
+  --freeze             after each run, write its rows to data/stayfix/replays/<situation>.json for the seed
+                       (times moved so the run ends at the pack's 10:00); --max-turns 0 freezes the seed as it is
 `;
 
 export function parseOptions(argv: string[]): Options {
@@ -73,6 +76,7 @@ export function parseOptions(argv: string[]): Options {
     staffId: null,
     reset: false,
     keepColleague: false,
+    freeze: false,
   };
   let guestGiven = !!process.env.SIM_GUEST_URL;
   for (let i = 0; i < argv.length; i++) {
@@ -107,6 +111,7 @@ export function parseOptions(argv: string[]): Options {
     else if (a === "--fast") o.typingDelayMs = 0;
     else if (a === "--reset") o.reset = true;
     else if (a === "--keep-colleague") o.keepColleague = true;
+    else if (a === "--freeze") o.freeze = true;
     else if (a === "--staff") o.staffId = next();
     else if (a === "--screen") o.screen = dims(next(), a);
     else if (a.startsWith("--")) throw new Error(`unknown option ${a}\n\n${HELP}`);

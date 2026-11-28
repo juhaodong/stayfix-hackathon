@@ -1,0 +1,77 @@
+import { mkdirSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
+import pg from "pg";
+import { REPO_ROOT } from "./config.js";
+
+export const REPLAYS_DIR = join(REPO_ROOT, "data/stayfix/replays");
+
+const TABLES = ["conversation", "conversation_member", "message", "guest_case", "ticket", "decision", "ticket_suggestion", "domain_event"] as const;
+type Table = (typeof TABLES)[number];
+type Row = Record<string, unknown>;
+
+const ISO = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d+)?(Z|[+-]\d{2}:\d{2})$/;
+
+/** Rows the seed restores for one situation (format agreed with the seed: columns by database name). */
+export type Replay = { situation: string; snapshot: string; refs: { reservationResourceId: string }; rows: Record<Table, Row[]> };
+
+export function databaseUrl(): string {
+  const url = process.env.DATABASE_URL;
+  if (!url) throw new Error("DATABASE_URL is not set (.env at the repo root)");
+  const host = new URL(url).hostname;
+  if (!["localhost", "127.0.0.1", "::1", "[::1]"].includes(host)) throw new Error("--freeze reads only a database on this machine");
+  return url;
+}
+
+/**
+ * Times in the pack's frame: what the seed wrote moves back by its week shift, and what the run
+ * wrote moves so that `until` lands on the snapshot (it reads as what happened just before 10:00).
+ */
+function shifter(since: Date, until: Date, snapshot: Date, seedShiftMs: number): (v: unknown) => unknown {
+  const byRun = snapshot.getTime() - until.getTime();
+  const at = (t: number) => new Date(t >= since.getTime() ? t + byRun : t - seedShiftMs).toISOString();
+  const move = (v: unknown): unknown => {
+    if (v instanceof Date) return at(v.getTime());
+    if (typeof v === "string" && ISO.test(v)) return at(Date.parse(v));
+    if (Array.isArray(v)) return v.map(move);
+    if (v && typeof v === "object") return Object.fromEntries(Object.entries(v).map(([k, x]) => [k, move(x)]));
+    return v;
+  };
+  return move;
+}
+
+export async function freeze(args: { situation: string; reservationId: string; packArrivalDate: string; snapshot: string; since: Date; until: Date }): Promise<string> {
+  const client = new pg.Client({ connectionString: databaseUrl() });
+  await client.connect();
+  try {
+    const q = async (sql: string, params: unknown[]) => (await client.query(sql, params)).rows as Row[];
+    const conversation = await q("select * from conversation where reservation_id = $1", [args.reservationId]);
+    const convs = conversation.map((r) => r.id as string);
+    const guest_case = await q("select * from guest_case where reservation_id = $1 or conversation_id = any($2)", [args.reservationId, convs]);
+    const cases = guest_case.map((r) => r.id as string);
+    const ticket = await q("select * from ticket where case_id = any($1)", [cases]);
+    const tickets = ticket.map((r) => r.id as string);
+    const rows: Record<Table, Row[]> = {
+      conversation,
+      conversation_member: await q("select * from conversation_member where conversation_id = any($1)", [convs]),
+      message: (await q("select * from message where conversation_id = any($1) and external_id is null order by seq", [convs])).map(({ seq: _seq, ...m }) => ({ ...m, attachments: null })),
+      guest_case,
+      ticket,
+      decision: await q("select * from decision where case_id = any($1)", [cases]),
+      ticket_suggestion: await q("select * from ticket_suggestion where case_id = any($1)", [cases]),
+      domain_event: await q("select * from domain_event where case_id = any($1) or ticket_id = any($2) or conversation_id = any($3) order by at, id", [cases, tickets, convs]),
+    };
+    const [stay] = await q("select arrival_date from reservation where id = $1", [args.reservationId]);
+    if (!stay) throw new Error(`reservation ${args.reservationId} is not in the database`);
+    const seedShiftMs = Date.parse(`${stay.arrival_date as string}T00:00:00Z`) - Date.parse(`${args.packArrivalDate}T00:00:00Z`);
+    const move = shifter(args.since, args.until, new Date(args.snapshot), seedShiftMs);
+    for (const t of TABLES) rows[t] = rows[t].map((r) => move(r) as Row);
+    const replay: Replay = { situation: args.situation, snapshot: args.snapshot, refs: { reservationResourceId: args.reservationId }, rows };
+    mkdirSync(REPLAYS_DIR, { recursive: true });
+    if (!/^[A-Za-z0-9_-]+$/.test(args.situation)) throw new Error(`situation id ${JSON.stringify(args.situation)} is not a plain name`);
+    const file = join(REPLAYS_DIR, `${args.situation}.json`);
+    writeFileSync(file, `${JSON.stringify(replay, null, 2)}\n`);
+    return file;
+  } finally {
+    await client.end();
+  }
+}
