@@ -34,9 +34,9 @@ export * from "../facts/load.js";
  */
 export function handlerOf(f: CaseFacts, now: Date): NonNullable<C.CaseCard["handler"]> {
   const open = f.tickets.filter((t) => t.status !== "done" && t.status !== "cancelled");
-  const handover = open.find((t) => t.playbookStep === HANDOVER_STEP && t.assignee);
+  const handover = open.find((t): t is TicketFacts & { assignee: string } => t.playbookStep === HANDOVER_STEP && !!t.assignee);
   const answering = f.conversation.mode !== "agent" && f.conversation.assigneeName ? { id: f.conversation.assigneeId, name: f.conversation.assigneeName } : null;
-  const person = answering ?? (handover ? { id: handover.assigneeId ?? null, name: handover.assignee! } : null);
+  const person = answering ?? (handover ? { id: handover.assigneeId ?? null, name: handover.assignee } : null);
   const work = open.filter((t) => t.playbookStep !== HANDOVER_STEP && t.team !== "guest_communication");
   const taken = work.find((t) => t.assignee && t.status !== "todo") ?? work.find((t) => t.assignee);
   const job = taken ? `${taken.assignee} · ${phaseOf(taken, f.timeZone, now).label}` : null;
@@ -92,7 +92,7 @@ export function cardOf(
     handler: handlerOf(f, now),
     closedAt: f.closedAt?.toISOString() ?? null,
     solvedByFixie: f.solvedByFixie,
-    updatedAt: f.updatedAt.toISOString(),
+    updatedAt: new Date(Math.max(f.updatedAt.getTime(), ...f.tickets.map((t) => t.phaseLog?.at(-1)?.at.getTime() ?? 0))).toISOString(),
     // The panel's header says the same word (statusOf): one function for both.
     word: S.statusOf(f, stage, need, next).status,
     ...(next ? { next: next.group } : {}),

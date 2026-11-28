@@ -36,7 +36,7 @@ export type GroupRow = {
   handler?: CaseCard["handler"];
 };
 
-/** Every row in one list: what needs the viewer first, in the board's order; then the rest by last activity; then the quiet ones. */
+/** Every row in one list: the cases by their last activity, newest first; then the quiet ones (closed today, chats) by theirs. */
 export function rowsOf(b: BoardView): GroupRow[] {
   const caseRow = (c: CaseCard, extra: Partial<GroupRow> = {}): GroupRow => ({
     key: c.caseId,
@@ -46,14 +46,13 @@ export function rowsOf(b: BoardView): GroupRow[] {
     caseKey: c.caseKey,
     guest: c.guestName,
     activity: c.activity,
-    at: c.activity?.last?.at ?? c.updatedAt,
+    at: [c.activity?.last?.at, c.updatedAt].filter((x): x is string => !!x).sort().at(-1)!,
     line: c.line,
     ...(c.handler ? { handler: c.handler } : {}),
     ...extra,
   });
   const latest = (a: GroupRow, b: GroupRow) => b.at.localeCompare(a.at);
-  const needs = b.needsYou.map((c) => caseRow(c, { need: c.sinceWord ?? "waiting" }));
-  const rest = [...(b.waitingForOthers ?? []), ...b.onTrack].map((c) => caseRow(c)).sort(latest);
+  const open = [...b.needsYou.map((c) => caseRow(c, { need: c.sinceWord ?? "waiting" })), ...[...(b.waitingForOthers ?? []), ...b.onTrack].map((c) => caseRow(c))].sort(latest);
   const quiet = [
     ...b.closedToday.map((c) => caseRow(c, { muted: true })),
     ...b.chatting.map(
@@ -70,7 +69,7 @@ export function rowsOf(b: BoardView): GroupRow[] {
       }),
     ),
   ].sort(latest);
-  return [...needs, ...rest, ...quiet];
+  return [...open, ...quiet];
 }
 
 /**
