@@ -2,7 +2,8 @@ import { OFF_STATES } from "../domain/stays.js";
 import { EntityManager } from "@mikro-orm/postgresql";
 import { Injectable, NotFoundException } from "@nestjs/common";
 import type * as C from "@stayfix/contracts";
-import { OPEN_TICKET_STATUSES } from "@stayfix/contracts";
+import { OPEN_TICKET_STATUSES, holdText, jobPhase } from "@stayfix/contracts";
+import { timeZoneOf } from "../domain/time.js";
 import { ConversationsService } from "../domain/conversations.service.js";
 import { toEventDto, toTeamDto, toTicketDto } from "../domain/mappers.js";
 import { loadTeams } from "../domain/people.js";
@@ -14,6 +15,24 @@ import { loadFactsOf, loadViewer, workFactsOf, type CaseFacts, type TicketFacts,
 import { noDocuments } from "./case-view/service.js";
 
 const DAY = 86_400_000;
+
+export function phaseOfTicket(t: Ticket, timeZone: string, now: Date, ownerPending = false): C.JobPhaseView {
+  return jobPhase(
+    {
+      status: t.status,
+      assignee: t.assignee?.name ?? null,
+      department: t.department,
+      eta: t.eta?.toISOString() ?? null,
+      scheduledDate: t.scheduledDate ?? null,
+      scheduledTime: t.scheduledTime ?? null,
+      hold: t.hold ?? null,
+      ownerPending,
+      visitEndedAt: t.visitEndedAt?.toISOString() ?? null,
+    },
+    now,
+    timeZone,
+  );
+}
 /** A position older than this is not shown at all (a phone that stopped sending). */
 export const TECHNICIAN_HIDDEN_AFTER_MS = 2 * 3_600_000;
 /** Closer than this to a building: they are at it. */
@@ -186,7 +205,8 @@ export class JobViewService {
         place: { label: jv.place.label, buildingId: jv.place.buildingId, buildingName: jv.place.buildingName, city: jv.place.city },
         case: known ? { id: known.f.id, key: known.f.key, conversationId: known.f.conversation.id, title: known.f.title } : null,
         guestWaitingSince: t.status !== "done" ? jv.facts.guestWaitingSince : null,
-        holdReason: t.status === "blocked" ? (jv.facts.onHold?.reason ?? null) : null,
+        holdReason: t.status === "blocked" ? (jv.facts.onHold?.reason ?? (t.hold ? holdText(t.hold) : null)) : null,
+        phase: phaseOfTicket(t, timeZoneOf(jv.place.city), now, !!jv.facts.waitsForOwner),
         doneAt: t.status === "done" ? (known?.t.doneAt ?? t.updatedAt).toISOString() : null,
         manager: jv.manager ? { id: jv.manager.id, name: jv.manager.name } : null,
         // The facts are the case's: a done job no longer keeps the guest waiting, whatever its case still waits for.

@@ -1,5 +1,7 @@
 import { z } from "zod";
 import { TeamKind } from "./team.js";
+import { Hold } from "./job-phase.js";
+import { PlanDepartment } from "./world.js";
 
 /** What a ticket is about. Scope can widen while the ticket is open (reservation → unit → building). */
 export const TicketScope = z.discriminatedUnion("kind", [
@@ -97,6 +99,14 @@ export const Ticket = z.object({
   ownerApproval: OwnerApproval.nullable().default(null),
   /** Only on the "asked for a person" ticket: why the guest needs a person. Absent from older servers. */
   handoverKind: HandoverKind.nullable().optional(),
+  department: PlanDepartment.optional(),
+  /** The plan's day (YYYY-MM-DD) and time (HH:MM), local to the apartment. */
+  scheduledDate: z.string().nullable().optional(),
+  scheduledTime: z.string().nullable().optional(),
+  /** On hold: what it waits for. */
+  hold: Hold.nullable().optional(),
+  /** The person left with it still open. */
+  visitEndedAt: z.iso.datetime().nullable().optional(),
   createdBy: Actor,
   createdAt: z.iso.datetime(),
   updatedAt: z.iso.datetime(),

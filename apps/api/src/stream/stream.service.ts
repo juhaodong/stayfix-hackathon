@@ -224,6 +224,7 @@ export class StreamService {
       case "ticket.eta_missed":
       case "ticket.guest_facing_changed":
       case "ticket.status_changed":
+      case "ticket.visit_ended":
       // The owner's decision clears the ETA.
       case "decision.decided":
         return e.caseId ? { type: "case", case: await this.guestCase(e.caseId) } : null;

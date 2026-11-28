@@ -43,6 +43,7 @@ export const INVALIDATES: Record<DomainEvent["type"], readonly string[]> = {
   "ticket.eta_set": JOB,
   "ticket.due_set": JOB,
   "ticket.eta_missed": JOB,
+  "ticket.visit_ended": JOB,
   "ticket.assigned": JOB,
   "ticket.comment": JOB,
   "ticket.guest_facing_changed": JOB,
