@@ -5,11 +5,11 @@ import { useQuery } from "@tanstack/react-query";
 import { useState, type ReactNode } from "react";
 import { toast } from "sonner";
 
-import { Callout } from "@/components/case/fix-tab";
+import { CaseActions, Callout } from "@/components/case/fix-tab";
 import { FixDialogs, type FixDialog } from "@/components/case/fix-dialogs";
 import { fixTop } from "@/components/case/lead-callout";
 import { isClosed } from "@/components/case/closed";
-import { GROUP_TITLE, QuietTextButton, ROW_OPENS, RowChevron } from "@/components/docs/ui";
+import { GROUP_TITLE, ROW_OPENS, RowChevron } from "@/components/docs/ui";
 import { guestSaw } from "@/components/messages/thread";
 import { PrimaryButton, QuietButton } from "@/components/shell/buttons";
 import { Status, type StatusTone } from "@/components/shell/status";
@@ -96,9 +96,9 @@ function WorkList({ d, jobs, more }: { d: PanelCase; jobs: Job[]; more: ReactNod
           ))}
         </ul>
         {!closed && (
-          <QuietTextButton className="mt-2" onClick={() => setDialog({ kind: "job", caseId: d.card.caseId, unitId: d.unitId, unitCode: d.unitCode })}>
-            Add a job
-          </QuietTextButton>
+          <div className="mt-2">
+            <CaseActions d={d} onDialog={setDialog} />
+          </div>
         )}
       </section>
       <section className="flex flex-col">
@@ -144,7 +144,7 @@ function Brief({ d }: { d: PanelCase }) {
         {guest && (
           <>
             <dt className="text-muted-foreground">{guest} knows</dt>
-            <dd className="m-0">{told ? <>“{quoteLine(told.text)}” <span className="text-muted-foreground">· {clock(told.createdAt)}</span></> : <span className="text-muted-foreground">Nothing from us yet.</span>}</dd>
+            <dd className="m-0">{told ? <>“{quoteLine(told.guestText ?? told.text)}” <span className="text-muted-foreground">· {clock(told.createdAt)}</span></> : <span className="text-muted-foreground">Nothing from us yet.</span>}</dd>
           </>
         )}
         {d.subtitle && (
@@ -343,7 +343,7 @@ function JobActions({ job, openChildren }: { job: Job; openChildren: Job[] }) {
       {form === "time" && (
         <div className="flex flex-wrap items-center gap-2">
           <input type="datetime-local" value={time} onChange={(e) => setTime(e.target.value)} className="h-9 rounded-xl border border-input bg-background px-3 text-base" aria-label="Time" />
-          <B primary onClick={() => run({ kind: "eta", ticketId: id, body: { eta: new Date(time).toISOString() } }, "Time saved")}>Save the time</B>
+          <B primary onClick={() => !Number.isNaN(Date.parse(time)) && run({ kind: "eta", ticketId: id, body: { eta: new Date(time).toISOString() } }, "Time saved")}>Save the time</B>
         </div>
       )}
       {form === "close" && (
