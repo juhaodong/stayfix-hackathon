@@ -5,7 +5,7 @@ import { useEffect, useRef, useState } from "react";
 import { QuietButton } from "@/components/shell/buttons";
 import { SCROLL } from "@/components/shell/panel";
 import { Status } from "@/components/shell/status";
-import { CALLS_ON, useLiveCall, type SpeakingNow } from "@/lib/use-live-call";
+import { useLiveCall, type SpeakingNow } from "@/lib/use-live-call";
 
 function useSeconds(call: CallInfo | null) {
   const [now, setNow] = useState(() => Date.now());
@@ -62,7 +62,7 @@ function PartialLine({ p }: { p: SpeakingNow }) {
  * and the way in (a colleague takes over from Fixie) and out.
  */
 export function LiveCall({ conversationId, className }: { conversationId: string; className?: string }) {
-  const live = useLiveCall(conversationId, CALLS_ON);
+  const live = useLiveCall(conversationId, true);
   const seconds = useSeconds(live.call);
   const list = useRef<HTMLOListElement>(null);
   useEffect(() => {

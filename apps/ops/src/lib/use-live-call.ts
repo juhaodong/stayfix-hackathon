@@ -1,10 +1,20 @@
 import { CALL_SAMPLE_RATE, CALL_SOCKET_PATH, type CallInfo, type CallServerMessage, type CallSpeaker, type CallUtterance } from "@stayfix/contracts";
 import { CallLine, callSocketUrl, type MicProblem } from "@stayfix/ui/lib/call-audio";
+import { queryOptions } from "@tanstack/react-query";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { API_URL, FIXTURES, ME } from "./api";
 
-/** The console follows calls only where the api answers them. */
-export const CALLS_ON = import.meta.env.VITE_CALLS === "1" && !FIXTURES;
+/** Whether the api answers calls: the console follows them only then (never on fixtures). */
+export const callsQuery = queryOptions({
+  queryKey: ["calls-available"],
+  queryFn: async () => {
+    if (FIXTURES) return false;
+    const res = await fetch(`${API_URL}/health`);
+    return res.ok && ((await res.json()) as { calls?: boolean }).calls === true;
+  },
+  staleTime: 5 * 60_000,
+  retry: false,
+});
 
 export type SpeakingNow = { speaker: CallSpeaker; speakerName: string; text: string };
 

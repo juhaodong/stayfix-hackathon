@@ -1,10 +1,16 @@
 import { CALL_SAMPLE_RATE, CALL_SOCKET_PATH, type CallInfo, type CallServerMessage, type CallUtterance } from "@stayfix/contracts";
 import { CallLine, callSocketUrl } from "@stayfix/ui/lib/call-audio";
+import { queryOptions } from "@tanstack/react-query";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { API_URL } from "./api";
+import { api, API_URL } from "./api";
 
-/** The guest app shows the call button only where the api answers calls. */
-export const CALLS_ON = import.meta.env.VITE_CALLS === "1";
+/** Whether the api answers calls (it has a speech service): the call button shows only then. */
+export const callsQuery = queryOptions({
+  queryKey: ["calls-available"],
+  queryFn: async () => (await api<{ calls?: boolean }>("/health")).calls === true,
+  staleTime: 5 * 60_000,
+  retry: false,
+});
 
 export type CallPhase = "idle" | "connecting" | "live" | "ended" | "failed" | "denied";
 
