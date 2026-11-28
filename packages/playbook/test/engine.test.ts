@@ -88,8 +88,9 @@ describe("conditions", () => {
     expect(holds(night, { ...base, now: new Date("2026-11-27T21:30:00Z") })).toBe(true);
   });
 
-  it("night alone escalates a lockout", () => {
-    const d = decide(lockedOut, { ...base, severity: "critical", now: at("23:40") });
+  it("at night a lockout still tries the lock first, and escalates when it fails", () => {
+    expect(decide(lockedOut, { ...base, severity: "critical", now: at("23:40") }).escalate).toBe(false);
+    const d = decide(lockedOut, { ...base, severity: "critical", now: at("23:40"), selfServeFailed: true });
     expect(d.escalate).toBe(true);
     expect(d.tickets.map((t) => t.team)).toEqual(["property_management", "property_management"]);
   });

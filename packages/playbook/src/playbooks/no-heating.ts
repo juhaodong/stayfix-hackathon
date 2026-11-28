@@ -24,7 +24,7 @@ export const noHeating: Playbook = {
     ],
     maxRounds: 1,
   },
-  escalateWhen: [{ kind: "self_serve_failed" }, { kind: "guest_requests_human" }, { kind: "night", fromHour: 20, toHour: 8 }],
+  escalateWhen: [{ kind: "self_serve_failed" }, { kind: "guest_requests_human" }],
   tickets: [
     {
       id: "fix_heating",
