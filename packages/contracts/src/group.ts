@@ -33,15 +33,13 @@ export type GroupMember = z.infer<typeof GroupMember>;
  * job", "Fixed"). `kind`:
  * - `work`: a job moved (accepted, a time, started, on hold, done, reopened);
  * - `owner`: the owner was asked or decided;
- * - `decision`: a decision arose that is still open (`calloutKey` names the console's callout);
- * - `paper`: Fixie wrote a paper (`documentId` opens it).
+ * - `decision`: a decision arose that is still open (`calloutKey` names the console's callout).
  */
 export const GroupEvent = z.object({
   at: z.iso.datetime(),
-  kind: z.enum(["work", "owner", "decision", "paper"]),
+  kind: z.enum(["work", "owner", "decision"]),
   text: z.string(),
   calloutKey: z.string().optional(),
-  documentId: z.string().optional(),
   /** A job's phase changed: drawn as the job's update line (team only). */
   job: z.object({ ticketId: z.string(), key: z.string(), title: z.string(), department: PlanDepartment.optional(), phase: JobPhaseView }).optional(),
 });

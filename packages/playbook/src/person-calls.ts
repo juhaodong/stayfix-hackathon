@@ -22,7 +22,7 @@ export const PERSON_CALLS: PersonCall[] = [
   },
   {
     kind: "money",
-    when: "The guest asks about money: a refund, compensation, a discount, money back. In any language, as a demand or a question, during a case or after it, also after a move.",
+    when: "The guest asks for money back: a refund, compensation, a discount on what they paid. In any language, as a demand or a question, during a case or after it, also after a move. The price of something new (more nights, a paid extra) is not money back: that is needs_answer.",
     escalatesWork: false,
   },
   { kind: "asked_for_person", when: "The guest asks for a person (a person, a human, someone real, a manager). Not a question about when someone comes.", escalatesWork: true },

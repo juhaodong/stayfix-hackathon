@@ -15,7 +15,6 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { AppModule, HTTP_GLOBALS } from "../src/app.module.js";
 import { currentSecret } from "../src/domain/access-codes.js";
 import { signGuestToken } from "../src/domain/guest-token.js";
-import { DocumentsModule } from "../src/documents/documents.module.js";
 import { DomainModule } from "../src/domain/domain.module.js";
 import { AttachmentSchema, CaseSchema, MessageSchema, UnitSchema } from "../src/entities/index.js";
 import { ACCESS, AccessGuard, AccessModule, AccessService, type Rule } from "../src/http/access.js";
@@ -93,7 +92,7 @@ const GUEST_ROUTES = [
   "StreamController.guestSnapshot",
 ];
 /** The owner portal's routes (the signed-in owner's own; each handler checks the owner). */
-const OWNER_ROUTES = ["DecisionsController.decide", "DecisionsController.list", "FloorPlansController.owner", "OwnersController.overview", "OwnersController.paper"];
+const OWNER_ROUTES = ["DecisionsController.decide", "DecisionsController.list", "FloorPlansController.owner", "OwnersController.overview"];
 /** Anyone: the health check, the owner portal's and the field app's sign-in lists, the guest app's start page, and what answers only behind `x-demo-reset`. */
 const PUBLIC_ROUTES = ["DemoController.reset", "GuestController.newStay", "GuestController.redeem", "GuestController.situations", "HealthController.check", "OwnersController.list", "PeopleController.signIn"];
 
@@ -168,7 +167,7 @@ beforeAll(async () => {
   unitId = c.unit.id;
   class TestApp {}
   Module({
-    imports: [MikroOrmModule.forRoot({ ...config, clientUrl: orm.config.get("clientUrl") }), EventEmitterModule.forRoot({ wildcard: true, delimiter: "." }), DomainModule, AccessModule, ReadModule, StreamModule, DocumentsModule],
+    imports: [MikroOrmModule.forRoot({ ...config, clientUrl: orm.config.get("clientUrl") }), EventEmitterModule.forRoot({ wildcard: true, delimiter: "." }), DomainModule, AccessModule, ReadModule, StreamModule],
     controllers: [CaseViewController, ConversationsController, ApartmentsController, AttachmentsController, JobsController],
     providers: [...HTTP_GLOBALS],
   })(TestApp);

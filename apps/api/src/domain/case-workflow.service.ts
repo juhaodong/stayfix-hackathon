@@ -16,7 +16,7 @@ import { CaseSchema, ConversationMemberSchema, ConversationSchema, type Building
 import { doneInChat, teamFor } from "./routing.js";
 import { endedByMove } from "./moves.js";
 import { DEFAULT_CONFIRM_REPLIES, guestViewFacts } from "./guest-view.js";
-import { CasesService, DOCUMENT_REQUEST, PROBLEM_CASES } from "./cases.service.js";
+import { CasesService, PROBLEM_CASES } from "./cases.service.js";
 import { ConversationsService } from "./conversations.service.js";
 import { problemSince } from "./problem-words.js";
 import { EventBus, makeEvent, type Uow } from "./event-bus.js";
@@ -662,8 +662,7 @@ export class CaseWorkflowService {
     const base = playbookFor(c.playbookId);
     if (!base.danger) return { playbook: base, danger: null };
     const comms = dangerComms(base, await this.dangerLanguage(c.conversation.id, null, uow));
-    // The paper's sentence stays the playbook's: the danger's lines are status lines only.
-    return comms ? { playbook: { ...base, guestComms: { ...comms, paperStatement: base.guestComms.paperStatement } }, danger: comms } : { playbook: base, danger: null };
+    return comms ? { playbook: { ...base, guestComms: comms }, danger: comms } : { playbook: base, danger: null };
   }
 
   /**
@@ -941,7 +940,9 @@ export class CaseWorkflowService {
       const vars = this.vars(c, playbook);
       const why = decision.reasons.map((r) => `- ${r}`).join("\n");
       const opened: C.Ticket[] = [];
-      for (const template of decision.tickets) {
+      // "Anything else" has no work but a person's answer: an open hand-over already is that job.
+      const answered = playbook.id === FALLBACK_PLAYBOOK_ID && [...existing.values()].some((t) => t.playbookStep === HANDOVER_STEP && OPEN_TICKET_STATUSES.includes(t.status));
+      for (const template of answered ? [] : decision.tickets) {
         const prior = existing.get(template.id);
         // A job marked done comes back only as the job the guest was asked about (above).
         if (prior?.status === "done") continue;
@@ -1783,7 +1784,6 @@ export class CaseWorkflowService {
     return this.bus.within(outer, async (uow) => {
       const resolved = await this.cases.setStatus(input.caseId, "resolved", actor, uow);
       if (!resolved.reservationId) return resolved; // a team case: no guest to tell
-      if (resolved.kind === DOCUMENT_REQUEST) return resolved; // not the guest's problem: no "fixed" line
       const text = input.guestConfirmed ? genericGuestComms.resolvedConfirmed : genericGuestComms.resolvedByStaff;
       return this.cases.setGuestStatus(input.caseId, text, actor, uow);
     });

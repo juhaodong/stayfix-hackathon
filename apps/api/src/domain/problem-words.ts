@@ -1,7 +1,6 @@
 import type { EntityManager } from "@mikro-orm/postgresql";
 import { playbooks } from "@stayfix/playbook";
 import { CaseSchema, EventSchema } from "../entities/index.js";
-import { DOCUMENT_REQUEST } from "./cases.service.js";
 
 /**
  * Where the guest's words about the present problem start: when the conversation's last other
@@ -14,7 +13,7 @@ export async function problemSince(em: EntityManager, conversationId: string, op
   const open = openCaseId ? await em.findOne(CaseSchema, openCaseId, { fields: ["createdAt"] }) : null;
   // A danger case that opens and closes beside the present one does not cut its words: "it
   // smells of gas, and the boiler shows F28" keeps the F28 for the hot water.
-  const notProblems = [DOCUMENT_REQUEST, ...playbooks.filter((p) => p.danger).map((p) => p.id)];
+  const notProblems = playbooks.filter((p) => p.danger).map((p) => p.id);
   const others = await em.find(CaseSchema, { conversation: conversationId, playbookId: { $nin: notProblems }, ...(openCaseId ? { id: { $ne: openCaseId } } : {}) }, { fields: ["id"] });
   const before = open?.createdAt.toISOString() ?? null;
   let since: string | null = movedAt ? new Date(movedAt).toISOString() : null;

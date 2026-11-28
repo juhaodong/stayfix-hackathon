@@ -13,7 +13,6 @@ import type { DomainEvent, PlaybookProgress } from "@stayfix/contracts";
 import { getPlaybook, resetLearnedPlaybooks, setLearnedPlaybooks, type Playbook } from "@stayfix/playbook";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { DecisionsModule } from "../src/decisions/decisions.module.js";
-import { DocumentsModule } from "../src/documents/documents.module.js";
 import { CaseWorkflowService } from "../src/domain/case-workflow.service.js";
 import { CasesService } from "../src/domain/cases.service.js";
 import { ConversationsService } from "../src/domain/conversations.service.js";
@@ -103,7 +102,7 @@ beforeAll(async () => {
   await seedDemo({ orm, conversations: s.conversations, cases: s.cases, tickets: s.tickets, workflow: s.workflow, owners: s.owners, settle: done });
   class TestApp {}
   Module({
-    imports: [MikroOrmModule.forRoot({ ...config, clientUrl: orm.config.get("clientUrl") }), EventEmitterModule.forRoot({ wildcard: true, delimiter: "." }), DomainModule, AccessModule, ReadModule, DocumentsModule, DecisionsModule],
+    imports: [MikroOrmModule.forRoot({ ...config, clientUrl: orm.config.get("clientUrl") }), EventEmitterModule.forRoot({ wildcard: true, delimiter: "." }), DomainModule, AccessModule, ReadModule, DecisionsModule],
     controllers: [JobsController, CasesController, CaseViewController, ConversationsController],
     providers: [...HTTP_GLOBALS],
   })(TestApp);

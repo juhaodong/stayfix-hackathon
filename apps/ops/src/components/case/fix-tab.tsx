@@ -25,13 +25,14 @@ import { holdMoney, useMoneyHeld } from "@/lib/money-hold";
 import { usePanel } from "@/lib/panel";
 import { messagesQuery, relocationQuery } from "@/lib/queries";
 
-import { CHOICE_BUTTON, ChoiceRow, GROUP_TITLE, QuietTextButton, UnfoldRow } from "@/components/docs/ui";
+import { CHOICE_BUTTON, ChoiceRow, GROUP_TITLE, UnfoldRow } from "@/components/shell/rows";
+import { QuietTextButton } from "@/components/shell/page-parts";
 
 import { calloutKey, fixTop, moreSuggestions, openCalloutOf, rememberOpenCallout } from "./lead-callout";
 import { JobRow, STEP_ACTIONS, stepBody, stepLabel, StepMark, stepRow, stepTime, TAB_ACTIONS } from "./steps";
 import { isClosed } from "./closed";
 import { FixDialogs, notToldLine, waitsLine, type FixDialog } from "./fix-dialogs";
-import { RefundCallout } from "./refund-callout";
+import { ProposeRefund, RefundCallout } from "./refund-callout";
 
 type Step = PanelCase["fix"]["steps"][number];
 
@@ -45,7 +46,6 @@ type Step = PanelCase["fix"]["steps"][number];
  */
 export function FixTab({ d, withTop = true, inset = false, topPrimary = true }: { d: PanelCase; /** The decision on top and the lines under it (the group pins it instead). */ withTop?: boolean; /** In the group's drawer: its narrower padding. */ inset?: boolean; /** The decision on top has the filled button; false in the drawer, where the chat keeps the panel's one. */ topPrimary?: boolean }) {
   const [dialog, setDialog] = useState<FixDialog | null>(null);
-  const panel = usePanel();
   const qc = useQueryClient();
   const closed = isClosed(d);
   // One decision open at a time; the api says which one it opens on and what is listed under it
@@ -83,11 +83,25 @@ export function FixTab({ d, withTop = true, inset = false, topPrimary = true }: 
                 </li>
               ) : null;
             }
-            const target = l.kind === "paper" ? null : l.kind === "callout" ? l.key : l.keys[0]!;
+            if (l.kind === "refund") {
+              const request = d.fix.callouts.find((c) => c.kind === "refund_request");
+              return (
+                <li key={`refund:${l.decisionId}`}>
+                  {request ? (
+                    <UnfoldRow there onClick={() => open(calloutKey(request))}>
+                      {l.label}
+                    </UnfoldRow>
+                  ) : (
+                    <p className="py-2 text-base">{l.label}</p>
+                  )}
+                </li>
+              );
+            }
+            const target = l.kind === "callout" ? l.key : l.keys[0]!;
             const label = l.kind === "suggestions" ? moreSuggestions(l.keys.length) : l.label;
             return (
-              <li key={l.kind === "suggestions" ? "suggestions" : l.kind === "paper" ? "paper" : l.key}>
-                <UnfoldRow there onClick={() => (l.kind === "paper" ? panel.openDoc(l.documentId ?? undefined) : open(target!))}>{label}</UnfoldRow>
+              <li key={l.kind === "suggestions" ? "suggestions" : l.key}>
+                <UnfoldRow there onClick={() => open(target)}>{label}</UnfoldRow>
               </li>
             );
           })}
@@ -127,7 +141,7 @@ export function CaseActions({ d, onDialog, withoutClose = false }: { d: PanelCas
   const closed = isClosed(d);
   const current = d.fix.steps.find((s) => s.state === "now" || s.state === "stuck") ?? d.fix.steps.find((s) => s.ticketId);
   // One entry for the estimate (PM section 3): a callout that offers a new or changed estimate for this job is it.
-  const estimateInCallout = d.fix.callouts.some((c) => c.kind === "owner_approval" && c.ticketId === current?.ticketId && (c.approval.status !== "approved" || !!c.claim));
+  const estimateInCallout = d.fix.callouts.some((c) => c.kind === "owner_approval" && c.ticketId === current?.ticketId && c.approval.status !== "approved");
   // The guest was moved out of the case's apartment: moving them is not offered again.
   const moved = !!d.guestNowIn || d.fix.steps.some((s) => s.kind === "move");
   const more: { label: string; open: FixDialog }[] = closed
@@ -146,7 +160,7 @@ export function CaseActions({ d, onDialog, withoutClose = false }: { d: PanelCas
   // Fixed, and the guest never confirmed: a person can close it, except a guest case, where Fixie asked
   // "is it fixed?": only the guest's yes (or "It is fixed" on what they wrote) closes it.
   // Not while the guest's refund is undecided or waits for a lead (the api refuses it too).
-  const refundOpen = d.fix.callouts.some((c) => c.kind === "refund_request") || d.documents.some((x) => x.status === "waiting_lead");
+  const refundOpen = d.fix.callouts.some((c) => c.kind === "refund_request") || d.refunds.some((r) => r.status === "open");
   const canClose = !closed && d.card.origin !== "guest" && d.card.stage === "fixed" && !refundOpen;
   // The guest did not answer for two hours, or has checked out: a quiet way out, recorded as such.
   const closeUnanswered = !closed && !!d.fix.closeWithoutAnswer && !!guestFirstName(d) && !refundOpen;
@@ -172,15 +186,10 @@ export function CaseActions({ d, onDialog, withoutClose = false }: { d: PanelCas
   );
 }
 
-/**
- * Waiting for the owner while it is a state: one line, asked when and for how much, with
- * "Remind the owner" and "Change the estimate" quiet beside it.
- */
+/** Waiting for the owner while it is a state: one line, asked when and for how much, with "Change the estimate" quiet beside it. */
 function OwnerStatus({ c, d }: { c: Extract<FixCallout, { kind: "owner_approval" }>; d: PanelCase }) {
-  const cmd = useCaseCommand();
   const [dialog, setDialog] = useState<FixDialog | null>(null);
   const a = c.approval;
-  const approval = d.documents.find((x) => x.kind === "cost_approval" && x.status === "waiting_signature");
   return (
     <div className="flex flex-col">
       <span className="text-base">
@@ -190,11 +199,6 @@ function OwnerStatus({ c, d }: { c: Extract<FixCallout, { kind: "owner_approval"
         </span>
       </span>
       <span className="flex flex-wrap gap-2 pt-2">
-        {approval && (
-          <QuietTextButton disabled={cmd.isPending} onClick={() => cmd.mutate({ kind: "remind", documentId: approval.id, remindedAt: approval.remindedAt }, { onSuccess: () => toast.success(`${c.ownerName} was reminded`) })}>
-            Remind the owner
-          </QuietTextButton>
-        )}
         <QuietTextButton
           onClick={() =>
             setDialog({ kind: "estimate", action: "change", ticketId: c.ticketId, unitCode: d.unitCode, current: { amountEur: a.amountEur, note: a.reason || null }, owner: { name: c.ownerName, limitEur: c.limitEur } })
@@ -342,16 +346,17 @@ function GuestAnswered({ c, d, primary }: { c: Extract<FixCallout, { kind: "gues
  */
 function HoldWithGuest({ c, d }: { c: Extract<FixCallout, { kind: "hold_with_guest" }>; d: PanelCase }) {
   const qc = useQueryClient();
-  const panel = usePanel();
   const [dialog, setDialog] = useState<FixDialog | null>(null);
   const [busy, setBusy] = useState(false);
+  const [offering, setOffering] = useState(false);
+  const refundWaits = d.refunds.some((r) => r.status === "open");
   const guest = firstName(c.guestName);
   const run = async (work: () => Promise<void>) => {
     if (busy) return;
     setBusy(true);
     try {
       await work();
-      await Promise.all([qc.invalidateQueries({ queryKey: ["case"] }), qc.invalidateQueries({ queryKey: ["board-cases"] }), qc.invalidateQueries({ queryKey: ["documents"] })]);
+      await Promise.all([qc.invalidateQueries({ queryKey: ["case"] }), qc.invalidateQueries({ queryKey: ["board-cases"] })]);
     } catch (e) {
       toast.error((e as Error).message);
     } finally {
@@ -366,19 +371,8 @@ function HoldWithGuest({ c, d }: { c: Extract<FixCallout, { kind: "hold_with_gue
             Move {guest}
           </QuietButton>
         )}
-        {/* One entrance to the case's refund: a paper already written (a draft, or one that waits
-            for a lead) opens; otherwise Fixie writes one. */}
-        {c.canMove && (
-          <QuietButton
-            disabled={busy}
-            onClick={() =>
-              void run(async () => {
-                const open = d.documents.find((x) => x.kind === "compensation" && (x.status === "draft" || x.status === "needs_ok" || x.status === "waiting_lead"));
-                const doc = open ?? (await send<{ id: string }>("POST", `/cases/${d.card.caseId}/documents`, { kind: "compensation" }));
-                panel.openDoc(doc.id);
-              })
-            }
-          >
+        {c.canMove && !refundWaits && !offering && (
+          <QuietButton disabled={busy} onClick={() => setOffering(true)}>
             Offer a refund
           </QuietButton>
         )}
@@ -394,6 +388,7 @@ function HoldWithGuest({ c, d }: { c: Extract<FixCallout, { kind: "hold_with_gue
           {c.leaveLabel}
         </QuietButton>
       </Buttons>
+      {offering && !refundWaits && <ProposeRefund caseId={d.card.caseId} guest={guest} primary={false} />}
       <FixDialogs open={dialog} onClose={() => setDialog(null)} />
     </Box>
   );
@@ -428,7 +423,6 @@ export function Callout({ c, d, primary }: { c: FixCallout; d: PanelCase; primar
   const cmd = useCaseCommand();
   const [dialog, setDialog] = useState<FixDialog | null>(null);
   const [confirmMove, setConfirmMove] = useState(false);
-  const panel = usePanel();
   const Main = primary ? PrimaryButton : QuietButton;
   switch (c.kind) {
     case "nothing_needed":
@@ -452,19 +446,9 @@ export function Callout({ c, d, primary }: { c: FixCallout; d: PanelCase; primar
       const amount = formatEuros(a.amountEur);
       const openEstimate = (action: "change" | "resend") => () =>
         setDialog({ kind: "estimate", action, ticketId: c.ticketId, unitCode: d.unitCode, current: { amountEur: a.amountEur, note: a.reason || null }, owner: { name: c.ownerName, limitEur: c.limitEur } });
-      // The owner asks about the warranty and a claim is ready: reading it is the move; a
-      // person sends it from Documents. A new estimate stays possible, quietly.
-      const claim = c.claim;
-      const claimButtons = claim && (
-        <Buttons>
-          <Main onClick={() => panel.openDoc(claim.documentId)}>Read the claim</Main>
-          <QuietButton onClick={openEstimate("resend")}>Send a new estimate</QuietButton>
-        </Buttons>
-      );
       if (a.status === "approved")
         return (
           <Box title={c.title ?? `The owner approved ${amount}`} body={c.body ?? `${c.ownerName} approved it in the owner portal at ${clock(a.decidedAt ?? a.requestedAt)}.${a.note ? ` “${a.note}”` : ""}`}>
-            {claimButtons}
             <FixDialogs open={dialog} d={d} onClose={() => setDialog(null)} />
           </Box>
         );
@@ -473,34 +457,20 @@ export function Callout({ c, d, primary }: { c: FixCallout; d: PanelCase; primar
         const Estimate = c.mayEstimate === false ? QuietButton : Main;
         return (
           <Box title={c.title ?? "The owner declined"} body={c.body ?? `${c.ownerName} declined ${amount} at ${clock(a.decidedAt ?? a.requestedAt)}${a.note ? ` and wrote: “${a.note}”` : "."}`}>
-            {claimButtons ?? (
-              <Buttons>
-                <Estimate onClick={openEstimate("resend")}>Send a new estimate</Estimate>
-              </Buttons>
-            )}
+            <Buttons>
+              <Estimate onClick={openEstimate("resend")}>Send a new estimate</Estimate>
+            </Buttons>
             <FixDialogs open={dialog} d={d} onClose={() => setDialog(null)} />
           </Box>
         );
       }
-      // Reminding is a decision on the cost approval the owner has not signed; without one, no reminder.
-      const approval = d.documents.find((x) => x.kind === "cost_approval" && x.status === "waiting_signature");
       return (
         <Box
           title="Waiting for the owner"
           body={`The repair costs ${amount}. That is above ${c.ownerName}’s ${formatEuros(c.limitEur)} limit. They were asked at ${clock(a.requestedAt)} and have not answered.`}
         >
           <Buttons>
-            {approval && (
-              <Main
-                disabled={cmd.isPending}
-                onClick={() => cmd.mutate({ kind: "remind", documentId: approval.id, remindedAt: approval.remindedAt }, { onSuccess: () => toast.success(`${c.ownerName} was reminded`) })}
-              >
-                Remind the owner
-              </Main>
-            )}
-            <QuietButton onClick={openEstimate("change")}>
-              Change the estimate
-            </QuietButton>
+            <Main onClick={openEstimate("change")}>Change the estimate</Main>
           </Buttons>
           <FixDialogs open={dialog} d={d} onClose={() => setDialog(null)} />
         </Box>

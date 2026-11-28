@@ -1,5 +1,4 @@
 /** A case's row in the list and the rows of guests who only chat. Pure functions of the facts. */
-import { DOCUMENT_REQUEST } from "../../domain/cases.service.js";
 import type * as C from "@stayfix/contracts";
 import {
 type Message,
@@ -54,7 +53,7 @@ export function cardOf(
 ): { card: C.CaseCard; need: NeedsYou | null; next: NextMove | null; stage: C.CaseStage; main: TicketFacts | undefined } {
   const main = followedTicket(f);
   // A document request has no work: Fixie wrote the paper, it waits for an OK, then it is closed.
-  const stage: C.CaseStage = f.kind === DOCUMENT_REQUEST ? (CLOSED.includes(f.status) ? "confirmed" : "in_progress") : stageOf(f.status, main);
+  const stage: C.CaseStage = stageOf(f.status, main);
   // The need this viewer sees the case by, and whose move it is.
   const picked = needFor(f, viewer, now);
   const need = picked?.need ?? null;

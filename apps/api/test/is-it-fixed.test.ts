@@ -15,7 +15,7 @@ import { CopilotService, guarded, notFixedDraft } from "../src/copilot/copilot.s
 import { clockTime } from "../src/domain/time.js";
 import { EventSchema, MessageSchema, ReservationSchema, TeamSchema, UnitSchema } from "../src/entities/index.js";
 import { JobViewService } from "../src/read/job-view.js";
-import { CaseViewService, noDocuments } from "../src/read/case-view/service.js";
+import { CaseViewService } from "../src/read/case-view/service.js";
 import { RoomFactsService, type JobHistory } from "../src/read/room-facts.service.js";
 import { wireDemoListeners } from "../src/seed/listeners.js";
 import { offeredChips } from "../src/stream/guest-chips.js";
@@ -93,7 +93,7 @@ async function room(opts: { playbookId?: string; text?: string; model?: ReturnTy
   const view = () => s.workflow.guestCaseView(c.id);
   const inbox = new RoomFactsService(orm.em, s.conversations, new JobViewService(orm.em, s.conversations));
   const copilot = new CopilotService(inbox, s.workflow, agents, s.relocation);
-  const cb = new CaseViewService(orm.em, noDocuments);
+  const cb = new CaseViewService(orm.em);
   const tap = async (text: string, chip: string) => {
     const chunks = await drain(chat.turn(conv.id, text, [], chip));
     await settle();

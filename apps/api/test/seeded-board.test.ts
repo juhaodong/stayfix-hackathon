@@ -5,7 +5,7 @@
 import type { MikroORM } from "@mikro-orm/postgresql";
 import { afterAll, beforeAll, expect, it } from "vitest";
 import { TicketSchema, UnitSchema } from "../src/entities/index.js";
-import { CaseViewService, noDocuments } from "../src/read/case-view/service.js";
+import { CaseViewService } from "../src/read/case-view/service.js";
 import { seedBase } from "../src/seed/base.js";
 import { DEMO } from "../src/seed/demo.js";
 import { seedDemoWithCases } from "./demo-cases.js";
@@ -28,7 +28,7 @@ it("opens on the guests who wait for an answer, Anna among them, and keeps it th
   await seedDemoWithCases({ orm, conversations: s.conversations, cases: s.cases, tickets: s.tickets, workflow: s.workflow, owners: s.owners, settle });
 
   const lena = { staffId: CAST.lena.staffId, name: CAST.lena.name };
-  const cb = new CaseViewService(orm.em, noDocuments);
+  const cb = new CaseViewService(orm.em);
   const waiting: string[][] = [];
   for (const minutes of [0, 10]) {
     const now = new Date(Date.now() + minutes * 60_000);

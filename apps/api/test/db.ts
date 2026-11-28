@@ -30,6 +30,7 @@ export async function createTestOrm() {
   await orm.schema.ensureDatabase({ create: false });
   await orm.schema.drop({ dropMigrationsTable: true });
   await orm.schema.execute(`drop sequence if exists "ticket_key_seq"`);
+  await orm.schema.execute(`drop table if exists "document" cascade`);
   await orm.migrator.up();
   return orm;
 }

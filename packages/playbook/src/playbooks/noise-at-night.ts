@@ -28,7 +28,6 @@ export const noiseAtNight: Playbook = {
     },
   ],
   guestComms: {
-    paperStatement: "You were kept awake by noise at night.",
     acknowledge: "I'm sorry — that's no way to spend the night.",
     escalated: "I've asked a colleague to look into the noise. I'll tell you here as soon as someone is on the way.",
     ticketAcknowledged: "A colleague has taken this on. I'll tell you here when they are on the way.",

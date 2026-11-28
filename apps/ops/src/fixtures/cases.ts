@@ -1,7 +1,6 @@
 import type { CaseCard, PanelCase, CaseStage, CopilotSuggestion, FixStep, Message, RelocationOption, RoomMember } from "@stayfix/contracts";
 
 import { at, CARDS } from "./board";
-import { documentsFor } from "./docs";
 
 /** The design's sample cases, as the api would send them. */
 
@@ -28,10 +27,7 @@ const steps = (ticketId: string, ticketKey: string, given: StepIn[]): Step[] =>
     ...(given[i] ?? { state: "todo" as const }),
   }));
 
-/** `documents` reads the documents fixtures each time, so a decision there shows in the case (its tab's dot, the Fix tab). */
-const detail = (c: CaseCard, d: Partial<PanelCase> & Pick<PanelCase, "subtitle" | "status">): PanelCase =>
-  Object.defineProperty(baseDetail(c, d), "documents", { get: () => documentsFor(c.caseId), enumerable: true });
-const baseDetail = (c: CaseCard, d: Partial<PanelCase> & Pick<PanelCase, "subtitle" | "status">): PanelCase => ({
+const detail = (c: CaseCard, d: Partial<PanelCase> & Pick<PanelCase, "subtitle" | "status">): PanelCase => ({
   card: c,
   conversationId: c.caseId.replace("case_", "conv_"),
   mode: "agent",
@@ -41,7 +37,7 @@ const baseDetail = (c: CaseCard, d: Partial<PanelCase> & Pick<PanelCase, "subtit
   unitId: `unit_${c.place.toLowerCase()}`,
   unitCode: c.place,
   fix: { callouts: [], steps: steps(`tkt_${c.caseId.slice(5)}`, "SF-300", [{ state: "now", at: c.updatedAt }]), next: [] },
-  documents: [],
+  refunds: [],
   ...d,
 });
 

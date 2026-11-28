@@ -42,7 +42,6 @@ const hob: Playbook = {
   escalateWhen: [{ kind: "self_serve_failed" }, { kind: "guest_requests_human" }],
   tickets: [{ id: "fix_hob", team: "property_management", title: "Hob will not turn on at {unit.code}", description: "", priority: "p3", slaMinutes: 240, scope: "reservation", guestFacing: true }],
   guestComms: {
-    paperStatement: "You reported a problem with the apartment.",
     acknowledge: "Sorry about the hob. Let's get it working.",
     escalated: "I've asked a technician to look at the hob.",
     ticketAcknowledged: "A technician has taken your case.",
@@ -93,7 +92,6 @@ export const proposals: PlaybookProposal[] = [
       { chapter: "The guest tries", added: ["Hold the key symbol for 4 seconds until it beeps.", "Then turn on a ring."], removed: [] },
       { chapter: "People take over when", added: ["Self-serve steps did not help", "Guest asked for a person", "Nothing else in the kitchen has power, or the guest smells burning."], removed: [] },
       { chapter: "Work that opens", added: ["Maintenance: Hob will not turn on at the apartment, within 4 h."], removed: [] },
-      { chapter: "Documents Fixie writes", added: ["A repair order for Maintenance when they take the work.", "An incident report for the owner when the case closes."], removed: [] },
       {
         chapter: "Do not miss",
         added: ["In 7 of 9 cases the child lock was on: ask about the key symbol first.", "Smell of burning or sparks: the guest switches the hob off at the fuse box and does not use it."],

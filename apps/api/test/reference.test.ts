@@ -8,7 +8,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { attentionOf, ApartmentsService } from "../src/read/apartments.service.js";
 import { JobViewService } from "../src/read/job-view.js";
 import { teamFor } from "../src/domain/routing.js";
-import { CaseViewService, noDocuments } from "../src/read/case-view/service.js";
+import { CaseViewService } from "../src/read/case-view/service.js";
 import { teamLine, teamWord } from "../src/read/case-view/sentences.js";
 import { TeamsService } from "../src/read/teams.service.js";
 import { seedBase } from "../src/seed/base.js";
@@ -128,8 +128,8 @@ describe("on the seeded demo", () => {
   afterAll(async () => {
     await orm?.close();
   });
-  const teamsOf = (manager?: string) => new TeamsService(orm.em, new CaseViewService(orm.em, noDocuments)).list({ manager }, now);
-  const apartmentsOf = () => new ApartmentsService(orm.em, new JobViewService(orm.em, services(orm).conversations), new CaseViewService(orm.em, noDocuments));
+  const teamsOf = (manager?: string) => new TeamsService(orm.em, new CaseViewService(orm.em)).list({ manager }, now);
+  const apartmentsOf = () => new ApartmentsService(orm.em, new JobViewService(orm.em, services(orm).conversations), new CaseViewService(orm.em));
   const isOn = (name: string) => {
     // "tonight" from 18:00 to 06:00 in Berlin, else "today" (the team line's rule): the test reads the same clock.
     const hour = Number(new Intl.DateTimeFormat("en-GB", { hour: "2-digit", hourCycle: "h23", timeZone: "Europe/Berlin" }).format(now));
@@ -159,7 +159,7 @@ describe("on the seeded demo", () => {
     expect(by("Partner Cleaning")).toMatchObject({ line: "Cleaning between stays, and again when a guest finds it not clean. Works for Partner Homes.", word: "Nothing open" });
     expect(by("Central Ops")).toMatchObject({ line: "Felix Brandt leads. Calendars, availability, relocations and the channel listings.", word: "Nothing open" });
     // each row's cases are the ones its board (teamId) lists; never a number over an empty board.
-    const cb = new CaseViewService(orm.em, noDocuments);
+    const cb = new CaseViewService(orm.em);
     for (const t of teams) {
       const b = await cb.board({ scope: "all", teamId: t.id }, { staffId: CAST.lena.staffId, name: CAST.lena.name }, now);
       const openCases = b.needsYou.length + (b.waitingForOthers?.length ?? 0) + b.onTrack.length;
@@ -183,7 +183,7 @@ describe("on the seeded demo", () => {
   });
 
   it("keeps a closed case with open work on the board: the same work the team counts", async () => {
-    const cb = new CaseViewService(orm.em, noDocuments);
+    const cb = new CaseViewService(orm.em);
     const board = await cb.board({ scope: "all", manager: PARTNER }, katrin, now);
     expect(board.closedToday).toEqual([]);
     // The lock is not due now (U1-12). It stays on the board, not waiting for her.
@@ -206,7 +206,7 @@ describe("on the seeded demo", () => {
   });
 
   it("GET /apartments: the lift on every apartment of its building, with the case's title and attention", async () => {
-    const cb = new CaseViewService(orm.em, noDocuments);
+    const cb = new CaseViewService(orm.em);
     const apartments = apartmentsOf();
     const list = await apartments.list({}, now);
     const hof = list.filter((a) => a.buildingName === "Hofgarten Residenz");

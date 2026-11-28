@@ -21,10 +21,6 @@ import { CopilotController } from "../src/copilot/copilot.controller.js";
 import { CopilotModule } from "../src/copilot/copilot.module.js";
 import { SuggestionsController } from "../src/dispatcher/suggestions.controller.js";
 import { DispatcherModule } from "../src/dispatcher/dispatcher.module.js";
-import { DocumentSchema } from "../src/documents/document.entity.js";
-import { DocumentsController } from "../src/documents/documents.controller.js";
-import { DocumentsModule } from "../src/documents/documents.module.js";
-import { DocumentsService } from "../src/documents/documents.service.js";
 import { DomainModule } from "../src/domain/domain.module.js";
 import { AttachmentSchema, BuildingSchema, CaseSchema, CitySchema, ManagerSchema, MessageSchema, OwnerSchema, PropertySchema, ReservationSchema, TeamSchema, TicketSchema, UnitSchema } from "../src/entities/index.js";
 import { setSecret } from "../src/domain/access-codes.js";
@@ -47,7 +43,7 @@ import { LearningModule } from "../src/learning/learning.module.js";
 import config from "../src/mikro-orm.config.js";
 import { ApartmentsService } from "../src/read/apartments.service.js";
 import { JobViewService } from "../src/read/job-view.js";
-import { CaseViewService, noDocuments } from "../src/read/case-view/service.js";
+import { CaseViewService } from "../src/read/case-view/service.js";
 import { ReadModule } from "../src/read/read.module.js";
 import { RoomFactsService } from "../src/read/room-facts.service.js";
 import { seedBase } from "../src/seed/base.js";
@@ -130,7 +126,7 @@ let orm: MikroORM;
 let app: INestApplication;
 let base: string;
 /** One case of each manager, with what hangs off it. */
-type Ids = { caseId: string; conversationId: string; ticketId: string; ticketKey: string; documentId: string | null; unitCode: string; unitId: string; reservationId: string };
+type Ids = { caseId: string; conversationId: string; ticketId: string; ticketKey: string; unitCode: string; unitId: string; reservationId: string };
 let berlin: Ids;
 let munich: Ids;
 
@@ -149,13 +145,11 @@ const get = (path: string, who: Record<string, string>) => call("GET", path, who
 
 async function idsOf(manager: string, where: Record<string, unknown> = {}): Promise<Ids> {
   const em = orm.em.fork();
-  // The newest guest case with papers and a ticket.
+  // The newest guest case with a ticket.
   const cases = await em.find(CaseSchema, { unit: { manager }, origin: "guest", status: { $nin: ["resolved", "closed"] }, ...where }, { populate: ["unit"], orderBy: { createdAt: "desc" } });
-  const docs = await em.find(DocumentSchema, { case: { $in: cases.map((c) => c.id) } });
-  const c = cases.find((c) => docs.some((d) => d.case?.id === c.id)) ?? cases[0]!;
+  const c = cases[0]!;
   const t = (await em.find(TicketSchema, { case: c.id }))[0]!;
-  const d = docs.find((d) => d.case?.id === c.id);
-  return { caseId: c.id, conversationId: c.conversation.id, ticketId: t.id, ticketKey: t.key, documentId: d?.id ?? null, unitCode: c.unit.idReference, unitId: c.unit.id, reservationId: c.reservation!.id };
+  return { caseId: c.id, conversationId: c.conversation.id, ticketId: t.id, ticketKey: t.key, unitCode: c.unit.idReference, unitId: c.unit.id, reservationId: c.reservation!.id };
 }
 
 beforeAll(async () => {
@@ -178,7 +172,6 @@ beforeAll(async () => {
       AccessModule,
       ReadModule,
       StreamModule,
-      DocumentsModule,
       CopilotModule,
       DispatcherModule,
       LearningModule,
@@ -190,12 +183,6 @@ beforeAll(async () => {
   app = moduleRef.createNestApplication({ logger: false });
   await app.listen(0, "127.0.0.1");
   base = (await app.getUrl()).replace("[::1]", "127.0.0.1");
-  // The papers as the running app writes them (the seed's own services write none).
-  const documents = app.get(DocumentsService);
-  for (const x of [berlin, munich]) {
-    await documents.syncCase(x.caseId);
-    x.documentId = (await orm.em.fork().findOne(DocumentSchema, { case: x.caseId }))?.id ?? null;
-  }
   // Fixie's proposals from the seed's closed cases (Berlin's and Munich's), as a reset makes them.
   expect((await call("POST", "/playbooks/learn", LENA, {})).status).toBe(200);
 });
@@ -213,7 +200,6 @@ const reads = (x: Ids) => [
   `/cases/${x.caseId}/messages`,
   `/cases/${x.caseId}/stay`,
   `/cases/${x.caseId}/apartment`,
-  `/cases/${x.caseId}/documents`,
   `/conversations/${x.conversationId}`,
   `/conversations/${x.conversationId}/messages?internal=1`,
   `/conversations/${x.conversationId}/copilot?source=rules`,
@@ -223,7 +209,6 @@ const reads = (x: Ids) => [
   `/jobs/${x.ticketId}/timeline`,
   `/cases/${x.caseId}/jobs`,
   `/suggestions?caseId=${x.caseId}`,
-  ...(x.documentId ? [`/documents/${x.documentId}`] : []),
 ];
 
 describe("by address", () => {
@@ -241,7 +226,6 @@ describe("by address", () => {
   });
 
   it("every read by id: 404 for Katrin on Arbio's, 200 on her own; Lena reads both", async () => {
-    expect(munich.documentId).toBeTruthy();
     const ids = Object.values(berlin).filter((v): v is string => typeof v === "string" && v.length > 6);
     for (const path of reads(berlin)) {
       const r = await get(path, KATRIN);
@@ -272,7 +256,7 @@ describe("by address", () => {
       ["POST", `/cases/${berlin.caseId}/close`, { to: "resolved" }],
       ["POST", `/cases/${berlin.caseId}/set-severity`, { to: "low" }],
       ["POST", `/cases/${berlin.caseId}/move-guest`, { unitId: free!.unitId }],
-      ["POST", `/cases/${berlin.caseId}/documents`, { kind: "refund" }],
+      ["POST", `/cases/${berlin.caseId}/refunds`, { amountCents: 5000, reason: "No hot water for a night" }],
       ["POST", `/jobs/${berlin.ticketKey}/move`, { to: "acknowledged" }],
       ["POST", `/jobs/${berlin.ticketKey}/take`],
       ["POST", `/jobs/${berlin.ticketId}/assign`, { assignee: "Katrin Huber" }],
@@ -487,11 +471,11 @@ describe("the ops stream", () => {
     expect(lena).toContain(berlin.conversationId);
   });
 
-  it("job, case and paper events too: Katrin hears Munich's only", async () => {
+  it("job, case and refund events too: Katrin hears Munich's only", async () => {
     const changes = async () => {
       await call("POST", `/jobs/${berlin.ticketId}/comment`, LENA, { text: "Berlin job note" });
       await call("POST", `/cases/${berlin.caseId}/set-severity`, LENA, { to: "high" });
-      await call("POST", `/cases/${berlin.caseId}/documents`, LENA, { kind: "stay_confirmation" });
+      await call("POST", `/cases/${berlin.caseId}/refunds`, LENA, { amountCents: 2000, reason: "A night without hot water" });
       await call("POST", `/jobs/${munich.ticketId}/comment`, LENA, { text: "Munich job note" });
     };
     const katrin = await heard("katrin", changes);
@@ -522,7 +506,7 @@ it("Ask Fixie: for Katrin the tools and the page on screen are Isar Homes' only"
   const s = services(orm);
   const { model, prompts } = scriptedModel([{ tools: [{ name: "find_tickets", input: { includeClosed: true } }] }, { text: "Here is what is open." }]);
   const board = new JobViewService(orm.em, s.conversations);
-  const apartments = new ApartmentsService(orm.em, board, new CaseViewService(orm.em, noDocuments));
+  const apartments = new ApartmentsService(orm.em, board, new CaseViewService(orm.em));
   const assistant = new AssistantService(new AgentsService(s.cases, s.tickets, s.workflow, model, board, apartments), board, new RoomFactsService(orm.em, s.conversations, board), apartments, s.conversations, new AccessService(orm.em));
   const ask: UIMessage = { id: "m1", role: "user", parts: [{ type: "text", text: "what is open?" }] };
   for await (const _ of assistant.chat([ask], { path: "/board", conversationId: berlin.conversationId, ticketKey: berlin.ticketKey, apartmentCode: berlin.unitCode }, { type: "staff", staffId: "katrin", name: "Katrin Huber" }) as unknown as AsyncIterable<UIMessageChunk>);
@@ -539,7 +523,7 @@ it("Ask Fixie: get_ticket and get_apartment answer Arbio's as missing for Katrin
     { text: "Done." },
   ]);
   const board = new JobViewService(orm.em, s.conversations);
-  const apartments = new ApartmentsService(orm.em, board, new CaseViewService(orm.em, noDocuments));
+  const apartments = new ApartmentsService(orm.em, board, new CaseViewService(orm.em));
   const assistant = new AssistantService(new AgentsService(s.cases, s.tickets, s.workflow, model, board, apartments), board, new RoomFactsService(orm.em, s.conversations, board), apartments, s.conversations, new AccessService(orm.em));
   const ask: UIMessage = { id: "m1", role: "user", parts: [{ type: "text", text: "tell me about these" }] };
   for await (const _ of assistant.chat([ask], { path: "/board" }, { type: "staff", staffId: "katrin", name: "Katrin Huber" }) as unknown as AsyncIterable<UIMessageChunk>);
@@ -555,7 +539,7 @@ it("Fixie in an Isar Homes room answers within Isar Homes, whoever asks (Lena to
   const s = services(orm);
   const { model, prompts } = scriptedModel([{ tools: [{ name: "find_tickets", input: { includeClosed: true } }] }, { text: "Here is what is open." }]);
   const board = new JobViewService(orm.em, s.conversations);
-  const apartments = new ApartmentsService(orm.em, board, new CaseViewService(orm.em, noDocuments));
+  const apartments = new ApartmentsService(orm.em, board, new CaseViewService(orm.em));
   const assistant = new AssistantService(new AgentsService(s.cases, s.tickets, s.workflow, model, board, apartments), board, new RoomFactsService(orm.em, s.conversations, board), apartments, s.conversations, new AccessService(orm.em));
   const lena = { type: "staff" as const, staffId: LENA_ID, name: "Lena Hartmann" };
   await s.conversations.post(munich.conversationId, { role: "staff", text: "@Fixie what is open in Berlin?", audience: "team" }, lena);
@@ -575,7 +559,7 @@ it("Fixie in an Isar Homes room answers within Isar Homes, whoever asks (Lena to
 it("the copilot's tools read only the conversation's own manager's", async () => {
   const s = services(orm);
   const board = new JobViewService(orm.em, s.conversations);
-  const apartments = new ApartmentsService(orm.em, board, new CaseViewService(orm.em, noDocuments));
+  const apartments = new ApartmentsService(orm.em, board, new CaseViewService(orm.em));
   const deps = new AgentsService(s.cases, s.tickets, s.workflow, undefined, board, apartments, undefined, new AccessService(orm.em)).modelDeps.staff;
   const bound = { conversationId: munich.conversationId, reservationId: munich.reservationId };
   await expect(deps.reservationContext(berlin.reservationId, bound)).rejects.toThrow(`No stay ${berlin.reservationId}`);

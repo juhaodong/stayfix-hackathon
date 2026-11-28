@@ -1,10 +1,9 @@
 import { unitWhere, guestUnitOf, accessStepsOf, resolvedOf, appliancesOfUnit } from "../domain/places.js";
 import { PROBLEM_CASES } from "../domain/cases.service.js";
 import { EntityManager } from "@mikro-orm/postgresql";
-import { Injectable, NotFoundException, Optional } from "@nestjs/common";
+import { Injectable, NotFoundException } from "@nestjs/common";
 import { OPEN_TICKET_STATUSES } from "@stayfix/contracts";
 import type * as C from "@stayfix/contracts";
-import { DocumentsService } from "../documents/documents.service.js";
 import { HANDOVER_STEP, scopeUnitIds } from "../domain/tickets.service.js";
 import { CaseSchema, CitySchema, ManagerSchema, ReservationSchema, TicketSchema, UnitSchema, type Case, type Reservation, type Ticket, type Unit } from "../entities/index.js";
 import { JobViewService } from "./job-view.js";
@@ -25,7 +24,6 @@ export class ApartmentsService {
     private readonly em: EntityManager,
     private readonly board: JobViewService,
     private readonly caseBoard: CaseViewService,
-    @Optional() private readonly documents?: DocumentsService,
   ) {}
 
   /** Arbio and the partner managers (Verwalter) on the platform. */
@@ -94,7 +92,6 @@ export class ApartmentsService {
         insurer: u.owner.insurer ?? null,
         policyNumber: u.owner.policyNumber ?? null,
       },
-      ...(this.documents ? { documents: await this.documents.listForUnit(u.id) } : {}),
     };
   }
 

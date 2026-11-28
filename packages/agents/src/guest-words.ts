@@ -85,37 +85,6 @@ export function answerOf(text: string): "yes" | "no" | "mixed" | "none" {
   return pos && neg ? "mixed" : pos ? "yes" : neg ? "no" : "none";
 }
 
-/** Papers a guest can ask for (request_document). The landlord's confirmation first: it also says "confirmation". */
-/**
- * A paper the guest asks for by its name: "a confirmation of my stay", "proof of stay", "a landlord
- * confirmation", "Wohnungsgeberbestätigung", "for the registration office". "I confirm it works" or
- * "written confirmation that someone is coming" are not one.
- */
-const PAPERS: [RegExp, "stay_confirmation" | "landlord_confirmation"][] = [
-  [/wohnungsgeberbest|wohnungsgeber|meldebest|\blandlord['’]?s? (confirmation|certificate|form|letter)|\b(confirmation|certificate|form|paper|letter)s? (for|from) (the )?(registration office|landlord|bürgeramt|anmeldung)|\bfor (the |my )?(registration office|anmeldung|bürgeramt)/i, "landlord_confirmation"],
-  [/aufenthaltsbest|\b(confirmation|certificate|proof) (of|for) (my |our |the )?stay|\bstay (confirmation|certificate)|\bconfirm(ation)? (that )?(i|we) (stayed|am staying|are staying|stay)\b/i, "stay_confirmation"],
-];
-
-/** The paper the guest asks for, if they ask for one by its name. */
-export function paperAsked(text: string): "stay_confirmation" | "landlord_confirmation" | null {
-  return PAPERS.find(([re]) => re.test(text))?.[1] ?? null;
-}
-
-const NO_PAPER =
-  /\b(?:don['’]?t|do not|doesn['’]?t|no longer|not)\s+(?:need|want)\s+(?:(?:a|an|the|my|our|that|this|any)\s+)?(?:written\s+)?(?:stay confirmation|confirmation of (?:my |our |the )?stay|proof of (?:my |our )?stay|landlord['’]?s? confirmation|wohnungsgeber\S*|confirmation|it)\b(?:\s+any ?more)?/i;
-
-/**
- * The one detector both concierges use (the rules, and the model's note): a paper asked for by its
- * name, never in an answer to "is it working now?", never when the guest says they do not need one.
- */
-export function paperRequested(text: string, activeStage: string | null | undefined): "stay_confirmation" | "landlord_confirmation" | null {
-  if (activeStage === "confirm") return null;
-  // A "no" counts only right before the paper's name, in the same clause ("I no longer need the stay
-  // confirmation"), not anywhere in the message ("I don't want to bother you, but could I get …").
-  if (NO_PAPER.test(text)) return null;
-  return paperAsked(text);
-}
-
 /** Contractions written out, so "isn't clean" finds the signal "not clean" (one rule with the playbooks'). */
 const normalise = normaliseForSignals;
 

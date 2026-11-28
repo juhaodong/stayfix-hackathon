@@ -15,11 +15,10 @@ function before(type: string): string[] {
   return withPage(legacy(type, always));
 }
 function legacy(type: string, always: string[]): string[] {
-  if (type.startsWith("message.") || type.startsWith("conversation.")) return [...always, "messages", "teams", "apartments"];
+  if (type.startsWith("message.") || type.startsWith("conversation.") || type.startsWith("call.")) return [...always, "messages", "teams", "apartments"];
   // The owner's ask and answer on a cost are decision events.
-  if (type.startsWith("ticket.") || type.startsWith("decision.")) return [...always, "teams", "apartments", "relocation"];
+  if (type.startsWith("ticket.") || type.startsWith("decision.") || type.startsWith("appointment.")) return [...always, "teams", "apartments", "relocation"];
   if (type.startsWith("case.") || type.startsWith("reservation.")) return [...always, "messages", "teams", "apartments", "relocation"];
-  if (type === "document.changed") return [...always, "documents", "apartments"];
   if (type.startsWith("playbook.")) return [...always, "playbooks"];
   return always;
 }

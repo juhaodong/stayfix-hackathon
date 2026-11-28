@@ -4,8 +4,7 @@ import type { Playbook } from "../types.js";
  * Workflows the catalogue shows before the engine runs them: the Playbooks page lists
  * them, nothing classifies a case into them. Each has what its row and its flow need.
  */
-const comms = (paperStatement: string, acknowledge: string): Playbook["guestComms"] => ({
-  paperStatement,
+const comms = (acknowledge: string): Playbook["guestComms"] => ({
   acknowledge,
   escalated: "I've asked a colleague to help with this. I'll write here as soon as I know more.",
   ticketAcknowledged: "A colleague is on it.",
@@ -28,7 +27,7 @@ export const checkinDetailsMissing: Playbook = {
   escalateWhen: [{ kind: "guest_requests_human" }],
   tickets: [],
   ends: ["answered", "handed_to_person"],
-  guestComms: comms("Your check-in details were missing.", "Let me get you your check-in details."),
+  guestComms: comms("Let me get you your check-in details."),
   staffTips: ["The details show on the reservation page once the stay is paid: check the payment first."],
 };
 
@@ -47,7 +46,7 @@ export const outstandingPayment: Playbook = {
   escalateWhen: [{ kind: "guest_requests_human" }],
   tickets: [],
   ends: ["answered", "handed_to_person"],
-  guestComms: comms("You asked how to pay what is left.", "Here is how to pay what is left."),
+  guestComms: comms("Here is how to pay what is left."),
   staffTips: ["The guest pays on the reservation page; never take card numbers in the chat."],
 };
 
@@ -76,7 +75,7 @@ export const moveApartment: Playbook = {
   papers: ["apartment_change"],
   tickets: [],
   ends: ["moved", "answered"],
-  guestComms: comms("You were moved to another apartment.", "I'm sorry. Let me see what we can do."),
+  guestComms: comms("I'm sorry. Let me see what we can do."),
   staffTips: ["Moves stay within one manager and one city; the repair stays for the next guest."],
 };
 
@@ -105,7 +104,7 @@ export const extendStay: Playbook = {
   stayChange: "extend",
   tickets: [],
   ends: ["extended", "answered"],
-  guestComms: comms("You asked to extend your stay.", "Let me check whether you can stay longer."),
+  guestComms: comms("Let me check whether you can stay longer."),
   staffTips: ["Check the next arrival first; a colleague confirms the price before anything is promised."],
 };
 
@@ -124,7 +123,7 @@ export const cancelOrChangeBooking: Playbook = {
   escalateWhen: [{ kind: "guest_requests_human" }],
   tickets: [],
   ends: ["answered"],
-  guestComms: comms("You asked to cancel or change your booking.", "Cancellations and changes go through the platform you booked on."),
+  guestComms: comms("Cancellations and changes go through the platform you booked on."),
   staffTips: ["Cancellations are made on the booking platform, not with us."],
 };
 
@@ -143,7 +142,7 @@ export const invoiceOrProof: Playbook = {
   papers: ["stay_confirmation", "landlord_confirmation"],
   tickets: [],
   ends: ["paper_sent", "handed_to_person"],
-  guestComms: comms("You asked for a paper about your stay.", "I can prepare that for you."),
+  guestComms: comms("I can prepare that for you."),
   staffTips: ["An invoice is done within 48 hours; a proof of stay is a stay confirmation Fixie writes."],
 };
 
@@ -182,6 +181,6 @@ export const turnoverCleaning: Playbook = {
     },
   ],
   ends: ["ready_next_guest", "checked"],
-  guestComms: comms("The apartment was cleaned after your stay.", "The apartment is being prepared."),
+  guestComms: comms("The apartment is being prepared."),
   staffTips: ["Same-day arrival: this cleaning comes first in the round."],
 };

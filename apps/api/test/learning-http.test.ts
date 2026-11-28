@@ -98,7 +98,7 @@ describe("learning over http", () => {
     expect(catalogue.rows.length).toBeGreaterThanOrEqual(18);
     expect(catalogue.rows.some((r) => r.names.some((n) => n.id === "no_hot_water"))).toBe(true);
     const detail = PlaybookDetail.parse((await get("/playbooks/no_hot_water")).body);
-    expect(detail.chapters.map((c) => c.chapter)).toContain("Documents Fixie writes");
+    expect(detail.chapters.map((c) => c.chapter)).toContain("Work that opens");
     expect(detail.proposals).toHaveLength(1);
     expect((await get("/playbooks/nope")).status).toBe(404);
   });

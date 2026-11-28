@@ -69,7 +69,6 @@ export const refundRequest: Playbook = {
   tickets: [],
   ends: ["refund_sent", "no_refund", "answered"],
   guestComms: {
-    paperStatement: "You asked for a refund for your stay.",
     acknowledge: "I'm sorry this stay was not what it should be. Let me pass this on.",
     escalated: "Thanks for telling me. A colleague who decides refunds will look at this today, and you'll hear from us here.",
     ticketAcknowledged: "A colleague is looking at your request.",

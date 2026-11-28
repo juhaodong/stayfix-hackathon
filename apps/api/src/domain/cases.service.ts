@@ -23,14 +23,7 @@ const isStayRequest = (playbookId: string | null | undefined) => {
   return !!p && (p.group === "stay" || p.group === "money" || p.group === "info");
 };
 
-/**
- * A guest asked for a paper (a stay confirmation) without having a problem: the case the paper
- * hangs on. It is not the guest's problem: it is never the conversation's open case (a real
- * problem opens its own case beside it), the concierge never works it, the guest never sees it,
- * and it closes by itself once no paper of it waits any more.
- */
-export const DOCUMENT_REQUEST = "document_request";
-/** The guest's problems: every case but a document request. Spread into any query for "the conversation's case". */
+/** The guest's problems. Spread into any query for "the conversation's case". */
 export const PROBLEM_CASES = { kind: "problem" } as const;
 const PROBLEM = PROBLEM_CASES;
 
@@ -41,19 +34,8 @@ export class CasesService {
     private readonly bus: EventBus,
   ) {}
 
-  /** Opens a case, or returns the conversation's case that is still open. A document request is opened only by openDocumentRequest. */
+  /** Opens a case, or returns the conversation's case that is still open. */
   async open(input: C.OpenCase, actor: C.Actor, uow?: Uow): Promise<C.Case> {
-    if (input.playbookId === DOCUMENT_REQUEST) throw new BadRequestException(`"${DOCUMENT_REQUEST}" is not a problem: documents open their own case`);
-    return this.openAny({ ...input, kind: "problem" as const }, actor, uow);
-  }
-
-  /** The case a paper the guest asked for hangs on, when the guest has no open problem (DocumentsService). */
-  async openDocumentRequest(conversationId: string, summary: string, actor: C.Actor, uow?: Uow): Promise<C.Case> {
-    return this.openAny({ conversationId, playbookId: null, kind: "document_request", summary }, actor, uow);
-  }
-
-  private async openAny(input: Omit<C.OpenCase, "playbookId"> & { playbookId: string | null; kind: C.CaseKind }, actor: C.Actor, uow?: Uow): Promise<C.Case> {
-    const request = input.kind === "document_request";
     return this.bus.within(uow, async ({ em, emit }) => {
       const conv = await em.findOneOrFail(ConversationSchema, input.conversationId, {
         populate: ["reservation"],
@@ -61,13 +43,7 @@ export class CasesService {
       });
       // A team case's conversation has no guest; its case is opened with it (openTeam).
       if (!conv.reservation) throw new BadRequestException(`Conversation ${conv.id} has no guest: open a team case with POST /cases and origin: "team"`);
-      // A document request is never "the open case": a problem opens beside it, and a second request
-      // joins the first.
-      const all = await em.find(
-        CaseSchema,
-        { conversation: conv.id, status: { $nin: CLOSED }, ...(request ? { kind: "document_request" as const } : PROBLEM) },
-        { orderBy: { createdAt: "desc" } },
-      );
+      const all = await em.find(CaseSchema, { conversation: conv.id, status: { $nin: CLOSED }, ...PROBLEM }, { orderBy: { createdAt: "desc" } });
       // A danger to people (a smell of gas during a hot-water case, or during a water leak) is its
       // own case, opened beside an open one of another kind, which keeps its work. Another problem while
       // a danger is open is never the danger: it joins the open case that is not a danger, or opens beside.
@@ -75,20 +51,18 @@ export class CasesService {
       // and "anything else" joins the open case unless that is only a request about the stay.
       const open = isDanger(input.playbookId)
         ? all.find((c) => c.playbookId === input.playbookId)
-        : request
-          ? all[0]
-          : input.playbookId === FALLBACK_PLAYBOOK_ID
-            ? all.find((c) => !isDanger(c.playbookId) && !isStayRequest(c.playbookId))
-            : all.find((c) => c.playbookId === input.playbookId);
+        : input.playbookId === FALLBACK_PLAYBOOK_ID
+          ? all.find((c) => !isDanger(c.playbookId) && !isStayRequest(c.playbookId))
+          : all.find((c) => c.playbookId === input.playbookId);
       if (open) return toCaseDto(open);
-      const severity = input.severity ?? getPlaybook(input.playbookId)?.defaultSeverity ?? (request ? "low" : "medium");
+      const severity = input.severity ?? getPlaybook(input.playbookId)?.defaultSeverity ?? "medium";
       const c = em.create(CaseSchema, {
         id: newId("cas"),
         key: await nextCaseKey(em),
         conversation: conv,
         reservation: conv.reservation,
         unit: conv.reservation.unit,
-        kind: input.kind,
+        kind: "problem",
         playbookId: input.playbookId,
         playbookRevision: input.playbookId ? revisionOf(input.playbookId) : null,
         severity,
@@ -177,9 +151,7 @@ export class CasesService {
       },
       { orderBy: { createdAt: "desc" } },
     );
-    // The guest's problems first (newest first); a document request only after them.
-    const req = (c: Case) => (c.kind === "document_request" ? 1 : 0);
-    return rows.sort((a, b) => req(a) - req(b)).map(toCaseDto);
+    return rows.map(toCaseDto);
   }
 
   async setStatus(id: string, to: C.CaseStatus, actor: C.Actor, uow?: Uow, opts: { unconfirmed?: boolean } = {}): Promise<C.Case> {

@@ -13,13 +13,6 @@ type DomainEventRow
 
 import { GuestQuote } from "./guest.js";
 
-/** What the case panel lists, and what the "document" reason looks at. */
-export interface CaseDocuments {
-  forCases(caseIds: string[]): Promise<C.DocumentSummary[]>;
-  /** Cases with a paper waiting for a person's OK, open or closed: they stay in "needs you" until it is decided. */
-  waitingCaseIds(): Promise<string[]>;
-}
-
 export type PhaseStep = { at: Date; job: Omit<C.JobPhaseInput, "department" | "scheduledDate" | "scheduledTime"> };
 
 /** One ticket of a case, with what its events say about it. */
@@ -45,6 +38,8 @@ export interface TicketFacts {
   /** The "asked for a person" ticket's reason; absent on other tickets. */
   handoverKind?: C.HandoverKind | null;
   ownerApproval: C.OwnerApproval | null;
+  /** When a colleague last reminded the owner of the open ask. */
+  ownerRemindedAt?: Date | null;
   /** The latest cost estimate, in euro (null: none yet). */
   costEstimateEur?: number | null;
   ownerName: string | null;
@@ -150,7 +145,8 @@ export interface CaseFacts {
   afterQuestion?: { question: string; at?: Date; words: GuestQuote } | null;
   tickets: TicketFacts[];
   suggestions: C.TicketSuggestion[];
-  documents: C.DocumentSummary[];
+  /** The case's refunds, newest first. */
+  refunds: C.Decision[];
   /** Next check-ins at the place (the apartment, or every apartment of the building), soonest first. */
   arrivals: { checkIn: Date; guests: number }[];
   /** The guest was moved for this case: where to and when. `place` stays the apartment with the problem. */
@@ -166,7 +162,7 @@ export interface CaseFacts {
   latestInConversation?: boolean;
   /**
    * The guest asked for money and nobody has decided yet: since the first ask after the last
-   * "No refund". A refund sent after it settles it too (read from `documents`).
+   * "No refund". A refund decided after it settles it too (read from `refunds`).
    */
   refundMarks?: RefundMark[];
   /** Who is on duty in guest communication for this apartment's manager (decides for a guest who lives with a hold). */

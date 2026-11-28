@@ -6,7 +6,7 @@ import { DispatcherAgentService } from "../src/dispatcher/dispatcher-agent.servi
 import { SuggestionsService } from "../src/domain/suggestions.service.js";
 import { ApartmentsService } from "../src/read/apartments.service.js";
 import { JobViewService } from "../src/read/job-view.js";
-import { CaseViewService, noDocuments } from "../src/read/case-view/service.js";
+import { CaseViewService } from "../src/read/case-view/service.js";
 import { createTestOrm, resetDb, services } from "./db.js";
 import { scriptedModel } from "./mock-model.js";
 
@@ -35,7 +35,7 @@ async function escalated(model?: ReturnType<typeof scriptedModel>["model"]) {
   const { tickets } = await s.workflow.escalate({ caseId: c.id, selfServeFailed: true, selfServeRounds: 1, guestRequestedHuman: false }, agent);
   const fix = tickets.find((t) => t.guestFacing)!;
   const agents = new AgentsService(s.cases, s.tickets, s.workflow, model);
-  const runner = new DispatcherAgentService(orm.em, agents, s.cases, s.conversations, s.tickets, s.workflow, suggestions, s.relocation, new ApartmentsService(orm.em, new JobViewService(orm.em, s.conversations), new CaseViewService(orm.em, noDocuments)));
+  const runner = new DispatcherAgentService(orm.em, agents, s.cases, s.conversations, s.tickets, s.workflow, suggestions, s.relocation, new ApartmentsService(orm.em, new JobViewService(orm.em, s.conversations), new CaseViewService(orm.em)));
   return { s, suggestions, runner, c, conv, fix };
 }
 

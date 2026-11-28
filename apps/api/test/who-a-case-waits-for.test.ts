@@ -7,7 +7,7 @@ import type { MikroORM } from "@mikro-orm/postgresql";
 import type { Actor } from "@stayfix/contracts";
 import { afterAll, beforeAll, beforeEach, expect, it } from "vitest";
 import { ReservationSchema, TeamSchema, UnitSchema } from "../src/entities/index.js";
-import { CaseViewService, noDocuments } from "../src/read/case-view/service.js";
+import { CaseViewService } from "../src/read/case-view/service.js";
 import { createTeam, createTestOrm, resetDb, services, legacyUnit, legacyReservation } from "./db.js";
 
 const concierge: Actor = { type: "agent", agentId: "concierge" };
@@ -44,7 +44,7 @@ async function askedForPerson(reservationId = "r1") {
   await s.conversations.post(conv.id, { role: "guest", text: "No hot water. Can I talk to a real person?", audience: "everyone" }, { type: "guest" });
   const c = await s.cases.open({ conversationId: conv.id, playbookId: "no_hot_water", summary: "No hot water" }, concierge);
   await s.workflow.escalate({ caseId: c.id, selfServeFailed: true, selfServeRounds: 1, guestRequestedHuman: true }, concierge);
-  return { s, conv, c, cb: new CaseViewService(orm.em, noDocuments) };
+  return { s, conv, c, cb: new CaseViewService(orm.em) };
 }
 
 it("puts the guest under 'Needs you now' only for the colleague asked; a lead sees it after 20 minutes, said so", async () => {
@@ -120,7 +120,7 @@ it("a job marked done that the guest says is not fixed needs the worker's team a
   await s.workflow.escalate({ caseId: c.id, selfServeFailed: true, selfServeRounds: 1, guestRequestedHuman: false, note: "Guest says it's still not working after the fix" }, concierge);
   expect((await s.tickets.get(fix.id)).status).toBe("todo");
 
-  const cb = new CaseViewService(orm.em, noDocuments);
+  const cb = new CaseViewService(orm.em);
   const jonas = (await cb.board({ scope: "all" }, JONAS)).needsYou.find((x) => x.caseId === c.id);
   expect(jonas).toMatchObject({ next: "you", needsYou: { reason: "not_fixed" } });
   expect(jonas!.line).toMatch(/^Anna says it is not fixed\. Tom marked it done at \d\d:\d\d\.$/);
@@ -217,7 +217,7 @@ it("everyone asked is asked, and after 20 minutes the whole guest communication 
 it("gives Jonas a partner's work that needs someone as the partner's, and Katrin as hers", async () => {
   const s = services(orm);
   const t = await s.tickets.create({ caseId: null, title: "Leak under the sink", description: "Water under the sink.", team: "property_management", scope: { kind: "unit", unitId: "u3" }, priority: "p2", slaMinutes: 60, playbookStep: null, guestFacing: false }, jonasActor);
-  const cb = new CaseViewService(orm.em, noDocuments);
+  const cb = new CaseViewService(orm.em);
   const jonas = await cb.board({ scope: "all" }, JONAS);
   expect(jonas.needsYou.map((x) => x.caseId)).not.toContain(t.caseId);
   expect(jonas.waitingForOthers?.find((x) => x.caseId === t.caseId)?.waitingFor).toMatchObject({ name: "Partner Homes", text: "Partner Homes, nobody yet" });

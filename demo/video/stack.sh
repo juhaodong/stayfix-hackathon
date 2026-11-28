@@ -11,6 +11,12 @@ mkdir -p "$WORK/logs"
 
 ENV_FILE=${ENV_FILE:-$(git rev-parse --path-format=absolute --git-common-dir)/../.env}
 VIDEO_DB=${VIDEO_DB:-stayfix_video}
+
+# restore drops and recreates this database: never let it point at another one (the .env may set it too).
+check_db() {
+  [[ "$VIDEO_DB" =~ ^stayfix_video[a-z0-9_]*$ ]] || { echo "VIDEO_DB must start with stayfix_video (got $VIDEO_DB)" >&2; exit 1; }
+}
+check_db
 V_API=${VIDEO_API_PORT:-3500}
 V_GUEST=${VIDEO_GUEST_PORT:-5573}
 V_OPS=${VIDEO_OPS_PORT:-5574}
@@ -22,6 +28,7 @@ load_env() {
   # shellcheck disable=SC1090
   [ -f "$ENV_FILE" ] && . "$ENV_FILE"
   set +a
+  check_db
   local base=${DATABASE_URL:-postgres://stayfix:stayfix@localhost:5441/stayfix}
   export DATABASE_URL=${base%/*}/$VIDEO_DB
   export API_PORT=$V_API VITE_API_URL=http://localhost:$V_API DEMO_RESET=on CORS_ORIGINS=

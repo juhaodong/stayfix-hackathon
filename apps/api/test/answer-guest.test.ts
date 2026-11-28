@@ -5,7 +5,7 @@ import { afterAll, beforeAll, beforeEach, expect, it } from "vitest";
 import { HANDOVER_STEP } from "../src/domain/case-workflow.service.js";
 import { TeamSchema } from "../src/entities/index.js";
 import { ConversationsController } from "../src/http/conversations.controller.js";
-import { CaseViewService, noDocuments } from "../src/read/case-view/service.js";
+import { CaseViewService } from "../src/read/case-view/service.js";
 import { wireDemoListeners } from "../src/seed/listeners.js";
 import { createTeam, createTestOrm, resetDb, services } from "./db.js";
 
@@ -45,7 +45,7 @@ it("gives the colleague who answers the guest the untaken guest-communication wo
   const repair = await s.tickets.create({ caseId: c.id, title: "Replace the router", description: "", team: "property_management", scope: { kind: "unit", unitId: "u1" }, priority: "p3", slaMinutes: null, playbookStep: null, guestFacing: false }, concierge);
   const taken = await s.tickets.create({ caseId: c.id, title: "Call the provider", description: "", team: "guest_communication", scope: { kind: "unit", unitId: "u1" }, priority: "p3", slaMinutes: null, playbookStep: null, guestFacing: false }, concierge);
   await s.tickets.assign(taken.id, { assignee: "Mia Fischer" }, concierge);
-  const cb = new CaseViewService(orm.em, noDocuments);
+  const cb = new CaseViewService(orm.em);
   expect((await cb.board({ scope: "all" }, { staffId: "lena", name: "Lena Meyer" })).needsYou[0]).toMatchObject({ caseId: c.id, needsYou: { reason: "guest_waiting" } });
 
   const before = s.published.length;
@@ -110,7 +110,7 @@ it("gives guest-communication work opened while a colleague answers to that coll
   // Work of another team opened now is not hers.
   const repair = await s.tickets.create({ caseId: c.id, title: "Replace the router", description: "", team: "property_management", scope: { kind: "unit", unitId: "u1" }, priority: "p3", slaMinutes: null, playbookStep: null, guestFacing: false }, { type: "agent", agentId: "dispatcher" });
   expect(repair.assignee).toBeNull();
-  const detail = await new CaseViewService(orm.em, noDocuments).detail(c.id, { staffId: "lena", name: "Lena Meyer" });
+  const detail = await new CaseViewService(orm.em).detail(c.id, { staffId: "lena", name: "Lena Meyer" });
   expect(detail.card).toMatchObject({ stage: "assigned", needsYou: null });
 });
 
@@ -134,7 +134,7 @@ it("releases what the colleague took by answering and has not started when they 
   expect((await s.tickets.get(check.id)).assignee).toBeNull(); // not started: back to the team
   expect((await s.tickets.get(started.id)).assignee).toBe("Lena Meyer"); // started: hers
   expect((await s.tickets.get(given.id)).assignee).toBe("Lena Meyer"); // given by a lead: hers
-  const cb = new CaseViewService(orm.em, noDocuments);
+  const cb = new CaseViewService(orm.em);
   expect((await cb.board({ scope: "all" }, { staffId: "jonas", name: "Jonas Becker" })).needsYou.find((x) => x.caseId === c.id)?.needsYou?.reason).toBe("unassigned");
 });
 
@@ -182,7 +182,7 @@ it("says 'moved' only while the move is what closed the case", async () => {
   const c = await s.cases.open({ conversationId: conv.id, playbookId: "no_hot_water", summary: "No hot water" }, concierge);
   await s.workflow.escalate({ caseId: c.id, selfServeFailed: true, selfServeRounds: 1, guestRequestedHuman: false }, concierge);
   await s.relocation.relocate(c.id, { unitId: "u2" }, lena);
-  const cb = new CaseViewService(orm.em, noDocuments);
+  const cb = new CaseViewService(orm.em);
   const viewer = { staffId: "lena", name: "Lena Meyer" };
   let d = await cb.detail(c.id, viewer);
   expect(d.card).toMatchObject({ place: "Unit u1", stage: "confirmed" });

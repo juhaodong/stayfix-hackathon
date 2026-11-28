@@ -14,7 +14,7 @@ import { draftChange, draftNew, type Basis, type Draft } from "./drafts.js";
 import { PlaybookProposalSchema, PlaybookRevisionSchema, type PlaybookProposal } from "./entities.js";
 import { findChanges, findNewPatterns, type ClosedCase } from "./finders.js";
 import { toProposalDto } from "./mappers.js";
-import { DOCUMENT_REQUEST, PROBLEM_CASES } from "../domain/cases.service.js";
+import { PROBLEM_CASES } from "../domain/cases.service.js";
 import { allTexts, privacyProblems } from "../domain/privacy.js";
 import { PlaybookWriter } from "./writer.js";
 

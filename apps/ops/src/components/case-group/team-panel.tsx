@@ -1,6 +1,6 @@
 import { placeOf, placeSentence, type FloorPlanView } from "@stayfix/contracts";
 import { CHANNEL_LABEL } from "@stayfix/contracts";
-import type { CaseApartment, ScheduleDay, ScheduleItem, CaseDocuments, CaseStay, CaseView, CaseWork, Document, DocumentSummary, FixCallout, PlaybookProgress, Severity, StatusMark, TeamNote, TicketStatus } from "@stayfix/contracts";
+import type { CaseApartment, ScheduleDay, ScheduleItem, CaseStay, CaseView, CaseWork, FixCallout, PlaybookProgress, Severity, StatusMark, TeamNote, TicketStatus } from "@stayfix/contracts";
 import { BroomIcon, ChevronRightIcon, CloseIcon, DoorIcon, EuroIcon, PauseIcon, RepairIcon } from "@stayfix/ui/compound/icon";
 import { markerIcon, PlanDrawing } from "@stayfix/ui/compound/floor-plan";
 import { cn } from "@stayfix/ui/lib/utils";
@@ -20,19 +20,17 @@ import { dateWord, dayWord, euros, eurosShort, fullDay } from "./words";
 
 // ── The panel and its tabs ────────────────────────────────────────────────────────────────────
 
-export type TeamTab = "work" | "docs" | "stay" | "apartment";
+export type TeamTab = "work" | "stay" | "apartment";
 const TABS: { id: TeamTab; label: string }[] = [
   { id: "work", label: "Work" },
-  { id: "docs", label: "Documents" },
   { id: "stay", label: "Stay" },
   { id: "apartment", label: "Apartment" },
 ];
 
 /**
- * The team panel's tabs: Work, Documents (with the count of papers waiting for the viewer),
- * Stay (not for a team case) and Apartment, and ×. Only the team reads anything under them.
+ * The team panel's tabs: Work, Stay (not for a team case) and Apartment, and ×. Only the team reads anything under them.
  */
-export function TeamTabs({ tab, onTab, onClose, papersForYou, withStay, inset = "drawer" }: { tab: TeamTab; onTab: (t: TeamTab) => void; onClose: () => void; papersForYou: number; withStay: boolean; inset?: "drawer" | "card" }) {
+export function TeamTabs({ tab, onTab, onClose, withStay, inset = "drawer" }: { tab: TeamTab; onTab: (t: TeamTab) => void; onClose: () => void; withStay: boolean; inset?: "drawer" | "card" }) {
   return (
     <div role="tablist" aria-label="Team panel" className={cn("flex h-14 shrink-0 items-center gap-6 border-b border-border", inset === "drawer" ? "px-6" : "px-5")}>
       {TABS.filter((t) => withStay || t.id !== "stay").map((t) => (
@@ -45,11 +43,6 @@ export function TeamTabs({ tab, onTab, onClose, papersForYou, withStay, inset = 
           className={cn("-mb-px inline-flex h-14 cursor-pointer items-center gap-[6px] border-b-2 border-transparent outline-none focus-visible:ring-3 focus-visible:ring-ring/50", TEXT_BASE, tab === t.id ? "border-foreground font-semibold text-foreground" : "text-muted-foreground hover:text-foreground")}
         >
           {t.label}
-          {t.id === "docs" && papersForYou > 0 && (
-            <Mark tone="attention" className={"ml-1"}>
-              {papersForYou}
-            </Mark>
-          )}
         </button>
       ))}
       <button type="button" className={cn(IB, "ml-auto")} aria-label="Close the team panel" onClick={onClose}>
@@ -318,122 +311,6 @@ export function WorkTab({ work, view, inset = "drawer", on = {} }: { work: CaseW
 }
 export type WorkHandlers = { take?: () => void; ask?: (name: string) => void; action?: (a: string) => void; accept?: (id: string) => void; dismiss?: (id: string) => void; note?: (text: string) => void };
 
-// ── Documents ────────────────────────────────────────────────────────────────────────────────
-
-/** A paper waits for this viewer: an OK, or a refund that waits for them as a lead. */
-const waitsForMe = (d: DocumentSummary) => d.status === "needs_ok" || (d.status === "waiting_lead" && !!d.waitingFor?.some((l) => l.id === ME.id));
-const DOC_MARK: Partial<Record<DocumentSummary["status"], StatusMark>> = {
-  draft: { word: "Draft", tone: "open" },
-  sent: { word: "Done", tone: "done" },
-  signed: { word: "Done", tone: "done" },
-  waiting_signature: { word: "Waiting for signature", tone: "open" },
-  waiting_lead: { word: "Waits for a lead", tone: "open" },
-  declined: { word: "Declined", tone: "hold" },
-};
-
-/**
- * The Documents tab: the paper that needs the viewer on top (a line, not a card), then every
- * paper as a row that opens it. Nothing Fixie writes leaves the team without a person.
- */
-export function DocsTab({ docs, inset = "drawer", onOpen, onDismiss, onAsk }: { docs: CaseDocuments; inset?: "drawer" | "card"; onOpen?: (id: string) => void; onDismiss?: (id: string) => void; onAsk?: () => void }) {
-  const mine = docs.documents.find(waitsForMe);
-  const rest = docs.documents.filter((d) => d !== mine);
-  return (
-    <div className={TAB_BODY[inset]}>
-      <OnlyYourTeam />
-      {mine && (
-        <Sect
-          title={
-            <>
-              {mine.title}
-              <Mark tone="attention" className={"ml-[6px]"}>
-                {mine.status === "needs_ok" ? "Needs your OK" : "Needs you"}
-              </Mark>
-            </>
-          }
-        >
-          <p>{mine.line}</p>
-          <div className="flex gap-2">
-            <button type="button" className={QB} onClick={() => onOpen?.(mine.id)}>
-              Read it
-            </button>
-            <button type="button" className={QB} onClick={() => onDismiss?.(mine.id)}>
-              Not needed
-            </button>
-          </div>
-        </Sect>
-      )}
-      <Sect title="All documents">
-        {rest.map((d) => {
-          const mark = DOC_MARK[d.status];
-          return (
-            <PRow key={d.id} className="cursor-pointer hover:bg-muted/50">
-              <button type="button" className={ROW_BUTTON} onClick={() => onOpen?.(d.id)}>
-                <RowText title={d.title} line={d.line} />
-              </button>
-              {mark && <StatusOf mark={mark} />}
-              <ChevronRightIcon aria-hidden="true" style={ICON_16} />
-            </PRow>
-          );
-        })}      </Sect>
-      <button type="button" className={cn(QB, "self-start")} onClick={onAsk}>
-        Ask Fixie to write a document
-      </button>
-    </div>
-  );
-}
-
-/**
- * One paper open in the panel: back and what this paper allows on one row ("Send to Anna" only
- * on a paper for the guest that waits for an OK), and the sheet: what goes out is what is read.
- */
-export function PaperSheet({ doc, guestFirst, inset = "drawer", onBack, onSend, onDownload }: { doc: Document; guestFirst: string | null; inset?: "drawer" | "card"; onBack?: () => void; onSend?: () => void; onDownload?: () => void }) {
-  const sendable = doc.audience === "guest" && doc.status === "needs_ok" && !!guestFirst;
-  const b = doc.body;
-  return (
-    <div className={TAB_BODY[inset]}>
-      <div className="flex items-center gap-2">
-        <button type="button" className={QB} onClick={onBack}>
-          Back
-        </button>
-        <span className="flex-1" />
-        <button type="button" className={QB} onClick={onDownload}>
-          Download
-        </button>
-        {sendable && (
-          <button type="button" className={QB} onClick={onSend}>
-            Send to {guestFirst}
-          </button>
-        )}
-      </div>
-      <article className="flex flex-col gap-[10px] rounded-md bg-white p-6 text-[13px]/[1.5] text-[#181818] shadow-[0_1px_0_rgb(0_0_0/6%)]">
-        <h4 className="m-0 text-base font-bold">{b.title}</h4>
-        <span className="text-[#6a6a6a]">
-          {b.issuer} · {b.dateLine}
-        </span>
-        {b.sections.map((s, i) =>
-          s.kind === "facts" ? (
-            <dl key={i} className="m-0 grid grid-cols-[110px_1fr] gap-x-3 gap-y-1">
-              {s.rows.map((r) => (
-                <Fragment key={r.label}>
-                  <dt className="text-[#6a6a6a]">{r.label}</dt>
-                  <dd className="m-0">{r.value}</dd>
-                </Fragment>
-              ))}
-            </dl>
-          ) : s.kind === "text" ? (
-            s.paragraphs.map((p) => (
-              <p key={p} className="m-0">
-                {p}
-              </p>
-            ))
-          ) : null,
-        )}
-      </article>
-    </div>
-  );
-}
-
 // ── Stay ─────────────────────────────────────────────────────────────────────────────────────
 
 const CHANNEL: Record<CaseStay["booking"]["channel"], string> = CHANNEL_LABEL;
@@ -442,10 +319,10 @@ const at = (iso: string) => `${fullDay(iso)}, ${clock(iso)}`;
 
 /**
  * The Stay tab (not for a team case): this guest's booking only. The contact is the team's
- * (an owner never sees a guest's name or contact); payment, extras, refunds (a refund opens its
- * paper) and the other cases of this stay.
+ * (an owner never sees a guest's name or contact); payment, extras, refunds and the other cases of
+ * this stay.
  */
-export function StayTab({ stay, guest, inset = "drawer", onPaper, onCase, bare = false }: { stay: CaseStay; guest: NonNullable<CaseView["guest"]>; inset?: "drawer" | "card"; onPaper?: (id: string) => void; onCase?: (id: string) => void; /** The host already says "Only your team sees this." */ bare?: boolean }) {
+export function StayTab({ stay, guest, inset = "drawer", onCase, bare = false }: { stay: CaseStay; guest: NonNullable<CaseView["guest"]>; inset?: "drawer" | "card"; onCase?: (id: string) => void; /** The host already says "Only your team sees this." */ bare?: boolean }) {
   return (
     <div className={TAB_BODY[inset]}>
       {!bare && <OnlyYourTeam />}
@@ -478,12 +355,9 @@ export function StayTab({ stay, guest, inset = "drawer", onPaper, onCase, bare =
       {stay.refunds.length > 0 && (
         <Sect title="Refunds">
           {stay.refunds.map((r) => (
-            <PRow key={r.documentId}>
-              <button type="button" className={ROW_BUTTON} onClick={() => onPaper?.(r.documentId)}>
-                <RowText title={r.title} line={r.line} />
-              </button>
+            <PRow key={r.decisionId}>
+              <RowText title={r.title} line={r.line} />
               <StatusOf mark={r.status} />
-              <ChevronRightIcon aria-hidden="true" style={ICON_16} />
             </PRow>
           ))}        </Sect>
       )}

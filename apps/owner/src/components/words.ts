@@ -17,7 +17,6 @@ export const namesPlace = (title: string, place: string) => title.includes(place
 
 /**
  * The portal's one date format: "Sat 28 Nov at 16:00", in the apartment's time zone.
- * (A paper keeps its own format: it is a sheet of paper.)
  */
 export function dateAt(iso: string, timeZone = "Europe/Berlin", withTime = true): string {
   const d = new Date(iso);

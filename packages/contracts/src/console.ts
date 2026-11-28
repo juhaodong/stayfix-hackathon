@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { ConversationMode, RoomMember } from "./conversation.js";
-import { DocumentSummary } from "./document.js";
+import { Decision } from "./decision.js";
 import { CaseGroup, GroupActivity } from "./group.js";
 import { TicketSuggestion } from "./suggestion.js";
 import { TeamKind } from "./team.js";
@@ -23,7 +23,7 @@ export const NeedsYouReason = z.enum([
   "blocked", // work cannot go on (an owner has to approve, a part is missing)
   "late", // past the time the playbook gives
   "decision", // Fixie suggests something and waits for a yes or no
-  "document", // a document waits for this person's OK
+  "refund", // a refund waits for this person's OK
   "unassigned", // nobody has taken the work (for the person leading that team)
   "not_fixed", // the job was marked done, then the guest said it is not fixed
   "check_before_repair", // the repair is expected after the check before the next guests: the lead's to know
@@ -229,23 +229,21 @@ export const FixCallout = z.discriminatedUnion("kind", [
     remindAt: z.iso.datetime().nullable().optional(),
     /** The viewer may estimate for the job's team (the ops lead, that team's people): "Send a new estimate" may be filled. */
     mayEstimate: z.boolean().optional(),
-    /** The owner's note mentions the warranty and an unsent warranty claim for this job is ready: which paper, to whom. */
-    claim: z.object({ documentId: z.string(), supplier: z.string() }).nullable().optional(),
     /** Set when the api words this callout itself (the warranty): "Helga mentions the warranty" / "A claim to … is ready to read and send." */
     title: z.string().optional(),
     body: z.string().optional(),
   }),
   /**
    * The guest asks for a refund (Fixie pulled a person in for money): "Sofia asks for a refund".
-   * The filled action opens the refund paper (`documentId`; null: Fixie writes the draft first); "No
-   * refund" asks the colleague for one sentence they send to the guest themselves.
+   * The filled action proposes a refund (or opens the one proposed, `decisionId`); "No refund" asks
+   * the colleague for one sentence they send to the guest themselves.
    */
   z.object({
     kind: z.literal("refund_request"),
     title: z.string(),
     body: z.string(),
-    /** The case's refund paper that is not sent yet, if any. */
-    documentId: z.string().nullable(),
+    /** The case's open refund decision, if any. */
+    decisionId: z.string().nullable(),
     guestName: z.string(),
     /** Its line under another callout, until decided: "Priya asked for a refund at 11:43. Not decided." */
     line: z.string().optional(),
@@ -337,15 +335,15 @@ export const FixLine = z.discriminatedUnion("kind", [
   z.object({ kind: z.literal("callout"), key: z.string(), label: z.string() }),
   z.object({ kind: z.literal("suggestions"), keys: z.array(z.string()) }),
   z.object({ kind: z.literal("owner_status"), key: z.string() }),
-  /** One paper (its id) or several (null: the Documents list). */
-  z.object({ kind: z.literal("paper"), documentId: z.string().nullable(), label: z.string() }),
+  /** A refund that waits for an OK (`refunds` in `CaseWork` has it). */
+  z.object({ kind: z.literal("refund"), decisionId: z.string(), label: z.string() }),
 ]);
 export type FixLine = z.infer<typeof FixLine>;
 
 /**
- * The shape the case panel's Work, Documents and chat pieces read: no route answers with it.
+ * The shape the case panel's Work and chat pieces read: no route answers with it.
  * The api assembles it inside the case views (`case-view/service.ts`, from which `CaseView` and `CaseWork`
- * are built), and the console builds it back from `GET /cases/:id`, `/work` and `/documents`
+ * are built), and the console builds it back from `GET /cases/:id` and `/work`
  * (`components/case-group/panel-case.ts`). Was `CaseDetail`, the deleted `GET /board/cases/:caseId`.
  */
 export const PanelCase = z.object({
@@ -422,7 +420,8 @@ export const PanelCase = z.object({
      */
     closeWithoutAnswer: z.boolean().optional(),
   }),
-  documents: z.array(DocumentSummary),
+  /** The case's refunds, open and decided, newest first. */
+  refunds: z.array(Decision),
   /** The case as one group: who is in it and what happened in its work. */
   group: CaseGroup.optional(),
   /** The titles of every job of the case, done and cancelled ones too (the room pairs an old update only under a line that quotes one). */

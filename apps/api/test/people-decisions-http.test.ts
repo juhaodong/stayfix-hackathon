@@ -11,7 +11,6 @@ import { ORGANISATION_ID } from "@stayfix/contracts";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { HTTP_GLOBALS } from "../src/app.module.js";
 import { DecisionsModule } from "../src/decisions/decisions.module.js";
-import { DocumentsModule } from "../src/documents/documents.module.js";
 import { LearningModule } from "../src/learning/learning.module.js";
 import { DomainModule } from "../src/domain/domain.module.js";
 import { BuildingSchema, CaseSchema, CitySchema, DecisionSchema, ManagerSchema, OwnerSchema, PropertySchema, ReservationSchema, PersonSchema, TicketSchema, UnitSchema } from "../src/entities/index.js";
@@ -99,7 +98,7 @@ beforeAll(async () => {
   await s.owners.estimate(anna.id, { amountEur: 5_000, note: "New boiler" }, sophie);
   class TestApp {}
   Module({
-    imports: [MikroOrmModule.forRoot({ ...config, clientUrl: orm.config.get("clientUrl") }), EventEmitterModule.forRoot({ wildcard: true, delimiter: "." }), DomainModule, AccessModule, ReadModule, DocumentsModule, DecisionsModule, LearningModule],
+    imports: [MikroOrmModule.forRoot({ ...config, clientUrl: orm.config.get("clientUrl") }), EventEmitterModule.forRoot({ wildcard: true, delimiter: "." }), DomainModule, AccessModule, ReadModule, DecisionsModule, LearningModule],
     controllers: [PeopleController],
     providers: [...HTTP_GLOBALS],
   })(TestApp);

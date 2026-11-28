@@ -14,7 +14,7 @@ import { AccessService } from "../src/http/access.js";
 import { ApartmentsService } from "../src/read/apartments.service.js";
 import { AssistantFactsService, collectRefs, withoutAccess, type AssistantRef } from "../src/read/assistant-facts.service.js";
 import { JobViewService } from "../src/read/job-view.js";
-import { CaseViewService, noDocuments } from "../src/read/case-view/service.js";
+import { CaseViewService } from "../src/read/case-view/service.js";
 import { RoomFactsService } from "../src/read/room-facts.service.js";
 import { createTeam, createTestOrm, resetDb, services, legacyUnit, legacyReservation, legacyBuilding } from "./db.js";
 import { scriptedModel } from "./mock-model.js";
@@ -54,7 +54,7 @@ async function guestCase(s: ReturnType<typeof services>, reservationId: string, 
 
 function wired(s: ReturnType<typeof services>, model?: ReturnType<typeof scriptedModel>["model"]) {
   const board = new JobViewService(orm.em, s.conversations);
-  const caseBoard = new CaseViewService(orm.em, noDocuments);
+  const caseBoard = new CaseViewService(orm.em);
   const apartments = new ApartmentsService(orm.em, board, caseBoard);
   const facts = new AssistantFactsService(orm.em, caseBoard);
   const access = new AccessService(orm.em);
@@ -318,7 +318,7 @@ it("a time told that no longer holds is still owed: a new time", async () => {
   expect(promises.map((p) => p.kind)).not.toContain("time_told");
 });
 
-it("a refund paper says what its status says; a check before the next arrival is promised to nobody staying now", async () => {
+it("a refund says what its status says; a check before the next arrival is promised to nobody staying now", async () => {
   const s = services(orm);
   const { c } = await guestCase(s, "r1", "No hot water");
   await s.tickets.create(
@@ -327,17 +327,17 @@ it("a refund paper says what its status says; a check before the next arrival is
     undefined,
     { dueAt: new Date(Date.now() + 3_600_000) },
   );
-  const caseBoard = new CaseViewService(orm.em, noDocuments);
+  const caseBoard = new CaseViewService(orm.em);
   const [f] = await caseBoard.factsOf([c.id]);
   const now = new Date();
-  const paper = { id: "doc_1", caseId: c.id, unitId: "u1", kind: "compensation", status: "needs_ok", audience: "guest", title: "Refund", line: "", createdBy: agent, createdAt: now.toISOString(), updatedAt: now.toISOString(), sentAt: null, signedAt: null, decidedBy: null, remindedAt: null, waitingSince: now.toISOString() } as const;
+  const refund = { id: "dec_1", kind: "refund", caseId: c.id, ticketId: null, reservationId: "r1", title: "Refund €45 for Anna", decider: "team", deciderId: null, waitingFor: [], askedBy: agent, askedAt: now.toISOString(), limitCents: 10000, amountCents: 4500, currency: "EUR", alreadyCents: 0, reason: "No hot water", facts: null, dueAt: null, status: "open", outcome: null, note: null, decidedBy: null, decidedAt: null, remindedAt: null } as const;
   const { promisesOf } = await import("../src/read/assistant-facts.service.js");
-  const promises = promisesOf({ ...f!, documents: [paper as never] }, { staffId: "lena", name: "Lena Meyer" }, now);
-  expect(promises.find((p) => p.kind === "refund_paper")!.what).toBe("A refund paper waits for a colleague's OK. (Anna Test)");
+  const promises = promisesOf({ ...f!, refunds: [refund as never] }, { staffId: "lena", name: "Lena Meyer" }, now);
+  expect(promises.find((p) => p.kind === "refund_waiting")!.what).toBe("A refund of €45 waits for a colleague's OK. (Anna Test)");
   expect(promises.find((p) => p.kind === "check_due")!.guest).toBeNull();
-  // A draft Fixie wrote is not "asked for" or "decided": only what the status says.
-  const draft = promisesOf({ ...f!, documents: [{ ...paper, status: "draft" } as never] }, { staffId: "lena", name: "Lena Meyer" }, now);
-  expect(draft.find((p) => p.kind === "refund_paper")!.what).toMatch(/^A refund paper is drafted and not sent\./);
+  // Decided, it is no longer a promise.
+  const decided = promisesOf({ ...f!, refunds: [{ ...refund, status: "decided", outcome: "approved" } as never] }, { staffId: "lena", name: "Lena Meyer" }, now);
+  expect(decided.some((p) => p.kind === "refund_waiting")).toBe(false);
 });
 
 // ---------------------------------------------------------------------------------------------
@@ -347,7 +347,7 @@ it("what_waits is the board's list in the board's order, guests waiting without 
   const s = services(orm);
   await guestCase(s, "r1", "No hot water");
   const { facts } = wired(s);
-  const caseBoard = new CaseViewService(orm.em, noDocuments);
+  const caseBoard = new CaseViewService(orm.em);
   const lena = { channel: "console" as const, staffId: "lena", name: "Lena Meyer" };
   const rows = await facts.waiting(lena);
   const b = await caseBoard.board({ scope: "all" }, { staffId: "lena", name: "Lena Meyer" });

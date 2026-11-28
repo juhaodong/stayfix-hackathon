@@ -5,7 +5,7 @@ import { afterAll, beforeAll, beforeEach, expect, it, vi } from "vitest";
 import { HANDOVER_STEP } from "../src/domain/case-workflow.service.js";
 import { TeamSchema } from "../src/entities/index.js";
 import { ConversationsController } from "../src/http/conversations.controller.js";
-import { CaseViewService, noDocuments } from "../src/read/case-view/service.js";
+import { CaseViewService } from "../src/read/case-view/service.js";
 import { activityOf } from "../src/read/case-view/group.js";
 import { wireDemoListeners } from "../src/seed/listeners.js";
 import { StreamService } from "../src/stream/stream.service.js";
@@ -65,7 +65,7 @@ it("lists each group with its last message, and counts only what others wrote af
 it("puts the board's rows in groups: each card carries its conversation's activity", async () => {
   const { s, conv, c } = await boiler();
   await new ConversationsController(s.conversations, s.workflow).post(conv.id, { text: "Hi Anna, I'm Lena.", audience: "everyone" }, lena);
-  const board = await new CaseViewService(orm.em, noDocuments).board({ scope: "all" }, { staffId: "jonas", name: "Jonas Becker" });
+  const board = await new CaseViewService(orm.em).board({ scope: "all" }, { staffId: "jonas", name: "Jonas Becker" });
   const card = [...board.needsYou, ...(board.waitingForOthers ?? []), ...board.onTrack].find((x) => x.caseId === c.id)!;
   expect(card.activity).toMatchObject({ conversationId: conv.id, last: { who: "Lena", text: "Hi Anna, I'm Lena.", teamOnly: false } });
   expect(card.activity!.unreadAt.length).toBeGreaterThanOrEqual(2);
@@ -73,7 +73,7 @@ it("puts the board's rows in groups: each card carries its conversation's activi
 
 it("shows who is in the group and what the work did: the technician joins visibly, the owner never joins (their answer is a line)", async () => {
   const { s, settle, c, repair } = await boiler();
-  const cb = new CaseViewService(orm.em, noDocuments);
+  const cb = new CaseViewService(orm.em);
   await s.tickets.assign(repair.id, { assignee: "Tom Weber" }, tom);
   await s.tickets.changeStatus(repair.id, { to: "acknowledged" }, tom);
   await s.tickets.setEta(repair.id, { eta: new Date(Date.now() + 40 * 60_000).toISOString() }, tom);

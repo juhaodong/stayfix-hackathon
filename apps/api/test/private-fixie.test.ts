@@ -7,13 +7,12 @@ import { afterAll, beforeAll, beforeEach, expect, it } from "vitest";
 import { AgentsService } from "../src/agents/agents.service.js";
 import { AssistantService } from "../src/assistant/assistant.service.js";
 import { FIXIE_ACTIVITY } from "../src/assistant/fixie-activity.js";
-import { loadCase } from "../src/documents/record.js";
 import { MessageSchema } from "../src/entities/index.js";
 import { AccessService } from "../src/http/access.js";
 import { ConversationsController } from "../src/http/conversations.controller.js";
 import { ApartmentsService } from "../src/read/apartments.service.js";
 import { JobViewService } from "../src/read/job-view.js";
-import { CaseViewService, noDocuments } from "../src/read/case-view/service.js";
+import { CaseViewService } from "../src/read/case-view/service.js";
 import { RoomFactsService } from "../src/read/room-facts.service.js";
 import { StreamRefsService } from "../src/stream/stream-refs.js";
 import { StreamController } from "../src/stream/stream.controller.js";
@@ -47,7 +46,7 @@ const SECRET = "the owner's limit is 400 euros";
 function setup(model?: ReturnType<typeof scriptedModel>["model"]) {
   const s = services(orm);
   const board = new JobViewService(orm.em, s.conversations);
-  const apartments = new ApartmentsService(orm.em, board, new CaseViewService(orm.em, noDocuments));
+  const apartments = new ApartmentsService(orm.em, board, new CaseViewService(orm.em));
   const access = new AccessService(orm.em);
   const rooms = new RoomFactsService(orm.em, s.conversations, board);
   const assistant = new AssistantService(new AgentsService(s.cases, s.tickets, s.workflow, model, board, apartments), board, rooms, apartments, s.conversations, access, undefined, s.emitter);
@@ -109,11 +108,10 @@ it("never lets the guest's stream, room facts, the board, papers or Ask Fixie's 
   expect(JSON.stringify(guest)).not.toContain(SECRET);
   expect(JSON.stringify(await t.streams.guestSnapshot(conv.id))).not.toContain(SECRET);
   expect(JSON.stringify(await t.rooms.of(conv.id))).not.toContain(SECRET);
-  const cb = new CaseViewService(orm.em, noDocuments);
+  const cb = new CaseViewService(orm.em);
   expect(JSON.stringify(await cb.detail(c.id, { staffId: "jonas", name: "Jonas Becker" }))).not.toContain(SECRET);
   expect(JSON.stringify(await cb.detail(c.id, { staffId: "lena", name: "Lena Meyer" }))).not.toContain(SECRET);
   expect(JSON.stringify(await cb.board({ scope: "all" }, { staffId: "jonas", name: "Jonas Becker" }))).not.toContain(SECRET);
-  expect(JSON.stringify(await loadCase(orm.em.fork(), c.id))).not.toContain(SECRET);
 
   // Jonas asks Fixie in a team note: the room Fixie reads for him has no word of Lena's private exchange.
   const prompts = scriptedModel([{ text: "Nothing else is open." }]);

@@ -15,7 +15,6 @@ export * from "./suggestion.js";
 export * from "./owner.js";
 export * from "./relocation.js";
 export * from "./apartment.js";
-export * from "./document.js";
 export * from "./group.js";
 export * from "./console.js";
 export * from "./learning.js";

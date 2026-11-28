@@ -6,6 +6,6 @@ import { caseIdForConversation } from "@/lib/queries";
 export const Route = createFileRoute("/cases_/$conversationId")({
   beforeLoad: async ({ params }) => {
     const caseId = await caseIdForConversation(params.conversationId).catch(() => null);
-    throw redirect({ to: "/cases", search: caseId ? { case: caseId, tab: "chat", doc: undefined, chat: undefined, fixie: undefined, view: undefined } : {}, replace: true });
+    throw redirect({ to: "/cases", search: caseId ? { case: caseId, tab: "chat", chat: undefined, fixie: undefined, view: undefined } : {}, replace: true });
   },
 });

@@ -10,7 +10,7 @@ import { copilotFacts } from "../src/copilot/copilot.service.js";
 import { DocumentsService } from "../src/documents/documents.service.js";
 import { DOMAIN_EVENT } from "../src/domain/event-bus.js";
 import { TeamSchema, UnitSchema } from "../src/entities/index.js";
-import { CaseViewService, noDocuments } from "../src/read/case-view/service.js";
+import { CaseViewService } from "../src/read/case-view/service.js";
 import { OwnerPortalService } from "../src/read/owner-portal.service.js";
 import { RoomFactsService } from "../src/read/room-facts.service.js";
 import { JobViewService } from "../src/read/job-view.js";
@@ -67,7 +67,7 @@ async function oven(opts: { guestWaits?: boolean; summary?: string } = {}) {
   await settle();
   const visible = async (): Promise<Message[]> => (await s.conversations.messages(conv.id, { includeInternal: false })).filter((m) => m.role !== "guest");
   const view = () => s.workflow.guestCaseView(c.id);
-  const board = () => new CaseViewService(orm.em, noDocuments).detail(c.id, { staffId: "lena", name: "Lena Meyer" });
+  const board = () => new CaseViewService(orm.em).detail(c.id, { staffId: "lena", name: "Lena Meyer" });
   return { s, c, conv, job, settle, visible, view, board, documents };
 }
 
@@ -245,7 +245,7 @@ describe("one job the guest waits for, and what reaches the guest", () => {
     await settle();
     const ask = "The technician marked the boiler as fixed. Is the water hot now?";
     expect((await s.workflow.guestCaseView(c.id)).guestStatus).toBe(ask);
-    const d = await new CaseViewService(orm.em, noDocuments).detail(c.id, { staffId: "lena", name: "Lena Meyer" });
+    const d = await new CaseViewService(orm.em).detail(c.id, { staffId: "lena", name: "Lena Meyer" });
     expect(d.fix.guestWaitsFor).toMatchObject({ ticketId: fix.id });
     await expect(s.tickets.create(job(c.id, "Replace shower head", true), lena)).rejects.toThrow("Anna already waits for “No hot water at Unit u1”.");
     // An internal job added during the confirmation changes nothing the guest reads.

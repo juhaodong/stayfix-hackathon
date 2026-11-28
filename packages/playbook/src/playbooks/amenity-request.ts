@@ -45,7 +45,6 @@ export const amenityRequest: Playbook = {
   ],
   ends: ["answered", "handed_to_person"],
   guestComms: {
-    paperStatement: "You asked for something the apartment does not have.",
     acknowledge: "Let me look at what the apartment has.",
     escalated: "I've asked a colleague to help with this. They will answer you here.",
     ticketAcknowledged: "A colleague is looking at your request.",

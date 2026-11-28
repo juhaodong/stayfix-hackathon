@@ -222,6 +222,9 @@ export function withoutAnswerTime(sentence: string): string {
 const KEY_CASES = new Set(["locked_out", "lost_key"]);
 const WITH_KEY = /(?<![\p{L}])(key|keys|schlüssel\w*|clé|llave|chiave)(?![\p{L}])/iu;
 const norm = (s: string) => s.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, " ").trim();
+/** The line that says who answers the guest, in the five languages. */
+const WHO_ANSWERS = /\b(?:will (?:answer|reply to|get back to) you here|antwortet Ihnen hier|vous répondra ici|le responderá aquí|os responderá por aquí|le risponderà qui)/iu;
+
 const upperFirst = (s: string) => (s ? s[0]!.toUpperCase() + s.slice(1) : s);
 
 /**
@@ -239,7 +242,7 @@ export class TruthNet {
 
   constructor(
     view: HelpView,
-    private opts: { lang?: Lang | null; names?: string[]; pending?: string[] } = {},
+    private opts: { lang?: Lang | null; names?: string[]; pending?: string[]; saidBefore?: string[] } = {},
   ) {
     this.setView(view);
   }
@@ -291,6 +294,8 @@ export class TruthNet {
     out = this.fixPending(out);
     const key = norm(out);
     if (key && this.emitted.some((e) => norm(e) === key)) return "";
+    // "A colleague will answer you here" once is enough: said in a recent reply, it is not said again after the answer.
+    if (this.emitted.length && WHO_ANSWERS.test(out) && (this.opts.saidBefore ?? []).some((t) => WHO_ANSWERS.test(t))) return "";
     if (out.trim()) this.emitted.push(out);
     return out;
   }

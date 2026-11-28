@@ -20,9 +20,9 @@ export const secondLine = (t: OwnerTicketView) => (t.status === "blocked" && t.o
 
 /**
  * "Recent work": each row opens in place, one at a time, to the job's short history in the owner's
- * terms, the warranty claim's status in one line, and the papers sent to this owner.
+ * terms.
  */
-export function RecentWork({ rows, onPaper }: { rows: OwnerTicketView[]; onPaper: (id: string) => void }) {
+export function RecentWork({ rows }: { rows: OwnerTicketView[] }) {
   const [open, setOpen] = useState<string | null>(null);
   return (
     <Card>
@@ -59,21 +59,6 @@ export function RecentWork({ rows, onPaper }: { rows: OwnerTicketView[]; onPaper
                       </li>
                     ))}
                   </ol>
-                  {t.claim && <p className="text-muted-foreground">{t.claim}</p>}
-                  {(t.papers ?? []).length > 0 && (
-                    <div className="flex flex-wrap gap-2">
-                      {t.papers!.map((p) => (
-                        <button
-                          key={p.id}
-                          type="button"
-                          onClick={() => onPaper(p.id)}
-                          className="h-9 rounded-lg bg-muted px-4 text-sm font-medium outline-none hover:bg-foreground/10 focus-visible:ring-3 focus-visible:ring-ring/50"
-                        >
-                          {p.title}
-                        </button>
-                      ))}
-                    </div>
-                  )}
                 </div>
               )}
             </div>

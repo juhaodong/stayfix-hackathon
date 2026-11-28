@@ -12,7 +12,6 @@ import { Test } from "@nestjs/testing";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { currentSecret } from "../src/domain/access-codes.js";
 import { DomainModule } from "../src/domain/domain.module.js";
-import { DocumentsModule } from "../src/documents/documents.module.js";
 import { AccessLogSchema, EventSchema, ManagerSchema, MessageSchema, ReservationSchema, TicketSchema, UnitBlockSchema, UnitSchema } from "../src/entities/index.js";
 import { AccessModule } from "../src/http/access.js";
 import { HTTP_GLOBALS } from "../src/app.module.js";
@@ -84,7 +83,7 @@ beforeAll(async () => {
   buildingJob = job.id;
   class TestApp {}
   Module({
-    imports: [MikroOrmModule.forRoot({ ...config, clientUrl: orm.config.get("clientUrl") }), EventEmitterModule.forRoot({ wildcard: true, delimiter: "." }), DomainModule, AccessModule, ReadModule, DocumentsModule],
+    imports: [MikroOrmModule.forRoot({ ...config, clientUrl: orm.config.get("clientUrl") }), EventEmitterModule.forRoot({ wildcard: true, delimiter: "." }), DomainModule, AccessModule, ReadModule],
     controllers: [ApartmentsController],
     providers: [...HTTP_GLOBALS],
   })(TestApp);

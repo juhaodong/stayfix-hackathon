@@ -47,6 +47,6 @@ export function TextButton({ className, ...props }: ComponentProps<"button">) {
 
 /**
  * A link: for going to another object or page, inside a sentence or a header (an apartment's code, a
- * ticket's key, "All documents"). Underlined, in the text colour; never the accent.
+ * ticket's key, "All stays"). Underlined, in the text colour; never the accent.
  */
 export const LINK = cn("cursor-pointer rounded-sm text-foreground underline decoration-foreground/30 underline-offset-2 hover:decoration-foreground", FOCUS_RING);

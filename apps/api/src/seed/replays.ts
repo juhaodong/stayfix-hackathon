@@ -9,6 +9,7 @@ import { existsSync, readdirSync, readFileSync } from "node:fs";
 import type { MikroORM } from "@mikro-orm/postgresql";
 import { z } from "zod";
 import { ReservationSchema } from "../entities/index.js";
+import { localInstant } from "../domain/stays.js";
 import { packClock, shiftDay, weeksShift } from "./pack.js";
 
 const REPLAYS = new URL("../../../../data/stayfix/replays/", import.meta.url);
@@ -55,10 +56,26 @@ const DAY_MS = 86_400_000;
 /** The part of a shift that is less than half a day either way. */
 export const withinDay = (ms: number) => ms - Math.round(ms / DAY_MS) * DAY_MS;
 
-/** The replay's last move: its latest event or message. */
-function lastMove(replay: Replay): string | null {
+/** The replay's moves, oldest first: its events and messages. */
+function moves(replay: Replay): string[] {
   const times = [...replay.rows.domain_event.map((e) => e.at), ...replay.rows.message.map((m) => m.created_at)].filter((t): t is string => typeof t === "string" && DATETIME.test(t));
-  return times.sort((a, b) => Date.parse(a) - Date.parse(b)).at(-1) ?? null;
+  return times.sort((a, b) => Date.parse(a) - Date.parse(b));
+}
+
+const localDate = (d: Date, timeZone: string) => new Intl.DateTimeFormat("en-CA", { timeZone }).format(d);
+
+/**
+ * How far a replay may slide and keep its day: the moves of its last move's local day stay between that
+ * day's midnights, so no datetime of the day moves off the dates that sit beside it.
+ */
+export function slideWithinDay(dayMoves: readonly Date[], wanted: number, timeZone: string): number {
+  if (!dayMoves.length) return 0;
+  const first = dayMoves[0]!.getTime();
+  const last = dayMoves.at(-1)!.getTime();
+  const day = localDate(dayMoves.at(-1)!, timeZone);
+  const start = localInstant(day, "00:00", timeZone).getTime();
+  const next = localInstant(shiftDay(day, DAY_MS), "00:00", timeZone).getTime();
+  return Math.min(Math.max(wanted, start - first), next - 60_000 - last);
 }
 
 function moved(v: unknown, at: (iso: string) => Date, shift: number): unknown {
@@ -111,10 +128,12 @@ export async function restoreReplays(
     }
     const shift = weeksShift(replay.snapshot, now);
     const weeks = packClock({ timezone }, shift);
-    const last = lastMove(replay);
+    const times = moves(replay).map((t) => weeks(t));
+    const last = times.at(-1);
     const end = now.getTime() - endsBefore(live.indexOf(replay.situation), live.length) * 60_000;
     // Only within the day: whole days stay the weekly shift's, so the replay keeps the dates of its stay and jobs.
-    const toNow = last ? withinDay(end - weeks(last).getTime()) : 0;
+    const lastDay = last ? localDate(last, timezone) : null;
+    const toNow = last ? slideWithinDay(times.filter((t) => localDate(t, timezone) === lastDay), withinDay(end - last.getTime()), timezone) : 0;
     const at = (iso: string) => new Date(weeks(iso).getTime() + toNow);
     try {
       await em.transactional(async (tx) => {

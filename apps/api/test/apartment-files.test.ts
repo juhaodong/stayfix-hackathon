@@ -27,7 +27,7 @@ import { CaseSchema, EventSchema, FileChunkSchema, ManagerSchema, MessageSchema,
 import { AccessModule, AccessService } from "../src/http/access.js";
 import { FilesController } from "../src/http/files.controller.js";
 import config from "../src/mikro-orm.config.js";
-import { CaseViewService, noDocuments } from "../src/read/case-view/service.js";
+import { CaseViewService } from "../src/read/case-view/service.js";
 import { ReadModule } from "../src/read/read.module.js";
 import { seedBase } from "../src/seed/base.js";
 import { fakePdf } from "../src/seed/fake-pdf.js";
@@ -290,7 +290,7 @@ describe("a reply that used the manual", () => {
     expect(reply.sources).toEqual([{ fileId: VAILLANT, page: 12 }]);
 
     const c = await orm.em.fork().findOneOrFail(CaseSchema, { conversation: conv.id });
-    const cb = new CaseViewService(orm.em, noDocuments);
+    const cb = new CaseViewService(orm.em);
     const messages = await cb.messages(c.id, { staffId: LENA_ID, name: "Lena Hartmann" });
     expect(messages.find((m) => m.id === reply.id)?.sources).toEqual([{ fileId: VAILLANT, title: VAILLANT_TITLE, page: 12 }]);
 

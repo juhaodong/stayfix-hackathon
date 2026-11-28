@@ -2,8 +2,7 @@
 import { EXTERNAL_TYPES } from "@stayfix/contracts";
 import { roomOf } from "../../domain/room.js";
 import { closeWithoutAnswerAllowed } from "../../domain/case-workflow.service.js";
-import { approvalOf } from "../../domain/decisions.js";
-import { DOCUMENT_REQUEST } from "../../domain/cases.service.js";
+import { approvalOf, toDecisionDto } from "../../domain/decisions.js";
 import { MESSAGE_ORDER } from "../../domain/message-order.js";
 import { EntityManager } from "@mikro-orm/postgresql";
 import type * as C from "@stayfix/contracts";
@@ -17,6 +16,7 @@ import { noteCompany } from "../../domain/names.js";
 import {
 CaseSchema,
 ConversationSchema,
+DecisionSchema,
 EventSchema,
 ManagerSchema,
 MessageSchema,
@@ -30,7 +30,7 @@ type Ticket
 import { routedScope, teamFor } from "../../domain/routing.js";
 import * as S from "../case-view/sentences.js";
 import { loadTeams } from "../../domain/people.js";
-import type { CaseDocuments, CaseFacts, Viewer } from "./types.js";
+import type { CaseFacts, Viewer } from "./types.js";
 import { CLOSED, solvedByFixie, ticketHistory } from "./work.js";
 import { first, guestQuote, reportOf, unansweredSince, afterQuestion, guestWords, pulledInOf, urgentDetailOf } from "./guest.js";
 import { closedByMove, releasedByMove } from "./moves.js";
@@ -59,17 +59,17 @@ export async function loadViewer(em: EntityManager, viewer: Viewer, query: Pick<
 }
 
 /** Load what the derivations need for these cases, in a handful of queries. */
-export async function loadFacts(em: EntityManager, cases: Case[], now: Date, docs: CaseDocuments): Promise<CaseFacts[]> {
+export async function loadFacts(em: EntityManager, cases: Case[], now: Date): Promise<CaseFacts[]> {
   if (!cases.length) return [];
   const caseIds = cases.map((c) => c.id);
   const convIds = cases.map((c) => c.conversation.id);
-  const [convs, units, tickets, teams, suggestions, documents] = await Promise.all([
+  const [convs, units, tickets, teams, suggestions, refunds] = await Promise.all([
     em.find(ConversationSchema, { id: { $in: convIds } }),
     em.find(UnitSchema, { id: { $in: cases.map((c) => c.unit.id) } }, { populate: ["building", "manager"] }),
     em.find(TicketSchema, { case: { $in: caseIds } }, { orderBy: { createdAt: "asc" } }),
     loadTeams(em),
     em.find(SuggestionSchema, { case: { $in: caseIds }, status: "pending" }),
-    docs.forCases(caseIds),
+    em.find(DecisionSchema, { case: { $in: caseIds }, kind: "refund" }, { orderBy: { askedAt: "desc" } as const }),
   ]);
   const ticketIds = tickets.map((t) => t.id);
   const [events, allMessages, reservations, owners, buildingUnits, asks] = await Promise.all([
@@ -121,7 +121,7 @@ export async function loadFacts(em: EntityManager, cases: Case[], now: Date, doc
       (e) => e.caseId === c.id || (e.ticketId && ownIds.has(e.ticketId)) || (e.conversationId === cv.id && e.at >= c.createdAt && (!until || e.at <= until)),
     );
     const upToClosing = until ? evs.filter((e) => e.at <= until) : evs;
-    // The guest's money request: asks and decisions (a refund sent counts too, from `documents`).
+    // The guest's money request: asks and decisions (a refund decided counts too, from `refunds`).
     const refundMarks: RefundMark[] = evs
       .filter((x) => x.caseId === c.id && (x.payload.type === "case.refund_requested" || x.payload.type === "case.refund_settled"))
       .map((x) => ({
@@ -150,7 +150,7 @@ export async function loadFacts(em: EntityManager, cases: Case[], now: Date, doc
       closedAt: closed ? (closing?.at ?? c.updatedAt) : null,
       closedBy: closed ? (closing?.actor ?? null) : null,
       // A document request is a colleague's paper, never solved by Fixie alone.
-      solvedByFixie: c.kind !== DOCUMENT_REQUEST && solvedByFixie(c.status, c.origin ?? "guest", upToClosing.map((e) => e.actor)),
+      solvedByFixie: solvedByFixie(c.status, c.origin ?? "guest", upToClosing.map((e) => e.actor)),
       wholeBuilding: c.wholeBuilding ?? false,
       place: c.wholeBuilding ? u.building.name : u.name,
       unitId: u.id,
@@ -194,6 +194,7 @@ export async function loadFacts(em: EntityManager, cases: Case[], now: Date, doc
           playbookStep: t.playbookStep ?? null,
           handoverKind: t.handoverKind ?? null,
           ownerApproval: approvalOf(t) ?? null,
+          ownerRemindedAt: t.ownerDecision?.remindedAt ?? null,
           costEstimateEur: t.costEstimateEur ?? null,
           ownerName: o?.name ?? null,
           ownerLimitEur: o?.approvalLimitEur ?? null,
@@ -215,7 +216,7 @@ export async function loadFacts(em: EntityManager, cases: Case[], now: Date, doc
         };
       }),
       suggestions: suggestions.filter((s) => s.case.id === c.id).map(toSuggestionDto),
-      documents: documents.filter((d) => d.caseId === c.id),
+      refunds: refunds.filter((d) => d.case?.id === c.id).map(toDecisionDto),
       // Who arrives and who stays is a matter of time, never of the status alone (staysNow).
       arrivals: atPlace.filter((s) => arrivesLater(s, now)).map((s) => ({ checkIn: s.checkInAt, guests: s.guest.composition.numberOfGuests })),
       movedTo: (() => {
@@ -261,9 +262,9 @@ export async function loadFacts(em: EntityManager, cases: Case[], now: Date, doc
 }
 
 /** The facts of these cases by id (the other read models: teams, apartments, jobs), the same as the case views read. */
-export async function loadFactsOf(em: EntityManager, docs: CaseDocuments, caseIds: string[], now = new Date()): Promise<CaseFacts[]> {
+export async function loadFactsOf(em: EntityManager, caseIds: string[], now = new Date()): Promise<CaseFacts[]> {
   if (!caseIds.length) return [];
-  return loadFacts(em, await em.find(CaseSchema, { id: { $in: caseIds } }), now, docs);
+  return loadFacts(em, await em.find(CaseSchema, { id: { $in: caseIds } }), now);
 }
 
 function companyAware(p: { name: string; type: string }): string {

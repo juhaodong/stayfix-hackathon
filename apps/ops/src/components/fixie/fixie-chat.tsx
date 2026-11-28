@@ -119,7 +119,7 @@ export default function FixieChat() {
   const openRef = (r: Ref) => {
     if (r.kind === "apartment") void navigate({ to: "/apartments/$code", params: { code: r.code }, search: (prev: Record<string, unknown>) => ({ ...prev, view: undefined }) });
     // A case opens beside Cases and the Board; from a playbook's page it goes to Cases.
-    else void navigate({ to: hasRightPanel(pathname) ? "." : "/cases", search: (prev: Record<string, unknown>) => ({ ...prev, case: r.caseId, tab: r.kind === "ticket" ? r.tab : undefined, doc: undefined, chat: undefined, fixie: undefined }) });
+    else void navigate({ to: hasRightPanel(pathname) ? "." : "/cases", search: (prev: Record<string, unknown>) => ({ ...prev, case: r.caseId, tab: r.kind === "ticket" ? r.tab : undefined, chat: undefined, fixie: undefined }) });
   };
 
   const c = useChat({ chat });

@@ -1,14 +1,14 @@
-import type { CaseView, CaseWork, DocumentSummary, PanelCase } from "@stayfix/contracts";
+import type { CaseView, CaseWork, PanelCase } from "@stayfix/contracts";
 
 /**
- * The panel's case in the shape its Work, Documents and chat pieces read: built from the
- * case read model (`GET /cases/:id`, `/work`, `/documents`).
+ * The panel's case in the shape its Work and chat pieces read: built from the case read model
+ * (`GET /cases/:id`, `/work`).
  */
 export type { PanelCase };
 
 const TONE: Record<CaseView["status"]["tone"], PanelCase["statusTone"]> = { attention: "waiting", hold: "stuck", open: "plain", done: "plain" };
 
-export function toPanelCase(v: CaseView, w: CaseWork, documents: DocumentSummary[]): PanelCase {
+export function toPanelCase(v: CaseView, w: CaseWork): PanelCase {
   return {
     card: v.card,
     basedOn: v.basedOn,
@@ -39,7 +39,7 @@ export function toPanelCase(v: CaseView, w: CaseWork, documents: DocumentSummary
       ...(w.guestWaitsFor !== undefined ? { guestWaitsFor: w.guestWaitsFor } : {}),
       ...(w.closeWithoutAnswer !== undefined ? { closeWithoutAnswer: w.closeWithoutAnswer } : {}),
     },
-    documents,
+    refunds: w.refunds,
     group: { members: v.members, events: v.events, ...(v.jobs ? { jobs: v.jobs } : {}) },
     jobTitles: v.jobTitles,
   };

@@ -46,3 +46,25 @@ export const quoteLine = (text: string, max = 160) => {
   const flat = text.replace(/\*\*/g, "").replace(/\s*\n+\s*/g, " · ").trim();
   return flat.length > max ? `${flat.slice(0, max - 1).trimEnd()}…` : flat;
 };
+
+const DAY = 86_400_000;
+const startOfDay = (t: number) => {
+  const d = new Date(t);
+  d.setHours(0, 0, 0, 0);
+  return d.getTime();
+};
+
+/** A time relative to now: "today 15:00", "tomorrow 11:00", "on Saturday", "on 3 December". `until` drops the "on". */
+export function when(iso: string, opts: { until?: boolean; now?: number } = {}): string {
+  const now = opts.now ?? Date.now();
+  const d = new Date(iso);
+  const days = Math.round((startOfDay(d.getTime()) - startOfDay(now)) / DAY);
+  const on = opts.until ? "" : "on ";
+  if (days === 0) return `today ${clock(iso)}`;
+  if (days === 1) return `tomorrow ${clock(iso)}`;
+  if (days === -1) return `yesterday ${clock(iso)}`;
+  if (days > 1 && days < 7) return `${on}${d.toLocaleDateString("en-GB", { weekday: "long" })}`;
+  return `${on}${d.toLocaleDateString("en-GB", { day: "numeric", month: "long", year: Math.abs(days) > 300 ? "numeric" : undefined })}`;
+}
+
+export const dayMonth = (iso: string) => new Date(iso).toLocaleDateString("en-GB", { day: "numeric", month: "long" });

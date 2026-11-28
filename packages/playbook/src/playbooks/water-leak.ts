@@ -2,7 +2,7 @@ import type { GuestComms, Playbook } from "../types.js";
 import { dangerCommon } from "./danger-common.js";
 
 /** The English status lines, which are also the playbook's `guestComms`. */
-const en: Omit<GuestComms, "paperStatement"> = {
+const en: GuestComms = {
   acknowledge: "Please keep away from sockets, switches and lights near the water, and don't stand in it.",
   escalated: "If anyone is in danger, call {emergency.fire}. I've asked the team to send someone. I'll tell you here as soon as someone is on the way.",
   ticketAcknowledged: "A technician has taken this on. Please keep away from sockets and lights near the water; I'll tell you here when they are on the way.",
@@ -79,7 +79,7 @@ export const waterLeak: Playbook = {
     },
   ],
   // What happened, on a paper to the guest (a refund letter).
-  guestComms: { ...en, paperStatement: "Water came into the apartment where it should not." },
+  guestComms: en,
   staffTips: [
     "Water near electrics: tell the guest not to touch switches, and switch off the fuse only if it can be reached without standing in water.",
     "Ring the apartment above (or below) at once: the source is often there, and those guests need to know.",

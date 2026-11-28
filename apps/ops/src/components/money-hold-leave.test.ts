@@ -1,10 +1,10 @@
 // @vitest-environment happy-dom
 /**
- * a held refund or move is the console's, not the component's. The real RefundPreview and the
+ * a held refund or move is the console's, not the component's. The real refund callout and the
  * real "Move the guest" dialog are mounted, the action is held, the component goes away (the panel is
  * left, the dialog is closed): nothing is sent early, and the console's timer sends once at 10 seconds.
  */
-import type { Document } from "@stayfix/contracts";
+import type { Decision, FixCallout, PanelCase } from "@stayfix/contracts";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { act, createElement, type ReactNode } from "react";
 import { createRoot, type Root } from "react-dom/client";
@@ -16,12 +16,12 @@ vi.mock("@/lib/api", async (orig) => ({
   send: (...args: unknown[]) => sent(...args),
   api: async () => [],
 }));
-vi.mock("@/lib/panel", () => ({ usePanel: () => ({ setTab: () => {}, openDoc: () => {} }) }));
+vi.mock("@/lib/panel", () => ({ usePanel: () => ({ setTab: () => {} }) }));
 
 import { MONEY_HOLD_MS, resetMoneyHolds } from "@/lib/money-hold";
 import { relocationQuery, messagesQuery } from "@/lib/queries";
 import { FixDialogs } from "./case/fix-dialogs";
-import { RefundPreview } from "./docs/refund";
+import { RefundCallout } from "./case/refund-callout";
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -37,12 +37,9 @@ const mount = (el: ReactNode, qc = new QueryClient()) => {
 const unmount = () => act(() => root?.unmount());
 const button = (label: RegExp) => [...document.querySelectorAll("button")].find((b) => label.test(b.textContent ?? "")) as HTMLButtonElement;
 
-const doc = {
-  id: "doc_1",
-  title: "Refund for Mei",
-  body: { to: { name: "Mei Rossi", line: "" } },
-  decide: { you: true, limitCents: 10_000, alreadyCents: 0, lead: false, leads: ["Jonas Becker"] },
-} as unknown as Document;
+const refund = { id: "dec_1", title: "Refund for Mei", status: "open", decider: "team", waitingFor: [], amountCents: 6_000, alreadyCents: 0, limitCents: 10_000, reason: "No hot water for a night." } as unknown as Decision;
+const callout = { kind: "refund_request", title: "Mei asks for a refund", body: "", guestName: "Mei Rossi", decisionId: "dec_1" } as unknown as Extract<FixCallout, { kind: "refund_request" }>;
+const panelCase = { card: { caseId: "case_1" }, conversationId: "conv_1", refunds: [refund] } as unknown as PanelCase;
 
 describe("leaving does not send a held refund or move", () => {
   beforeEach(() => {
@@ -56,15 +53,15 @@ describe("leaving does not send a held refund or move", () => {
     vi.useRealTimers();
   });
 
-  it("the refund preview: held, the panel is left, sent once when its 10 seconds end", async () => {
-    mount(createElement(RefundPreview, { doc, cents: 6_000, onBack: () => {}, onProblem: () => {} }));
-    act(() => button(/^Send €60 to Mei$/).click());
+  it("the refund callout: approved and held, the panel is left, sent once when its 10 seconds end", async () => {
+    mount(createElement(RefundCallout, { c: callout, d: panelCase, primary: true, box: (children: ReactNode) => children }));
+    act(() => button(/^Approve €60\.00$/).click());
     unmount();
     await act(async () => vi.advanceTimersByTimeAsync(MONEY_HOLD_MS - 100));
     expect(sent).not.toHaveBeenCalled();
     await act(async () => vi.advanceTimersByTimeAsync(200));
     expect(sent).toHaveBeenCalledTimes(1);
-    expect(sent.mock.calls[0]!.slice(0, 2)).toEqual(["POST", "/documents/doc_1/send"]);
+    expect(sent.mock.calls[0]!.slice(0, 2)).toEqual(["POST", "/decisions/dec_1/decide"]);
   });
 
   it("the move dialog: held, the dialog is closed, sent once when its 10 seconds end", async () => {

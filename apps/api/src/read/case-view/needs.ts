@@ -43,8 +43,8 @@ export interface NeedsYou {
   /** The ticket is not the one the stage follows (follow-up work): sentences name it. */
   followUp?: boolean;
   suggestion?: C.TicketSuggestion;
-  document?: C.DocumentSummary;
-  /** A paper leads, and work nobody has taken is there too: the card says both, the callout is about the work. */
+  refund?: C.Decision;
+  /** A refund leads, and work nobody has taken is there too: the card says both, the callout is about the work. */
   alsoUntaken?: TicketFacts;
   /**
    * How urgent it is for the guest, lower first: 0 urgent work nobody has taken, 1 the guest
@@ -104,27 +104,27 @@ export interface NextMove {
 // ---------------------------------------------------------------------------------------------
 // Derivations (pure)
 
-export const REASONS: C.NeedsYouReason[] = ["guest_waiting", "not_fixed", "blocked", "late", "decision", "document", "unassigned"];
+export const REASONS: C.NeedsYouReason[] = ["guest_waiting", "not_fixed", "blocked", "late", "decision", "refund", "unassigned"];
 
 /**
  * While a timed hold lasts and the case's guest is in the apartment, guest communication decides what
  * happens with them until then: a move, a refund, or to leave it as it is. Decided when a
- * colleague left it as it is for this very time (`holdsAccepted`), or a refund paper was written for
+ * colleague left it as it is for this very time (`holdsAccepted`), or a refund was proposed for
  * the case since the hold began. Who lives there now: the case's guest, or the guests at the place.
  */
 export function guestDecisionOf(f: CaseFacts, t: TicketFacts, now: Date): { name: string; refundDrafted?: boolean } | null {
   if (holdWithTime(f, t, now) !== "lives") return null;
   const name = guestInHouse(f, now) ? f.guest!.name : problemOfApartment(f) ? f.placeGuest?.name : undefined;
   if (!name) return null;
-  // Answered: "Leave it until …" for the time that holds now, or a refund sent since the hold began
-  // (a draft is not a decision: it stays the colleague's, said in the status).
+  // Answered: "Leave it until …" for the time that holds now, or a refund approved since the hold
+  // began (one proposed and not decided stays the colleague's, said in the status).
   const accepted = f.holdsAccepted?.find((h) => h.ticketId === t.id && t.eta && h.eta.getTime() === t.eta.getTime());
-  const sinceHold = (d: C.DocumentSummary) => d.kind === "compensation" && !!t.blockedAt && Date.parse(d.createdAt) >= t.blockedAt.getTime() - 2_000;
+  const sinceHold = (d: C.Decision) => !!t.blockedAt && Date.parse(d.askedAt) >= t.blockedAt.getTime() - 2_000;
   // A refund that waits for a lead (above the limit) answers this need too: guest communication did
-  // its part, and the lead has the paper as their own need (`needsOf`, the lead's paper).
-  const sent = f.documents.some((d) => sinceHold(d) && (d.status === "sent" || d.status === "accepted" || d.status === "waiting_lead"));
-  if (accepted || sent) return null;
-  return { name, refundDrafted: f.documents.some((d) => sinceHold(d) && (d.status === "draft" || d.status === "needs_ok")) };
+  // its part, and the lead has it as their own need (`needsOf`).
+  const given = f.refunds.some((d) => sinceHold(d) && ((d.status === "decided" && d.outcome === "approved") || (d.status === "open" && d.decider === "lead")));
+  if (accepted || given) return null;
+  return { name, refundDrafted: f.refunds.some((d) => sinceHold(d) && d.status === "open") };
 }
 
 /**
@@ -145,7 +145,7 @@ export function decidesForGuest(f: CaseFacts, viewer: Viewer, now: Date): boolea
 }
 
 /** Within a rank, which kind of need leads: nobody having taken a job comes before a suggestion about it. */
-export const KIND_ORDER: C.NeedsYouReason[] = ["not_fixed", "guest_waiting", "unassigned", "late", "blocked", "check_before_repair", "decision", "document"];
+export const KIND_ORDER: C.NeedsYouReason[] = ["not_fixed", "guest_waiting", "unassigned", "late", "blocked", "check_before_repair", "decision", "refund"];
 
 /**
  * The order of two needs of one case, exported so the Fix tab orders its callouts the same:
@@ -171,13 +171,12 @@ export function compareNeeds(main?: TicketFacts): (a: NeedsYou, b: NeedsYou) => 
  */
 export function needsOf(f: CaseFacts, viewer: Viewer, now: Date): NeedsYou[] {
   // A closed case needs someone only for work that is still open (blocked, late, nobody has it),
-  // or while one of its papers waits for an OK.
+  // or while one of its refunds waits for an OK.
   const closed = CLOSED.includes(f.status);
-  // A paper waits since it became sendable (an order: the owner's signature), not since it was first written.
-  const waitingSince = (d: C.DocumentSummary) => d.waitingSince ?? d.createdAt;
-  const waitingPaper = [...f.documents].filter((d) => d.status === "needs_ok").sort((a, b) => waitingSince(a).localeCompare(waitingSince(b)))[0];
-  // A refund above the limit waits for a lead, or its pay job was cancelled: theirs to decide, named.
-  const leadPaper = [...f.documents].filter(waitsForLead).sort((a, b) => waitingSince(a).localeCompare(waitingSince(b)))[0];
+  const oldest = (xs: C.Decision[]) => [...xs].sort((a, b) => a.askedAt.localeCompare(b.askedAt))[0];
+  const teamRefund = oldest(f.refunds.filter((d) => d.status === "open" && d.decider === "team"));
+  // A refund above the limit waits for a lead: theirs to decide, named.
+  const leadRefund = oldest(f.refunds.filter(waitsForLead));
   const open = closed ? openWorkOf(f) : f.tickets.filter(OPEN);
   const inHouse = guestInHouse(f, now);
   const all: NeedsYou[] = [];
@@ -264,14 +263,14 @@ export function needsOf(f: CaseFacts, viewer: Viewer, now: Date): NeedsYou[] {
       all.push({ reason: "decision", since, suggestion, ticket: f.tickets.find((t) => t.id === suggestion.ticketId), rank: touchesGuest ? 5 : 6 });
     }
   }
-  if (waitingPaper) {
-    // Work nobody has taken that is not "now" yet keeps its "Who takes this?" beside the paper
+  if (teamRefund) {
+    // Work nobody has taken that is not "now" yet keeps its "Who takes this?" beside the refund
     // (the work the case follows, or work due within two hours).
     const later = viewer.staffId ? work.find((t) => t.status === "todo" && !t.assignee && !untakenRanks.has(t) && (t === main || (!!t.dueAt && t.dueAt.getTime() <= now.getTime() + UNTAKEN_DUE_SOON_MS))) : undefined;
-    all.push({ reason: "document", since: new Date(waitingSince(waitingPaper)), document: waitingPaper, rank: 6, ...(later ? { alsoUntaken: later } : {}) });
+    all.push({ reason: "refund", since: new Date(teamRefund.askedAt), refund: teamRefund, rank: 6, ...(later ? { alsoUntaken: later } : {}) });
   }
   // The guest waits on it (a person said they would ask): above the guest's own wait for the lead it names.
-  if (leadPaper) all.push({ reason: "document", since: new Date(waitingSince(leadPaper)), document: leadPaper, rank: 1 });
+  if (leadRefund) all.push({ reason: "refund", since: new Date(leadRefund.askedAt), refund: leadRefund, rank: 1 });
   // Guest communication sees what touches the guest in house first when it ranks with the owner's
   // answer: the move before the warranty; everyone else the owner's answer first.
   const order = compareNeeds(main);
@@ -312,7 +311,7 @@ export const namesOf = (people: { name: string }[]) => {
  * answering them, else everyone pulled in, else guest communication. Work nobody has taken: the team
  * that takes it. The guest says it is not fixed: the one who marked it done and their team. Late work
  * or a hold: the person with the job, else the team. The owner's answer: the owner. The owner's no, a
- * suggestion, a paper: the people who decide.
+ * suggestion, a refund: the people who decide.
  */
 export function waitsForOf(f: CaseFacts, need: NeedsYou, now: Date): WaitsFor {
   const t = need.ticket;
@@ -369,12 +368,12 @@ export function waitsForOf(f: CaseFacts, need: NeedsYou, now: Date): WaitsFor {
       const forGuest = guestCase && (c?.kind === "relocate" || (c?.kind === "create" && c.scope === "reservation") || !need.suggestion?.ticketId);
       return t ? deciders(forGuest, [t]) : deciders(forGuest);
     }
-    case "document":
+    case "refund":
       // A refund that waits for a lead is the lead's, by name; others see who it waits for.
-      if (need.document && waitsForLead(need.document))
-        return { kind: "people", people: (need.document.waitingFor ?? []).map((l) => ({ id: l.id, name: l.name })), teamId: null, teamKind: null, overdue: false, overdueFor: "lead" };
-      // A paper for the guest (a refund, a confirmation) is guest communication's too.
-      return deciders(!!f.guest && f.origin === "guest" && need.document?.audience === "guest");
+      if (need.refund && waitsForLead(need.refund))
+        return { kind: "people", people: need.refund.waitingFor.map((l) => ({ id: l.id, name: l.name })), teamId: null, teamKind: null, overdue: false, overdueFor: "lead" };
+      // A refund for the guest is guest communication's too.
+      return deciders(!!f.guest && f.origin === "guest");
   }
 }
 
