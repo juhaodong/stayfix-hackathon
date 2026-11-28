@@ -33,11 +33,14 @@ export type HubDeps = {
   now?: () => Date;
   newId?: (prefix: string) => string;
   onError?: (error: unknown) => void;
+  /** "words" feeds the voice each word as it arrives; "phrases" a whole sentence at a time. */
+  ttsFeed?: "words" | "phrases";
+  /** Start a round on the guest's words once they stand still, before the turn ends. */
+  speculate?: boolean;
 };
 
-/** Digits a voice must not read out (a door code, a password, a card): the chat has them. */
-const CODE = /\b\d(?:[\s-]?\d){3,}\b/g;
-export const unspeakable = (text: string) => text.replace(CODE, "the code in your chat").replace(/\s*•\s*/g, " ").replace(/\s+/g, " ").trim();
+/** List bullets read as a pause, not a word. */
+const spokenForm = (text: string) => text.replace(/\s*•\s*/g, " ");
 
 /** Starts reading at once and keeps what arrives until it is asked for. */
 function prefetch<T>(source: AsyncIterable<T>, signal: AbortSignal): AsyncIterable<T> {
@@ -77,7 +80,14 @@ function prefetch<T>(source: AsyncIterable<T>, signal: AbortSignal): AsyncIterab
 
 const hexId = (prefix: string) => `${prefix}-${randomBytes(6).toString("hex")}`;
 
-type Listener = { stt: SttStream; turns: Turns; speaker: CallSpeaker; name: string; flushes: number };
+type Listener = { stt: SttStream; turns: Turns; speaker: CallSpeaker; name: string; flushes: number; settledAt: ReturnType<typeof setTimeout> | null; quiet: number };
+
+/** A round started on the guest's words before their turn ended; spoken only if the turn ends with those words. */
+type Ahead = { text: string; round: AbortController; pieces: AsyncIterable<RoundPiece> };
+
+/** How long the guest's words stand still before a round may start on them. */
+export const AHEAD_AFTER_MS = 300;
+const sameWords = (a: string, b: string) => a.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, "") === b.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, "");
 
 /** `fromRound`: a concierge round's reply, which the round stores itself. */
 type Reply = { tts: TtsStream; said: string[]; startedAt: Date; then: "listen" | "hand_over" | "leave"; fromRound: boolean };
@@ -90,6 +100,7 @@ class Call {
   reply: Reply | null = null;
   warm: TtsStream | null = null;
   round: AbortController | null = null;
+  ahead: Ahead | null = null;
   /** Fixie's answers, spoken one after another in the order the guest's turns ended. */
   speaking: Promise<void> = Promise.resolve();
   /** Fillers said so far (the next one is the following line), and whether the last round had one. */
@@ -230,24 +241,34 @@ export class CallHub {
 
   private listen(call: Call, speaker: "guest" | "staff", name: string) {
     const turns = new Turns();
-    const listener: Listener = { turns, speaker, name, flushes: 0, stt: null as unknown as SttStream };
+    const listener: Listener = { turns, speaker, name, flushes: 0, settledAt: null, quiet: 0, stt: null as unknown as SttStream };
     listener.stt = this.deps.speech.stt({
         onText: (text, startS) => {
           if (call.closed) return;
           turns.text(text, startS);
-          this.broadcast(call, { type: "partial", speaker, speakerName: name, text: turns.peek() }, { guest: false });
+          this.broadcast(call, { type: "partial", speaker, speakerName: name, text: turns.peek() });
           if (speaker === "guest" && this.agentAudible(call) && turns.words() >= BARGE_IN_WORDS) this.interrupt(call);
+          if (speaker === "guest" && this.deps.speculate) {
+            if (listener.settledAt) clearTimeout(listener.settledAt);
+            listener.settledAt = setTimeout(() => this.startAhead(call, listener), AHEAD_AFTER_MS);
+          }
         },
         onEndText: (stopS) => turns.endText(stopS),
         onStep: (inactivity) => {
+          listener.quiet = inactivity[0] ?? 0;
           if (!call.closed && turns.step(inactivity)) listener.stt.flush(++listener.flushes);
         },
         onFlushed: () => {
           const said = turns.take();
           if (!said || call.closed) return;
+          if (listener.settledAt) clearTimeout(listener.settledAt);
           const answered = speaker === "guest" && call.info.state === "agent";
-          const utterance = this.record(call, speaker, name, said.text, this.at(call, said.startS), this.at(call, said.stopS), false, answered);
-          if (answered) this.answer(call, utterance);
+          const ahead = call.ahead;
+          call.ahead = null;
+          const kept = answered && ahead && sameWords(ahead.text, said.text) ? ahead : null;
+          if (ahead && !kept) ahead.round.abort();
+          const utterance = this.record(call, speaker, name, kept ? ahead!.text : said.text, this.at(call, said.startS), this.at(call, said.stopS), false, answered);
+          if (answered) this.answer(call, utterance, kept);
         },
         onError: (e) => this.fail(call, e),
     });
@@ -291,7 +312,7 @@ export class CallHub {
 
   private speak(call: Call, lines: string[], then: Reply["then"]) {
     const reply = this.begin(call, then);
-    for (const line of lines) this.say(reply, line);
+    for (const line of lines) this.say(call, reply, line);
     reply.tts.finish();
   }
 
@@ -303,11 +324,14 @@ export class CallHub {
     return reply;
   }
 
-  private say(reply: Reply, text: string) {
-    const spoken = unspeakable(text);
-    reply.said.push(spoken);
-    // Gradium waits for more text before it speaks; each phrase is complete, so it speaks now.
-    reply.tts.say(`${spoken} <flush>`);
+  /** `flush`: the text is complete, so Gradium speaks it now instead of waiting for more. */
+  private say(call: Call, reply: Reply, text: string, flush = true) {
+    const spoken = spokenForm(text);
+    if (!spoken.trim()) return;
+    const piece = flush || /\s$/.test(spoken) ? spoken.replace(/\s*$/, " ") : spoken;
+    reply.said.push(piece);
+    this.broadcast(call, { type: "agent_phrase", text: piece });
+    reply.tts.say(flush ? `${piece}<flush>` : piece);
   }
 
   private replyDone(call: Call, interrupted: boolean) {
@@ -317,7 +341,7 @@ export class CallHub {
     for (const wake of call.idle.splice(0)) wake();
     if (interrupted) reply.tts.close();
     this.broadcast(call, { type: "agent_speaking", speaking: false });
-    if (reply.said.length) this.record(call, "agent", AGENT_NAME, reply.said.join(" "), this.iso(reply.startedAt), this.iso(), interrupted, reply.fromRound);
+    if (reply.said.length) this.record(call, "agent", AGENT_NAME, reply.said.join("").replace(/\s+/g, " ").trim(), this.iso(reply.startedAt), this.iso(), interrupted, reply.fromRound);
     if (interrupted) call.guest?.send({ type: "clear" });
     if (reply.then === "hand_over" && !interrupted) this.agentLeaves(call);
     else if (reply.then === "leave") this.end(call, "dropped");
@@ -342,9 +366,24 @@ export class CallHub {
    * The concierge starts on the turn at once (a turn that ends while an answer is still coming is
    * read with it or in the next round); what it says waits until Fixie has finished the answer before.
    */
-  private answer(call: Call, utterance: CallUtterance) {
+  /**
+   * The guest's words stood still and the VAD hears silence: the round starts on them now and is
+   * kept if the turn ends with the same words (nothing is said until then).
+   */
+  private startAhead(call: Call, listener: Listener) {
+    const text = listener.turns.peek();
+    if (call.closed || call.info.state !== "agent" || !text || listener.quiet <= 0.5) return;
+    if (call.ahead && sameWords(call.ahead.text, text)) return;
+    call.ahead?.round.abort();
+    const at = this.iso();
+    const utterance: CallUtterance = { id: this.newId("utt"), callId: call.info.id, speaker: "guest", speakerName: listener.name, text, startedAt: at, endedAt: at, interrupted: false };
     const round = new AbortController();
-    const pieces = prefetch(this.deps.concierge.round({ call: call.info, utterance }, round.signal), round.signal);
+    call.ahead = { text, round, pieces: prefetch(this.deps.concierge.round({ call: call.info, utterance }, round.signal), round.signal) };
+  }
+
+  private answer(call: Call, utterance: CallUtterance, ahead: Ahead | null = null) {
+    const round = ahead?.round ?? new AbortController();
+    const pieces = ahead?.pieces ?? prefetch(this.deps.concierge.round({ call: call.info, utterance }, round.signal), round.signal);
     call.speaking = call.speaking.then(() => this.speakRound(call, round, pieces)).catch((e) => {
       if (!round.signal.aborted) this.fail(call, e);
     });
@@ -356,10 +395,12 @@ export class CallHub {
     call.round = round;
     const spoken: { reply: Reply | null } = { reply: null };
     const phrases = new Phrases();
-    const out = (text: string) => {
+    const out = (text: string, flush = true) => {
       spoken.reply ??= this.begin(call, "listen", true);
-      this.say(spoken.reply, this.deps.concierge.unsaid?.(text) ?? text);
+      this.say(call, spoken.reply, text, flush);
     };
+    const byWord = this.deps.ttsFeed !== "phrases";
+    let words = "";
     // A filler only while Fixie looks something up or keeps the guest waiting: once a round, never two rounds running.
     let filled = false;
     const fill = () => {
@@ -375,15 +416,23 @@ export class CallHub {
           fill();
           continue;
         }
-        for (const phrase of phrases.push(piece.text)) out(phrase);
+        if (byWord) {
+          words += piece.text;
+          const cut = words.search(/\s\S*$/);
+          if (cut > 0) {
+            out(words.slice(0, cut + 1), false);
+            words = words.slice(cut + 1);
+          }
+        } else for (const phrase of phrases.push(piece.text)) out(phrase);
       }
     } finally {
       clearTimeout(filler);
       call.filledLastRound = filled;
     }
     if (round.signal.aborted || call.closed) return;
-    const rest = phrases.end();
+    const rest = byWord ? words.trim() : phrases.end();
     if (rest) out(rest);
+    else if (byWord && spoken.reply) spoken.reply.tts.say("<flush>");
     if (call.round === round) call.round = null;
     if (!spoken.reply) return;
     spoken.reply.tts.finish();
@@ -429,6 +478,7 @@ export class CallHub {
   private end(call: Call, reason: CallEndReason) {
     if (call.closed) return;
     call.closed = true;
+    call.ahead?.round.abort();
     call.round?.abort();
     if (call.reply) this.replyDone(call, true);
     call.warm?.close();

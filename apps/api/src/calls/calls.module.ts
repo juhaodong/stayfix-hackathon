@@ -53,7 +53,7 @@ const logger = new Logger("Calls");
       provide: CallHub,
       inject: [CALL_SPEECH, CALL_TRANSCRIPT, CALL_CONCIERGE],
       useFactory: (speech: Speech, transcript: CallTranscript, concierge: CallConcierge) =>
-        new CallHub({ speech, transcript, concierge, onError: (e) => logger.warn(e instanceof Error ? e.message : String(e)) }),
+        new CallHub({ speech, transcript, concierge, ttsFeed: env.gradium?.ttsFeed, speculate: env.gradium?.speculate, onError: (e) => logger.warn(e instanceof Error ? e.message : String(e)) }),
     },
     CallSocket,
   ],

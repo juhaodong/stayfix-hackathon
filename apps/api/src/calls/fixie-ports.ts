@@ -4,7 +4,6 @@ import { Injectable, Logger } from "@nestjs/common";
 import { FIXIE_MEMBER, type Actor, type CallInfo, type CallUtterance } from "@stayfix/contracts";
 import { AgentsService } from "../agents/agents.service.js";
 import { ChatService } from "../chat/chat.service.js";
-import { allSecrets } from "../domain/access-codes.js";
 import { CaseWorkflowService } from "../domain/case-workflow.service.js";
 import { ConversationsService } from "../domain/conversations.service.js";
 import { EventBus, makeEvent } from "../domain/event-bus.js";
@@ -96,22 +95,13 @@ export class MessagesTranscript implements CallTranscript {
  */
 @Injectable()
 export class FixieCallConcierge implements CallConcierge {
+  private readonly log = new Logger("CallTurn");
+
   constructor(
     private readonly chat: ChatService,
     private readonly em: EntityManager,
     private readonly conversations: ConversationsService,
   ) {}
-
-  /** Every stored door code and Wi-Fi password, longest first: none is ever said aloud. */
-  private secrets: string[] = [];
-
-  private async loadSecrets() {
-    this.secrets = (await allSecrets(this.em.fork())).filter((s) => s.length >= 4).sort((a, b) => b.length - a.length);
-  }
-
-  unsaid(phrase: string): string {
-    return this.secrets.reduce((t, s) => t.split(s).join("the code in your chat"), phrase);
-  }
 
   /** A line Fixie says that no round stores (the handover, the apology): stored with the call. */
   private async said(call: RoundInput["call"], text: string) {
@@ -138,8 +128,10 @@ export class FixieCallConcierge implements CallConcierge {
   }
 
   async *round({ call, utterance }: RoundInput, signal: AbortSignal): AsyncIterable<RoundPiece> {
+    const t0 = Date.now();
+    const marks: Record<string, number> = {};
+    const mark = (name: string) => (marks[name] ??= Date.now() - t0);
     const reader = this.chat.turn(call.conversationId, utterance.text, [], undefined, { callId: call.id }).getReader();
-    await this.loadSecrets();
     let guestMessageId: string | null = null;
     let handedOver = false;
     let spoke = false;
@@ -150,11 +142,17 @@ export class FixieCallConcierge implements CallConcierge {
         const { done, value } = await reader.read();
         if (done) break;
         if (value.type === "text-delta") {
+          mark("firstText");
           spoke = true;
           yield { text: value.delta };
         } else if (value.type === "text-end") yield { text: " " };
-        else if (value.type === "data-activity") yield { busy: (value.data as { label: string }).label };
-        else if (value.type === "data-guest-stored") guestMessageId = (value.data as { messageId: string }).messageId;
+        else if (value.type === "data-activity") {
+          mark("firstTool");
+          yield { busy: (value.data as { label: string }).label };
+        } else if (value.type === "data-guest-stored") {
+          mark("stored");
+          guestMessageId = (value.data as { messageId: string }).messageId;
+        }
         else if (value.type === "data-drop-reply") dropped = true;
         else if (value.type === "data-agent-stored") stored.push((value.data as { messageId: string }).messageId);
         else if (value.type === "data-handoff" && !handedOver) {
@@ -166,6 +164,7 @@ export class FixieCallConcierge implements CallConcierge {
           yield { text: SORRY };
         }
       }
+      this.log.debug(`call ${call.id} turn from ${t0}: ${Object.entries(marks).map(([k, v]) => `${k} ${v} ms`).join(", ")}, done ${Date.now() - t0} ms`);
       if (signal.aborted) return;
       // A danger's rule lines replace the reply (or only the first was streamed): every one is said.
       const rules = await this.ruleLines(call, guestMessageId, { dropped, stored });

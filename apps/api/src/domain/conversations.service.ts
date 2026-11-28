@@ -12,6 +12,8 @@ import { newId } from "./ids.js";
 import { guestJoins, joinRoom, leaveRoom, roomOf, setAnswering } from "./room.js";
 import { toConversationDto, toMessageDto } from "./mappers.js";
 import { newFactsOnly } from "@stayfix/agents";
+import { allSecrets } from "./access-codes.js";
+import { maskSecrets } from "./mask.js";
 
 export interface NewMessage {
   role: C.MessageRole;
@@ -232,6 +234,8 @@ export class ConversationsService {
       if (author && input.role !== "system" && !input.privateTo && (await joinRoom(em, conv, author))) {
         emit(makeEvent("conversation.members_changed", actor, { conversationId, memberId: author.id, memberName: author.name, joined: true }));
       }
+      // A line said on a call is kept with its codes masked: the guest heard them, the record never holds them.
+      if (input.callId) input = { ...input, text: maskSecrets(input.text, await allSecrets(em)) };
       const messageId = newId("msg");
       const attachments: C.AttachmentRef[] = [];
       for (const photo of input.photos ?? []) {

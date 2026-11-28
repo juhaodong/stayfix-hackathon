@@ -70,6 +70,8 @@ export const env = {
    * STAYFIX_TRANSLATE_MODEL to choose. No key for it either: no translation.
    */
   translateModel: chooseTranslateModel(process.env.STAYFIX_TRANSLATE_MODEL, model),
+  /** Fixie's model on a phone call, where the guest waits in silence: the fast one unless STAYFIX_PHONE_MODEL says otherwise. */
+  phoneModel: process.env.STAYFIX_PHONE_MODEL || chooseTranslateModel(process.env.STAYFIX_TRANSLATE_MODEL, model),
   /** "auto" (model if one is configured, else rules), "rules" or "model". */
   concierge: concierge as (typeof CONCIERGE_MODES)[number],
   /**
@@ -97,6 +99,10 @@ export const env = {
         voiceId: process.env.GRADIUM_VOICE_ID || "vjFyp2BcCyTlUmYb",
         language: "en",
         delayInFrames: 10,
+        /** "words": Fixie's reply goes to the voice word by word; "phrases": a sentence at a time. */
+        ttsFeed: process.env.GRADIUM_TTS_FEED === "phrases" ? ("phrases" as const) : ("words" as const),
+        /** "on": a round starts on the guest's words once they have stood still, before the turn ends. */
+        speculate: process.env.GRADIUM_SPECULATE === "on",
       }
     : undefined,
 };
