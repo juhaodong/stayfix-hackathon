@@ -12,7 +12,7 @@ import { FIXIE_MEMBER, OPEN_TICKET_STATUSES } from "@stayfix/contracts";
 import { answerOf, clearLanguageOf, guestLanguage, languageName, languageOf, newFactsOnly, shortTitle } from "@stayfix/agents";
 import { handoverTitle } from "../read/case-view/sentences.js";
 import { matchedWords, describe, selfHelpSkipped, DANGER_LANGS, EU_EMERGENCY, dangerBySignals, saysGone, dangerComms, dangerLangOf, emergencyFor, isDanger, nextMessage, safetyMessage, saysStillThere, FALLBACK_PLAYBOOK_ID, type DangerComms, type DangerFacts, type DangerLang, PERSON_CALL_RANK, PERSON_CALLS, decide, playbooks, dueBeforeArrival, escalatedLine, factsOnly, fill, followUps, genericGuestComms, getPlaybook, instantiateTicket, playbookFor, scopeToWiden, type CaseFacts, type Playbook, type TicketTemplate } from "@stayfix/playbook";
-import { CaseSchema, ConversationMemberSchema, ConversationSchema, type Conversation, EventSchema, MessageSchema, ReservationSchema, TeamSchema, TicketSchema, UnitSchema, type Case, type Reservation, type Ticket } from "../entities/index.js";
+import { CaseSchema, ConversationMemberSchema, ConversationSchema, type BuildingManagement, type Conversation, EventSchema, MessageSchema, ReservationSchema, TeamSchema, TicketSchema, UnitSchema, type Case, type Reservation, type Ticket } from "../entities/index.js";
 import { doneInChat, teamFor } from "./routing.js";
 import { endedByMove } from "./moves.js";
 import { DEFAULT_CONFIRM_REPLIES, guestViewFacts } from "./guest-view.js";
@@ -73,6 +73,12 @@ export interface DangerReply {
 }
 const CASE_POPULATE = ["reservation", ...PLACE_POPULATE.map((p) => `unit.${p}` as const)] as const;
 export { HANDOVER_STEP } from "./tickets.service.js";
+
+/** The building for a job's text: its name and who manages it. Team-facing only. */
+function buildingVars(b: LoadedCase["unit"]["building"]) {
+  const m = b.management as BuildingManagement | null | undefined;
+  return { name: b.name, management: m?.name ?? "the building management", managementPhone: m?.emergencyLine ?? m?.phone ?? "no number on file" };
+}
 
 /** Who does the work, as the guest may hear it: a role, never a team or a name. */
 const ROLE: Record<C.TeamKind, string> = { property_management: "A technician", cleaning: "A cleaner", guest_communication: "A colleague", guest_experience: "A colleague", central_ops: "A colleague", finops: "A colleague" };
@@ -910,6 +916,12 @@ export class CaseWorkflowService {
           continue;
         }
         if (prior) continue;
+        // The building's job is one, whichever guest reported it first.
+        const building = template.scope === "building" ? await em.findOne(TicketSchema, { playbookStep: template.id, status: { $in: OPEN_TICKET_STATUSES }, scope: { buildingId: c.unit.building.id } }) : null;
+        if (building) {
+          await this.conversations.post(c.conversation.id, { role: "agent", text: `The building's job for this is open already: ${building.key} (${building.title}).`, audience: "team", author: FIXIE_MEMBER }, actor, uow);
+          continue;
+        }
         const ticket = this.instantiate(template, c, unitIds, vars);
         opened.push(await this.tickets.create({ ...ticket, description: `${ticket.description}\n\nWhy:\n${why}` }, actor, uow));
       }
@@ -1758,6 +1770,7 @@ export class CaseWorkflowService {
     const where = (lang === "en" ? appliance?.location : appliance?.locations?.[lang]) ?? texts?.whereUnknown ?? "";
     return {
       unit: { code: c.unit.name, name: c.unit.name },
+      building: buildingVars(c.unit.building),
       reservation: { code: c.reservation?.externalId ?? "" },
       guest: { name: c.reservation?.guest.fullName ?? "the team", first: c.reservation?.guest.fullName.split(" ")[0] ?? "The guest" },
       case: { summary: c.summary },

@@ -35,6 +35,7 @@ function localHour(now: Date, timeZone: string): number {
 export function holds(cond: Condition, f: CaseFacts): boolean {
   switch (cond.kind) {
     case "always":
+    case "on_report":
       return true;
     case "self_serve_failed":
       return f.selfServeFailed;
@@ -73,6 +74,8 @@ export function describe(cond: Condition): string {
   switch (cond.kind) {
     case "always":
       return "always handled by a person";
+    case "on_report":
+      return "the job opens as soon as the guest reports it";
     case "self_serve_failed":
       return "self-serve steps did not help";
     case "guest_requests_human":
