@@ -87,10 +87,12 @@ export function VisitJobCard({ title, visit, busy, onStart, onNobodyIn, onChange
       </dl>
       <div className="flex flex-wrap gap-2">
         {/* The design's buttons on this card: 14px in, the outlined ones at regular weight on the light border. */}
-        <PrimaryButton size="sm" className="px-[14px]" disabled={busy} onClick={onStart}>
-          Start the visit
-        </PrimaryButton>
-        <QuietButton size="sm" className="border-border px-[14px] font-normal" disabled={busy || !onNobodyIn} onClick={onNobodyIn}>
+        {visit.status === "booked" && (
+          <PrimaryButton size="sm" className="px-[14px]" disabled={busy} onClick={onStart}>
+            Start the visit
+          </PrimaryButton>
+        )}
+        <QuietButton size="sm" className="border-border px-[14px] font-normal" disabled={busy || !onNobodyIn || visit.status !== "booked"} onClick={onNobodyIn}>
           Nobody in
         </QuietButton>
         <QuietButton size="sm" className="border-border px-[14px] font-normal" disabled={!onChange} onClick={onChange}>

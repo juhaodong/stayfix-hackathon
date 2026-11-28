@@ -86,11 +86,13 @@ export class VisitsService {
         u.em.create(AppointmentSchema, { id: newId("apt"), ticket: x.t.id, case: x.caseId, person: null, start: null, end: null, options: null, entry: null, entryAsked: false, nobodyStays: false, status: "offered", note: null, remindedAt: null });
       a.person = personId ? u.em.getReference(PersonSchema, personId) : null;
       a.note = input.note?.trim() || null;
+      a.entry = null;
+      a.entryAsked = false;
+      if (personId && x.t.assignee?.id !== personId) await this.tickets.assign(x.t.id, { assigneeId: personId }, actor, u);
       const asked = x.guest && options.some((o) => staysAt(x.guest!, o.start));
       if (!asked) return this.book(u, x, a, options[0]!, { entry: "key", nobodyStays: true }, actor);
       a.options = options.map((o) => ({ start: o.start.toISOString(), end: o.end.toISOString() }));
       a.status = "offered";
-      a.entryAsked = false;
       await u.em.flush();
       u.emit(makeEvent("appointment.offered", actor, { ...this.keys(x), options: a.options, personId }));
       return a;
@@ -108,7 +110,6 @@ export class VisitsService {
     await u.em.flush();
     u.emit(makeEvent("appointment.booked", actor, { ...this.keys(x), start: o.start.toISOString(), end: o.end.toISOString(), personId: a.person?.id ?? null }));
     if (b.entry) u.emit(makeEvent("appointment.entry_set", actor, { ...this.keys(x), entry: b.entry }));
-    if (a.person && x.t.assignee?.id !== a.person.id) await this.tickets.assign(x.t.id, { assigneeId: a.person.id }, actor, u).catch(() => undefined);
     const t = await u.em.findOneOrFail(TicketSchema, x.t.id);
     if (t.status === "todo" && t.assignee) await this.tickets.changeStatus(t.id, { to: "acknowledged" }, actor, u);
     await this.tickets.setEta(t.id, { eta: o.start.toISOString() }, actor, u);
@@ -182,7 +183,7 @@ export class VisitsService {
       if (!open || open.status !== "booked" || !open.start || !open.end) return null;
       const x = await this.ctx(u.em, open.ticket.id, true);
       const a = await this.row(u.em, x.t.id);
-      if (!a || a.status !== "booked" || !a.start || !a.end) return null;
+      if (!a || a.status !== "booked" || !a.start || !a.end || x.settings.entry !== "ask" || a.nobodyStays) return null;
       const entry = answer === "key" ? "key" : "guest_in";
       a.entry = entry;
       a.entryAsked = false;
