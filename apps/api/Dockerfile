@@ -1,22 +1,22 @@
 # The api image. Build with the repo root as context:
 #   docker build -f apps/api/Dockerfile --build-arg GIT_SHA=$(git rev-parse --short HEAD) .
 # deploy/compose.yaml does this for the server; see README.md.
-FROM node:24-slim
+FROM node:24-slim@sha256:873f586f3794f52281bd039bf02c048a0be08fde619338f9941bad1eb6b34530
 
 ENV COREPACK_ENABLE_DOWNLOAD_PROMPT=0 \
+    COREPACK_HOME=/opt/corepack \
     TURBO_TELEMETRY_DISABLED=1
 RUN corepack enable
 WORKDIR /app
+RUN chown node:node /app
 
-# The pnpm version from package.json#packageManager, fetched once at build time, not on every start.
 COPY package.json ./
-RUN corepack install
+RUN corepack install && chmod -R a+rX /opt/corepack
 
-# The whole workspace (see .dockerignore): one lockfile, and the api's packages are built from source.
-COPY . .
-# Dev dependencies stay: migrations and the seed run through tsx and the MikroORM CLI.
-RUN pnpm install --frozen-lockfile
-RUN pnpm turbo run build --filter=@stayfix/api...
+# Migrations and the seed run through tsx and the MikroORM CLI at start-up, so dev dependencies stay.
+COPY --chown=node:node . .
+USER node
+RUN pnpm install --frozen-lockfile && pnpm turbo run build --filter=@stayfix/api...
 
 ARG GIT_SHA=dev
 ENV GIT_SHA=$GIT_SHA \
