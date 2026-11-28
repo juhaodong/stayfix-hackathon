@@ -135,7 +135,8 @@ export class JobViewService {
     const conversation = view!.case ? await this.conversations.messages(view!.case.conversationId, { includeInternal: true }) : [];
     const units = new Set(scopeUnitIds(t.scope));
     const others = (await em.find(TicketSchema, { id: { $ne: t.id }, status: { $in: [...OPEN_TICKET_STATUSES] } })).filter((o) => scopeUnitIds(o.scope).some((u) => units.has(u)));
-    return { ...view!, timeline, conversation, related: await this.views(em, others) };
+    const related = (await this.views(em, others)).filter((o) => o.manager?.id === view!.manager?.id);
+    return { ...view!, timeline, conversation, related };
   }
 
   /** `GET /jobs/:key/place`: the job's first apartment, where it is and how to get in; never its owner, guests or codes. */
