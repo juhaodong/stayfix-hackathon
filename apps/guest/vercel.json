@@ -32,7 +32,7 @@
         },
         {
           "key": "Permissions-Policy",
-          "value": "microphone=(self), camera=(self), geolocation=(), payment=(), usb=()"
+          "value": "microphone=(self), camera=(self), geolocation=(self), payment=(), usb=()"
         },
         {
           "key": "X-Frame-Options",
