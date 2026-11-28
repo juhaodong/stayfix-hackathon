@@ -29,7 +29,7 @@ import { useGuestConversation } from "@/lib/use-guest-conversation";
 import { useHoldToTalk } from "@/lib/use-hold-to-talk";
 
 export const Route = createFileRoute("/chat")({
-  validateSearch: (s: Record<string, unknown>): { call?: 1 } => (s.call ? { call: 1 } : {}),
+  validateSearch: (s: Record<string, unknown>): { call?: 1; write?: 1 } => ({ ...(s.call ? { call: 1 as const } : {}), ...(s.write ? { write: 1 as const } : {}) }),
   component: ChatPage,
 });
 
@@ -93,7 +93,7 @@ function Chat({ session }: { session: GuestSession }) {
   const phone = useCall(session.conversationId);
   const { data: callsOn } = useQuery(callsQuery);
   // "Call" on the reservation page lands here with `?call=1`: the call starts once calls are known to work.
-  const { call: callAsked } = Route.useSearch();
+  const { call: callAsked, write: writeAsked } = Route.useSearch();
   const navigate = useNavigate({ from: "/chat" });
   const startCall = phone.start;
   useEffect(() => {
@@ -130,6 +130,12 @@ function Chat({ session }: { session: GuestSession }) {
     // A keyboard user goes on in the box; on a phone the keyboard stays closed so send is in reach.
     if (byKeyboard) requestAnimationFrame(() => field.current?.focus());
   }, draft);
+  // "Message us" on the reservation page lands here with `?write=1`: straight into the box.
+  useEffect(() => {
+    if (!writeAsked) return;
+    field.current?.focus();
+    void navigate({ search: {}, replace: true });
+  }, [writeAsked, navigate]);
   const talking = talk.state.phase !== "idle";
   // While held, the box shows what is typed and then the words as they are heard (read only); it stays in
   // place so a phone keyboard that is open does not close and move the bar under the finger.
@@ -353,7 +359,6 @@ function Chat({ session }: { session: GuestSession }) {
         {waiting.map((r) => r.render(labelled(r.speaker)))}
         {/* A queued message's reply is on its way (it arrives as a stored message). */}
         {!c.busy && (awaited || (box.sending && queued.some((q) => q.state === "stored"))) && <Thinking label={t("thinking")} />}
-        {c.handedOff && !c.busy && <p className="text-center text-sm text-muted-foreground">{t("handedOff")}</p>}
       </Thread>
 
       <div className="bg-background px-6 pt-2 pb-4">

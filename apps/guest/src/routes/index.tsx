@@ -2,11 +2,11 @@ import type { GuestBooking, GuestExtraOffer, GuestSafeContext, GuestSession } fr
 import { Skeleton } from "@stayfix/ui/core/components/ui/skeleton";
 import { cn } from "@stayfix/ui/lib/utils";
 import { useQuery } from "@tanstack/react-query";
-import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
-import { ChatIcon, ChevronDownIcon, ChevronRightIcon, CloseIcon, KeyIcon, PhoneIcon } from "@stayfix/ui/compound/icon";
+import { createFileRoute, useNavigate } from "@tanstack/react-router";
+import { ChevronDownIcon, CloseIcon, KeyIcon } from "@stayfix/ui/compound/icon";
 import { useState, type ReactNode } from "react";
 
-import { CallUs, headlineOf } from "@/components/case-status";
+import { NeedHelp } from "@/components/need-help";
 import { NobodyHere } from "@/components/nobody-here";
 import { CantReach, StaleLine } from "@/components/unreachable";
 import { channelOf } from "@/lib/channel";
@@ -44,9 +44,6 @@ function Reservation({ session, staleSince }: { session: GuestSession; staleSinc
   const [guide, setGuide] = useState(false);
   const { stay, booking } = session;
   const channel = channelOf(booking?.channel);
-  const active = stay.activeCase && stay.activeCase.status !== "resolved" && stay.activeCase.status !== "closed" ? stay.activeCase : null;
-  const asked = active?.stage === "confirm";
-  const headline = active ? headlineOf(active) : null;
   const parking = booking?.extras.filter((e) => isParking(e.name)) ?? [];
   const ask = (text: string) => {
     outbox.enqueue(session.conversationId, text, []);
@@ -58,22 +55,7 @@ function Reservation({ session, staleSince }: { session: GuestSession; staleSinc
     <div className="flex flex-col px-6 pt-8 pb-8">
       {staleSince && <StaleLine since={staleSince} className="mb-4 flex items-start gap-2 text-sm text-warning" />}
 
-      {active && headline && (
-        <section className="mb-6 flex flex-col gap-3 animate-in fade-in slide-in-from-top-2">
-          <Link
-            to="/chat"
-            className="-mx-4 flex items-center gap-3 rounded-2xl bg-muted px-4 py-3 transition-colors outline-none hover:bg-foreground/10 focus-visible:ring-3 focus-visible:ring-ring/50"
-          >
-            <headline.icon className={cn("shrink-0 self-start", asked ? "text-primary" : "text-muted-foreground")} />
-            <span className="flex min-w-0 flex-1 flex-col gap-1">
-              <span className={cn("text-base font-medium", asked && "text-primary")}>{headline.title}</span>
-              {active.guestStatus && <span className="text-sm text-muted-foreground">{active.guestStatus}</span>}
-            </span>
-            <ChevronRightIcon className="shrink-0 text-muted-foreground" />
-          </Link>
-          {active.callUs && <CallUs phone={active.callUs} className="self-start" />}
-        </section>
-      )}
+      <NeedHelp conversationId={session.conversationId} fallback={stay.activeCase ?? null} />
 
       <header className="flex flex-col gap-3">
         <span className="flex items-center gap-2">
@@ -180,33 +162,16 @@ function Reservation({ session, staleSince }: { session: GuestSession; staleSinc
           </Fold>
         )}
 
-        <Fold kicker={t("help.kicker")} title={t("help.title")} sub={t("help.sub")} open>
-          <p className="text-base font-medium">{t("report.title")}</p>
-          <p className="text-sm text-muted-foreground">{t("report.text")}</p>
-          <div className="grid grid-cols-2 gap-3">
-            <Link to="/chat" className="inline-flex h-12 items-center justify-center gap-2 rounded-xl bg-primary text-base font-medium text-primary-foreground outline-none hover:bg-primary/90 focus-visible:ring-3 focus-visible:ring-ring/50">
-              <ChatIcon /> {t("report.chat")}
-            </Link>
-            <Link
-              to="/chat"
-              search={{ call: 1 }}
-              className="inline-flex h-12 items-center justify-center gap-2 rounded-xl border border-foreground/20 bg-background text-base font-medium outline-none hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring/50"
-            >
-              <PhoneIcon /> {t("report.call")}
-            </Link>
-          </div>
-          {(stay.unit.faqs?.length ?? 0) > 0 && (
-            <div className="flex flex-col gap-2 pt-2">
-              <p className="text-base font-medium">{t("faq.title")}</p>
-              {stay.unit.faqs!.slice(0, 6).map((f) => (
-                <details key={f.title} className="rounded-xl bg-muted px-4 py-3 text-sm">
-                  <summary className="cursor-pointer font-medium">{f.title}</summary>
-                  <p className="mt-2 whitespace-pre-line text-muted-foreground">{f.text}</p>
-                </details>
-              ))}
-            </div>
-          )}
-        </Fold>
+        {(stay.unit.faqs?.length ?? 0) > 0 && (
+          <Fold kicker={t("help.kicker")} title={t("faq.title")} sub="">
+            {stay.unit.faqs!.slice(0, 6).map((f) => (
+              <details key={f.title} className="rounded-xl bg-muted px-4 py-3 text-sm">
+                <summary className="cursor-pointer font-medium">{f.title}</summary>
+                <p className="mt-2 whitespace-pre-line text-muted-foreground">{f.text}</p>
+              </details>
+            ))}
+          </Fold>
+        )}
       </div>
 
       {guide && <CheckInGuide stay={stay} booking={booking} onClose={() => setGuide(false)} />}
