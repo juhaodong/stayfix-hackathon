@@ -26,11 +26,7 @@ const demoQuery = queryOptions({
 
 const open = (reservationId: string) => window.location.assign(`/?r=${encodeURIComponent(reservationId)}`);
 
-/**
- * Above the phone: whose app this is (guests never sign in; the app stands in for the booking
- * platforms' own), a new guest of one's own while the demo is on, and that the platforms' colours
- * imply no affiliation.
- */
+/** Above the phone, one slim line: whose app this is (guests never sign in; the app stands in for the booking platforms' own), and a new guest of one's own while the demo is on. */
 export function DemoBar() {
   const { data } = useQuery(sessionQuery);
   const { data: demo } = useQuery(demoQuery);
@@ -38,11 +34,11 @@ export function DemoBar() {
   const current = data?.reservationId ?? "";
   const known = DEMO_GUESTS.some((g) => g.id === current);
   return (
-    <div className="flex w-full max-w-[420px] flex-col gap-1 px-4 py-2 text-xs text-muted-foreground sm:px-0">
-      <label className="flex items-center gap-2">
-        <span className="shrink-0 font-medium text-foreground">Demo guest</span>
+    <div className="flex w-full max-w-[420px] flex-col px-4 py-1 text-xs text-muted-foreground sm:px-0">
+      <label className="flex min-w-0 flex-1 items-center gap-2">
+        <span className="shrink-0 rounded bg-muted px-1.5 py-0.5 font-mono text-[11px] tracking-wider uppercase">Demo</span>
         <select
-          className="h-8 min-w-0 flex-1 rounded-lg border border-border bg-background px-2 text-sm text-foreground"
+          className="h-7 min-w-0 flex-1 rounded-md border border-border bg-background px-2 text-xs text-foreground"
           value={making ? NEW : current}
           onChange={(e) => (e.target.value === NEW ? setMaking(true) : open(e.target.value))}
         >
@@ -56,7 +52,6 @@ export function DemoBar() {
         </select>
       </label>
       {making && <NewGuest onCancel={() => setMaking(false)} />}
-      <p>Demo. Not affiliated with Airbnb, Booking.com, Expedia or WhatsApp.</p>
     </div>
   );
 }
