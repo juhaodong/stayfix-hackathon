@@ -3,8 +3,8 @@ import { MicrophoneIcon, PhoneIcon } from "@stayfix/ui/compound/icon";
 import { PersonAvatar } from "@stayfix/ui/compound/person-avatar";
 import { Button } from "@stayfix/ui/core/components/ui/button";
 import { cn } from "@stayfix/ui/lib/utils";
-import type { GuestRole, Message } from "@stayfix/contracts";
-import { useEffect, useState } from "react";
+import type { CallSpeaker, GuestRole, Message } from "@stayfix/contracts";
+import { useEffect, useRef, useState } from "react";
 
 import { StoredBubble } from "@/components/bubbles";
 
@@ -63,7 +63,6 @@ export function CallScreen({ call }: { call: GuestCall }) {
                 : call.agentSpeaking
                   ? t("call.speaking")
                   : t("call.listening");
-  const captions = call.lines.slice(-2);
   return (
     <div role="dialog" aria-modal="true" aria-label={t("call.start")} className="fixed inset-0 z-50 flex flex-col bg-background px-6 pt-16 pb-8 animate-in fade-in">
       <div className="flex flex-col items-center gap-4 text-center">
@@ -82,13 +81,7 @@ export function CallScreen({ call }: { call: GuestCall }) {
         </div>
       </div>
 
-      <div className="mt-8 flex flex-1 flex-col justify-end gap-3 overflow-hidden" aria-live="polite">
-        {captions.map((u) => (
-          <p key={u.id} className={cn("text-base", u.speaker === "guest" ? "text-right text-muted-foreground" : "text-left text-foreground")}>
-            {u.text}
-          </p>
-        ))}
-      </div>
+      <Transcript call={call} />
 
       <div className="mt-8 flex items-center justify-center gap-4">
         {live ? (
@@ -135,5 +128,41 @@ export function CallRecord({ lines, roles }: { lines: Message[]; roles?: Map<str
         ))}
       </div>
     </details>
+  );
+}
+
+type Line = { key: string; speaker: CallSpeaker; who: string; text: string; live: boolean };
+
+/** Everything said in the call, newest at the bottom: what is being said now shows as it is heard or spoken. */
+function Transcript({ call }: { call: GuestCall }) {
+  const t = useT();
+  const box = useRef<HTMLDivElement>(null);
+  const nameOf = (speaker: CallSpeaker, name?: string) => (speaker === "guest" ? t("call.you") : speaker === "agent" ? "Fixie" : (name ?? "").split(" ")[0]!);
+  const staffName = call.call?.participants.find((p) => p.speaker === "staff")?.name;
+  const lines: Line[] = [
+    ...call.lines.map((u) => ({ key: u.id, speaker: u.speaker, who: nameOf(u.speaker, u.speakerName), text: u.text, live: false })),
+    ...(["agent", "staff", "guest"] as const).flatMap((s) => {
+      const text = call.speaking[s];
+      return text ? [{ key: `live-${s}`, speaker: s, who: nameOf(s, staffName), text, live: true }] : [];
+    }),
+  ];
+  const last = lines.at(-1);
+  useEffect(() => {
+    box.current?.scrollTo({ top: box.current.scrollHeight, behavior: "smooth" });
+  }, [lines.length, last?.text]);
+  return (
+    <div ref={box} aria-live="polite" className="mt-8 flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto">
+      <div className="flex-1" />
+      {lines.map((l, i) => {
+        const guest = l.speaker === "guest";
+        const older = i < lines.length - 3;
+        return (
+          <div key={l.key} className={cn("flex max-w-[85%] flex-col gap-1 transition-opacity", guest ? "items-end self-end" : "items-start self-start", older && "opacity-60")}>
+            <span className="text-sm text-muted-foreground">{l.who}</span>
+            <p className={cn("rounded-2xl px-4 py-2 text-base", guest ? "bg-primary text-primary-foreground" : "bg-muted text-foreground", l.live && "opacity-70")}>{l.text}</p>
+          </div>
+        );
+      })}
+    </div>
   );
 }

@@ -65,6 +65,8 @@ export type CallServerMessage =
   /** Words of a turn still being spoken; replaced by the next partial or the utterance. */
   | { type: "partial"; speaker: CallSpeaker; speakerName: string; text: string }
   | { type: "utterance"; utterance: CallUtterance }
+  /** A phrase Fixie is saying now, as it goes to the voice; the next utterance of Fixie's replaces them. */
+  | { type: "agent_phrase"; text: string }
   /** Fixie starts or stops sending audio. */
   | { type: "agent_speaking"; speaking: boolean }
   /** Drop every queued sound now (Fixie was interrupted or left). */
