@@ -24,7 +24,7 @@ export function looksAddressedToAi(text: string): boolean {
 export function sanitiseWebText(input: string, max: number): { text: string; flagged: boolean } {
   const plain = input
     .normalize("NFKC")
-    .replace(/[​-‏‪-‮⁠-⁤﻿]/g, "")
+    .replace(/[\u200B-\u200F\u202A-\u202E\u2060-\u2064\uFEFF]/g, "")
     .replace(/<!--[\s\S]*?-->/g, " ")
     .replace(/<(script|style)[\s\S]*?<\/\1>/gi, " ")
     .replace(/<[^>]{0,500}>/g, " ")

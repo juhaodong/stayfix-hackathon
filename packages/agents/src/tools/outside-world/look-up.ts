@@ -3,6 +3,9 @@ import { z } from "zod";
 import { sanitiseWebText, safeUrl } from "./sanitise.js";
 import { TavilyError, type TavilyClient, type TavilySearchRequest } from "./tavily.js";
 
+const MAX_QUERY = 120;
+const MAX_SEARCH = 380;
+
 export const OUTSIDE_WORLD_PURPOSES = ["outage", "nearby_place", "opening_hours", "service_availability"] as const;
 export type OutsideWorldPurpose = (typeof OUTSIDE_WORLD_PURPOSES)[number];
 
@@ -97,11 +100,12 @@ export function containsPersonalData(query: string, privateTerms: readonly strin
 }
 
 export function buildSearch(purpose: OutsideWorldPurpose, query: string, place: OutsideWorldPlace, now: Date): TavilySearchRequest {
-  const near = [place.street, [place.postcode, place.district].filter(Boolean).join(" "), place.city].filter(Boolean).join(", ");
+  const street = purpose === "nearby_place" ? place.street : undefined;
+  const near = [street, [place.postcode, place.district].filter(Boolean).join(" "), place.city].filter(Boolean).join(", ");
   const today = now.toISOString().slice(0, 10);
   const country = place.country ? (COUNTRY_NAMES[place.country.toLowerCase()] ?? place.country.toLowerCase()) : undefined;
   return {
-    query: PURPOSE_PHRASE[purpose](query.trim(), near, today).replace(/\s+/g, " ").slice(0, 380),
+    query: PURPOSE_PHRASE[purpose](query.trim(), near, today).replace(/\s+/g, " ").slice(0, MAX_SEARCH),
     topic: "general",
     searchDepth: "basic",
     maxResults: 5,
@@ -163,7 +167,7 @@ export const lookUpOutsideWorldInput = z.object({
   query: z
     .string()
     .min(3)
-    .max(120)
+    .max(MAX_QUERY)
     .describe('What to look for, in a few words ("Vodafone fiber", "pharmacy open now", "laundromat", "emergency heating service"). No address: it is added from the apartment. No names or contacts.'),
 });
 
