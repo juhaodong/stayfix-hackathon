@@ -149,7 +149,7 @@ export function Thread({
         ) : it.kind === "team" ? (
           <TeamNotes key={it.notes[0]!.id} notes={it.notes} told={told} guest={guest} />
         ) : it.kind === "jobs" ? (
-          <JobUpdates key={`${it.events[0]!.job!.ticketId}:${it.events[0]!.at}`} events={it.events} guest={guest} told={(e) => guestSaw(said, e)} onJob={onJob} />
+          <JobUpdates key={`${it.events[0]!.job!.ticketId}:${it.events[0]!.at}`} events={it.events} guest={guest} told={(e) => guestSaw(said, e, events.find((x) => x.job?.ticketId === e.job?.ticketId && x.at > e.at)?.at)} onJob={onJob} />
         ) : it.kind === "event" ? (
           <Event key={`${it.e.kind}:${it.e.at}:${it.e.text}`} e={it.e} decision={decision} onPaper={onPaper} />
         ) : (
@@ -373,9 +373,10 @@ function Event({ e, decision, onPaper }: { e: GroupEvent; decision?: (key: strin
 }
 
 /** What the guest read right after a job's update: the first message to everyone within three minutes. */
-function guestSaw(messages: readonly Message[], e: GroupEvent): Message | undefined {
+export function guestSaw(messages: readonly Message[], e: GroupEvent, until?: string): Message | undefined {
   const at = Date.parse(e.at);
-  return messages.find((m) => !m.internal && !m.privateTo && (m.role === "agent" || m.role === "staff") && Date.parse(m.createdAt) >= at - 1_000 && Date.parse(m.createdAt) - at < 3 * 60_000);
+  const end = Math.min(at + 3 * 60_000, until ? Date.parse(until) - 1 : Infinity);
+  return messages.find((m) => !m.internal && !m.privateTo && (m.role === "agent" || m.role === "staff") && Date.parse(m.createdAt) >= at - 1_000 && Date.parse(m.createdAt) < end);
 }
 
 /**

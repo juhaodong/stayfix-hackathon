@@ -106,7 +106,7 @@ export const DomainEvent = z.discriminatedUnion("type", [
     /** Put on hold: what it waits for. */
     hold: Hold.optional(),
   }),
-  /** The person left with the job still open (the work goes on another visit); the status stays. */
+  /** The person left with the job still open (the work goes on another visit); the status stays, the time given before is no longer one. */
   z.object({ ...base, type: z.literal("ticket.visit_ended"), ...ticketKeys, note: z.string().nullable() }),
   z.object({ ...base, type: z.literal("ticket.priority_changed"), ...ticketKeys, from: Priority, to: Priority }),
   z.object({ ...base, type: z.literal("ticket.scope_changed"), ...ticketKeys, from: TicketScope, to: TicketScope, reason: z.string() }),

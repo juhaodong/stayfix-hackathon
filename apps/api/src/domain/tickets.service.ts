@@ -341,6 +341,8 @@ export class TicketsService {
         t.status = "acknowledged";
       }
       t.visitEndedAt = new Date();
+      t.eta = null;
+      t.etaMissedFor = null;
       emit(makeEvent("ticket.visit_ended", actor, { ...keys(t), note: input.note?.trim() || null }));
     });
   }

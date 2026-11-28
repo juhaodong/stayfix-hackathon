@@ -18,6 +18,7 @@ export function toPanelCase(v: CaseView, w: CaseWork, documents: DocumentSummary
     status: v.status.word,
     statusTone: TONE[v.status.tone],
     ...(v.waitingFor ? { waitingFor: v.waitingFor } : {}),
+    ...(v.now ? { now: v.now } : {}),
     closed: v.closed,
     members: v.room,
     assignee: v.answering,

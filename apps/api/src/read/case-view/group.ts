@@ -65,8 +65,29 @@ export function groupMembersOf(f: CaseFacts, teams: Pick<Team, "kind" | "name" |
 }
 
 /** The case's jobs for the people who do them, oldest first. */
-export function groupJobsOf(f: Pick<CaseFacts, "tickets">): NonNullable<C.CaseGroup["jobs"]> {
-  return jobsOf(f).map((t) => ({ ticketId: t.id, ticketKey: t.key, title: t.title, team: t.team, status: t.status, assignee: t.assignee, eta: t.eta?.toISOString() ?? null, blockReason: t.blockedAt ? t.blockReason : null }));
+export function groupJobsOf(f: Pick<CaseFacts, "tickets" | "timeZone">, now = new Date()): NonNullable<C.CaseGroup["jobs"]> {
+  return jobsOf(f).map((t) => ({
+    ticketId: t.id,
+    ticketKey: t.key,
+    title: t.title,
+    team: t.team,
+    status: t.status,
+    assignee: t.assignee,
+    eta: t.eta?.toISOString() ?? null,
+    blockReason: t.blockedAt ? t.blockReason : null,
+    description: t.description,
+    ...(t.department ? { department: t.department } : {}),
+    ...(t.priority ? { priority: t.priority } : {}),
+    assigneeId: t.assigneeId ?? null,
+    external: !!t.assigneeExternal,
+    guestFacing: t.guestFacing,
+    hold: t.hold ?? null,
+    phase: phaseOf(t, f.timeZone, now),
+  }));
+}
+
+export function phaseOf(t: TicketFacts, timeZone: string, now: Date): C.JobPhaseView {
+  return jobPhase({ status: t.status, assignee: t.assignee, department: t.department, eta: t.eta?.toISOString() ?? null, scheduledDate: t.scheduledDate, scheduledTime: t.scheduledTime, hold: t.hold, ownerPending: t.ownerApproval?.status === "pending", visitEndedAt: t.visitEndedAt?.toISOString() ?? null }, now, timeZone);
 }
 
 export const euros = (n: number) => `€${n.toLocaleString("en-GB")}`;
@@ -99,7 +120,8 @@ export function groupEventsOf(f: CaseFacts, callouts: C.FixCallout[], lead: stri
     const near = (x: C.GroupEvent, at: Date) => Date.parse(x.at) === at.getTime();
     out.push(...lines.filter((x) => x.kind !== "work" || !steps.some((s) => near(x, s.at))));
     let last: string | null = null;
-    for (const step of steps) {
+    for (const [i, step] of steps.entries()) {
+      if (steps[i + 1]?.at.getTime() === step.at.getTime()) continue;
       const phase = jobPhase({ ...step.job, department: t.department }, step.at, f.timeZone);
       if (phase.label === last) continue;
       last = phase.label;
@@ -210,7 +232,7 @@ export function waitingForOf(f: CaseFacts, d: Pick<C.PanelCase, "card" | "docume
   else if (n?.reason === "not_fixed" && guest) out.push({ who: guest, label: `${guest} says it is not fixed`, you: true });
   else if (n?.reason === "decision") out.push({ who: "You", label: "Your decision", you: true });
   const open = jobsOf(f).filter((t) => t.status !== "done" && t.status !== "cancelled");
-  const phased = open.map((t) => ({ t, p: jobPhase({ status: t.status, assignee: t.assignee, department: t.department, eta: t.eta?.toISOString() ?? null, scheduledDate: t.scheduledDate, scheduledTime: t.scheduledTime, hold: t.hold, ownerPending: t.ownerApproval?.status === "pending", visitEndedAt: t.visitEndedAt?.toISOString() ?? null }, now, f.timeZone) }));
+  const phased = pressingJobs(f, now);
   phased.sort((a, b) => PRESSING[a.p.phase] - PRESSING[b.p.phase] || Number(!!b.t.urgent) - Number(!!a.t.urgent));
   for (const { t, p } of phased) {
     const who = t.assignee ?? t.teamName;
@@ -231,4 +253,41 @@ export function waitingForOf(f: CaseFacts, d: Pick<C.PanelCase, "card" | "docume
     out.push({ who, label, you: mine && (p.phase === "unassigned" || p.phase === "booked"), ticketKey: t.key });
   }
   return out;
+}
+
+function pressingJobs(f: CaseFacts, now: Date) {
+  return jobsOf(f)
+    .filter((t) => t.status !== "done" && t.status !== "cancelled")
+    .map((t) => ({ t, p: phaseOf(t, f.timeZone, now) }))
+    .sort((a, b) => PRESSING[a.p.phase] - PRESSING[b.p.phase] || Number(!!b.t.urgent) - Number(!!a.t.urgent));
+}
+
+/** Where the work stands, in one sentence: the most pressing open job, or who is helping the guest. */
+export function nowLineOf(f: CaseFacts, now: Date): string {
+  const top = pressingJobs(f, now)[0];
+  const guest = f.origin === "guest" && f.guest ? firstName(f.guest.name) : null;
+  if (!top) return guest ? `Fixie is helping ${guest}.` : "Nothing is open.";
+  const { t, p } = top;
+  const who = t.assignee ?? t.teamName;
+  const time = p.when ? phaseTime(p.when, now, f.timeZone) : null;
+  const hold = t.hold;
+  switch (p.phase) {
+    case "unassigned":
+      return `Nobody has “${t.title}” yet.`;
+    case "booked":
+      return `${who} was asked to take “${t.title}”.`;
+    case "accepted":
+      return time ? `${who} comes ${time}.` : `${who} accepted “${t.title}”, no time yet.`;
+    case "on_the_way":
+      return time ? `${who} is on the way, about ${time}.` : `${who} is on the way.`;
+    case "on_site":
+      return `${who} is on site.`;
+    case "visit_ended":
+      return time ? `${who} left and comes back ${time}.` : `${who} left without a new time.`;
+    default:
+      if (hold?.kind === "part") return `“${t.title}” waits for a part (${hold.part})${hold.arrives ? `, arriving ${phaseDay(hold.arrives, now, f.timeZone)}` : ""}.`;
+      if (hold?.kind === "job") return `“${t.title}” waits for ${hold.ticketKey}.`;
+      if (hold?.kind === "other") return `“${t.title}” is on hold: ${hold.text}`;
+      return `“${t.title}” waits for ${t.ownerName ?? "the owner"}'s OK.`;
+  }
 }

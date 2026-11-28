@@ -6,7 +6,7 @@
 import type * as C from "@stayfix/contracts";
 
 import type { CaseFacts, Viewer } from "../facts/types.js";
-import { waitingForOf } from "./group.js";
+import { nowLineOf, waitingForOf } from "./group.js";
 
 /** The status word as a mark (DESIGN.md §3.7): the viewer's move is the accent, stuck is dark, over is done. */
 export function statusMarkOf(d: Pick<C.PanelCase, "status" | "statusTone" | "closed" | "card">): C.StatusMark {
@@ -76,6 +76,7 @@ export function caseViewOf(d: C.PanelCase, f: CaseFacts, v: Viewer, rows: ViewRo
         : null,
     status: statusMarkOf(d),
     waitingFor: d.closed ? [] : waitingForOf(f, d, v.staffId ?? null, new Date()),
+    now: nowLineOf(f, new Date()),
     closed: !!d.closed,
     card: d.card,
     members: d.group?.members ?? [],
