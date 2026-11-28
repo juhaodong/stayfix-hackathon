@@ -2,12 +2,23 @@ import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import pg from "pg";
 import { REPO_ROOT } from "./config.js";
+import { knownSecrets, maskSecrets } from "./secrets.js";
 
 export const REPLAYS_DIR = join(REPO_ROOT, "data/stayfix/replays");
 
 const TABLES = ["conversation", "conversation_member", "message", "guest_case", "ticket", "decision", "ticket_suggestion", "domain_event"] as const;
 type Table = (typeof TABLES)[number];
 type Row = Record<string, unknown>;
+
+/** Fields that hold words someone wrote, at any depth (columns, event payloads, suggested changes). */
+const TEXT_KEYS = new Set(["text", "text_en", "textEn", "guest_text", "guestText", "summary", "guest_status", "guestStatus", "title", "description", "notes", "note", "reason", "facts", "body"]);
+
+function masked(value: unknown, known: readonly string[], key = ""): unknown {
+  if (typeof value === "string") return TEXT_KEYS.has(key) ? maskSecrets(value, known) : value;
+  if (Array.isArray(value)) return value.map((v) => masked(v, known, key));
+  if (value && typeof value === "object") return Object.fromEntries(Object.entries(value).map(([k, v]) => [k, masked(v, known, k)]));
+  return value;
+}
 
 const ISO = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d+)?(Z|[+-]\d{2}:\d{2})$/;
 
@@ -67,7 +78,8 @@ export async function freeze(args: { situation: string; reservationId: string; p
     const seededSnapshot = new Date(Date.parse(args.snapshot) + seedShiftMs);
     const since = args.since < seededSnapshot ? args.since : seededSnapshot;
     const move = shifter(since, args.until, new Date(args.snapshot), seedShiftMs);
-    for (const t of TABLES) rows[t] = rows[t].map((r) => move(r) as Row);
+    const known = knownSecrets();
+    for (const t of TABLES) rows[t] = rows[t].map((r) => masked(move(r), known) as Row);
     const replay: Replay = { situation: args.situation, snapshot: args.snapshot, refs: { reservationResourceId: args.reservationId }, rows };
     mkdirSync(REPLAYS_DIR, { recursive: true });
     if (!/^[A-Za-z0-9_-]+$/.test(args.situation)) throw new Error(`situation id ${JSON.stringify(args.situation)} is not a plain name`);
