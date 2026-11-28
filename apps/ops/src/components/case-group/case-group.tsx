@@ -469,7 +469,7 @@ function pinnedPrimary(d: PanelCase): boolean {
   // The guest's words after "is it fixed?" are the decision itself: pinned with its buttons.
   if (lead?.kind === "guest_answered") return true;
   if (forViewer && need === "guest_waiting") return false;
-  return !!lead && lead.kind !== "nothing_needed";
+  return !!lead && lead.kind !== "nothing_needed" && lead.kind !== "unassigned";
 }
 
 function Pinned({ d, onOpenWork }: { d: PanelCase; onOpenWork: () => void }) {
@@ -492,7 +492,8 @@ function Pinned({ d, onOpenWork }: { d: PanelCase; onOpenWork: () => void }) {
   // A refund that waits for the viewer is decided where it stands: propose, approve, another amount or decline.
   else if (forViewer && (need === "refund" || need === "guest_waiting") && refundAsk) card = <Callout key={calloutKey(refundAsk)} c={refundAsk} d={d} primary />;
   else if (forViewer && (need === "guest_waiting" || need === "refund")) card = <Need d={d} />;
-  else if (lead && lead.kind !== "nothing_needed" && lead.kind !== "suggestion") card = <Callout key={calloutKey(lead)} c={lead} d={d} primary />;
+  // Who takes a job is decided in the to-do (Work), not in a card over the chat.
+  else if (lead && lead.kind !== "nothing_needed" && lead.kind !== "suggestion" && lead.kind !== "unassigned") card = <Callout key={calloutKey(lead)} c={lead} d={d} primary />;
   else if (forViewer && need) card = <Need d={d} />;
   if (!card) return null;
   // A slim bar in the timeline's column: the need and, on its right, the way to Work, which has
@@ -567,7 +568,7 @@ function GroupRoom({ d }: { d: PanelCase }) {
       }
       decision={(key) => {
         const c = byKey.get(key);
-        return c ? <Callout c={c} d={d} primary={false} /> : null;
+        return c && c.kind !== "unassigned" ? <Callout c={c} d={d} primary={false} /> : null;
       }}
       onJob={(key) => panel.openJob(key)}
       jobTitles={d.jobTitles}

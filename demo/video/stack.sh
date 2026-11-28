@@ -84,6 +84,8 @@ restore() {
   stop_api
   docker exec "$c" sh -c "dropdb -U stayfix --if-exists --force $VIDEO_DB && createdb -U stayfix $VIDEO_DB"
   docker exec -i "$c" pg_restore -U stayfix -d "$VIDEO_DB" --no-owner < "$WORK/states/$1.dump"
+  # A snapshot can be older than the code: bring its schema up to date first.
+  pnpm db:migrate > "$WORK/logs/migrate.log" 2>&1
   start_api
   wait_for "http://localhost:$V_API/health"
   echo "restored $1"

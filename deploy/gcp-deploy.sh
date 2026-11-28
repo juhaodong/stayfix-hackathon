@@ -2,6 +2,7 @@
 # Builds the api image on Cloud Build from the current commit and rolls it out on Cloud Run.
 #   deploy/gcp-deploy.sh            build and deploy HEAD
 #   deploy/gcp-deploy.sh --no-build deploy the image already built for HEAD
+# DEPLOY_SHA=<short sha> names the commit instead of git (Cloud Build checks out without .git).
 set -euo pipefail
 
 PROJECT=${GCP_PROJECT:?set GCP_PROJECT to the Google Cloud project id}
@@ -9,12 +10,16 @@ REGION=${GCP_REGION:-europe-west3}
 SERVICE=stayfix-api
 SQL_INSTANCE=stayfix-db
 
-cd "$(git rev-parse --show-toplevel)"
-if [ -n "$(git status --porcelain)" ]; then
-  echo "Working tree has uncommitted changes: commit first, the image is tagged with the commit." >&2
-  exit 1
+if [ -n "${DEPLOY_SHA:-}" ]; then
+  SHA=$DEPLOY_SHA
+else
+  cd "$(git rev-parse --show-toplevel)"
+  if [ -n "$(git status --porcelain)" ]; then
+    echo "Working tree has uncommitted changes: commit first, the image is tagged with the commit." >&2
+    exit 1
+  fi
+  SHA=$(git rev-parse --short=7 HEAD)
 fi
-SHA=$(git rev-parse --short HEAD)
 IMAGE="${REGION}-docker.pkg.dev/${PROJECT}/stayfix/${SERVICE}:${SHA}"
 
 if [ "${1:-}" != "--no-build" ]; then
@@ -36,5 +41,13 @@ gcloud run deploy "$SERVICE" --project "$PROJECT" --region "$REGION" --image "$I
   --startup-probe "httpGet.path=/health,initialDelaySeconds=10,periodSeconds=10,timeoutSeconds=5,failureThreshold=30"
 
 URL=$(gcloud run services describe "$SERVICE" --project "$PROJECT" --region "$REGION" --format "value(status.url)")
-curl -fsS "$URL/health"
-echo
+for _ in $(seq 1 30); do
+  HEALTH=$(curl -fsS "$URL/health" || true)
+  if printf '%s' "$HEALTH" | grep -q "\"version\":\"${SHA}\""; then
+    echo "$HEALTH"
+    exit 0
+  fi
+  sleep 10
+done
+echo "The service does not report version ${SHA}: ${HEALTH:-no answer}" >&2
+exit 1

@@ -82,7 +82,7 @@ export type JobGroup = { key: string; name: string; jobs: Job[]; toPickUp: numbe
 /** Display "Group by": none (one group), each team, or each case ("VIE-NEU-101 · C-124"). Groups with what needs a move first: late, to pick up, a guest waiting, urgent with nobody. */
 export function groupsOf(jobs: Job[], by: GroupBy): JobGroup[] {
   const keyOf = (j: Job): [string, string] =>
-    by === "team" ? [teamKey(j), j.team.name] : by === "case" ? (j.case ? [j.case.id, `${j.place.label} · ${j.case.key}`] : [`t:${j.id}`, j.place.label]) : ["all", "All jobs"];
+    by === "team" ? [teamKey(j), j.team.name] : by === "case" ? (j.case ? [j.case.id, `${j.place.label} · ${j.case.key}`] : [`p:${j.place.label}`, `Planned · ${j.place.label}`]) : ["all", "All jobs"];
   const map = new Map<string, JobGroup>();
   for (const j of jobs) {
     const [key, name] = keyOf(j);
