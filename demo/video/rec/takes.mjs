@@ -30,7 +30,12 @@ export async function waitReply(page, { timeout = 150_000, quiet = 2500 } = {}) 
 
 /** How fast a person types, and how long they read a reply before going on (the raw takes go at reading speed). */
 export const pace = { type: 32, read: 0 };
-export const read = () => sleep(pace.read);
+/** A reader's pause after a reply; marked so the edit plays it at reading speed. */
+export const read = async (t, s) => {
+  t?.mark(s, "#read");
+  await sleep(pace.read);
+  t?.mark(s, "#read-end");
+};
 
 /** The next Monday after today, as the date input wants it. */
 export function nextMonday(now = new Date()) {

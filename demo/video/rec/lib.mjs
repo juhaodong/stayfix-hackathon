@@ -68,6 +68,38 @@ const cursorScript = (kind) => `
  * One take: a browser, any number of recorded screens ("guest", "ops", "field"), and marks in each
  * screen's own video time.
  */
+/**
+ * Records what a page plays through Web Audio, together with the microphone it opens, so a call's audio can be
+ * heard in the video. Recording only; the page behaves as before.
+ */
+const CALL_AUDIO = `(() => {
+  const connect = AudioNode.prototype.connect;
+  const taps = new WeakMap();
+  const tapOf = (ctx) => {
+    let tap = taps.get(ctx);
+    if (tap) return tap;
+    tap = ctx.createMediaStreamDestination();
+    taps.set(ctx, tap);
+    const recorder = new MediaRecorder(tap.stream, { mimeType: "audio/webm" });
+    const chunks = [];
+    recorder.ondataavailable = (e) => e.data.size && chunks.push(e.data);
+    recorder.start(250);
+    window.__callAudio = { recorder, chunks, started: Date.now() };
+    return tap;
+  };
+  AudioNode.prototype.connect = function (dest, ...rest) {
+    const out = connect.call(this, dest, ...rest);
+    try { if (dest instanceof AudioDestinationNode) connect.call(this, tapOf(this.context)); } catch {}
+    return out;
+  };
+  const fromStream = AudioContext.prototype.createMediaStreamSource;
+  AudioContext.prototype.createMediaStreamSource = function (stream) {
+    const node = fromStream.call(this, stream);
+    try { connect.call(node, tapOf(this)); } catch {}
+    return node;
+  };
+})();`;
+
 export async function startTake(name, { headless = true, micFile } = {}) {
   const dir = within(path.join(WORK, "takes"), name);
   fs.rmSync(dir, { recursive: true, force: true });
@@ -92,6 +124,7 @@ export async function startTake(name, { headless = true, micFile } = {}) {
       ...(geolocation ? { geolocation } : {}),
     });
     await context.addInitScript(cursorScript(touch ? "touch" : "arrow"));
+    if (micFile && touch) await context.addInitScript(CALL_AUDIO);
     if (css) await context.addInitScript((rules) => {
       const add = () => { const st = document.createElement("style"); st.textContent = rules; document.head.appendChild(st); };
       if (document.head) add(); else document.addEventListener("DOMContentLoaded", add);
@@ -222,13 +255,16 @@ export async function startTake(name, { headless = true, micFile } = {}) {
     saveMarks();
   }
 
+  /** Seconds from the clips' start to a wall-clock time (ms since the epoch). */
+  const elapsed = (epochMs) => +((epochMs - t0) / 1000).toFixed(3);
+
   /** Starts the clips here: what came before (getting the screens in place) is cut. */
   function begin() {
     t0 = Date.now();
     for (const s of screens.values()) { s.restart(); mark(s, "#start"); }
   }
 
-  return { dir, browser, screen, begin, mark, moveTo, box, click, type, shot, finish, run, log, screens };
+  return { dir, browser, screen, begin, elapsed, mark, moveTo, box, click, type, shot, finish, run, log, screens };
 }
 
 /**
