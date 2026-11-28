@@ -143,9 +143,10 @@ export interface StayTimesSettle {
   /**
    * What the guest reads. Roles, never teams. `{time}` and `{date}`: the new local time and date;
    * `{possible}`: the latest check-out or earliest check-in the plan allows. `leaving`: how to leave,
-   * by the apartment door's lock, after a check-out change.
+   * by the apartment door's lock, after a check-out change (`{codeUntil}`: when the door code stops working).
+   * `confirm`: the question before a change the guest must say yes to first (another day, or within the hour).
    */
-  guestLines: { confirmed: string; notPossible: string; leaving?: Record<DoorKind, string> };
+  guestLines: { confirmed: string; notPossible: string; confirm?: string; leaving?: Record<DoorKind, string> };
 }
 
 export interface DecisionStep {

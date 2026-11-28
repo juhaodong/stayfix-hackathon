@@ -153,6 +153,7 @@ export const PlaybookShape = z.strictObject({
       guestLines: z.strictObject({
         confirmed: text(300),
         notPossible: text(300),
+        confirm: text(300).optional(),
         leaving: z.strictObject({ smart_lock: text(300), key_box: text(300), physical_key: text(300) }).optional(),
       }),
     })

@@ -192,11 +192,12 @@ export function createConciergeTools(deps: AgentDeps["concierge"]) {
   const changeStayTimes = createTool({
     id: "change_stay_times",
     description:
-      "Change the guest's check-in or check-out yourself, in the turn the guest asks for a time that stay_times allows (a change in fixieMay); the guest asking is their consent, do not ask them to confirm again. early_check_out: an earlier departure (date and time; date only when it is another day). late_check_out: a later time on the departure day. early_check_in: an earlier time on the arrival day. The cleaning and the door code follow by themselves. changed: say guestMessage in the guest's language and nothing more about it. Not changed: say reason, and offer the latest or earliest time it gives, or to leave their luggage, instead. Money (a refund for nights not stayed, a paid extra) is never yours: call_colleague with kind money.",
+      "Change the guest's check-in or check-out yourself, in the turn the guest asks for a time that stay_times allows (a change in fixieMay); the guest asking is their consent, except when the result says confirm: then ask with guestMessage, and call again with confirmed: true only once the guest says yes to that date and time. early_check_out: an earlier departure (date and time; date only when it is another day). late_check_out: a later time on the departure day. early_check_in: an earlier time on the arrival day. The cleaning and the door code follow by themselves. changed: say guestMessage in the guest's language and nothing more about it. Not changed: say reason, and offer the latest or earliest time it gives, or to leave their luggage, instead. Money (a refund for nights not stayed, a paid extra) is never yours: call_colleague with kind money.",
     inputSchema: z.object({
       change: StayTimeChange,
       date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional().describe("YYYY-MM-DD, local, only for an early check-out on another day than the booked one"),
       time: z.string().regex(/^\d{2}:\d{2}$/).describe("HH:MM, local to the apartment, 24-hour"),
+      confirmed: z.boolean().optional().describe("true only when the guest's latest message says yes to this exact date and time, after you asked"),
     }),
     execute: async (input, context) => (deps.changeStayTimes ? deps.changeStayTimes(scopeOf(context), input) : { changed: false, reason: "Not available.", guestMessage: "" }),
   });

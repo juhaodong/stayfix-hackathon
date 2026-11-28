@@ -86,7 +86,7 @@ export interface ConciergeDeps {
   /** The stay's check-in and check-out and what the plan allows around them. Absent: Fixie changes no times. */
   stayTimes?(scope: ConversationScope): Promise<StayTimesNow>;
   /** Move the check-in or check-out within what the plan allows; the cleaning and the door code follow. */
-  changeStayTimes?(scope: ConversationScope, input: { change: StayTimeChange; date?: string; time: string }): Promise<StayTimesResult>;
+  changeStayTimes?(scope: ConversationScope, input: { change: StayTimeChange; date?: string; time: string; confirmed?: boolean }): Promise<StayTimesResult>;
   /** Ask for a paper about the stay. A person checks it before it reaches the guest. */
   requestDocument(
     scope: ConversationScope,

@@ -22,4 +22,4 @@ export interface StayTimesNow {
 
 export type StayTimesResult =
   | { changed: true; caseId: string; checkIn: LocalSlot; checkOut: LocalSlot; guestMessage: string }
-  | { changed: false; reason: string; guestMessage: string; latestCheckOut?: string | null; earliestCheckIn?: string | null };
+  | { changed: false; reason: string; guestMessage: string; latestCheckOut?: string | null; earliestCheckIn?: string | null; confirm?: true };
