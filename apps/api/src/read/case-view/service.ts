@@ -221,7 +221,7 @@ export class CaseViewService {
       group: {
         members: groupMembersOf(f!, await loadTeams(em)),
         events: groupEventsOf(f!, callouts, top.lead),
-        jobs: groupJobsOf(f!),
+        jobs: groupJobsOf(f!, now),
       },
       jobTitles: [...new Set(f!.tickets.map((t) => t.title))],
     };

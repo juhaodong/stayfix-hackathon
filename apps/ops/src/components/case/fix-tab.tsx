@@ -45,7 +45,6 @@ type Step = PanelCase["fix"]["steps"][number];
  */
 export function FixTab({ d, withTop = true, inset = false, topPrimary = true }: { d: PanelCase; /** The decision on top and the lines under it (the group pins it instead). */ withTop?: boolean; /** In the group's drawer: its narrower padding. */ inset?: boolean; /** The decision on top has the filled button; false in the drawer, where the chat keeps the panel's one. */ topPrimary?: boolean }) {
   const [dialog, setDialog] = useState<FixDialog | null>(null);
-  const cmd = useCaseCommand();
   const panel = usePanel();
   const qc = useQueryClient();
   const closed = isClosed(d);
@@ -67,31 +66,6 @@ export function FixTab({ d, withTop = true, inset = false, topPrimary = true }: 
     const t = setTimeout(() => void qc.invalidateQueries({ queryKey: ["case"] }), Math.min(ms + 1_000, 2_147_000_000));
     return () => clearTimeout(t);
   }, [remindAt, qc]);
-  const current = d.fix.steps.find((s) => s.state === "now" || s.state === "stuck") ?? d.fix.steps.find((s) => s.ticketId);
-  // One entry for the estimate (PM section 3): a callout that offers a new or changed estimate for this job is it.
-  const estimateInCallout = d.fix.callouts.some((c) => c.kind === "owner_approval" && c.ticketId === current?.ticketId && (c.approval.status !== "approved" || !!c.claim));
-  // The guest was moved out of the case's apartment: moving them is not offered again.
-  const moved = !!d.guestNowIn || d.fix.steps.some((s) => s.kind === "move");
-  const more: { label: string; open: FixDialog }[] = closed
-    ? []
-    : [
-        { label: "Add a job", open: { kind: "job" as const, caseId: d.card.caseId, unitId: d.unitId, unitCode: d.unitCode } },
-        ...(d.card.origin === "guest" && d.card.guestName && !moved ? [{ label: "Move the guest", open: { kind: "move" as const, caseId: d.card.caseId, guestName: d.card.guestName, conversationId: d.conversationId } }] : []),
-        ...(current?.ticketId && !estimateInCallout ? [{ label: "Estimate a cost", open: { kind: "estimate" as const, action: "first" as const, ticketId: current.ticketId, unitCode: d.unitCode } }] : []),
-      ];
-  // The choice "<Guest> waits for this" on the main job, changed after it was added.
-  const guestFirst = d.card.origin === "guest" && d.card.guestName ? firstName(d.card.guestName) : null;
-  const mainJob = d.fix.main;
-  const mainOpen = !!mainJob && d.fix.steps.some((x) => x.ticketId === mainJob.ticketId && (x.state === "now" || x.state === "stuck"));
-  const waitToggle =
-    closed || !guestFirst || !mainJob || !mainOpen ? null : mainJob.guestFacing ? false : d.fix.guestInHouse && !d.fix.guestWaitsFor ? true : null;
-  // Fixed, and the guest never confirmed: a person can close it, except a guest case, where Fixie asked
-  // "is it fixed?": only the guest's yes (or "It is fixed" on what they wrote) closes it.
-  // Not while the guest's refund is undecided or waits for a lead (the api refuses it too).
-  const refundOpen = d.fix.callouts.some((c) => c.kind === "refund_request") || d.documents.some((x) => x.status === "waiting_lead");
-  const canClose = !closed && d.card.origin !== "guest" && d.card.stage === "fixed" && !refundOpen;
-  // The guest did not answer for two hours, or has checked out: a quiet way out, recorded as such.
-  const closeUnanswered = !closed && !!d.fix.closeWithoutAnswer && !!guestFirstName(d) && !refundOpen;
   const onTop = withTop && !!first;
 
   return (
@@ -127,25 +101,7 @@ export function FixTab({ d, withTop = true, inset = false, topPrimary = true }: 
             <StepRow key={`${s.kind ?? "stage"}:${s.stage}`} s={s} d={d} last={i === d.fix.steps.length - 1} onDialog={setDialog} />
           ))}
         </ol>
-        {(more.length > 0 || canClose || closeUnanswered || waitToggle !== null) && (
-          <div className={TAB_ACTIONS}>
-            {canClose && (
-              <TextButton
-                disabled={cmd.isPending}
-                onClick={() => cmd.mutate({ kind: "case_status", caseId: d.card.caseId, body: { to: "resolved" } }, { onSuccess: () => toast.success("The case is closed") })}
-              >
-                Close the case
-              </TextButton>
-            )}
-            {closeUnanswered && <CloseWithoutAnswer d={d} />}
-            {more.map((m) => (
-              <QuietTextButton key={m.label} onClick={() => setDialog(m.open)}>
-                {m.label}
-              </QuietTextButton>
-            ))}
-            {waitToggle !== null && <GuestWaitsButton ticketId={mainJob!.ticketId} guest={guestFirst!} on={waitToggle} />}
-          </div>
-        )}
+        <CaseActions d={d} onDialog={setDialog} />
       </div>
 
       {d.fix.next.length > 0 && (
@@ -158,6 +114,60 @@ export function FixTab({ d, withTop = true, inset = false, topPrimary = true }: 
       )}
 
       <FixDialogs open={dialog} d={d} onClose={() => setDialog(null)} />
+    </div>
+  );
+}
+
+/**
+ * The case's own actions under its work, always visible: close it, close it without an answer,
+ * add a job, move the guest, estimate a cost, and whether the guest waits for the main job.
+ */
+export function CaseActions({ d, onDialog }: { d: PanelCase; onDialog: (x: FixDialog) => void }) {
+  const cmd = useCaseCommand();
+  const closed = isClosed(d);
+  const current = d.fix.steps.find((s) => s.state === "now" || s.state === "stuck") ?? d.fix.steps.find((s) => s.ticketId);
+  // One entry for the estimate (PM section 3): a callout that offers a new or changed estimate for this job is it.
+  const estimateInCallout = d.fix.callouts.some((c) => c.kind === "owner_approval" && c.ticketId === current?.ticketId && (c.approval.status !== "approved" || !!c.claim));
+  // The guest was moved out of the case's apartment: moving them is not offered again.
+  const moved = !!d.guestNowIn || d.fix.steps.some((s) => s.kind === "move");
+  const more: { label: string; open: FixDialog }[] = closed
+    ? []
+    : [
+        { label: "Add a job", open: { kind: "job" as const, caseId: d.card.caseId, unitId: d.unitId, unitCode: d.unitCode } },
+        ...(d.card.origin === "guest" && d.card.guestName && !moved ? [{ label: "Move the guest", open: { kind: "move" as const, caseId: d.card.caseId, guestName: d.card.guestName, conversationId: d.conversationId } }] : []),
+        ...(current?.ticketId && !estimateInCallout ? [{ label: "Estimate a cost", open: { kind: "estimate" as const, action: "first" as const, ticketId: current.ticketId, unitCode: d.unitCode } }] : []),
+      ];
+  // The choice "<Guest> waits for this" on the main job, changed after it was added.
+  const guestFirst = d.card.origin === "guest" && d.card.guestName ? firstName(d.card.guestName) : null;
+  const mainJob = d.fix.main;
+  const mainOpen = !!mainJob && d.fix.steps.some((x) => x.ticketId === mainJob.ticketId && (x.state === "now" || x.state === "stuck"));
+  const waitToggle =
+    closed || !guestFirst || !mainJob || !mainOpen ? null : mainJob.guestFacing ? false : d.fix.guestInHouse && !d.fix.guestWaitsFor ? true : null;
+  // Fixed, and the guest never confirmed: a person can close it, except a guest case, where Fixie asked
+  // "is it fixed?": only the guest's yes (or "It is fixed" on what they wrote) closes it.
+  // Not while the guest's refund is undecided or waits for a lead (the api refuses it too).
+  const refundOpen = d.fix.callouts.some((c) => c.kind === "refund_request") || d.documents.some((x) => x.status === "waiting_lead");
+  const canClose = !closed && d.card.origin !== "guest" && d.card.stage === "fixed" && !refundOpen;
+  // The guest did not answer for two hours, or has checked out: a quiet way out, recorded as such.
+  const closeUnanswered = !closed && !!d.fix.closeWithoutAnswer && !!guestFirstName(d) && !refundOpen;
+  if (!(more.length > 0 || canClose || closeUnanswered || waitToggle !== null)) return null;
+  return (
+    <div className={TAB_ACTIONS}>
+      {canClose && (
+        <TextButton
+          disabled={cmd.isPending}
+          onClick={() => cmd.mutate({ kind: "case_status", caseId: d.card.caseId, body: { to: "resolved" } }, { onSuccess: () => toast.success("The case is closed") })}
+        >
+          Close the case
+        </TextButton>
+      )}
+      {closeUnanswered && <CloseWithoutAnswer d={d} />}
+      {more.map((m) => (
+        <QuietTextButton key={m.label} onClick={() => onDialog(m.open)}>
+          {m.label}
+        </QuietTextButton>
+      ))}
+      {waitToggle !== null && <GuestWaitsButton ticketId={mainJob!.ticketId} guest={guestFirst!} on={waitToggle} />}
     </div>
   );
 }

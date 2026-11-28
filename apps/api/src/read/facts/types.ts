@@ -90,6 +90,8 @@ export interface TicketFacts {
   /** What the guest wrote that reopened it: their message at or just before the reopening. */
   /** The plan's department and day, and what it waits for on hold. */
   department?: C.PlanDepartment;
+  /** Who has it is an outside company or cleaner (not one of our people). */
+  assigneeExternal?: boolean;
   scheduledDate?: string | null;
   scheduledTime?: string | null;
   hold?: C.Hold | null;

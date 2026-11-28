@@ -93,6 +93,9 @@ export function jobNow(rows: readonly Row[]): JobNow {
         s.eta = null;
         s.etaWithdrawn = true;
       }
+    } else if (e.type === "ticket.visit_ended") {
+      if (s.eta) s.etaWithdrawn = true;
+      s.eta = null;
     } else if (e.type === "ticket.eta_set") {
       if (lastEtaSet) s.previousEta = lastEtaSet;
       lastEtaSet = new Date(e.eta);
