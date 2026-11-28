@@ -2,6 +2,7 @@ import type { GuestRole, Message } from "@stayfix/contracts";
 import { Shimmer } from "@stayfix/ui/ai-elements/shimmer";
 import { FixieMark } from "@stayfix/ui/compound/brand";
 import { ChatText } from "@stayfix/ui/compound/chat-text";
+import { HouseIcon } from "@stayfix/ui/compound/icon";
 import { PersonAvatar } from "@stayfix/ui/compound/person-avatar";
 import { cn } from "@stayfix/ui/lib/utils";
 import { API_URL } from "@/lib/api";
@@ -97,9 +98,17 @@ export function speakerOf(m: Pick<Message, "role" | "author" | "internal" | "isA
   return "fixie";
 }
 
-/** The face beside a sender's run: Fixie's mark, a colleague's face; the booking's automatic messages have none. */
+/** The booking's automatic messages (confirmation, check-in guide): a neutral house mark, never Fixie's. */
+const AutomaticMark = () => (
+  <span aria-hidden className="flex size-8 shrink-0 items-center justify-center rounded-full border border-dashed border-foreground/25 bg-background text-muted-foreground">
+    <HouseIcon className="size-4" />
+  </span>
+);
+
+/** The face beside a sender's run: Fixie's mark, a colleague's face, the house mark for automatic messages. */
 export function faceOf(m: Pick<Message, "role" | "author" | "isAutomation">): React.ReactNode {
-  if (m.isAutomation || m.role === "guest" || m.role === "system") return null;
+  if (m.role === "guest" || m.role === "system") return null;
+  if (m.isAutomation) return <AutomaticMark />;
   if (m.role === "staff") return <PersonAvatar name={m.author?.name ?? "Team"} className="size-8" />;
   return <FixieMark className="size-8" />;
 }
