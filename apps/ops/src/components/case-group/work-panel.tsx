@@ -7,7 +7,7 @@ import { toast } from "sonner";
 
 import { CaseActions, Callout } from "@/components/case/fix-tab";
 import { FixDialogs, type FixDialog } from "@/components/case/fix-dialogs";
-import { fixTop } from "@/components/case/lead-callout";
+import { calloutKey, fixTop } from "@/components/case/lead-callout";
 import { isClosed } from "@/components/case/closed";
 import { GROUP_TITLE, QuietTextButton, ROW_OPENS, RowChevron } from "@/components/docs/ui";
 import { guestSaw } from "@/components/messages/thread";
@@ -54,7 +54,8 @@ function WorkList({ d, jobs, notes }: { d: PanelCase; jobs: Job[]; notes?: React
   const [dialog, setDialog] = useState<FixDialog | null>(null);
   const closed = isClosed(d);
   const { lead } = fixTop(d, undefined);
-  const decision = lead && lead.kind !== "unassigned" && lead.kind !== "nothing_needed" ? lead : undefined;
+  const decision = lead && lead.kind !== "unassigned" && lead.kind !== "nothing_needed" && lead.kind !== "suggestion" ? lead : undefined;
+  const suggestions = d.fix.callouts.filter((c) => c.kind === "suggestion");
   const order = (a: Job, b: Job) => Number(a.status === "done") - Number(b.status === "done") || (RANK[a.priority ?? "p3"] ?? 2) - (RANK[b.priority ?? "p3"] ?? 2);
   const ids = new Set(jobs.map((j) => j.ticketId));
   const sorted = jobs
@@ -63,6 +64,14 @@ function WorkList({ d, jobs, notes }: { d: PanelCase; jobs: Job[]; notes?: React
     .flatMap((p) => [p, ...jobs.filter((c) => c.parentId === p.ticketId).sort(order)]);
   return (
     <div className="flex flex-col gap-8 px-6 pt-4 pb-10">
+      {suggestions.length > 0 && (
+        <section className="flex flex-col gap-3" aria-label="Fixie suggests">
+          <h3 className={GROUP_TITLE}>Fixie suggests</h3>
+          {suggestions.map((c) => (
+            <Callout key={calloutKey(c)} c={c} d={d} primary={false} />
+          ))}
+        </section>
+      )}
       <Brief d={d} />
       {decision && (
         <section className="flex flex-col gap-3">

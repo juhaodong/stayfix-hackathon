@@ -221,3 +221,7 @@ export function urgentDetailOf(fixieNotes: string[], guestMessages: string[], gu
   if (!said) return null;
   return `${guestName ? S.firstName(guestName) : "The guest"} wrote: ${S.quote(said)}`;
 }
+
+/** The guest's words say they no longer need anything ("nvm, I don't need it", "alles gut, danke"). */
+const NO_LONGER_NEEDED = /\b(nvm|never ?mind|no longer need|(do ?n[o']?t|no) need (it|this|that|anything|help)|not needed anymore|all good|i'?m good|i am good|forget it|brauche? (es |das )?nicht( mehr)?|hat sich erledigt|alles gut|schon gut|non serve( più)?|tutto a posto)\b/i;
+export const noLongerNeeded = (text: string) => NO_LONGER_NEEDED.test(text);

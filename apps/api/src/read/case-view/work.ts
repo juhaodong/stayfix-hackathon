@@ -14,7 +14,7 @@ import * as S from "./sentences.js";
 
 import type { TicketFacts, CaseFacts, Viewer } from "../facts/types.js";
 import { CLOSED, OPEN, STAGES, stageOf, isLate, isMine, openWorkOf, mentionsWarranty, mayEstimate, untakenAllOf, approvalOvertaken } from "../facts/work.js";
-import { guestInHouse } from "../facts/guest.js";
+import { guestInHouse, noLongerNeeded } from "../facts/guest.js";
 import { movedOut, holdWithTime } from "../facts/moves.js";
 import { NeedsYou, guestDecisionOf, decidesForGuest, needsOf, pendingSuggestions } from "./needs.js";
 import { cardOf } from "./card.js";
@@ -184,12 +184,9 @@ export type Candidates = { name: string; note: string; id?: string }[];
  * callout agree; the rest keep the order above. Waiting for the owner is a status line for
  * OWNER_REPLY_MS after the ask or the last reminder, and whenever something is above it.
  */
-/** The guest's last words say they are fine now ("nvm, I don't need it", "alles gut, danke"). */
-const NO_LONGER_NEEDED = /\b(nvm|never ?mind|no longer need|(do ?n[o']?t|no) need (it|this|that|anything|help)|not needed anymore|all good|i'?m good|i am good|it'?s fine now|sorted( it)?|forget it|figured it out|works now|brauche? (es |das )?nicht( mehr)?|hat sich erledigt|alles gut|schon gut|non serve( più)?|tutto a posto)\b/i;
-
 function withdrawnOf(f: CaseFacts): C.FixCallout | null {
   const last = f.lastGuestMessage;
-  if (f.origin !== "guest" || !f.guest || !last || !NO_LONGER_NEEDED.test(last.text)) return null;
+  if (f.origin !== "guest" || !f.guest || !last || !noLongerNeeded(last.text)) return null;
   const guest = S.firstName(f.guest.name);
   return { kind: "withdrawn", guestName: guest, title: S.withdrawnTitle(guest), body: S.withdrawnBody(guest, last.text) };
 }
