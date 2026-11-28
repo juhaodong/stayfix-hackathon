@@ -2,7 +2,7 @@ import { CALL_SAMPLE_RATE, CALL_SOCKET_PATH, type CallInfo, type CallServerMessa
 import { CallLine, callSocketUrl } from "@stayfix/ui/lib/call-audio";
 import { queryOptions } from "@tanstack/react-query";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { api, API_URL } from "./api";
+import { api, API_URL, withGuestToken } from "./api";
 
 /** Whether the api answers calls (it has a speech service): the call button shows only then. */
 export const callsQuery = queryOptions({
@@ -41,7 +41,7 @@ export function useCall(conversationId: string): GuestCall {
     setCall(null);
     setMutedState(false);
     const l = new CallLine({
-      url: callSocketUrl(API_URL, CALL_SOCKET_PATH, { conversation: conversationId, role: "guest" }),
+      url: withGuestToken(callSocketUrl(API_URL, CALL_SOCKET_PATH, { conversation: conversationId, role: "guest" })),
       rate: CALL_SAMPLE_RATE,
       onText: (raw) => {
         const m = JSON.parse(raw) as CallServerMessage;

@@ -1,5 +1,16 @@
 export const API_URL = import.meta.env.VITE_API_URL ?? "http://localhost:3000";
 
+/** The guest-session tokens of the stay on screen; every session load (every 15 s) renews both. */
+let guestToken = "";
+let urlToken = "";
+export const setGuestToken = (session: { token: string; urlToken: string }) => {
+  guestToken = session.token;
+  urlToken = session.urlToken;
+};
+export const guestHeaders = (): Record<string, string> => (guestToken ? { "x-guest-token": guestToken } : {});
+/** For what cannot send headers (an EventSource, an `<img>`, a WebSocket): the short-lived URL token as `gt`. */
+export const withGuestToken = (url: string) => (urlToken ? `${url}${url.includes("?") ? "&" : "?"}gt=${encodeURIComponent(urlToken)}` : url);
+
 /** A refused or failed request. `status` 0: the server was not reached. The message starts with the status ("404 …"). */
 export class ApiError extends Error {
   constructor(
@@ -20,7 +31,7 @@ export const retryDelay = (attempt: number) => Math.min(2000 * 2 ** attempt, 30_
 export async function api<T>(path: string, init?: RequestInit): Promise<T> {
   const res = await fetch(`${API_URL}${path}`, {
     ...init,
-    headers: { "content-type": "application/json", ...init?.headers },
+    headers: { "content-type": "application/json", ...guestHeaders(), ...init?.headers },
   }).catch(() => {
     throw new ApiError(0, "0 not reached");
   });

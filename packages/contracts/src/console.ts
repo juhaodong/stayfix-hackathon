@@ -338,6 +338,7 @@ export const PanelCase = z.object({
   card: CaseCard,
   /** Who or what the case waits for, most pressing first (`CaseView.waitingFor`). */
   waitingFor: z.array(WaitingFor).optional(),
+  now: z.string().optional(),
   /** The view's `basedOn`: the checked commands send it back. */
   basedOn: z.number().int().optional(),
   conversationId: z.string(),

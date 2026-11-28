@@ -3,6 +3,7 @@ import { Injectable } from "@nestjs/common";
 import { ConversationSchema, PersonSchema } from "../entities/index.js";
 import { AccessService } from "../http/access.js";
 import type { CallGate, Caller } from "./ports.js";
+import { verifyGuestToken } from "../domain/guest-token.js";
 
 /**
  * The same rules as the conversation's routes: a guest reaches only a conversation that has a
@@ -15,7 +16,8 @@ export class AccessCallGate implements CallGate {
     private readonly access: AccessService,
   ) {}
 
-  async guest(conversationId: string): Promise<Caller | null> {
+  async guest(conversationId: string, token: string): Promise<Caller | null> {
+    if (verifyGuestToken(token, "url")?.conversationId !== conversationId) return null;
     const conv = await this.em.fork().findOne(ConversationSchema, conversationId, { populate: ["reservation"] });
     const stay = conv?.reservation;
     if (!stay) return null;
