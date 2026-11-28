@@ -6,7 +6,7 @@
  */
 import { createHash } from "node:crypto";
 import type { MikroORM } from "@mikro-orm/postgresql";
-import { codeFree, CreatePlanMarker, FloorShapes, findRooms, AUTO_REPLY, AUTOMATIC_MESSAGE, type CheckInStep, type PersonRecord } from "@stayfix/contracts";
+import { SIGN_IN_TYPES, codeFree, CreatePlanMarker, FloorShapes, findRooms, AUTO_REPLY, AUTOMATIC_MESSAGE, type CheckInStep, type PersonRecord } from "@stayfix/contracts";
 import { playbooks } from "@stayfix/playbook";
 import { z } from "zod";
 import { setLockCode, setSecret } from "../domain/access-codes.js";
@@ -54,6 +54,8 @@ const SeedFloor = z.object({
 
 const hex12 = (s: string) => createHash("sha256").update(s).digest("hex").slice(0, 12);
 const SYSTEM_PERSON = "b92f9abdeb47273ecc57ecc9";
+/** People who sign in: to the console and the field app, and owners to their portal. */
+const SIGNS_IN = [...SIGN_IN_TYPES, "Owner"] as const;
 
 /**
  * `restartKeys`: start job and case keys at 100 again (CLI seed). The live reset keeps counting, so an
@@ -177,7 +179,9 @@ export async function seedBase(orm: MikroORM, { restartKeys = true, now = new Da
   }
 
   // People: everyone in the pack, with the shifts our data adds. Owners get their terms; teams their settings.
-  for (const x of pack.people)
+  for (const x of pack.people) {
+    const extra = o.emails[x._id];
+    const contacts = extra && !x.contacts.some((c) => c.type === "email") ? [...x.contacts, { type: "email", value: extra }] : x.contacts;
     em.create(PersonSchema, {
       id: x._id,
       type: x.type,
@@ -185,12 +189,14 @@ export async function seedBase(orm: MikroORM, { restartKeys = true, now = new Da
       description: x.description,
       parent: x.parent,
       attributes: x.attributes,
-      contacts: x.contacts,
+      contacts,
       status: x.status,
+      email: (SIGNS_IN as readonly string[]).includes(x.type) ? (contacts.find((c) => c.type === "email")?.value ?? null) : null,
       avatarUrl: null,
       shifts: o.shifts[x._id] ?? [],
       shareLocation: !!o.positions[x._id],
     });
+  }
   const emailOf = (x: PersonRecord) => x.contacts.find((c) => c.type === "email")?.value ?? "";
   for (const x of pack.people.filter((p) => p.type === "Owner")) {
     const terms = o.owners[x._id];
@@ -321,6 +327,7 @@ export async function seedBase(orm: MikroORM, { restartKeys = true, now = new Da
       mode: "agent",
       language: null,
       externalId: c.externalId,
+      externalReservationId: c.externalReservationId === null ? null : String(c.externalReservationId),
       source: c.source,
       channelType: c.type,
       createdAt: at(messages[0]?.date ?? c.messageReceivedOn ?? pack.meta.snapshotAt),
@@ -346,6 +353,9 @@ export async function seedBase(orm: MikroORM, { restartKeys = true, now = new Da
         sentBy: m.sentBy,
         isAutomation: m.isAutomation,
         externalId: m.externalId,
+        communicationType: m.communicationType,
+        isIncoming: m.isIncoming,
+        sentViaChannelManager: m.sentViaChannelManager,
         attachmentNotes: m.attachments.length ? m.attachments : null,
         createdAt: at(m.date),
       });
@@ -448,6 +458,14 @@ export function packProblems(pack: Pack): string[] {
     if (!email || !owners.has(email)) out.push(`unit ${u.resourceId} has no owner among the people`);
   }
   for (const t of pack.people.filter((p) => p.type === "Team")) if (!pack.overlay.teams[t._id]) out.push(`team ${t._id} (${t.name}) has no kind in data/stayfix/overlay.json`);
+  // Everyone who signs in (and the owners, in their portal) has an email of their own.
+  const emails = new Map<string, string>();
+  for (const x of pack.people.filter((p) => (SIGNS_IN as readonly string[]).includes(p.type))) {
+    const email = x.contacts.find((c) => c.type === "email")?.value ?? pack.overlay.emails[x._id];
+    if (!email) out.push(`${x.type} ${x._id} (${x.name}) has no email`);
+    else if (emails.has(email)) out.push(`${x.name} and ${emails.get(email)} share the email ${email}`);
+    else emails.set(email, x.name);
+  }
   return out;
 }
 

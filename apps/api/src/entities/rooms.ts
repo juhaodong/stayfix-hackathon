@@ -22,6 +22,7 @@ export const ConversationSchema = defineEntity({
     language: p.string().nullable(),
     /** For a conversation imported from the channel manager: its id there, its source and the channel's type ("airbnb"). */
     externalId: p.string().nullable(),
+    externalReservationId: p.string().nullable(),
     source: p.string().nullable(),
     channelType: p.string().nullable(),
     createdAt: p.datetime().onCreate(() => new Date()),
@@ -118,6 +119,10 @@ export const MessageSchema = defineEntity({
     /** Sent by an automation (the automatic replies, the booking confirmation, the check-in message). */
     isAutomation: p.boolean().default(false),
     externalId: p.string().nullable(),
+    /** The channel it came or went through ("airbnb", "bookingcom", "email"), for an imported message. */
+    communicationType: p.string().nullable(),
+    isIncoming: p.boolean().nullable(),
+    sentViaChannelManager: p.boolean().nullable(),
     /** Attachments the channel manager describes without their bytes ("photo: black mould in bathroom ceiling corner"). */
     attachmentNotes: p.json<{ type: string; description: string | null }[]>().nullable(),
     /** The guest's message this one answers (Fixie's update after a tapped answer answers that message, and only it). */

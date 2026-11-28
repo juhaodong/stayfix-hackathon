@@ -45,6 +45,8 @@ export const Message = z.object({
   sentBy: z.string().optional(),
   /** Sent by an automation (the automatic replies, the booking confirmation, the check-in message). */
   isAutomation: z.boolean().optional(),
+  /** The channel it came or went through ("airbnb", "bookingcom", "email"), for a message from the channel manager. */
+  communicationType: z.string().optional(),
   /** Attachments the history describes without their bytes. */
   attachmentNotes: z.array(z.object({ type: z.string(), description: z.string().nullable() })).optional(),
   /** Who reads it. */
