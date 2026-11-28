@@ -38,7 +38,9 @@ export class GuestController {
     // The status line in the guest's language when it was translated (never a model here).
     const activeCase = stay.activeCase && this.delivery ? await this.delivery.caseView(stay.activeCase, language) : stay.activeCase;
     const booking = await guestBooking(em, r, new Date());
-    const { token, expiresAt } = signGuestToken({ conversationId: conv.id, reservationId: r.id });
-    return { conversationId: conv.id, reservationId: r.id, stay: { ...stay, activeCase }, language, booking, token, tokenExpiresAt: expiresAt };
+    const claims = { conversationId: conv.id, reservationId: r.id };
+    const session = signGuestToken(claims, "session");
+    const url = signGuestToken(claims, "url");
+    return { conversationId: conv.id, reservationId: r.id, stay: { ...stay, activeCase }, language, booking, token: session.token, tokenExpiresAt: session.expiresAt, urlToken: url.token };
   }
 }
