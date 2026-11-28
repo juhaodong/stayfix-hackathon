@@ -50,9 +50,9 @@ describe("CORS_ORIGINS", () => {
 
 describe("GET /health", () => {
   it("says which commit runs and what is configured, as booleans only", () => {
-    expect(healthOf({ version: "dev" })).toEqual({ ok: true, version: "dev", model: false });
+    expect(healthOf({ version: "dev" })).toEqual({ ok: true, version: "dev", model: false, calls: false });
     const on = healthOf({ version: "a2d98aa", anthropicKey: "sk-ant-secret" });
-    expect(on).toEqual({ ok: true, version: "a2d98aa", model: true });
+    expect(on).toEqual({ ok: true, version: "a2d98aa", model: true, calls: false });
     expect(JSON.stringify(on)).not.toMatch(/secret|sk-ant/);
   });
 });

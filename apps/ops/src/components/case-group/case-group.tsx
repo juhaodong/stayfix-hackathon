@@ -30,7 +30,7 @@ import { markSeen } from "@/lib/seen";
 import { MyJob, myJobOf, worksOnCase } from "@/components/groups/my-job";
 import { MySharingBar } from "@/components/jobs/location-sharing";
 import { TeamNotes } from "@/components/groups/team-notes";
-import { CALLS_ON } from "@/lib/use-live-call";
+import { callsQuery } from "@/lib/use-live-call";
 import { LiveCall } from "./live-call";
 import { apartmentPlanQuery } from "@/components/apartments/queries";
 
@@ -177,6 +177,7 @@ function GroupView({ d, caseId, staleSince, onClose, sharing }: { d: PanelCase; 
   const root = useRef<HTMLDivElement>(null);
   const wide = useWidth(root) >= DOCK_WIDTH;
   const drawer = useDrawer(wide);
+  const { data: callsOn } = useQuery(callsQuery);
   const waitingPapers = d.documents.filter(waitsForMe).length;
   // Where focus was when the drawer opened over the chat: it goes back there when it closes.
   const opener = useRef<HTMLElement | null>(null);
@@ -222,7 +223,7 @@ function GroupView({ d, caseId, staleSince, onClose, sharing }: { d: PanelCase; 
       {staleSince && <StaleNote since={staleSince} className={cn(WIDE_COLUMN, "flex items-start gap-3 pt-4 text-base leading-6 text-warning")} />}
       <div className="relative flex min-h-0 flex-1">
         <div className="flex min-h-0 min-w-0 flex-1 flex-col">
-          {CALLS_ON && d.card.origin === "guest" && <LiveCall conversationId={d.conversationId} className={WIDE_COLUMN} />}
+          {callsOn && d.card.origin === "guest" && <LiveCall conversationId={d.conversationId} className={WIDE_COLUMN} />}
           <Pinned d={d} onOpenWork={() => drawer.show("fix")} />
           <GroupRoom d={d} />
         </div>

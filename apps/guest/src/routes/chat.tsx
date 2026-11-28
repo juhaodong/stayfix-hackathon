@@ -21,7 +21,7 @@ import { sessionQuery } from "@/lib/session";
 import type { ThreadItem } from "@/lib/thread-news";
 import { answersRound, outbox, useOutbox } from "@/lib/outbox";
 import { joinNames, t, tActivity, useT, type Key } from "@/lib/i18n";
-import { CALLS_ON, useCall } from "@/lib/use-call";
+import { callsQuery, useCall } from "@/lib/use-call";
 import { useGuestConversation } from "@/lib/use-guest-conversation";
 import { useHoldToTalk } from "@/lib/use-hold-to-talk";
 
@@ -85,6 +85,7 @@ function Chat({ session }: { session: GuestSession }) {
   const t = useT();
   const c = useGuestConversation(session.conversationId);
   const phone = useCall(session.conversationId);
+  const { data: callsOn } = useQuery(callsQuery);
   const [draft, setDraft] = useState("");
   const [photos, setPhotos] = useState<PendingPhoto[]>([]);
   const [photoError, setPhotoError] = useState<string | null>(null);
@@ -269,7 +270,7 @@ function Chat({ session }: { session: GuestSession }) {
           <h1 className="text-lg leading-tight font-semibold">{t("title")}</h1>
           {askedLine && <p className="mt-1 text-sm text-muted-foreground animate-in fade-in">{askedLine}</p>}
         </div>
-        {CALLS_ON && <CallButton call={phone} />}
+        {callsOn && <CallButton call={phone} />}
       </header>
       <CallScreen call={phone} />
       {/* The stream has been down for a moment: what is shown stays, said to be from then; it goes once
