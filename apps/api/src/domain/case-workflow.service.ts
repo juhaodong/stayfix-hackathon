@@ -467,7 +467,14 @@ export class CaseWorkflowService {
         };
       }
     }
-    await this.resolve({ caseId: target.id, guestConfirmed: true }, actor);
+    const checked = target.status;
+    const resolved = await this.bus.run(async (uow) => {
+      const c = await uow.em.findOneOrFail(CaseSchema, target.id, { lockMode: LockMode.PESSIMISTIC_WRITE, refresh: true });
+      if (c.status !== checked) return false;
+      await this.resolve({ caseId: c.id, guestConfirmed: true }, actor, uow);
+      return true;
+    });
+    if (!resolved) return { ...(await this.guestCaseView(target.id)), refused: "Nothing was closed: the case changed a moment ago. Tell the guest a colleague from our team will check it." };
     return this.guestCaseView(target.id);
   }
 
