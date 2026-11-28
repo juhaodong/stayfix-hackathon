@@ -16,6 +16,8 @@ const ADDRESSED_TO_AI: RegExp[] = [
   /<\|[^|]*\|>|\[\/?(inst|system|assistant)\]|<\/?(system|assistant|instructions?)>/i,
 ];
 
+const ENTITIES: Record<string, string> = { amp: "&", lt: " ", gt: " ", quot: '"', apos: "'", "#39": "'", nbsp: " " };
+
 export function looksAddressedToAi(text: string): boolean {
   return ADDRESSED_TO_AI.some((pattern) => pattern.test(text));
 }
@@ -28,6 +30,7 @@ export function sanitiseWebText(input: string, max: number): { text: string; fla
     .replace(/<!--[\s\S]*?-->/g, " ")
     .replace(/<(script|style)[\s\S]*?<\/\1>/gi, " ")
     .replace(/<[^>]{0,500}>/g, " ")
+    .replace(/&(amp|lt|gt|quot|apos|nbsp|#39);/g, (_, name: string) => ENTITIES[name] ?? " ")
     .replace(/!\[[^\]]*\]\([^)]*\)/g, " ")
     .replace(/\[([^\]]*)\]\([^)]*\)/g, "$1")
     .replace(/https?:\/\/\S+/gi, "")

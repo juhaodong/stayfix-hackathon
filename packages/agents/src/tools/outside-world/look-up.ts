@@ -77,11 +77,11 @@ export const OUTSIDE_WORLD_POLICY = `Looking up the outside world (look_up_outsi
 - To the guest: a short practical answer in their language ("The provider reports a fiber outage in the area; they expect it fixed around 13:00"), no links, no source names unless they ask where to go. Say it is what the provider or the place publishes, not a promise from us.
 - To the team: cite the sources (title and link). Every search is recorded for the team.`;
 
-const PURPOSE_PHRASE: Record<OutsideWorldPurpose, (q: string, near: string, today: string) => string> = {
-  outage: (q, near, today) => `${q} outage ${near} ${today}`,
+const PURPOSE_PHRASE: Record<OutsideWorldPurpose, (q: string, near: string) => string> = {
+  outage: (q, near) => `${q} outage ${near}`,
   nearby_place: (q, near) => `${q} near ${near}`,
-  opening_hours: (q, near, today) => `${q} ${near} opening hours ${today}`,
-  service_availability: (q, near, today) => `${q} ${near} available ${today}`,
+  opening_hours: (q, near) => `${q} ${near} opening hours`,
+  service_availability: (q, near) => `${q} ${near} available today`,
 };
 
 const COUNTRY_NAMES: Record<string, string> = { de: "germany", at: "austria", ch: "switzerland", nl: "netherlands", fr: "france", it: "italy", es: "spain", pt: "portugal", gb: "united kingdom", uk: "united kingdom" };
@@ -99,18 +99,16 @@ export function containsPersonalData(query: string, privateTerms: readonly strin
   return privateTerms.some((term) => term.trim().length >= 3 && lower.includes(term.trim().toLocaleLowerCase()));
 }
 
-export function buildSearch(purpose: OutsideWorldPurpose, query: string, place: OutsideWorldPlace, now: Date): TavilySearchRequest {
+export function buildSearch(purpose: OutsideWorldPurpose, query: string, place: OutsideWorldPlace): TavilySearchRequest {
   const street = purpose === "nearby_place" ? place.street : undefined;
   const near = [street, [place.postcode, place.district].filter(Boolean).join(" "), place.city].filter(Boolean).join(", ");
-  const today = now.toISOString().slice(0, 10);
   const country = place.country ? (COUNTRY_NAMES[place.country.toLowerCase()] ?? place.country.toLowerCase()) : undefined;
   return {
-    query: PURPOSE_PHRASE[purpose](query.trim(), near, today).replace(/\s+/g, " ").slice(0, MAX_SEARCH),
+    query: PURPOSE_PHRASE[purpose](query.trim(), near).replace(/\s+/g, " ").slice(0, MAX_SEARCH),
     topic: "general",
     searchDepth: "basic",
     maxResults: 5,
     includeAnswer: "basic",
-    ...(purpose === "outage" ? { timeRange: "week" as const } : {}),
     ...(country ? { country } : {}),
   };
 }
@@ -131,7 +129,7 @@ export function lookUpOutsideWorld(deps: LookUpOutsideWorldDeps) {
       return { ok: false, code: "private_data", reason: "The query holds personal data (a name, contact or booking code). Search only for places, services and outages." };
     }
 
-    const request = buildSearch(input.purpose, input.query, place, at);
+    const request = buildSearch(input.purpose, input.query, place);
     try {
       const response = await deps.client.search(request);
       const fetchedAt = at.toISOString();
