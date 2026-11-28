@@ -23,6 +23,7 @@
     "set:key": "bash scripts/set-anthropic-key.sh",
     "translations": "pnpm --filter @stayfix/api exec tsx src/translate/cli.ts",
     "demo:reset": "if [ -z \"$DEMO_API_URL\" ]; then echo \"Set DEMO_API_URL to the api you mean to reset\" >&2; exit 1; fi; echo \"Resetting $DEMO_API_URL\"; curl -s -X POST -H \"x-demo-reset: ${DEMO_RESET_TOKEN:-1}\" \"$DEMO_API_URL/demo/reset\" && echo",
+    "demo:story": "if [ -z \"$DEMO_API_URL\" ]; then echo \"Set DEMO_API_URL to the api you mean to reset\" >&2; exit 1; fi; echo \"Story start on $DEMO_API_URL\"; curl -s -X POST -H \"x-demo-reset: ${DEMO_RESET_TOKEN:-1}\" -H \"content-type: application/json\" -d '{\"scene\":\"story\"}' \"$DEMO_API_URL/demo/reset\" && echo",
     "security:issues": "node scripts/aikido-issues.mjs",
     "audit:clickable": "node scripts/clickable-audit.mjs",
     "simulate": "pnpm --filter @stayfix/simulator simulate"
