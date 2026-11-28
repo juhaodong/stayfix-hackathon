@@ -64,7 +64,15 @@ const SIGNS_IN = [...SIGN_IN_TYPES, "Owner"] as const;
 export async function seedBase(orm: MikroORM, { restartKeys = true, now = new Date() }: { restartKeys?: boolean; now?: Date } = {}) {
   const pack = readPack();
   const shift = weeksShift(pack.meta.snapshotAt, now);
-  const at = (iso: string) => new Date(Date.parse(iso) + shift);
+  // Whole weeks on the local wall clock: a check-in at 15:00 stays at 15:00 across a change of summer time.
+  const at = (iso: string) => {
+    const p = Object.fromEntries(
+      new Intl.DateTimeFormat("en-CA", { timeZone: pack.meta.timezone, year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", second: "2-digit", hourCycle: "h23" })
+        .formatToParts(new Date(iso))
+        .map((x) => [x.type, x.value]),
+    );
+    return localInstant(shiftDay(`${p.year}-${p.month}-${p.day}`, shift), `${p.hour}:${p.minute}:${p.second}`, pack.meta.timezone);
+  };
   const atOrNull = (iso: string | null | undefined) => (iso ? at(iso) : null);
   const day = (ymd: string) => shiftDay(ymd, shift);
   const floors = z.array(SeedFloor).parse(readStayfix("floor_plans.json"));
@@ -373,7 +381,7 @@ export async function seedBase(orm: MikroORM, { restartKeys = true, now = new Da
       title: r.title,
       summary: r.summary,
       tags: r.tags,
-      bodyMarkdown: r.bodyMarkdown,
+      bodyMarkdown: maskSecrets(r.bodyMarkdown, known),
       createdAt: at(r.createdAt),
       createdBy: pack.people.some((p) => p._id === r.createdBy) ? r.createdBy : null,
     });
