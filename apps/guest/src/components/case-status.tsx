@@ -2,7 +2,7 @@ import type { GuestCaseView } from "@stayfix/contracts";
 import { cn } from "@stayfix/ui/lib/utils";
 import { useState } from "react";
 import { t, type Key } from "@/lib/i18n";
-import { CheckCircleIcon, ClockIcon, HouseIcon, LifebuoyIcon, PhoneIcon, RepairIcon, TruckIcon } from "@stayfix/ui/compound/icon";
+import { CheckCircleIcon, ClockIcon, HouseIcon, LifebuoyIcon, RepairIcon, TruckIcon } from "@stayfix/ui/compound/icon";
 
 // Titles are keys, said in the guest's language.
 const look = {
@@ -40,21 +40,6 @@ function headlineKey(view: GuestCaseView): { icon: (typeof look)[keyof typeof lo
   if (progress === "coming") return stage === "visit" ? look.visit : look.working;
   if (progress === "waiting") return look.working;
   return look[stage];
-}
-
-/** "Call us": the on-duty number while an urgent problem is open. A quiet action. */
-export function CallUs({ phone, className }: { phone: string; className?: string }) {
-  return (
-    <a
-      href={`tel:${phone.replace(/[^+\d]/g, "")}`}
-      className={cn(
-        "inline-flex h-10 shrink-0 items-center gap-2 rounded-lg border border-foreground/20 bg-background px-4 text-sm font-medium text-foreground transition-colors outline-none hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring/50",
-        className,
-      )}
-    >
-      <PhoneIcon /> {t("callUs")}
-    </a>
-  );
 }
 
 /** A case the guest is still in: the strip shows only for these. */

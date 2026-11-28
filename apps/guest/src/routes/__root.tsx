@@ -5,6 +5,7 @@ import { CalendarIcon, ChatIcon } from "@stayfix/ui/compound/icon";
 import { cn } from "@stayfix/ui/lib/utils";
 
 import { DemoBar } from "@/components/demo-bar";
+import { PhoneHandoff } from "@/components/phone-handoff";
 
 import { setLanguage, useT } from "@/lib/i18n";
 import { useOutboxRunner } from "@/lib/outbox";
@@ -48,6 +49,7 @@ function RootLayout() {
   // The design harness draws a phone alone: no shell, no session, no outbox.
   const design = useRouterState({ select: (s) => import.meta.env.VITE_FIXTURES === "1" && s.location.pathname.startsWith("/design/") });
   const onStart = useRouterState({ select: (s) => s.location.pathname === "/start" });
+  const { data: session } = useQuery({ ...sessionQuery, enabled: !onStart && !design });
   if (design) return <Outlet />;
   // No stay chosen yet in this tab: the start page offers one.
   if (!onStart && !demoTarget()) return <Navigate to="/start" replace />;
@@ -56,21 +58,24 @@ function RootLayout() {
       <OutboxRunner />
       <div className="flex min-h-dvh flex-col items-center justify-center bg-muted/40">
         {!onStart && <DemoBar />}
-        <div
-          className={cn(
-            "relative flex w-full max-w-[420px] flex-col overflow-hidden bg-background sm:rounded-4xl sm:border",
-            onStart ? "h-dvh sm:h-[min(860px,calc(100dvh-2rem))]" : "h-[calc(100dvh-2.5rem)] sm:h-[min(860px,calc(100dvh-4rem))]",
-          )}
-        >
-          <main className="flex-1 overflow-y-auto">
-            <Outlet />
-          </main>
-          {!onStart && (
-            <nav className="grid grid-cols-2 border-t bg-background pt-2 pb-3 text-sm">
-              <Tab to="/" icon={<CalendarIcon />} label={t("tab.reservation")} />
-              <Tab to="/chat" icon={<ChatIcon />} label={t("tab.messages")} />
-            </nav>
-          )}
+        <div className="flex w-full items-center justify-center gap-12">
+          <div
+            className={cn(
+              "relative flex w-full max-w-[420px] flex-col overflow-hidden bg-background sm:rounded-4xl sm:border",
+              onStart ? "h-dvh sm:h-[min(860px,calc(100dvh-2rem))]" : "h-[calc(100dvh-2.5rem)] sm:h-[min(860px,calc(100dvh-4rem))]",
+            )}
+          >
+            <main className="flex-1 overflow-y-auto">
+              <Outlet />
+            </main>
+            {!onStart && (
+              <nav className="grid grid-cols-2 border-t bg-background pt-2 pb-3 text-sm">
+                <Tab to="/" icon={<CalendarIcon />} label={t("tab.reservation")} />
+                <Tab to="/chat" icon={<ChatIcon />} label={t("tab.messages")} />
+              </nav>
+            )}
+          </div>
+          {!onStart && session && <PhoneHandoff conversationId={session.conversationId} />}
         </div>
       </div>
     </>

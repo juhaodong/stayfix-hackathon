@@ -9,7 +9,7 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react
 import { Bubble, LiveBubble, speakerOf, StoredBubble, Thinking } from "@/components/bubbles";
 import { TalkButton, TalkLevel, TalkLine } from "@/components/hold-to-talk";
 import { CallButton, CallRecord, CallScreen, callsIn } from "@/components/call-screen";
-import { CallUs, openCase, StatusStrip } from "@/components/case-status";
+import { openCase, StatusStrip } from "@/components/case-status";
 import { FixieMark } from "@stayfix/ui/compound/brand";
 import { PersonAvatar } from "@stayfix/ui/compound/person-avatar";
 import { PinnedVisit, QuickReplies } from "@/components/visit";
@@ -23,7 +23,7 @@ import { threadChannel } from "@/lib/channel";
 import { sessionQuery } from "@/lib/session";
 import type { ThreadItem } from "@/lib/thread-news";
 import { answersRound, outbox, useOutbox } from "@/lib/outbox";
-import { joinNames, t, tActivity, useT, type Key } from "@/lib/i18n";
+import { t, tActivity, useT, type Key } from "@/lib/i18n";
 import { callsQuery, useCall } from "@/lib/use-call";
 import { useGuestConversation } from "@/lib/use-guest-conversation";
 import { useHoldToTalk } from "@/lib/use-hold-to-talk";
@@ -195,7 +195,7 @@ function Chat({ session }: { session: GuestSession }) {
   const firstName = session.stay.reservation.guestName.split(" ")[0];
   const channel = threadChannel(visible, session.booking?.channel);
   // Asked, not here yet: the header says so; "joined" is said in the thread when they write.
-  const askedLine = c.presence.people.length === 0 && c.presence.asked?.length ? t("presence.asked", { names: joinNames(c.presence.asked) }) : null;
+  const askedLine = c.presence.people.length === 0 && c.presence.asked?.length ? t("presence.asked") : null;
 
   // The outbox waits until this screen's own message is stored (not for the whole reply: the api reads
   // what waits together), and not once the screen is left.
@@ -316,7 +316,7 @@ function Chat({ session }: { session: GuestSession }) {
           </h1>
           <p className="mt-0.5 truncate text-sm text-muted-foreground">{answering ? t("header.answering") : (askedLine ?? t("header.fixie"))}</p>
         </div>
-        {c.caseView?.callUs ? <CallUs phone={c.caseView.callUs} /> : callsOn && <CallButton call={phone} />}
+        {callsOn && <CallButton call={phone} />}
       </header>
       {c.caseView?.guestStatus && openCase(c.caseView) && <StatusStrip view={c.caseView} status={c.caseView.guestStatus} />}
       <CallScreen call={phone} />

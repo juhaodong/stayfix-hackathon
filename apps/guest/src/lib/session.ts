@@ -33,29 +33,8 @@ export function leaveStay() {
 /** Into a stay: the app opens on its reservation page. */
 export const enterStay = (reservationId: string) => window.location.assign(`/?r=${encodeURIComponent(reservationId)}`);
 
-/** The number to call from the last successful load (an urgent problem was open), for when we cannot connect. */
-const CALL_US = "stayfix.call-us";
-export function lastCallUs(): string | null {
-  try {
-    return sessionStorage.getItem(CALL_US);
-  } catch {
-    return null;
-  }
-}
-function keepCallUs(session: GuestSession | null) {
-  try {
-    const phone = session?.stay.activeCase?.callUs;
-    if (phone) sessionStorage.setItem(CALL_US, phone);
-    else sessionStorage.removeItem(CALL_US);
-  } catch {
-    // storage blocked: nothing kept
-  }
-}
-
 async function loadSession(): Promise<GuestSession | null> {
-  const session = await readSession();
-  keepCallUs(session);
-  return session;
+  return readSession();
 }
 
 async function readSession(): Promise<GuestSession | null> {

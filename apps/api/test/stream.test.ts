@@ -122,11 +122,10 @@ it("walks the hot-water case through people's work; the guest sees only their st
   expect(guestSeen.some((e) => e.type === "message" && e.message.role === "agent" && e.message.text.includes("Is the water hot now?"))).toBe(true);
 
   // The facts arrive with the view and stay guest-safe (checked by the list below): how the work
-  // goes, the confirm answers; no number to call for a problem that is not urgent.
+  // goes, the confirm answers.
   const views = guestSeen.flatMap((e) => (e.type === "case" ? [e.case] : []));
   expect(views.map((v) => v.progress)).toEqual(expect.arrayContaining(["waiting", "coming"]));
   expect(views.at(-1)?.confirmReplies).toEqual(["Yes, it works", "No, still not working"]);
-  expect(views.every((v) => v.callUs === undefined)).toBe(true);
 
   // what the guest gets is the guest schema, through GuestDelivery: no colleague's English, no bookkeeping.
   for (const e of guestSeen) {
