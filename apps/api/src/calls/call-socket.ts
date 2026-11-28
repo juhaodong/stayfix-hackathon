@@ -17,7 +17,7 @@ async function callerOf(gate: CallGate, url: URL): Promise<{ conversationId: str
   if (!conversationId) return null;
   const role = url.searchParams.get("role");
   const caller =
-    role === "guest" ? await gate.guest(conversationId) : role === "staff" ? await gate.staff(conversationId, url.searchParams.get("staff") ?? "") : null;
+    role === "guest" ? await gate.guest(conversationId, url.searchParams.get("gt") ?? "") : role === "staff" ? await gate.staff(conversationId, url.searchParams.get("staff") ?? "") : null;
   return caller ? { conversationId, caller } : null;
 }
 

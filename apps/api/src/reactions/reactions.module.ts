@@ -7,7 +7,9 @@ import { HandoverReaction } from "./handover.reaction.js";
 import { JobRoomLinesReaction } from "./job-room-lines.reaction.js";
 import { SubJobsReaction } from "./sub-jobs.reaction.js";
 import { ReadModule } from "../read/read.module.js";
+import { AgentsModule } from "../agents/agents.module.js";
+import { HotWaterAlternativeReaction } from "./hot-water-alternative.reaction.js";
 
 /** Listeners that turn domain events into follow-up commands. Each must not trigger itself. */
-@Module({ imports: [ReadModule], providers: [GuestStatusReaction, DispatcherReaction, FollowUpTimesReaction, HandoverReaction, HandBackReaction, JobRoomLinesReaction, SubJobsReaction] })
+@Module({ imports: [ReadModule, AgentsModule], providers: [GuestStatusReaction, DispatcherReaction, FollowUpTimesReaction, HandoverReaction, HandBackReaction, JobRoomLinesReaction, HotWaterAlternativeReaction, SubJobsReaction] })
 export class ReactionsModule {}

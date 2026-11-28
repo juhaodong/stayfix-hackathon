@@ -174,7 +174,7 @@ export class FloorPlansController {
    */
   @Get("conversations/:id/plan-cards/:markerId")
   @Access.owns("conversation")
-  @Access.guest("only a marker Fixie sent in this conversation, an everyone one, in the door code's window")
+  @Access.guestOf("only a marker Fixie sent in this conversation, an everyone one, in the door code's window")
   guestCard(@Param("id") id: string, @Param("markerId") markerId: string, @CurrentActor() actor: C.Actor): Promise<C.PlanCard> {
     notOwner(actor, `plan card ${markerId}`);
     return this.view.guestCard(id, markerId);
@@ -183,7 +183,7 @@ export class FloorPlansController {
   /** The photo on a guest's plan card: the card's checks, then the image. */
   @Get("conversations/:id/plan-cards/:markerId/photo")
   @Access.owns("conversation")
-  @Access.guest("the photo of a card the guest may see, after the card's checks")
+  @Access.guestOf("the photo of a card the guest may see, after the card's checks")
   async guestCardPhoto(@Param("id") id: string, @Param("markerId") markerId: string, @CurrentActor() actor: C.Actor, @Res() res: Response): Promise<void> {
     notOwner(actor, `plan card ${markerId}`);
     const photoId = await this.view.guestCardPhoto(id, markerId);

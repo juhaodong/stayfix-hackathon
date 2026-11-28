@@ -21,12 +21,16 @@ export type GuestSnapshot = {
 export type GuestSession = {
   conversationId: string;
   reservationId: string;
+  /** The guest-session token the guest app's routes for this conversation need. */
+  token: string;
   stay: { reservation: { code: string; guestName: string; language: string }; unit: Record<string, unknown> };
 };
 
 export type Job = { key?: string; title?: string; name?: string; team?: { name?: string } | string | null; teamName?: string; priority?: string; severity?: string; status?: string };
 
 export class Api {
+  private readonly tokens = new Map<string, string>();
+
   constructor(
     readonly base: string,
     private staffId: string | null,
@@ -40,21 +44,22 @@ export class Api {
     return { status: res.status, body: text ? (JSON.parse(text) as T) : null };
   }
 
-  async session(reservationCode: string): Promise<GuestSession | null> {
-    const r = await this.call<GuestSession>("/guest/session", { method: "POST", body: JSON.stringify({ reservationCode }) });
-    return r.status === 200 || r.status === 201 ? r.body : null;
+  async session(reservationId: string): Promise<GuestSession | null> {
+    const r = await this.call<GuestSession>("/guest/session", { method: "POST", body: JSON.stringify({ reservationId }) });
+    if ((r.status !== 200 && r.status !== 201) || !r.body) return null;
+    this.tokens.set(r.body.conversationId, r.body.token);
+    return r.body;
   }
 
-  /** The situation's stay, by the booking number the guest app links with (the pack's `externalId`). */
-  async stayFor(s: Situation, res: PackReservation | undefined): Promise<{ code: string; session: GuestSession } | null> {
-    const code = res?.externalId;
-    if (!code) return null;
-    const session = await this.session(code);
-    return session ? { code, session } : null;
+  /** The situation's stay, by the pack's reservation id; `code` is the booking number people quote. */
+  async stayFor(s: Situation, res: PackReservation | undefined): Promise<{ code: string; reservationId: string; session: GuestSession } | null> {
+    if (!res?.resourceId) return null;
+    const session = await this.session(res.resourceId);
+    return session ? { code: res.externalId ?? res.resourceId, reservationId: res.resourceId, session } : null;
   }
 
   async snapshot(conversationId: string): Promise<GuestSnapshot> {
-    const r = await this.call<GuestSnapshot>(`/stream/conversations/${conversationId}/guest-snapshot`);
+    const r = await this.call<GuestSnapshot>(`/stream/conversations/${conversationId}/guest-snapshot`, { headers: { "x-guest-token": this.tokens.get(conversationId) ?? "" } });
     if (!r.body) throw new Error(`guest snapshot ${r.status}`);
     return r.body;
   }
