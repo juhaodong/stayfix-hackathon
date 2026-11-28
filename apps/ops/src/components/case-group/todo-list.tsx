@@ -7,6 +7,7 @@ import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import { toast } from "sonner";
 
+import { Callout } from "@/components/case/fix-tab";
 import { RefundDecision } from "@/components/case/refund-callout";
 import { boardJobsQuery } from "@/components/jobs/jobs";
 import { PrimaryButton, QuietButton, TextButton } from "@/components/shell/buttons";
@@ -46,7 +47,7 @@ const loadWord = (n: number | undefined) => (!n ? "No open jobs" : n === 1 ? "1 
 export function TodoList({ d, closed }: { d: PanelCase; closed: boolean }) {
   const jobs = (d.group?.jobs ?? []).filter((j) => j.status !== "done" && j.status !== "cancelled");
   const done = (d.group?.jobs ?? []).filter((j) => j.status === "done").length;
-  const suggested = d.fix.callouts.filter((c): c is Suggestion => c.kind === "suggestion" && c.suggestion.change.kind === "create");
+  const suggested = closed ? [] : d.fix.callouts.filter((c): c is Suggestion => c.kind === "suggestion");
   const ids = new Set(jobs.map((j) => j.ticketId));
   const ordered = jobs.filter((j) => !j.parentId || !ids.has(j.parentId)).flatMap((p) => [p, ...jobs.filter((c) => c.parentId === p.ticketId)]);
   const { data: teams } = useQuery(teamsQuery);
@@ -71,7 +72,7 @@ export function TodoList({ d, closed }: { d: PanelCase; closed: boolean }) {
           <TodoLine key={j.ticketId} d={d} job={j} sub={!!j.parentId && ids.has(j.parentId)} teams={teams ?? []} load={load} closed={closed} />
         ))}
         {suggested.map((s) => (
-          <SuggestedLine key={s.suggestion.id} s={s} />
+          <SuggestedLine key={s.suggestion.id} s={s} d={d} />
         ))}
       </ul>
     </section>
@@ -187,21 +188,30 @@ function Assignee({ job, teams, load }: { job: Job; teams: Team[]; load: Map<str
   );
 }
 
-/** A job Fixie suggests: dashed, with Create and Not now on hover. */
-function SuggestedLine({ s }: { s: Suggestion }) {
+/**
+ * Something Fixie suggests: dashed, one line (a job's title, or what it would do), why in the hover;
+ * Create or Do it and Not now on hover. A move of the guest opens its own card, which asks the guest first.
+ */
+function SuggestedLine({ s, d }: { s: Suggestion; d: PanelCase }) {
   const cmd = useCaseCommand();
+  const [open, setOpen] = useState(false);
+  const change = s.suggestion.change;
+  const guest = d.card.guestName ? firstName(d.card.guestName) : "the guest";
+  const plain = s.title.replace(/^Fixie suggests\s+/i, "");
+  const title = change.kind === "create" ? change.title : change.kind === "relocate" ? `Move ${guest} to ${change.unitCode}` : plain.charAt(0).toUpperCase() + plain.slice(1);
   const decide = (decision: "accept" | "dismiss") =>
-    cmd.mutate({ kind: "suggestion", suggestionId: s.suggestion.id, body: { decision } }, { onSuccess: () => decision === "accept" && toast.success("Job created") });
+    cmd.mutate({ kind: "suggestion", suggestionId: s.suggestion.id, body: { decision } }, { onSuccess: () => decision === "accept" && toast.success(change.kind === "create" ? "Job created" : "Done") });
+  if (open) return <li className="mt-1 rounded-xl border border-dashed border-input px-4 py-3"><Callout c={s} d={d} primary={false} /></li>;
   return (
     <li className="group/todo relative mt-1 flex min-h-10 items-center gap-3 rounded-lg border border-dashed border-input px-2 text-muted-foreground">
       <span aria-hidden="true" className="size-2 shrink-0 rounded-full border border-dashed border-muted-foreground" />
       <span className="min-w-0 flex-1 truncate text-base" title={s.body}>
-        <span className="text-foreground">{s.suggestion.change.kind === "create" ? s.suggestion.change.title : s.title}</span>
+        <span className="text-foreground">{title}</span>
         <span className="ml-2 text-sm">suggested by Fixie</span>
       </span>
       <span className="invisible absolute inset-y-0 right-2 flex items-center gap-1 rounded-lg bg-background pl-2 group-hover/todo:visible group-focus-within/todo:visible">
-        <QuietButton size="sm" disabled={cmd.isPending} onClick={() => decide("accept")}>
-          Create
+        <QuietButton size="sm" disabled={cmd.isPending} onClick={() => (change.kind === "relocate" ? setOpen(true) : decide("accept"))}>
+          {change.kind === "create" ? "Create" : "Do it"}
         </QuietButton>
         <TextButton disabled={cmd.isPending} onClick={() => decide("dismiss")}>
           Not now

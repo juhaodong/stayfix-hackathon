@@ -8,7 +8,7 @@ import { toast } from "sonner";
 import { CaseActions, Callout } from "@/components/case/fix-tab";
 import { TodoList } from "./todo-list";
 import { FixDialogs, type FixDialog } from "@/components/case/fix-dialogs";
-import { calloutKey, fixTop } from "@/components/case/lead-callout";
+import { fixTop } from "@/components/case/lead-callout";
 import { isClosed } from "@/components/case/closed";
 import { GROUP_TITLE, ROW_OPENS, RowChevron } from "@/components/shell/rows";
 import { QuietTextButton } from "@/components/shell/page-parts";
@@ -58,12 +58,11 @@ function WorkList({ d, notes }: { d: PanelCase; notes?: ReactNode }) {
   // An open refund is decided in the to-do; its ask's card stays here only before anyone proposed an amount.
   const refundOpen = d.refunds.some((r) => r.status === "open");
   const decision = lead && lead.kind !== "unassigned" && lead.kind !== "nothing_needed" && lead.kind !== "suggestion" && !(lead.kind === "refund_request" && refundOpen) ? lead : undefined;
-  // Suggested jobs stand in the to-do; Fixie's other suggestions (a move, a priority) here.
-  const suggestions = d.fix.callouts.filter((c) => c.kind === "suggestion" && c.suggestion.change.kind !== "create");
   return (
     <div className="flex flex-col gap-8 px-6 pt-4 pb-10">
       <div className="flex flex-col gap-3">
         <TodoList d={d} closed={closed} />
+        <LastTold d={d} />
         {!closed && <CaseActions d={d} onDialog={setDialog} withoutClose={decision?.kind === "guest_answered"} />}
       </div>
       {decision && (
@@ -72,15 +71,6 @@ function WorkList({ d, notes }: { d: PanelCase; notes?: ReactNode }) {
           <Callout c={decision} d={d} primary={false} />
         </section>
       )}
-      {suggestions.length > 0 && (
-        <section className="flex flex-col gap-3" aria-label="Fixie suggests">
-          <h3 className={GROUP_TITLE}>Fixie suggests</h3>
-          {suggestions.map((c) => (
-            <Callout key={calloutKey(c)} c={c} d={d} primary={false} />
-          ))}
-        </section>
-      )}
-      <Brief d={d} />
       {notes && <div className="-mx-6">{notes}</div>}
       <FixDialogs open={dialog} d={d} onClose={() => setDialog(null)} />
     </div>
@@ -92,28 +82,16 @@ function lastToGuest(messages: readonly Message[] | undefined): Message | undefi
   return [...(messages ?? [])].reverse().find((m) => !m.internal && !m.privateTo && (m.role === "agent" || m.role === "staff") && m.text.trim());
 }
 
-function Brief({ d }: { d: PanelCase }) {
+/** What the guest last read from us, one muted line under the to-do. */
+function LastTold({ d }: { d: PanelCase }) {
   const { data: messages } = useQuery(messagesQuery(d.conversationId));
   const guest = d.card.origin === "guest" && d.card.guestName ? firstName(d.card.guestName) : null;
   const told = guest ? lastToGuest(messages) : undefined;
+  if (!guest || !told) return null;
   return (
-    <section className="flex flex-col gap-3" aria-label="Stay">
-      <h3 className={GROUP_TITLE}>Stay</h3>
-      <dl className="m-0 grid grid-cols-[104px_1fr] gap-x-3 gap-y-2 text-base">
-        {guest && (
-          <>
-            <dt className="text-muted-foreground">{guest} knows</dt>
-            <dd className="m-0">{told ? <>“{quoteLine(told.guestText ?? told.text)}” <span className="text-muted-foreground">· {clock(told.createdAt)}</span></> : <span className="text-muted-foreground">Nothing from us yet.</span>}</dd>
-          </>
-        )}
-        {d.subtitle && (
-          <>
-            <dt className="text-muted-foreground">Dates</dt>
-            <dd className="m-0 text-muted-foreground">{d.subtitle}</dd>
-          </>
-        )}
-      </dl>
-    </section>
+    <p className="truncate text-sm text-muted-foreground" title={told.guestText ?? told.text}>
+      {guest} was last told: “{quoteLine(told.guestText ?? told.text)}” · {clock(told.createdAt)}
+    </p>
   );
 }
 

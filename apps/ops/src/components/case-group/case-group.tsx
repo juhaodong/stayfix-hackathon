@@ -293,7 +293,6 @@ function DrawerBody({ d, caseId, tab, waitingRefunds, onTab, onClose, autoFocusC
         </QuietButton>
       </div>
       <div id="case-tabpanel" role="tabpanel" aria-labelledby={`case-tab-${tab}`} className={cn("min-h-0 flex-1 overflow-y-auto", SCROLL)}>
-        <p className="px-6 pt-4 text-sm text-muted-foreground">Only your team sees this.</p>
         {tab === "fix" ? (
           <WorkPanel d={d} notes={d.card.origin === "guest" ? <TeamNotes conversationId={d.conversationId} /> : undefined} />
         ) : tab === "playbook" ? (
