@@ -8,7 +8,8 @@ import captureWorklet from "./call-capture.worklet.js?url";
 
 
 export type CallLineOptions = {
-  url: string;
+  /** Read when the socket opens: a URL carrying a short-lived token is built then, not before the microphone prompt. */
+  url: string | (() => string);
   rate: number;
   onText: (text: string) => void;
   onClose: (code: number) => void;
@@ -35,7 +36,7 @@ export class CallLine {
   /** Connects the socket (a guest after the microphone is on, so a refused microphone starts no call). */
   open() {
     if (this.ws || this.closed) return;
-    const ws = new WebSocket(this.options.url);
+    const ws = new WebSocket(typeof this.options.url === "function" ? this.options.url() : this.options.url);
     ws.binaryType = "arraybuffer";
     ws.onmessage = (e) => {
       if (typeof e.data === "string") this.options.onText(e.data);

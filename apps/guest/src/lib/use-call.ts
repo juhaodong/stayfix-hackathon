@@ -3,6 +3,7 @@ import { CallLine, callSocketUrl } from "@stayfix/ui/lib/call-audio";
 import { queryOptions } from "@tanstack/react-query";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { api, API_URL, withGuestToken } from "./api";
+import { renewGuestTokens } from "./session";
 
 /** Whether the api answers calls (it has a speech service): the call button shows only then. */
 export const callsQuery = queryOptions({
@@ -41,7 +42,7 @@ export function useCall(conversationId: string): GuestCall {
     setCall(null);
     setMutedState(false);
     const l = new CallLine({
-      url: withGuestToken(callSocketUrl(API_URL, CALL_SOCKET_PATH, { conversation: conversationId, role: "guest" })),
+      url: () => withGuestToken(callSocketUrl(API_URL, CALL_SOCKET_PATH, { conversation: conversationId, role: "guest" })),
       rate: CALL_SAMPLE_RATE,
       onText: (raw) => {
         const m = JSON.parse(raw) as CallServerMessage;
@@ -61,8 +62,9 @@ export function useCall(conversationId: string): GuestCall {
       },
     });
     line.current = l;
-    void l.startMic().then((problem) => {
-      if (!problem) return l.open();
+    void l.startMic().then(async (problem) => {
+      // The microphone prompt may have taken longer than the URL token lives: a fresh one first.
+      if (!problem) return renewGuestTokens().finally(() => l.open());
       l.close();
       line.current = null;
       setPhase(problem === "denied" ? "denied" : "failed");
