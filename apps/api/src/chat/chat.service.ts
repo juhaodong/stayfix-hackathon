@@ -940,6 +940,8 @@ export function contextNote(given: GuestSafeContext, history: Message[], extra: 
         rule: "Never ask a question listed in intakeSoFar a second time, in any words. Use its answer when it was answered.",
         ...(coming ? { whoIsComing: coming } : {}),
         teamHasSummary: !!extra.teamHasSummary,
+        // A different problem said now opens its own case with one of these (open_case).
+        otherPlaybooks: playbooks.filter((x) => x.id !== p?.id).map((x) => ({ id: x.id, title: x.title })),
         ...answerIn,
         times: TIMES,
         ...papers,

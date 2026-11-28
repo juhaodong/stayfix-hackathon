@@ -13,6 +13,7 @@ import { lostKey } from "./playbooks/lost-key.js";
 import { earlyCheckin } from "./playbooks/early-checkin.js";
 import { earlyCheckout } from "./playbooks/early-checkout.js";
 import { amenityRequest } from "./playbooks/amenity-request.js";
+import { smokeDetector } from "./playbooks/smoke-detector.js";
 import { gasSmell } from "./playbooks/gas-smell.js";
 import { waterLeak } from "./playbooks/water-leak.js";
 import { refundRequest } from "./playbooks/refund-request.js";
@@ -37,6 +38,7 @@ export const codePlaybooks: readonly Playbook[] = [
   wifiDown,
   noiseAtNight,
   liftOutOfOrder,
+  smokeDetector,
   earlyCheckin,
   earlyCheckout,
   amenityRequest,

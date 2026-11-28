@@ -47,7 +47,7 @@ export function createConciergeTools(deps: AgentDeps["concierge"]) {
 
   const openCase = createTool({
     id: "open_case",
-    description: "Open a case once you know which playbook fits (playbookId = playbook id, or 'other'). Returns the case already open, if any. After the guest was moved to another apartment because of a problem, that same problem opens again only with confirmedInNewApartment: true (otherwise opened: false, with the reason); any other case opens as usual.",
+    description: "Open a case once you know which playbook fits (playbookId = playbook id, or 'other'). The same problem returns the case already open. A different problem while a case is open (a fault said beside a request, a second fault): open it too, with its own playbook; it opens beside the first, which keeps its work. After the guest was moved to another apartment because of a problem, that same problem opens again only with confirmedInNewApartment: true (otherwise opened: false, with the reason); any other case opens as usual.",
     inputSchema: z.object({
       playbookId: z.string(),
       summary: z
@@ -84,7 +84,7 @@ export function createConciergeTools(deps: AgentDeps["concierge"]) {
 
   const callColleague = createTool({
     id: "call_colleague",
-    description: `Pull a colleague from our team into this chat, now, in this turn. When (the playbook's rules): ${PERSON_CALLS.map((c) => `${c.kind}: ${c.when}`).join(" ")} Never ask the guest to confirm first. guestMessage says who answers; base your reply on it and promise nothing more (no amount, no date, no time for the answer). alreadyAsked: a colleague already had this before this message; say they have it and will answer here, never that you just passed it on. Call it again only for a new request or a new reason, not when the guest asks about the same one.`,
+    description: `Pull a colleague from our team into this chat, now, in this turn. When (the playbook's rules): ${PERSON_CALLS.map((c) => `${c.kind}: ${c.when}`).join(" ")} Never ask the guest to confirm first. guestMessage says who answers; base your reply on it and promise nothing more (no amount, no date, no time for the answer). Name a colleague only when guestMessage names them: until someone has taken it, it is with our team and nobody has taken it yet. alreadyAsked: our team already had this before this message; never say you just passed it on, and say again who answers only if the guest asks. Call it again only for a new request or a new reason, not when the guest asks about the same one.`,
     inputSchema: z.object({
       kind: z.enum(["asked_for_person", "money", "needs_answer", "urgent"]),
       reason: z

@@ -3,7 +3,7 @@ import { LockMode } from "@mikro-orm/core";
 import { EntityManager } from "@mikro-orm/postgresql";
 import { BadRequestException, ConflictException, ForbiddenException, Injectable } from "@nestjs/common";
 import type * as C from "@stayfix/contracts";
-import { getPlaybook, isDanger, revisionOf } from "@stayfix/playbook";
+import { FALLBACK_PLAYBOOK_ID, getPlaybook, isDanger, revisionOf } from "@stayfix/playbook";
 import { CaseSchema, ConversationSchema, EventSchema, MessageSchema, TeamSchema, TicketSchema, UnitSchema, type Case } from "../entities/index.js";
 import { OPEN_TICKET_STATUSES } from "@stayfix/contracts";
 import { teamFor } from "./routing.js";
@@ -16,6 +16,12 @@ import { toCaseDto } from "./mappers.js";
 import { loadTeams } from "./people.js";
 
 const CLOSED: C.CaseStatus[] = ["resolved", "closed"];
+
+/** A request about the stay (a later check-out, a paper), not a fault: a fault said beside it is its own case. */
+const isStayRequest = (playbookId: string | null | undefined) => {
+  const p = playbookId ? getPlaybook(playbookId) : undefined;
+  return !!p && (p.group === "stay" || p.group === "money" || p.group === "info");
+};
 
 /**
  * A guest asked for a paper (a stay confirmation) without having a problem: the case the paper
@@ -65,7 +71,15 @@ export class CasesService {
       // A danger to people (a smell of gas during a hot-water case, or during a water leak) is its
       // own case, opened beside an open one of another kind, which keeps its work. Another problem while
       // a danger is open is never the danger: it joins the open case that is not a danger, or opens beside.
-      const open = isDanger(input.playbookId) ? all.find((c) => c.playbookId === input.playbookId) : request ? all[0] : all.find((c) => !isDanger(c.playbookId));
+      // Another problem opens beside the open one, which keeps its own work: the same playbook joins its case,
+      // and "anything else" joins the open case unless that is only a request about the stay.
+      const open = isDanger(input.playbookId)
+        ? all.find((c) => c.playbookId === input.playbookId)
+        : request
+          ? all[0]
+          : input.playbookId === FALLBACK_PLAYBOOK_ID
+            ? all.find((c) => !isDanger(c.playbookId) && !isStayRequest(c.playbookId))
+            : all.find((c) => c.playbookId === input.playbookId);
       if (open) return toCaseDto(open);
       const severity = input.severity ?? getPlaybook(input.playbookId)?.defaultSeverity ?? (request ? "low" : "medium");
       const c = em.create(CaseSchema, {
