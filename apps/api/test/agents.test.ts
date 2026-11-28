@@ -69,15 +69,37 @@ it("open_case → report_progress → confirm_fixed acts on the bound conversati
   expect(JSON.stringify(progress)).not.toMatch(/maintenance|fix_boiler|SF-\d+|Why/);
   expect(await s.tickets.list({ caseId: opened.caseId })).toHaveLength(1);
 
-  // The guest's word closes the case only at its confirm stage: refused while the job is open.
+  // Taken by someone, the job stays open on the guest's word: a colleague is asked whether it is still needed.
+  const [job] = await s.tickets.list({ caseId: opened.caseId });
+  const tom = { type: "staff", staffId: "tom1", name: "Tom" } as const;
+  await s.tickets.assign(job!.id, { assignee: "Tom" }, tom);
   const early = (await t.confirm_fixed!.execute({}, ctx)) as Record<string, any>;
   expect(early.refused).toMatch(/^Nothing was closed/);
-  const [job] = await s.tickets.list({ caseId: opened.caseId });
-  await s.tickets.changeStatus(job!.id, { to: "done" }, { type: "staff", staffId: "tom1", name: "Tom" });
+  expect((await s.tickets.get(job!.id)).status).not.toBe("cancelled");
+  await s.tickets.changeStatus(job!.id, { to: "done" }, tom);
   const fixed = (await t.confirm_fixed!.execute({}, ctx)) as Record<string, any>;
   expect(fixed.status).toBe("resolved");
 
   // Every write the tools made is recorded under the concierge (the job marked done above is Tom's).
   const caseEvents = s.published.filter((e) => (e.type.startsWith("case.") || e.type.startsWith("ticket.")) && !(e.actor.type === "staff" && e.actor.staffId === "tom1"));
   expect(caseEvents.every((e) => e.actor.type === "agent" && e.actor.agentId === "concierge")).toBe(true);
+});
+
+it("confirm_fixed while nobody has taken the case's own repair: only that repair is cancelled and the case resolves", async () => {
+  const { s, t } = await tools();
+  const conv = await s.conversations.findOrStart({ reservationId: "r1", channel: "app_chat" });
+  const ctx = { requestContext: conversationContext({ conversationId: conv.id, reservationId: "r1" }) };
+  const opened = (await t.open_case!.execute({ playbookId: "no_hot_water", summary: "No hot water" }, ctx)) as Record<string, any>;
+  await t.report_progress!.execute({ selfServeFailed: true, selfServeRounds: 1, guestRequestedHuman: false }, ctx);
+  const [repair] = await s.tickets.list({ caseId: opened.caseId });
+  const other = await s.tickets.create(
+    { caseId: opened.caseId, title: "Check the boiler room", description: "", team: "property_management", scope: { kind: "building", buildingId: "b1", unitIds: ["u1"] }, priority: "p3", slaMinutes: 1440, playbookStep: null, guestFacing: false },
+    { type: "staff", staffId: "lena", name: "Lena Meyer" },
+  );
+
+  const said = (await t.confirm_fixed!.execute({}, ctx)) as Record<string, any>;
+  expect(said.refused).toMatch(/visit nobody had taken is cancelled/);
+  expect((await s.tickets.get(repair!.id)).status).toBe("cancelled");
+  expect((await s.tickets.get(other.id)).status).not.toBe("cancelled");
+  expect((await s.cases.get(opened.caseId)).status).not.toBe("resolved");
 });
