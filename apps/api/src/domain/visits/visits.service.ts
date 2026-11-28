@@ -31,7 +31,10 @@ export function instantIn(value: string, timeZone: string): Date {
   const asUtc = new Date(`${value}Z`);
   const parts = Object.fromEntries(new Intl.DateTimeFormat("en-CA", { timeZone, year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", second: "2-digit", hourCycle: "h23" }).formatToParts(asUtc).map((p) => [p.type, p.value]));
   const shown = Date.UTC(+parts.year!, +parts.month! - 1, +parts.day!, +parts.hour!, +parts.minute!, +parts.second!);
-  return new Date(asUtc.getTime() - (shown - asUtc.getTime()));
+  const at = new Date(asUtc.getTime() - (shown - asUtc.getTime()));
+  const back = new Intl.DateTimeFormat("sv-SE", { timeZone, year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).format(at).replace(" ", "T");
+  if (back !== value.slice(0, 16)) throw new BadRequestException(`${value.slice(0, 16).replace("T", " ")} does not exist in the apartment's time zone: the clocks change then.`);
+  return at;
 }
 
 type Ctx = { t: Ticket; caseId: string | null; conversationId: string | null; guest: Reservation | null; unit: Unit; timeZone: string; settings: typeof DEFAULTS; role: string };

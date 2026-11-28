@@ -97,5 +97,7 @@ describe("a time the colleague typed", () => {
     expect(instantIn("2026-11-29T10:00:00Z", "Europe/Berlin").toISOString()).toBe("2026-11-29T10:00:00.000Z");
     expect(Contracts.RecordVisit.safeParse({ options: [{ start: "2026-11-29T10:00" }] }).success).toBe(true);
     expect(Contracts.RecordVisit.safeParse({ options: [{ start: "tomorrow" }] }).success).toBe(false);
+    expect(() => instantIn("2026-03-29T02:30", "Europe/Berlin")).toThrow(/does not exist/);
+    expect(instantIn("2026-03-29T03:30", "Europe/Berlin").toISOString()).toBe("2026-03-29T01:30:00.000Z");
   });
 });

@@ -19,9 +19,10 @@ export function QuickReplies({ replies, picked, onPick }: { replies: QuickReply[
           key={r.id}
           type="button"
           onClick={() => onPick?.(r)}
+          disabled={!onPick}
           aria-pressed={picked === r.id || undefined}
           className={cn(
-            "flex cursor-pointer items-center justify-between gap-2 rounded-2xl border bg-background px-[14px] py-[10px] text-left text-[15px] leading-[1.45] hover:bg-muted/60",
+            "flex cursor-pointer items-center disabled:cursor-default disabled:hover:bg-background justify-between gap-2 rounded-2xl border bg-background px-[14px] py-[10px] text-left text-[15px] leading-[1.45] hover:bg-muted/60",
             picked === r.id ? "border-foreground" : "border-border",
             FOCUS,
           )}
