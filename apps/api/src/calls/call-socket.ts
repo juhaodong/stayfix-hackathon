@@ -41,7 +41,7 @@ export function attachCallSocket(server: Server, { hub, gate, originAllowed }: C
 
   const onUpgrade = (req: IncomingMessage, socket: Duplex, head: Buffer) => {
     const url = new URL(req.url ?? "/", "http://localhost");
-    if (url.pathname !== CALL_SOCKET_PATH) return;
+    if (url.pathname !== CALL_SOCKET_PATH) return refuse(socket, 404);
     const origin = req.headers.origin;
     if (origin && !originAllowed(origin)) return refuse(socket, 403);
     void callerOf(gate, url)
