@@ -62,8 +62,10 @@ function WorkList({ d, notes }: { d: PanelCase; notes?: ReactNode }) {
     <div className="flex flex-col gap-8 px-6 pt-4 pb-10">
       <div className="flex flex-col gap-3">
         <TodoList d={d} closed={closed} />
-        <LastTold d={d} />
-        {!closed && <CaseActions d={d} onDialog={setDialog} withoutClose={decision?.kind === "guest_answered"} />}
+        <div className="flex flex-col gap-2 px-1 opacity-80">
+          <LastTold d={d} />
+          {!closed && <CaseActions d={d} onDialog={setDialog} withoutClose={decision?.kind === "guest_answered"} />}
+        </div>
       </div>
       {decision && (
         <section className="flex flex-col gap-3">
