@@ -41,18 +41,17 @@ function DeptIcon({ job, className }: { job: Pick<Job, "department">; className?
 const External = () => <span className="rounded-md border border-input px-1.5 text-xs text-muted-foreground">External</span>;
 
 /** The Work tab: the brief Fixie keeps, the decision waiting for the viewer, the case's jobs; or one job's detail. */
-export function WorkPanel({ d, more }: { d: PanelCase; more: ReactNode }) {
+export function WorkPanel({ d, notes }: { d: PanelCase; notes?: ReactNode }) {
   const panel = usePanel();
   const jobs = d.group?.jobs ?? [];
   const open = panel.job ? jobs.find((j) => j.ticketKey === panel.job || j.ticketId === panel.job) : undefined;
   if (open) return <JobDetail d={d} job={open} onBack={() => panel.openJob(undefined)} />;
-  return <WorkList d={d} jobs={jobs} more={more} />;
+  return <WorkList d={d} jobs={jobs} notes={notes} />;
 }
 
-function WorkList({ d, jobs, more }: { d: PanelCase; jobs: Job[]; more: ReactNode }) {
+function WorkList({ d, jobs, notes }: { d: PanelCase; jobs: Job[]; notes?: ReactNode }) {
   const panel = usePanel();
   const [dialog, setDialog] = useState<FixDialog | null>(null);
-  const [showMore, setShowMore] = useState(false);
   const closed = isClosed(d);
   const { lead } = fixTop(d, undefined);
   const decision = lead && lead.kind !== "unassigned" && lead.kind !== "nothing_needed" ? lead : undefined;
@@ -101,13 +100,7 @@ function WorkList({ d, jobs, more }: { d: PanelCase; jobs: Job[]; more: ReactNod
           </div>
         )}
       </section>
-      <section className="flex flex-col">
-        <button type="button" aria-expanded={showMore} onClick={() => setShowMore((x) => !x)} className={cn(ROW_OPENS, "flex min-h-12 items-center gap-4 text-left text-base font-medium")}>
-          <span className="min-w-0 flex-1">More: team notes, playbook, history</span>
-          <RowChevron down={!showMore} up={showMore} />
-        </button>
-        {showMore && <div className="-mx-6">{more}</div>}
-      </section>
+      {notes && <div className="-mx-6">{notes}</div>}
       <FixDialogs open={dialog} d={d} onClose={() => setDialog(null)} />
     </div>
   );
