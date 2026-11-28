@@ -4,6 +4,7 @@
  * sentence is written here that is not a template; no model writes any of it.
  */
 import type * as C from "@stayfix/contracts";
+import { HANDOVER_STEP } from "../../domain/case-workflow.service.js";
 
 import type { CaseFacts, Viewer } from "../facts/types.js";
 import { nowLineOf, waitingForOf } from "./group.js";
@@ -75,7 +76,8 @@ export function caseViewOf(d: C.PanelCase, f: CaseFacts, v: Viewer, rows: ViewRo
         ? { name: f.guest.name, firstName: firstOf(f.guest.name), reservationCode: rows.reservationCode ?? "", checkIn: (rows.checkIn ?? f.guest.checkIn ?? f.createdAt).toISOString(), checkOut: f.guest.checkOut.toISOString(), nowIn: d.guestNowIn ?? null }
         : null,
     status: statusMarkOf(d),
-    waitingFor: d.closed ? [] : waitingForOf(f, d, v.staffId ?? null, now),
+    // A closed case waits for nobody, unless a hand-over on it is still open (a moved guest's follow-up).
+    waitingFor: d.closed && !openHandover(f) ? [] : waitingForOf(f, d, v.staffId ?? null, now),
     now: nowLineOf(f, now),
     closed: !!d.closed,
     card: d.card,
@@ -171,3 +173,5 @@ export function teamNotesOf(rows: (Row & { author: C.RoomMember | null })[]): C.
 }
 
 const webSourcesOf = (parts: C.MessagePart[] | undefined): C.WebSourcePart[] => (parts ?? []).filter((p): p is C.WebSourcePart => p.type === "web");
+
+const openHandover = (f: CaseFacts) => f.tickets.some((t) => t.playbookStep === HANDOVER_STEP && t.status !== "done" && t.status !== "cancelled");
