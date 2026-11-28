@@ -12,7 +12,7 @@ import { AgentsService } from "../src/agents/agents.service.js";
 import { ChatService } from "../src/chat/chat.service.js";
 import { TeamSchema, TicketSchema, UnitSchema } from "../src/entities/index.js";
 import { CaseViewService, noDocuments } from "../src/read/case-view/service.js";
-import { createTeam, createTestOrm, resetDb, services } from "./db.js";
+import { createTeam, createTestOrm, resetDb, services, equipmentOf } from "./db.js";
 import { scriptedModel } from "./mock-model.js";
 
 const lena: Actor = { type: "staff", staffId: "lena", name: "Lena Meyer" };
@@ -30,11 +30,11 @@ afterAll(async () => {
 beforeEach(async () => {
   await resetDb(orm);
   const em = orm.em.fork();
-  await createTeam(em, { manager: "m_arbio", id: "t_m", kind: "maintenance", name: "Maintenance Berlin", city: "Berlin" });
-  await createTeam(em, { manager: "m_arbio", id: "t_l", kind: "local_ops", name: "Local team Berlin", city: "Berlin" });
-  await createTeam(em, { manager: "m_arbio", id: "t_c", kind: "guest_comms", name: "Guest Communication", city: null, people: [{ id: "lena", name: "Lena Meyer" }], onDutyId: "lena" });
+  await createTeam(em, { manager: "7f3c2a10-5b8e-4c61-9d2f-0a1b2c3d4e5f", id: "t_m", kind: "property_management", name: "Maintenance Berlin", city: "Berlin" });
+  await createTeam(em, { manager: "7f3c2a10-5b8e-4c61-9d2f-0a1b2c3d4e5f", id: "t_l", kind: "property_management", name: "Local team Berlin", city: "Berlin" });
+  await createTeam(em, { manager: "7f3c2a10-5b8e-4c61-9d2f-0a1b2c3d4e5f", id: "t_c", kind: "guest_communication", name: "Guest Communication", city: null, people: [{ id: "lena", name: "Lena Meyer" }], onDutyId: "lena" });
   const u1 = await em.findOneOrFail(UnitSchema, "u1");
-  u1.appliances = [{ kind: "boiler", model: "Vaillant ecoTEC plus", selfHelpSteps: ["Open the cupboard left of the sink.", "Press the flame button for 3 seconds."] }];
+  u1.equipmentAndAmenities = equipmentOf([{ kind: "boiler", model: "Vaillant ecoTEC plus", selfHelpSteps: ["Open the cupboard left of the sink.", "Press the flame button for 3 seconds."] }]);
   await em.flush();
 });
 
@@ -229,7 +229,7 @@ describe("money is a person's decision, at once", () => {
     expect(chunks.filter((c) => c.type === "data-activity").map((c) => (c as { data: { label: string } }).data.label)).toContain("Asking a colleague…");
     const c = (await s.cases.latestCaseOf(conv.id))!;
     expect(c.summary).toBe("Refund request");
-    expect(await s.tickets.list({ caseId: c.id })).toEqual([expect.objectContaining({ team: "guest_comms", handoverKind: "money", title: "Anna asks for a refund (U1)" })]);
+    expect(await s.tickets.list({ caseId: c.id })).toEqual([expect.objectContaining({ team: "guest_communication", handoverKind: "money", title: "Anna asks for a refund (U1)" })]);
     expect(await notes(s, conv.id)).toEqual(["Fixie added Lena Meyer: Anna asks for a refund for last night."]);
     const view = await board().board({ scope: "all" }, viewer);
     expect(view.needsYou[0]).toMatchObject({ caseId: c.id, needsYou: { reason: "guest_waiting", headline: "Anna Test asks for a refund", handoverKind: "money" } });
@@ -242,7 +242,7 @@ describe("money is a person's decision, at once", () => {
     await s.cases.setStatus(c.id, "self_serve", agent);
     await drain(chat.turn(conv.id, "Is there a discount for this?"));
     const tickets = await s.tickets.list({ caseId: c.id });
-    expect(tickets.map((t) => [t.team, t.handoverKind])).toEqual([["guest_comms", "money"]]);
+    expect(tickets.map((t) => [t.team, t.handoverKind])).toEqual([["guest_communication", "money"]]);
     expect((await s.cases.get(c.id)).status).toBe("self_serve");
   });
 
@@ -255,7 +255,7 @@ describe("money is a person's decision, at once", () => {
     const c = await s.cases.open({ conversationId: conv.id, playbookId: "no_hot_water", summary: "No hot water" }, agent);
     await s.workflow.escalate({ caseId: c.id, selfServeFailed: true, selfServeRounds: 1, guestRequestedHuman: false }, agent);
     const scope = { conversationId: conv.id, reservationId: "r1" };
-    const kind = async () => (await s.tickets.list({ caseId: c.id })).find((t) => t.team === "guest_comms")!;
+    const kind = async () => (await s.tickets.list({ caseId: c.id })).find((t) => t.team === "guest_communication")!;
     await s.workflow.callPerson(scope, { kind: "needs_answer", reason: "Anna asks when the technician comes; there is no time yet." }, agent);
     expect(await kind()).toMatchObject({ handoverKind: "needs_answer", title: "Anna is waiting for an answer (U1)" });
     expect(await notes(s, conv.id)).toContain("Fixie added Lena Meyer: Anna asks when the technician comes; there is no time yet.");
@@ -361,7 +361,7 @@ describe("money is a person's decision, at once", () => {
     const { text } = await drain(chat.turn(conv.id, "Can someone come this morning? When?"));
     expect(text).toBe("There is no time yet, Anna. Lena from our team will answer you here.");
     expect(await notes(s, conv.id)).toContain("Fixie added Lena Meyer: Anna asks when someone comes; there is no time yet.");
-    expect((await s.tickets.list({ caseId: c.id })).find((t) => t.team === "guest_comms")).toMatchObject({ handoverKind: "needs_answer" });
+    expect((await s.tickets.list({ caseId: c.id })).find((t) => t.team === "guest_communication")).toMatchObject({ handoverKind: "needs_answer" });
   });
 
   it("the rules' word lists: no false money, move or when", () => {
@@ -382,7 +382,7 @@ describe("do what was offered, without a confirmation word", () => {
     expect(text).not.toMatch(/\b(reply|say|type) .?yes/i);
     expect(claimsComing(text)).toBe(false);
     expect(await notes(s, conv.id)).toContain("Fixie added Lena Meyer: Anna asks to move to another apartment.");
-    expect((await s.tickets.list({ caseId: c.id })).find((t) => t.team === "guest_comms")).toMatchObject({ handoverKind: "needs_answer" });
+    expect((await s.tickets.list({ caseId: c.id })).find((t) => t.team === "guest_communication")).toMatchObject({ handoverKind: "needs_answer" });
   });
 
   it("the rules concierge does not ask how long after the guest said it, and reads no 'when' in 'third time'", async () => {
@@ -448,11 +448,11 @@ describe("team notes say only what is new", () => {
   it("writes the summary once, then one line with the new fact, then nothing", async () => {
     const { s, chat } = withModel([
       { tools: [{ name: "open_case", input: { playbookId: "locked_out", summary: "Locked out" } }] },
-      { tools: [{ name: "report_progress", input: { selfServeFailed: true, selfServeRounds: 2, guestRequestedHuman: false, note: "Anna is locked out at U1, keypad dead after two resets, needs someone with a key." } }] },
+      { tools: [{ name: "report_progress", input: { selfServeFailed: true, selfServeRounds: 2, guestRequestedHuman: false, note: "Anna is locked out at Unit u1, keypad dead after two resets, needs someone with a key." } }] },
       { text: "I've asked the team to send someone with a key. I'll tell you here as soon as someone is on the way." },
-      { tools: [{ name: "report_progress", input: { selfServeFailed: true, selfServeRounds: 2, guestRequestedHuman: false, note: "Anna still locked out at U1; keypad dead after two resets; needs a key." } }] },
+      { tools: [{ name: "report_progress", input: { selfServeFailed: true, selfServeRounds: 2, guestRequestedHuman: false, note: "Anna still locked out at Unit u1; keypad dead after two resets; needs a key." } }] },
       { text: "I'm here with you." },
-      { tools: [{ name: "report_progress", input: { selfServeFailed: true, selfServeRounds: 2, guestRequestedHuman: false, note: "Anna still locked out at U1, keypad dead, phone at 8%, asks to hurry." } }] },
+      { tools: [{ name: "report_progress", input: { selfServeFailed: true, selfServeRounds: 2, guestRequestedHuman: false, note: "Anna still locked out at Unit u1, keypad dead, phone at 8%, asks to hurry." } }] },
       { text: "I've told the team." },
     ]);
     const conv = await s.conversations.findOrStart({ reservationId: "r1", channel: "app_chat" });
@@ -460,14 +460,14 @@ describe("team notes say only what is new", () => {
     await drain(chat.turn(conv.id, "Ich stehe immer noch vor der Tür"));
     await drain(chat.turn(conv.id, "Mein Akku ist bei 8%, bitte schnell"));
     expect(await notes(s, conv.id)).toEqual([
-      "Anna is locked out at U1, keypad dead after two resets, needs someone with a key. Guest writes in German.",
-      "Anna still locked out at U1, keypad dead, phone at 8%, asks to hurry.",
+      "Anna is locked out at Unit u1, keypad dead after two resets, needs someone with a key. Guest writes in German.",
+      "Anna still locked out at Unit u1, keypad dead, phone at 8%, asks to hurry.",
     ]);
   });
 
   it("drops a note only when it says nothing new; one new word is new; danger and health always stay", () => {
-    const first = "Anna is locked out at U1, keypad dead after two resets, needs someone with a key.";
-    expect(newFactsOnly("Still locked out at U1, keypad dead, needs a key.", [first])).toBeNull();
+    const first = "Anna is locked out at Unit u1, keypad dead after two resets, needs someone with a key.";
+    expect(newFactsOnly("Still locked out at Unit u1, keypad dead, needs a key.", [first])).toBeNull();
     expect(newFactsOnly("Now there is a burning smell.", ["Boiler broken, no hot water."])).toBe("Now there is a burning smell.");
     expect(newFactsOnly("Guest is pregnant.", [first])).toBe("Guest is pregnant.");
     expect(newFactsOnly("The boiler display shows F28.", ["Boiler broken, no hot water."])).toBe("The boiler display shows F28.");

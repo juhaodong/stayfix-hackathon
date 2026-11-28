@@ -11,6 +11,7 @@ import { Module, type INestApplication } from "@nestjs/common";
 import { EventEmitterModule } from "@nestjs/event-emitter";
 import { Test } from "@nestjs/testing";
 import type { UIMessage, UIMessageChunk } from "ai";
+import { ORGANISATION_ID } from "@stayfix/contracts";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { AgentsService } from "../src/agents/agents.service.js";
 import { AssistantController } from "../src/assistant/assistant.controller.js";
@@ -25,7 +26,8 @@ import { DocumentsController } from "../src/documents/documents.controller.js";
 import { DocumentsModule } from "../src/documents/documents.module.js";
 import { DocumentsService } from "../src/documents/documents.service.js";
 import { DomainModule } from "../src/domain/domain.module.js";
-import { AttachmentSchema, CaseSchema, ManagerSchema, MessageSchema, TeamSchema, TicketSchema } from "../src/entities/index.js";
+import { AttachmentSchema, BuildingSchema, CaseSchema, CitySchema, ManagerSchema, MessageSchema, OwnerSchema, PropertySchema, ReservationSchema, TeamSchema, TicketSchema, UnitSchema } from "../src/entities/index.js";
+import { setSecret } from "../src/domain/access-codes.js";
 import { HealthController } from "../src/health.controller.js";
 import { PlaybookProposalSchema } from "../src/learning/entities.js";
 import { ACCESS, AccessGuard, AccessModule, AccessService, type Rule } from "../src/http/access.js";
@@ -50,15 +52,78 @@ import { ReadModule } from "../src/read/read.module.js";
 import { RoomFactsService } from "../src/read/room-facts.service.js";
 import { seedBase } from "../src/seed/base.js";
 import { DemoController } from "../src/seed/demo.controller.js";
-import { seedDemo } from "../src/seed/demo.js";
+import { DEMO, seedDemo } from "../src/seed/demo.js";
 import { wireDemoListeners } from "../src/seed/listeners.js";
 import { StreamController } from "../src/stream/stream.controller.js";
 import { StreamModule } from "../src/stream/stream.module.js";
-import { createTeam, createTestOrm, services, settle } from "./db.js";
+import { createTeam, createTestOrm, services, settle, testReservation, testUnit } from "./db.js";
 import { scriptedModel } from "./mock-model.js";
 
 const KATRIN = { "x-staff-id": "katrin", "x-staff-name": "Katrin Huber" };
-const LENA = { "x-staff-id": "lena", "x-staff-name": "Lena Meyer" };
+const LENA_ID = "80204b2637f39f058f9823c3";
+const LENA = { "x-staff-id": LENA_ID, "x-staff-name": "Lena Hartmann" };
+/** Arbio's apartments' codes (`LST-73xx`) and its guest's name: none of it may reach Katrin. */
+const ARBIO_TEXT = /LST-73|Anna|Zieli/;
+const ISAR = "m_isar";
+/** Arbio's Guest Communication, Central Ops and FinOps: Isar Homes has no team of these kinds. */
+const ARBIO_FALLBACK_TEAMS = ["6213096e4461829f8814e3d4", "d615bfffe2e77d0a4438ee2d", "b21db76907404416e650f22c"];
+const KATRIN_ID = "katrin";
+
+/**
+ * Isar Homes, a partner manager on the platform: a Munich building with four apartments, Katrin leading
+ * its maintenance and deciding its money, its own cleaners.
+ */
+async function seedIsarHomes(orm: MikroORM) {
+  const em = orm.em.fork();
+  em.create(ManagerSchema, { id: ISAR, name: "Isar Homes", kind: "third_party" });
+  em.create(OwnerSchema, { id: "o_isar", name: "Isar Eigentum GmbH", email: "eigentum@example.com", language: "de", approvalLimitEur: 300 });
+  const address = { country: "DE", city: "Munich", street: "Schellingstraße", houseNumber: "12", zipCode: "80799", fullAddress: "Schellingstraße 12, 80799 Munich" };
+  em.create(CitySchema, { id: "cty-muc000000001", pmsId: "9001", idReference: "MUC", parent: null, nearby: [], operationalInfo: null, name: "Munich", country: "DE", tz: "Europe/Berlin", lat: 48.15, lng: 11.57, zoom: 12 });
+  em.create(PropertySchema, { id: "prp-muc000000001", pmsId: "9001.9101", idReference: "PRP-MUC", parent: "9001", nearby: [], operationalInfo: null, city: "cty-muc000000001", sku: "MUC_SCH", profile: { name: "Schelling", headline: null, description: null, address, smartLockCompatible: false, fees: [] }, accessInfo: { checkInSteps: [] }, houseRules: null, pointOfContacts: [], customFieldValues: {} });
+  em.create(BuildingSchema, { id: "bld-muc000000001", pmsId: "9001.9101.9201", idReference: "BLD-MUC", parent: "9001.9101", nearby: [], operationalInfo: null, property: "prp-muc000000001", name: "Schelling", city: "Munich", address: address.fullAddress, country: "DE", gasEmergencyLine: null, lat: 48.15, lng: 11.57, cityRef: "cty-muc000000001", entrance: null, district: null, management: null, profile: { wifiDetails: null, address: null, smartLockCompatible: false, photos: [] }, accessInfo: { checkInSteps: [] }, otherDetails: null });
+  for (const i of [1, 2, 3, 4]) {
+    const id = `unt-muc00000000${i}`;
+    const code = `MUC-SCH-10${i}`;
+    em.create(UnitSchema, testUnit(id, 90 + i, { pmsId: `9001.9101.9201.${i}`, idReference: code, parent: "9001.9101.9201", sku: `MUC_SCH_10${i}`, name: `Schelling 10${i}`, building: "bld-muc000000001", owner: "o_isar", manager: ISAR, city: "Munich" }));
+    const from = new Date(Date.now() - 400 * 86_400_000);
+    await setSecret(em, { unitId: id, which: "door", secret: "482913", by: "seed", from });
+    await setSecret(em, { unitId: id, which: "wifi", secret: "isar-wifi", by: "seed", from });
+  }
+  await em.flush();
+  await createTeam(em, { manager: ISAR, id: "t_isar_pm", kind: "property_management", name: "Isar Maintenance", city: "Munich", leadId: KATRIN_ID, people: [{ id: KATRIN_ID, name: "Katrin Huber" }, { id: "isar_tech", name: "Max Brenner" }] });
+  await createTeam(em, { manager: ISAR, id: "t_isar_gx", kind: "guest_experience", name: "Isar Guest Experience", city: "Munich", leadId: KATRIN_ID, people: [{ id: KATRIN_ID, name: "Katrin Huber" }] });
+  await createTeam(em, { manager: ISAR, id: "t_isar_clean", kind: "cleaning", name: "Isar Cleaning", city: "Munich", people: [{ id: "isar_cleaner", name: "Rosa Lehner", type: "Cleaner" }] });
+  await em.flush();
+}
+
+/**
+ * Isar Homes' work: Sofia in house at MUC-SCH-101 with no heating, handed to Isar's maintenance; and three of the
+ * learning history's hob cases happened in its apartments (Fixie's new playbook rests on both managers' cases).
+ */
+async function seedIsarWork(s: ReturnType<typeof services>, settle: () => Promise<void>) {
+  const em = orm.em.fork();
+  em.create(ReservationSchema, testReservation({ id: "rsv-muc000000001", unit: "unt-muc000000001", guest: "Sofia Bauer", email: "sofia@example.com", checkInAt: new Date(Date.now() - 86_400_000), checkOutAt: new Date(Date.now() + 3 * 86_400_000) }));
+  await em.flush();
+  const concierge = { type: "agent", agentId: "concierge" } as const;
+  const conv = await s.conversations.findOrStart({ reservationId: "rsv-muc000000001", channel: "app_chat" });
+  await s.conversations.post(conv.id, { role: "guest", text: "The heating is off and the flat is cold.", audience: "everyone" }, { type: "guest" });
+  const c = await s.cases.open({ conversationId: conv.id, playbookId: "no_heating", summary: "No heating, the flat is cold", severity: "high" }, concierge);
+  await s.workflow.escalate({ caseId: c.id, selfServeFailed: true, selfServeRounds: 1, guestRequestedHuman: false }, concierge);
+  await settle();
+  // A free Berlin apartment of Arbio's, large enough for Anna's party: somewhere to move her to.
+  em.create(UnitSchema, testUnit("unt-free00000001", 80, { pmsId: "7001.7101.7202.99", idReference: "LST-7399", parent: "7001.7101.7202", sku: "LIN_FREE", name: "Lindenhof Spare 41", building: "bld-650cdd7b0c00", owner: "7744564f62565b04b93a2314", manager: ORGANISATION_ID, city: "Berlin", maxOccupancy: 6 }));
+  await em.flush();
+  const hob = (await em.find(CaseSchema, { summary: { $in: ["Hob dead, no display", "Induction hob does not react", "Kitchen hob not working"] } }, { populate: ["reservation"] })).slice(0, 3);
+  expect(hob).toHaveLength(3);
+  for (const [i, k] of hob.entries()) {
+    const unitId = `unt-muc00000000${i + 2}`;
+    k.unit = em.getReference(UnitSchema, unitId);
+    k.reservation!.unit = em.getReference(UnitSchema, unitId);
+    for (const t of await em.find(TicketSchema, { case: k.id })) t.scope = { kind: "reservation", reservationId: k.reservation!.id, unitId };
+  }
+  await em.flush();
+}
+
 
 let orm: MikroORM;
 let app: INestApplication;
@@ -81,15 +146,15 @@ const call = async (method: string, path: string, who: Record<string, string>, b
 };
 const get = (path: string, who: Record<string, string>) => call("GET", path, who);
 
-async function idsOf(manager: string, where: { status?: unknown } = {}): Promise<Ids> {
+async function idsOf(manager: string, where: Record<string, unknown> = {}): Promise<Ids> {
   const em = orm.em.fork();
   // The newest guest case with papers and a ticket.
-  const cases = await em.find(CaseSchema, { unit: { manager }, origin: "guest", ...where }, { populate: ["unit"], orderBy: { createdAt: "desc" } });
+  const cases = await em.find(CaseSchema, { unit: { manager }, origin: "guest", status: { $nin: ["resolved", "closed"] }, ...where }, { populate: ["unit"], orderBy: { createdAt: "desc" } });
   const docs = await em.find(DocumentSchema, { case: { $in: cases.map((c) => c.id) } });
   const c = cases.find((c) => docs.some((d) => d.case?.id === c.id)) ?? cases[0]!;
   const t = (await em.find(TicketSchema, { case: c.id }))[0]!;
   const d = docs.find((d) => d.case?.id === c.id);
-  return { caseId: c.id, conversationId: c.conversation.id, ticketId: t.id, ticketKey: t.key, documentId: d?.id ?? null, unitCode: c.unit.code, unitId: c.unit.id, reservationId: c.reservation!.id };
+  return { caseId: c.id, conversationId: c.conversation.id, ticketId: t.id, ticketKey: t.key, documentId: d?.id ?? null, unitCode: c.unit.idReference, unitId: c.unit.id, reservationId: c.reservation!.id };
 }
 
 beforeAll(async () => {
@@ -98,8 +163,10 @@ beforeAll(async () => {
   const s = services(orm);
   const done = wireDemoListeners({ orm, emitter: s.emitter, conversations: s.conversations, tickets: s.tickets, workflow: s.workflow });
   await seedDemo({ orm, conversations: s.conversations, cases: s.cases, tickets: s.tickets, workflow: s.workflow, owners: s.owners, settle: done });
-  berlin = await idsOf("m_arbio", { status: { $nin: ["resolved", "closed"] }, unit: { code: { $like: "BER-%" } } });
-  munich = await idsOf("m_isar");
+  await seedIsarHomes(orm);
+  await seedIsarWork(s, done);
+  berlin = await idsOf(ORGANISATION_ID, { reservation: DEMO.anna.reservationId });
+  munich = await idsOf(ISAR);
 
   class TestApp {}
   Module({
@@ -160,14 +227,14 @@ const reads = (x: Ids) => [
 
 describe("by address", () => {
   it("the case panel: Katrin gets a Berlin case of Arbio as missing, her own and Lena's as before", async () => {
-    const foreign = await get(`/cases/${berlin.caseId}?scope=all&manager=m_isar`, KATRIN);
+    const foreign = await get(`/cases/${berlin.caseId}?scope=all&manager=${ISAR}`, KATRIN);
     expect(foreign).toEqual({ status: 404, body: { error: { code: "not_found", message: `No case ${berlin.caseId}` } } });
     // Exactly what Lena gets for a case that does not exist.
     const missing = await get(`/cases/case_missing?scope=all`, LENA);
     expect(missing).toEqual({ status: 404, body: { error: { code: "not_found", message: "No case case_missing" } } });
     // Without ?manager= (the browser left it out) it is the same.
     expect((await get(`/cases/${berlin.caseId}?scope=all`, KATRIN)).status).toBe(404);
-    expect((await get(`/cases/${munich.caseId}?scope=all&manager=m_isar`, KATRIN)).status).toBe(200);
+    expect((await get(`/cases/${munich.caseId}?scope=all&manager=${ISAR}`, KATRIN)).status).toBe(200);
     expect((await get(`/cases/${munich.caseId}?scope=all`, LENA)).status).toBe(200);
     expect((await get(`/cases/${berlin.caseId}?scope=all`, LENA)).status).toBe(200);
   });
@@ -179,7 +246,8 @@ describe("by address", () => {
       const r = await get(path, KATRIN);
       // A list asked by an id of someone else's is not found either.
       expect([path, r.status]).toEqual([path, 404]);
-      expect(JSON.stringify(r.body)).not.toMatch(/Mei|Code:|Wi-Fi|BER-/);
+      expect(JSON.stringify(r.body)).not.toMatch(ARBIO_TEXT);
+      expect(JSON.stringify(r.body)).not.toMatch(/Code:|Wi-Fi/);
       expect([path, r.body]).toEqual([path, { error: { code: "not_found", message: expect.stringMatching(/^No (case|conversation|guest conversation|ticket|job|document|suggestion|stay|apartment) \S+$/) } }]);
       // The same body Lena gets for a missing one, wherever the read side itself says "not found" (else a 500 today, not this card's).
       const id = ids.find((x) => ((r.body.error as { message: string }).message).endsWith(` ${x}`))!;
@@ -198,7 +266,7 @@ describe("by address", () => {
     const writes: [string, string, unknown?][] = [
       ["POST", `/conversations/${berlin.conversationId}/members`],
       ["POST", `/conversations/${berlin.conversationId}/messages`, { text: "Hello from Isar", audience: "team" }],
-      ["DELETE", `/conversations/${berlin.conversationId}/members/lena`],
+      ["DELETE", `/conversations/${berlin.conversationId}/members/${LENA_ID}`],
       ["PATCH", `/conversations/${berlin.conversationId}/mode`, { mode: "assisted", assigneeId: "katrin" }],
       ["POST", `/cases/${berlin.caseId}/close`, { to: "resolved" }],
       ["POST", `/cases/${berlin.caseId}/set-severity`, { to: "low" }],
@@ -211,7 +279,7 @@ describe("by address", () => {
       ["POST", `/jobs/${berlin.ticketId}/set-guest-facing`, { guestFacing: false }],
       ["POST", `/jobs/${berlin.ticketId}/estimate`, { amountEur: 980 }],
       ["POST", `/jobs/${berlin.ticketId}/comment`, { text: "x" }],
-      ["POST", `/jobs`, { caseId: berlin.caseId, title: "x", team: "maintenance", scope: { kind: "unit", unitId: berlin.unitId } }],
+      ["POST", `/jobs`, { caseId: berlin.caseId, title: "x", team: "property_management", scope: { kind: "unit", unitId: berlin.unitId } }],
       ["POST", `/jobs/${berlin.ticketId}/set-scope`, { scope: { kind: "unit", unitId: berlin.unitId }, reason: "x" }],
       ["POST", `/conversations`, { reservationId: berlin.reservationId }],
       ["POST", `/cases`, { origin: "team", playbookId: "other", summary: "x", unitId: berlin.unitId }],
@@ -242,7 +310,7 @@ describe("by address", () => {
 
 describe("a job's scope", () => {
   it("every apartment of a building scope and the stay of a reservation scope are checked; what is not an id refuses", async () => {
-    const job = (scope: unknown, caseId: unknown = munich.caseId) => ({ caseId, title: "Check the lock", team: "local_ops", scope });
+    const job = (scope: unknown, caseId: unknown = munich.caseId) => ({ caseId, title: "Check the lock", team: "property_management", scope });
     const refused: [string, unknown][] = [
       ["Munich + Berlin in one building job", job({ kind: "building", buildingId: "b_any", unitIds: [munich.unitId, berlin.unitId] })],
       ["Berlin second", job({ kind: "building", buildingId: "b_any", unitIds: [munich.unitId, munich.unitId, berlin.unitId] })],
@@ -268,14 +336,14 @@ describe("lists", () => {
     const board = await get(`/cases?scope=all`, KATRIN);
     const places = JSON.stringify(board.body);
     expect(places).toContain("MUC-");
-    expect(places).not.toMatch(/BER-|VIE-/);
+    expect(places).not.toMatch(ARBIO_TEXT);
     // Asking for Arbio's apartments never widens: nothing.
-    expect((await get(`/apartments?manager=m_arbio`, KATRIN)).body).toEqual([]);
+    expect((await get(`/apartments?manager=${ORGANISATION_ID}`, KATRIN)).body).toEqual([]);
     expect((await get(`/apartments`, KATRIN)).body.every((a: { code: string }) => a.code.startsWith("MUC-"))).toBe(true);
     expect((await get(`/apartments/${berlin.unitCode}`, KATRIN)).status).toBe(404);
-    // Isar Homes' teams, and Arbio's guest communication, which answers their guests too (as before).
-    expect((await get(`/teams`, KATRIN)).body.map((t: { id: string }) => t.id).sort()).toEqual(["t_clean_munich", "t_comms", "t_local_munich", "t_maint_munich"]);
-    expect((await get(`/managers`, KATRIN)).body.map((m: { id: string }) => m.id)).toEqual(["m_isar"]);
+    // Isar Homes' teams, and Arbio's teams of the kinds Isar has none of (guest communication answers their guests too).
+    expect((await get(`/teams`, KATRIN)).body.map((t: { id: string }) => t.id).sort()).toEqual([...ARBIO_FALLBACK_TEAMS, "t_isar_clean", "t_isar_gx", "t_isar_pm"].sort());
+    expect((await get(`/managers`, KATRIN)).body.map((m: { id: string }) => m.id)).toEqual([ISAR]);
     const cases = ((await get(`/cases?scope=all`, KATRIN)).body as { items: { caseId: string }[] }).items;
     expect(cases.length).toBeGreaterThan(0);
     expect(cases.map((c) => c.caseId)).not.toContain(berlin.caseId);
@@ -285,7 +353,7 @@ describe("lists", () => {
     // Lena: everything, partner cases included.
     const lena = ((await get(`/cases?scope=all`, LENA)).body as { items: { caseId: string }[] }).items;
     expect(lena.map((c) => c.caseId)).toEqual(expect.arrayContaining([berlin.caseId, munich.caseId]));
-    expect(JSON.stringify((await get(`/cases?scope=all`, LENA)).body)).toMatch(/BER-/);
+    expect(JSON.stringify((await get(`/cases?scope=all`, LENA)).body)).toMatch(/LST-73/);
     expect((await get(`/managers`, LENA)).body).toHaveLength(2);
   });
 
@@ -298,7 +366,7 @@ describe("lists", () => {
   it("a proposal shows Katrin only her own cases as evidence", async () => {
     const all = (await get(`/playbooks/proposals`, LENA)).body as { id: string; caseIds: string[] }[];
     const mine = (await get(`/playbooks/proposals`, KATRIN)).body as { id: string; caseIds: string[] }[];
-    const isar = new Set((await orm.em.fork().find(CaseSchema, { unit: { manager: "m_isar" } })).map((c) => c.id));
+    const isar = new Set((await orm.em.fork().find(CaseSchema, { unit: { manager: ISAR } })).map((c) => c.id));
     for (const p of mine) expect(p.caseIds.every((id) => isar.has(id))).toBe(true);
     for (const p of all) {
       const r = await get(`/playbooks/proposals/${p.id}`, KATRIN);
@@ -310,7 +378,7 @@ describe("lists", () => {
 
 describe("playbooks", () => {
   it("the playbook page lists only proposals with her cases, with only her cases; deciding and learning are not hers", async () => {
-    const isar = new Set((await orm.em.fork().find(CaseSchema, { unit: { manager: "m_isar" } })).map((c) => c.id));
+    const isar = new Set((await orm.em.fork().find(CaseSchema, { unit: { manager: ISAR } })).map((c) => c.id));
     const all = (await get(`/playbooks/proposals?status=pending`, LENA)).body as { id: string; playbookId: string; caseIds: string[] }[];
     expect(all.length).toBeGreaterThan(0);
     for (const playbookId of new Set(all.map((p) => p.playbookId))) {
@@ -344,7 +412,7 @@ describe("playbooks", () => {
   });
 
   it("taking a change back is not hers either; the history is the platform's, colleagues by first name", async () => {
-    const isar = new Set((await orm.em.fork().find(CaseSchema, { unit: { manager: "m_isar" } })).map((c) => c.id));
+    const isar = new Set((await orm.em.fork().find(CaseSchema, { unit: { manager: ISAR } })).map((c) => c.id));
     const all = (await get(`/playbooks/proposals?status=pending`, LENA)).body as { id: string; kind: string; playbookId: string; caseIds: string[] }[];
     // A change resting on Arbio's cases only (the seed's rests on both: narrowed here), published by Lena.
     const change = all.find((p) => p.kind === "change")!;
@@ -360,9 +428,9 @@ describe("playbooks", () => {
     const katrin = (await get(`/playbooks/${arbioChange.playbookId}`, KATRIN)).body as { history: V[]; proposals: { id: string }[] };
     // Published changes may be read by anyone: the same versions and summaries; Lena by first name for Katrin.
     expect(katrin.history.map((v) => [v.id, v.summary])).toEqual(lena.history.map((v) => [v.id, v.summary]));
-    expect(lena.history[0]!.publishedBy?.name).toBe("Lena Meyer");
+    expect(lena.history[0]!.publishedBy?.name).toBe("Lena Hartmann");
     expect(katrin.history[0]!.publishedBy?.name).toBe("Lena");
-    expect(JSON.stringify(katrin.history)).not.toContain("Meyer");
+    expect(JSON.stringify(katrin.history)).not.toContain("Hartmann");
     // No case ids of Arbio's anywhere on her page.
     for (const id of arbioChange.caseIds) expect(JSON.stringify(katrin)).not.toContain(id);
 
@@ -413,7 +481,7 @@ describe("the ops stream", () => {
     const katrin = await heard("katrin", both);
     expect(katrin).toContain(munich.conversationId);
     expect(katrin).not.toContain(berlin.conversationId);
-    const lena = await heard("lena", both);
+    const lena = await heard(LENA_ID, both);
     expect(lena).toContain(munich.conversationId);
     expect(lena).toContain(berlin.conversationId);
   });
@@ -428,16 +496,16 @@ describe("the ops stream", () => {
     const katrin = await heard("katrin", changes);
     expect(katrin).toContain(munich.ticketId);
     for (const id of [berlin.ticketId, berlin.caseId]) expect(katrin).not.toContain(id);
-    const lena = await heard("lena", changes);
+    const lena = await heard(LENA_ID, changes);
     for (const id of [berlin.ticketId, berlin.caseId, munich.ticketId]) expect(lena).toContain(id);
   });
 
   it("what cannot be put to a manager reaches a partner's person only when it is the platform's", async () => {
     const access = new AccessService(orm.em);
     const base = { id: "evt_1", at: new Date().toISOString(), actor: { type: "system" } };
-    expect(await access.eventVisible(["m_isar"], { ...base, type: "playbook.published", playbookId: "no_hot_water", proposalId: null } as never)).toBe(true);
-    expect(await access.eventVisible(["m_isar"], { ...base, type: "owner.something", unitId: berlin.unitId, ownerId: "o_weber" } as never)).toBe(false);
-    expect(await access.eventVisible(null, { ...base, type: "owner.something", ownerId: "o_weber" } as never)).toBe(true);
+    expect(await access.eventVisible([ISAR], { ...base, type: "playbook.published", playbookId: "no_hot_water", proposalId: null } as never)).toBe(true);
+    expect(await access.eventVisible([ISAR], { ...base, type: "owner.something", unitId: berlin.unitId, ownerId: "7744564f62565b04b93a2314" } as never)).toBe(false);
+    expect(await access.eventVisible(null, { ...base, type: "owner.something", ownerId: "7744564f62565b04b93a2314" } as never)).toBe(true);
   });
 
   it("a staff conversation stream of Arbio's is not found for Katrin", async () => {
@@ -459,7 +527,7 @@ it("Ask Fixie: for Katrin the tools and the page on screen are Isar Homes' only"
   for await (const _ of assistant.chat([ask], { path: "/board", conversationId: berlin.conversationId, ticketKey: berlin.ticketKey, apartmentCode: berlin.unitCode }, { type: "staff", staffId: "katrin", name: "Katrin Huber" }) as unknown as AsyncIterable<UIMessageChunk>);
   const seen = JSON.stringify(prompts);
   expect(seen).toContain("MUC-");
-  expect(seen).not.toMatch(/BER-|VIE-/);
+  expect(seen).not.toMatch(ARBIO_TEXT);
   expect(seen).not.toContain(berlin.ticketKey);
 });
 
@@ -488,18 +556,18 @@ it("Fixie in an Isar Homes room answers within Isar Homes, whoever asks (Lena to
   const board = new JobViewService(orm.em, s.conversations);
   const apartments = new ApartmentsService(orm.em, board, new CaseViewService(orm.em, noDocuments));
   const assistant = new AssistantService(new AgentsService(s.cases, s.tickets, s.workflow, model, board, apartments), board, new RoomFactsService(orm.em, s.conversations, board), apartments, s.conversations, new AccessService(orm.em));
-  const lena = { type: "staff" as const, staffId: "lena", name: "Lena Meyer" };
+  const lena = { type: "staff" as const, staffId: LENA_ID, name: "Lena Hartmann" };
   await s.conversations.post(munich.conversationId, { role: "staff", text: "@Fixie what is open in Berlin?", audience: "team" }, lena);
   await assistant.onMessage(s.published.findLast((e) => e.type === "message.received")!);
   const seen = JSON.stringify(prompts);
   expect(seen).toContain("MUC-");
-  expect(seen).not.toMatch(/BER-|VIE-/);
+  expect(seen).not.toMatch(ARBIO_TEXT);
   // In an Arbio room, as before: everything.
   const { model: m2, prompts: p2 } = scriptedModel([{ tools: [{ name: "find_tickets", input: { includeClosed: true } }] }, { text: "ok" }]);
   const arbio = new AssistantService(new AgentsService(s.cases, s.tickets, s.workflow, m2, board, apartments), board, new RoomFactsService(orm.em, s.conversations, board), apartments, s.conversations, new AccessService(orm.em));
   await s.conversations.post(berlin.conversationId, { role: "staff", text: "@Fixie anything in Munich?", audience: "team" }, lena);
   await arbio.onMessage(s.published.findLast((e) => e.type === "message.received")!);
-  expect(JSON.stringify(p2)).toMatch(/BER-/);
+  expect(JSON.stringify(p2)).toMatch(/LST-73/);
   expect(JSON.stringify(p2)).toMatch(/MUC-/);
 });
 
@@ -512,7 +580,7 @@ it("the copilot's tools read only the conversation's own manager's", async () =>
   await expect(deps.reservationContext(berlin.reservationId, bound)).rejects.toThrow(`No stay ${berlin.reservationId}`);
   await expect(deps.listTickets({ caseId: berlin.caseId }, bound)).rejects.toThrow(`No case ${berlin.caseId}`);
   await expect(deps.listTickets({ unitId: berlin.unitId }, bound)).rejects.toThrow(`No apartment ${berlin.unitId}`);
-  expect((await deps.reservationContext(munich.reservationId, bound)).unit.code).toBe(munich.unitCode);
+  expect((await deps.reservationContext(munich.reservationId, bound)).unit.idReference).toBe(munich.unitCode);
   expect((await deps.listTickets({ caseId: munich.caseId }, bound)).length).toBeGreaterThan(0);
 });
 
@@ -525,7 +593,7 @@ it("a partner's person on a route that says nothing, and on the platform's own a
   const guard = new AccessGuard(new Reflector(), access);
   const bare = () => {};
   await expect(guard.canActivate(ctxFor(bare, "katrin"))).rejects.toThrow("Cannot GET /somewhere");
-  expect(await guard.canActivate(ctxFor(bare, "lena"))).toBe(true);
+  expect(await guard.canActivate(ctxFor(bare, LENA_ID))).toBe(true);
   // Without a staff id a route that says nothing is the team's: 401 (the default deny).
   await expect(guard.canActivate(ctxFor(bare))).rejects.toThrow("Sign in as a colleague");
   // An id nobody has is no colleague: never the platform's.
@@ -540,7 +608,7 @@ it("a person of two partner managers sees both, in a fixed order", async () => {
   await createTeam(em, { id: "t_spree", kind: "cleaning", name: "Spree Cleaning", city: "Berlin", manager: "m_spree", people: [{ id: "katrin", name: "Katrin Huber" }] });
   await em.flush();
   try {
-    expect(await new AccessService(orm.em).partnerOf("katrin")).toEqual(["m_isar", "m_spree"]);
+    expect(await new AccessService(orm.em).partnerOf("katrin")).toEqual([ISAR, "m_spree"]);
   } finally {
     await orm.em.fork().nativeDelete(TeamSchema, { id: "t_spree" });
     await orm.em.fork().nativeDelete(ManagerSchema, { id: "m_spree" });
@@ -576,14 +644,14 @@ it("every route of the app says how it is scoped (walked from AppModule)", () =>
 
 describe("the city picker", () => {
   it("Katrin sees Munich only, with its four apartments; Lena every city", async () => {
-    const katrin = await get(`/apartments/cities?manager=m_isar`, KATRIN);
+    const katrin = await get(`/apartments/cities?manager=${ISAR}`, KATRIN);
     expect(katrin.status).toBe(200);
     expect((katrin.body as unknown as { city: string; apartments: number }[]).map((c) => [c.city, c.apartments])).toEqual([["Munich", 4]]);
     // Without ?manager= she is narrowed the same way.
     expect(((await get(`/apartments/cities`, KATRIN)).body as unknown as { city: string }[]).map((c) => c.city)).toEqual(["Munich"]);
     // Asking for another manager's cities gives nothing of theirs.
-    expect(((await get(`/apartments/cities?manager=m_arbio`, KATRIN)).body as unknown as { city: string }[]).map((c) => c.city)).not.toContain("Berlin");
+    expect(((await get(`/apartments/cities?manager=${ORGANISATION_ID}`, KATRIN)).body as unknown as { city: string }[]).map((c) => c.city)).not.toContain("Berlin");
     const lena = (await get(`/apartments/cities`, LENA)).body as unknown as { city: string }[];
-    expect(lena.map((c) => c.city)).toEqual(["Berlin", "Cologne", "Frankfurt", "Hamburg", "Leipzig", "Munich", "Salzburg", "Vienna"]);
+    expect(lena.map((c) => c.city)).toEqual(["Berlin", "Munich", "Wien"]);
   });
 });

@@ -16,7 +16,7 @@ import { clockTime } from "../src/domain/time.js";
 import { JobViewService } from "../src/read/job-view.js";
 import { CaseViewService, noDocuments } from "../src/read/case-view/service.js";
 import { wireDemoListeners } from "../src/seed/listeners.js";
-import { createTeam, createTestOrm, resetDb, services } from "./db.js";
+import { createTeam, createTestOrm, resetDb, services, equipmentOf, legacyReservation } from "./db.js";
 import { scriptedModel } from "./mock-model.js";
 
 const concierge: Actor = { type: "agent", agentId: "concierge" };
@@ -35,15 +35,15 @@ afterAll(async () => {
 beforeEach(async () => {
   await resetDb(orm);
   const em = orm.em.fork();
-  await createTeam(em, { manager: "m_arbio", id: "t_c", kind: "guest_comms", name: "Guest Communication", city: null, people: [{ id: "lena", name: "Lena Meyer" }], onDutyId: "lena" });
-  await createTeam(em, { manager: "m_arbio", id: "t_m", kind: "maintenance", name: "Maintenance Berlin", city: "Berlin", people: [{ id: "tom", name: "Tom Weber" }] });
-  await createTeam(em, { manager: "m_arbio", id: "t_l", kind: "local_ops", name: "Local Ops Berlin", city: "Berlin", people: [] });
+  await createTeam(em, { manager: "7f3c2a10-5b8e-4c61-9d2f-0a1b2c3d4e5f", id: "t_c", kind: "guest_communication", name: "Guest Communication", city: null, people: [{ id: "lena", name: "Lena Meyer" }], onDutyId: "lena" });
+  await createTeam(em, { manager: "7f3c2a10-5b8e-4c61-9d2f-0a1b2c3d4e5f", id: "t_m", kind: "property_management", name: "Maintenance Berlin", city: "Berlin", people: [{ id: "tom", name: "Tom Weber" }] });
+  await createTeam(em, { manager: "7f3c2a10-5b8e-4c61-9d2f-0a1b2c3d4e5f", id: "t_l", kind: "property_management", name: "Local Ops Berlin", city: "Berlin", people: [] });
   const u1 = await em.findOneOrFail(UnitSchema, "u1");
-  u1.appliances = [{ kind: "boiler", model: "Junkers Cerapur", selfHelpSteps: ["Press reset."] }];
+  u1.equipmentAndAmenities = equipmentOf([{ kind: "boiler", model: "Junkers Cerapur", selfHelpSteps: ["Press reset."] }]);
   // The demo's story: Anna leaves tomorrow morning, the next guests arrive tomorrow afternoon.
   const r1 = await em.findOneOrFail(ReservationSchema, "r1");
-  r1.checkOut = new Date(Date.now() + 20 * HOUR);
-  em.create(ReservationSchema, {
+  r1.checkOutAt = new Date(Date.now() + 20 * HOUR);
+  em.create(ReservationSchema, legacyReservation({
     id: "r2",
     code: "R-2",
     unit: "u1",
@@ -54,13 +54,13 @@ beforeEach(async () => {
     channel: "direct",
     status: "upcoming",
     purpose: "leisure",
-  });
+  }));
   await em.flush();
 });
 
 const pause = () => new Promise((r) => setTimeout(r, 20));
 
-/** No hot water at U1, escalated, with the api's listeners (the check before the next arrival opens). */
+/** No hot water at Unit u1, escalated, with the api's listeners (the check before the next arrival opens). */
 async function hotWater() {
   const s = services(orm);
   const settle = wireDemoListeners({ orm, emitter: s.emitter, conversations: s.conversations, tickets: s.tickets, workflow: s.workflow });
@@ -80,7 +80,7 @@ async function hotWater() {
 describe("an apartment says what is open there until the work is done", () => {
   it("before the move, after the move and after the jobs are done", async () => {
     const { s, c, fix, apartments, settle, row } = await hotWater();
-    const check = (await s.tickets.list({ caseId: c.id })).find((t) => t.id !== fix.id && t.team !== "guest_comms" && t.status !== "done");
+    const check = (await s.tickets.list({ caseId: c.id })).find((t) => t.id !== fix.id && t.team !== "guest_communication" && t.status !== "done");
     expect(check, "the check before the next arrival").toBeTruthy();
 
     // Before the move: the case says it, as today.
@@ -161,7 +161,7 @@ describe("the row's word and the arrival sentence are true", () => {
     const cards = new Map([card("c_old", "Guest cannot get in", "t_lock"), card("c_new", "No hot water", "t_fix", { reason: "blocked", since: at(0) })]) as never;
     const work = [
       { id: "t_check_lock", title: "Check the lock", status: "todo" as const, assignee: null, createdAt: at(1), case: { id: "c_old" } },
-      { id: "t_fix", title: "No hot water at U1", status: "blocked" as const, assignee: "Tom", createdAt: at(2), case: { id: "c_new" } },
+      { id: "t_fix", title: "No hot water at Unit u1", status: "blocked" as const, assignee: "Tom", createdAt: at(2), case: { id: "c_new" } },
       { id: "t_check", title: "Check hot water", status: "todo" as const, assignee: null, createdAt: at(3), case: { id: "c_new" } },
     ];
     expect(openWorkWord(work as never, cards)).toMatchObject({ kind: "repair", word: "No hot water, blocked", jobs: 2, attention: "blocked", caseId: "c_new", line: "No hot water line." });

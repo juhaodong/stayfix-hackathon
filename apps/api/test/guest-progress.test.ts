@@ -5,7 +5,7 @@ import { workProgress } from "../src/domain/guest-view.js";
 import { ManagerSchema, ReservationSchema, TeamSchema, TicketSchema, UnitSchema } from "../src/entities/index.js";
 import { GuestController } from "../src/http/guest.controller.js";
 import { StreamService } from "../src/stream/stream.service.js";
-import { createTeam, createTestOrm, resetDb, services, settle } from "./db.js";
+import { createTeam, createTestOrm, resetDb, services, settle, equipmentOf, legacyReservation } from "./db.js";
 
 const agent: Actor = { type: "agent", agentId: "concierge" };
 const tech: Actor = { type: "staff", staffId: "tom", name: "Tom Weber" };
@@ -22,12 +22,12 @@ afterAll(async () => {
 beforeEach(async () => {
   await resetDb(orm);
   const em = orm.em.fork();
-  (await em.findOneOrFail(ManagerSchema, "m_arbio")).onDutyPhone = PHONE;
+  (await em.findOneOrFail(ManagerSchema, "7f3c2a10-5b8e-4c61-9d2f-0a1b2c3d4e5f")).onDutyPhone = PHONE;
   const u1 = await em.findOneOrFail(UnitSchema, "u1");
-  u1.appliances = [{ kind: "router", model: "FritzBox", selfHelpSteps: ["Unplug the router for 10 seconds."] }];
-  await createTeam(em, { manager: "m_arbio", id: "t_c", kind: "guest_comms", name: "Guest Communication", city: null, people: [{ id: "lena", name: "Lena Meyer" }], onDutyId: "lena" });
-  await createTeam(em, { manager: "m_arbio", id: "t_m", kind: "maintenance", name: "Maintenance Berlin", city: "Berlin", people: [{ id: "tom", name: "Tom Weber" }] });
-  await createTeam(em, { manager: "m_arbio", id: "t_l", kind: "local_ops", name: "Local Ops Berlin", city: "Berlin", people: [] });
+  u1.equipmentAndAmenities = equipmentOf([{ kind: "router", model: "FritzBox", selfHelpSteps: ["Unplug the router for 10 seconds."] }]);
+  await createTeam(em, { manager: "7f3c2a10-5b8e-4c61-9d2f-0a1b2c3d4e5f", id: "t_c", kind: "guest_communication", name: "Guest Communication", city: null, people: [{ id: "lena", name: "Lena Meyer" }], onDutyId: "lena" });
+  await createTeam(em, { manager: "7f3c2a10-5b8e-4c61-9d2f-0a1b2c3d4e5f", id: "t_m", kind: "property_management", name: "Maintenance Berlin", city: "Berlin", people: [{ id: "tom", name: "Tom Weber" }] });
+  await createTeam(em, { manager: "7f3c2a10-5b8e-4c61-9d2f-0a1b2c3d4e5f", id: "t_l", kind: "property_management", name: "Local Ops Berlin", city: "Berlin", people: [] });
   await em.flush();
 });
 
@@ -48,8 +48,8 @@ it("says how the work goes, so the headline can match the line (progress)", () =
   expect(workProgress({ status: "acknowledged", eta: null })).toBe("coming");
   expect(workProgress({ status: "acknowledged", eta: past }, true)).toBe("late");
   expect(workProgress({ status: "in_progress", eta: past })).toBe("started");
-  expect(workProgress({ status: "acknowledged", eta: null, team: "guest_comms" })).toBe("started");
-  expect(workProgress({ status: "todo", eta: soon, team: "guest_comms" })).toBe("coming");
+  expect(workProgress({ status: "acknowledged", eta: null, team: "guest_communication" })).toBe("started");
+  expect(workProgress({ status: "todo", eta: soon, team: "guest_communication" })).toBe("coming");
   expect(workProgress({ status: "blocked", eta: soon }, true)).toBe("on_hold");
   expect(workProgress({ status: "done", eta: null })).toBeUndefined();
 });
@@ -141,7 +141,7 @@ it("a colleague asked is not a colleague here: joined when they write to the gue
 
   // Guest-safe: first names only, no team, no note.
   const serialized = JSON.stringify([seen, await streams.guestSnapshot(conv.id)]);
-  for (const secret of ["Meyer", "Guest Communication", "guest_comms", "angry about the bill", "Looking at the bill"]) expect(serialized, secret).not.toContain(secret);
+  for (const secret of ["Meyer", "Guest Communication", "guest_communication", "angry about the bill", "Looking at the bill"]) expect(serialized, secret).not.toContain(secret);
 });
 
 it("taking over the answering makes a colleague here without a message", async () => {
@@ -160,7 +160,7 @@ it("one guest per apartment link: nobody in house says so, a remembered stay cou
   const guest = new GuestController(orm.em, s.conversations, s.workflow);
   const em = orm.em.fork();
   const day = 86_400_000;
-  em.create(ReservationSchema, {
+  em.create(ReservationSchema, legacyReservation({
     id: "r2",
     code: "R-2",
     unit: "u2",
@@ -171,7 +171,7 @@ it("one guest per apartment link: nobody in house says so, a remembered stay cou
     channel: "direct",
     status: "in_house",
     purpose: "leisure",
-  });
+  }));
   await em.flush();
 
   // Each link, its own guest.
@@ -180,8 +180,8 @@ it("one guest per apartment link: nobody in house says so, a remembered stay cou
   // A stay this device found for another apartment is never offered for this one.
   expect((await guest.session({ unitCode: "U1", reservationCode: "R-2" })).stay.reservation.code).toBe("R-1");
 
-  // Ben checks out: nobody lives in U2, and Anna's stay (found for U1) is not shown for U2.
-  (await em.findOneOrFail(ReservationSchema, "r2")).status = "checked_out";
+  // Ben checks out: nobody lives in Unit u2, and Anna's stay (found for Unit u1) is not shown for Unit u2.
+  (await em.findOneOrFail(ReservationSchema, "r2")).lifecycleState = "completed";
   await em.flush();
   await expect(guest.session({ unitCode: "U2" })).rejects.toThrow(/No stay/);
   await expect(guest.session({ unitCode: "U2", reservationCode: "R-1" })).rejects.toThrow(/No stay/);
@@ -243,7 +243,7 @@ it("a moved guest's link stays theirs when the old apartment is let again; futur
   const em = orm.em.fork();
   const day = 86_400_000;
   const stay = (id: string, unit: string, name: string, fromDays: number, status: "in_house" | "upcoming") =>
-    em.create(ReservationSchema, {
+    em.create(ReservationSchema, legacyReservation({
       id,
       code: id.toUpperCase(),
       unit,
@@ -254,8 +254,8 @@ it("a moved guest's link stays theirs when the old apartment is let again; futur
       channel: "direct",
       status,
       purpose: "leisure",
-    });
-  // A guest booked for next week in U1: never shown before they are in house.
+    }));
+  // A guest booked for next week in Unit u1: never shown before they are in house.
   stay("r_future", "u1", "Fay Future", 7, "upcoming");
   await em.flush();
   expect((await guest.session({ unitCode: "U1" })).stay.reservation.code).toBe("R-1");
@@ -266,7 +266,7 @@ it("a moved guest's link stays theirs when the old apartment is let again; futur
   await s.relocation.relocate(c.id, { unitId: "u2" }, lena);
   stay("r_next", "u1", "Nico Next", 0, "in_house");
   await em.flush();
-  // Her tab (it remembers R-1 for U1) keeps her; a tab with no memory of U1 gets the new guest.
+  // Her tab (it remembers R-1 for Unit u1) keeps her; a tab with no memory of U1 gets the new guest.
   expect((await guest.session({ unitCode: "U1", reservationCode: "R-1" })).stay.reservation.code).toBe("R-1");
   expect((await guest.session({ unitCode: "U1" })).stay.reservation.code).toBe("R_NEXT");
 

@@ -6,7 +6,7 @@ import { afterAll, beforeAll, beforeEach, expect, it } from "vitest";
 import { AgentsService } from "../src/agents/agents.service.js";
 import { ChatService } from "../src/chat/chat.service.js";
 import { UnitSchema } from "../src/entities/index.js";
-import { createTestOrm, resetDb, services } from "./db.js";
+import { createTestOrm, resetDb, services, equipmentOf } from "./db.js";
 
 const tech: Actor = { type: "staff", staffId: "tom1", name: "Tom" };
 let orm: MikroORM;
@@ -20,7 +20,7 @@ beforeEach(async () => {
   await resetDb(orm);
   const em = orm.em.fork();
   const u1 = await em.findOneOrFail(UnitSchema, "u1");
-  u1.appliances = [{ kind: "boiler", model: "Vaillant ecoTEC plus", selfHelpSteps: ["Open the cupboard left of the sink.", "Press the flame button for 3 seconds."] }];
+  u1.equipmentAndAmenities = equipmentOf([{ kind: "boiler", model: "Vaillant ecoTEC plus", selfHelpSteps: ["Open the cupboard left of the sink.", "Press the flame button for 3 seconds."] }]);
   await em.flush();
 });
 
@@ -54,7 +54,7 @@ it("handles the hot-water case end to end without a model", async () => {
   const two = await say(chat, conv.id, "I pressed it, still cold");
   expect(two.reply).toBe("Thanks for trying. I've asked for a technician to fix the boiler. I'll tell you here as soon as someone is on the way.");
   const [fix] = await s.tickets.list({ caseId: c.id });
-  expect(fix).toMatchObject({ team: "maintenance", guestFacing: true });
+  expect(fix).toMatchObject({ team: "property_management", guestFacing: true });
 
   const eta = new Date(Date.now() + 35 * 60_000).toISOString();
   await s.tickets.changeStatus(fix!.id, { to: "acknowledged" }, tech);
@@ -95,7 +95,7 @@ it("answers \"when?\" on chat work with the playbook's line, not a visit", async
   await say(chat, conv.id, "The wifi is not working and I have a client call in 30 minutes");
   const c = (await s.cases.openCaseOf(conv.id))!;
   const [check] = await s.tickets.list({ caseId: c.id });
-  expect(check).toMatchObject({ team: "guest_comms", guestFacing: true });
+  expect(check).toMatchObject({ team: "guest_communication", guestFacing: true });
 
   const eta = new Date(Date.now() + 40 * 60_000).toISOString();
   await s.tickets.changeStatus(check!.id, { to: "acknowledged" }, tech);
@@ -106,7 +106,7 @@ it("answers \"when?\" on chat work with the playbook's line, not a visit", async
   const when = await say(chat, conv.id, "When will it work again?");
   expect(when.reply).toBe(`We expect it back by ${local(eta)}. I'll tell you if anything changes.`);
   expect(when.reply).not.toMatch(/be there|on the way|arrive/);
-  expect(JSON.stringify(when.chunks)).not.toMatch(/guest_comms|Guest Communication|SF-\d+|hotspot option/);
+  expect(JSON.stringify(when.chunks)).not.toMatch(/guest_communication|Guest Communication|SF-\d+|hotspot option/);
 
   // Blocked: no time is promised any more; the reply is the status line as it is.
   await s.tickets.changeStatus(check!.id, { to: "blocked", reason: "Provider outage" }, tech);
@@ -181,7 +181,7 @@ it("dirty tap water: the cold tap first, then a technician for the guest (water_
   await say(chat, conv.id, "I let it run, still brown");
   expect((await s.cases.get(c.id)).status).toBe("escalated");
   const [job] = await s.tickets.list({ caseId: c.id });
-  expect(job).toMatchObject({ team: "maintenance", guestFacing: true, playbookStep: "check_water" });
+  expect(job).toMatchObject({ team: "property_management", guestFacing: true, playbookStep: "check_water" });
 });
 
 it("a cleaning complaint in the guest's own words opens the cleaning case and its re-clean", async () => {
@@ -195,5 +195,5 @@ it("a cleaning complaint in the guest's own words opens the cleaning case and it
   const jobs = await s.tickets.list({ caseId: c.id });
   // The re-clean for the guest in house (the cleaning team, the guest waits for it) and the check of the last clean.
   expect(jobs.find((j) => j.playbookStep === "reclean")).toMatchObject({ team: "cleaning", guestFacing: true });
-  expect(jobs.find((j) => j.playbookStep === "cleaning_qa")).toMatchObject({ team: "local_ops", guestFacing: false });
+  expect(jobs.find((j) => j.playbookStep === "cleaning_qa")).toMatchObject({ team: "property_management", guestFacing: false });
 });

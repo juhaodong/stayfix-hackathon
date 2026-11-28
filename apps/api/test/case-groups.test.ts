@@ -26,8 +26,8 @@ afterAll(async () => {
 beforeEach(async () => {
   await resetDb(orm);
   const em = orm.em.fork();
-  await createTeam(em, { manager: "m_arbio", id: "t_c", kind: "guest_comms", name: "Guest Communication", city: null, people: [{ id: "lena", name: "Lena Meyer" }, { id: "jonas", name: "Jonas Becker" }], onDutyId: "lena", leadId: "jonas" });
-  await createTeam(em, { manager: "m_arbio", id: "t_m", kind: "maintenance", name: "Maintenance Berlin", city: "Berlin", people: [{ id: "tom", name: "Tom Weber" }] });
+  await createTeam(em, { manager: "7f3c2a10-5b8e-4c61-9d2f-0a1b2c3d4e5f", id: "t_c", kind: "guest_communication", name: "Guest Communication", city: null, people: [{ id: "lena", name: "Lena Meyer" }, { id: "jonas", name: "Jonas Becker" }], onDutyId: "lena", leadId: "jonas" });
+  await createTeam(em, { manager: "7f3c2a10-5b8e-4c61-9d2f-0a1b2c3d4e5f", id: "t_m", kind: "property_management", name: "Maintenance Berlin", city: "Berlin", people: [{ id: "tom", name: "Tom Weber" }] });
   await em.flush();
 });
 
@@ -40,7 +40,7 @@ async function boiler(opts: { person?: boolean } = {}) {
   const c = await s.cases.open({ conversationId: conv.id, playbookId: "no_hot_water", summary: "No hot water" }, concierge);
   await s.workflow.escalate({ caseId: c.id, selfServeFailed: true, selfServeRounds: 1, guestRequestedHuman: !!opts.person }, concierge);
   await settle();
-  const repair = (await s.tickets.list({ caseId: c.id })).find((t) => t.guestFacing && t.team === "maintenance")!;
+  const repair = (await s.tickets.list({ caseId: c.id })).find((t) => t.guestFacing && t.team === "property_management")!;
   return { s, settle, conv, c, repair };
 }
 
@@ -126,7 +126,7 @@ it("lets a technician speak in the group without taking over the guest's answers
   expect(after.assigneeId).toBeNull();
   const tickets = await s.tickets.list({ caseId: c.id });
   expect(tickets.find((t) => t.playbookStep === HANDOVER_STEP)?.status).not.toBe("done");
-  expect(tickets.filter((t) => t.team === "guest_comms").every((t) => t.assignee !== "Tom Weber")).toBe(true);
+  expect(tickets.filter((t) => t.team === "guest_communication").every((t) => t.assignee !== "Tom Weber")).toBe(true);
   // A colleague of guest communication who writes still answers.
   await new ConversationsController(s.conversations, s.workflow).post(conv.id, { text: "Hi Anna, I'm Lena.", audience: "everyone" }, lena);
   await settle();

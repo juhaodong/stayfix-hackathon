@@ -18,7 +18,7 @@ import { PlaybooksService } from "../src/learning/playbooks.service.js";
 import config from "../src/mikro-orm.config.js";
 import { ReadModule } from "../src/read/read.module.js";
 import { seedLearning } from "../src/seed/learning.js";
-import { createTestOrm, resetDb } from "./db.js";
+import { createTestOrm, resetDb, legacyReservation } from "./db.js";
 import { HTTP_GLOBALS } from "../src/app.module.js";
 
 /** The learning routes in a running Nest app, as in AppModule. */
@@ -66,7 +66,7 @@ describe("learning over http", () => {
     await orm.schema.clear({ truncate: true });
     await resetDb(orm);
     const em = orm.em.fork();
-    em.create(ReservationSchema, {
+    em.create(ReservationSchema, legacyReservation({
       id: "r_past",
       code: "R-PAST",
       unit: "u2",
@@ -77,7 +77,7 @@ describe("learning over http", () => {
       channel: "direct",
       status: "checked_out",
       purpose: "leisure",
-    });
+    }));
     await em.flush();
     await seedLearning(orm);
     app.get(EventEmitter2).emit(DEMO_RESET);
@@ -127,7 +127,7 @@ describe("history and taking changes back", () => {
     await orm.schema.clear({ truncate: true });
     await resetDb(orm);
     const em = orm.em.fork();
-    em.create(ReservationSchema, {
+    em.create(ReservationSchema, legacyReservation({
       id: "r_past",
       code: "R-PAST",
       unit: "u2",
@@ -138,7 +138,7 @@ describe("history and taking changes back", () => {
       channel: "direct",
       status: "checked_out",
       purpose: "leisure",
-    });
+    }));
     await em.flush();
     await seedLearning(orm);
     app.get(EventEmitter2).emit(DEMO_RESET);

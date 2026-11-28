@@ -5,31 +5,72 @@
  * on shift or with a job, to their team and its leads, within the viewer's manager.
  */
 import type { MikroORM } from "@mikro-orm/postgresql";
+import { ORGANISATION_ID, type Actor } from "@stayfix/contracts";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { StaffLocationService } from "../src/domain/staff-location.service.js";
-import { StaffLocationSchema, StaffSchema, TeamMemberSchema, TicketSchema } from "../src/entities/index.js";
+import { BuildingSchema, ManagerSchema, PersonSchema, StaffLocationSchema, TeamMemberSchema, UnitSchema } from "../src/entities/index.js";
 import { inJobScope, JobViewService, metres, seesTechnician } from "../src/read/job-view.js";
 import { seedBase } from "../src/seed/base.js";
+import { CAST } from "../src/seed/cast.js";
 import { seedDemo } from "../src/seed/demo.js";
 import { wireDemoListeners } from "../src/seed/listeners.js";
-import { createTestOrm, services } from "./db.js";
+import { createTeam, createTestOrm, legacyBuilding, services, testUnit } from "./db.js";
 
 let orm: MikroORM;
 let jobs: JobViewService;
 let locations: StaffLocationService;
-const jonas = { staffId: "jonas", name: "Jonas Becker" };
+let s: ReturnType<typeof services>;
+const viewer = (a: Actor & { type: "staff" }) => ({ staffId: a.staffId, name: a.name });
+const jonas = viewer(CAST.jonas);
+const lena = viewer(CAST.lena);
+const sophie = viewer(CAST.sophie);
+const kowalczyk = viewer(CAST.kowalczyk);
 const katrin = { staffId: "katrin", name: "Katrin Huber" };
-const lena = { staffId: "lena", name: "Lena Meyer" };
-const tom = { staffId: "tom", name: "Tom Weber" };
+const PARTNER = "m_partner";
+const LOFT_31_JOB = "No heating at Lindenhof Loft 31";
+const OVEN_JOB = "Oven door broken at Kanalblick Work and Stay";
+const ALWAYS = [{ days: [0, 1, 2, 3, 4, 5, 6], from: "00:00", to: "00:00", timeZone: "Europe/Berlin", kind: "on_call" as const }];
 
 beforeAll(async () => {
   orm = await createTestOrm();
   await seedBase(orm);
-  const s = services(orm);
+  s = services(orm);
   const settle = wireDemoListeners({ orm, emitter: s.emitter, conversations: s.conversations, tickets: s.tickets, workflow: s.workflow });
   await seedDemo({ orm, conversations: s.conversations, cases: s.cases, tickets: s.tickets, workflow: s.workflow, owners: s.owners, settle });
   jobs = new JobViewService(orm.em, s.conversations);
   locations = new StaffLocationService(orm.em);
+
+  // A job waiting for the owner's OK: a technician took it and the quote is above the owner's limit.
+  const oven = await s.cases.openTeam({ playbookId: "other", summary: OVEN_JOB, unitId: "unt-467bd4d4d64f", wholeBuilding: false }, CAST.jonas);
+  const t = await s.tickets.create({ caseId: oven.id, title: OVEN_JOB, description: "", team: "property_management", scope: { kind: "unit", unitId: "unt-467bd4d4d64f" }, priority: "p3", slaMinutes: 480, playbookStep: null, guestFacing: false }, CAST.jonas);
+  const elektro = { type: "staff" as const, staffId: "dd54e7d341657b56b714fe19", name: "ElektroBlitz Berlin" };
+  await s.tickets.take(t.id, { assignee: elektro.name }, elektro);
+  await s.owners.estimate(t.id, { amountEur: 640 }, elektro);
+
+  // A partner manager with its own building, apartment, team, technician and a job.
+  const em = orm.em.fork();
+  const kanalblick = await em.findOneOrFail(BuildingSchema, "bld-51c890fc63a9");
+  em.create(ManagerSchema, { id: PARTNER, name: "Partner Homes", kind: "third_party" });
+  em.create(BuildingSchema, { ...legacyBuilding({ id: "bld-partner00001", name: "Partner House", city: "Berlin", address: "Partnerweg 1, 10115 Berlin", country: "DE" }), property: kanalblick.property.id, cityRef: kanalblick.cityRef!.id, lat: 52.53, lng: 13.38 });
+  em.create(UnitSchema, testUnit("unt-partner00001", 0, { idReference: "LST-9901", name: "Partner Flat 1", building: "bld-partner00001", owner: "2fcb089de60880a30459fbe0", manager: PARTNER }));
+  await em.flush();
+  await createTeam(em, {
+    manager: PARTNER,
+    id: "t_partner_pm",
+    kind: "property_management",
+    name: "Partner Maintenance",
+    city: "Berlin",
+    leadId: "katrin",
+    people: [
+      { id: "katrin", name: "Katrin Huber" },
+      { id: "david", name: "David Thaler", type: "Technician", shareLocation: true, shifts: ALWAYS },
+    ],
+  });
+  await em.flush();
+  const leak = await s.cases.openTeam({ playbookId: "other", summary: "Tap drips at Partner Flat 1", unitId: "unt-partner00001", wholeBuilding: false }, { type: "staff", staffId: "katrin", name: "Katrin Huber" });
+  await s.tickets.create({ caseId: leak.id, title: "Tap drips at Partner Flat 1", description: "", team: "property_management", scope: { kind: "unit", unitId: "unt-partner00001" }, priority: "p3", slaMinutes: 480, playbookStep: null, guestFacing: false }, { type: "staff", staffId: "katrin", name: "Katrin Huber" });
+  await locations.report("david", { lat: 52.5301, lng: 13.3801 });
+  await settle();
 });
 afterAll(async () => {
   await orm?.close();
@@ -38,27 +79,27 @@ afterAll(async () => {
 describe("GET /jobs", () => {
   it("gives each job what its card says, in the words the case board uses", async () => {
     const v = await jobs.board({ scope: "all" }, jonas);
-    const dishwasher = v.jobs.find((j) => j.title === "Dishwasher leaks at BER-MIT-305")!;
-    // Nobody has it, it is to do, and Jonas is on Maintenance Berlin: his to take.
-    expect(dishwasher).toMatchObject({ status: "todo", assignee: null, takeable: true, mine: false, team: { name: "Maintenance Berlin" }, place: { label: "BER-MIT-305", buildingId: "b_ber_mitte", city: "Berlin" } });
-    expect(dishwasher.case?.key).toMatch(/^C-\d+$/);
-    // The lift waits for the owner's OK: the system wrote no reason, the card says what it waits for.
-    const lift = v.jobs.find((j) => j.title === "Lift out of order at Linienstraße 112")!;
-    expect(lift).toMatchObject({ status: "blocked", assignee: "Erik Lange", holdReason: "Waiting for Helga Weber to approve €640", place: { buildingId: "b_ber_mitte" }, late: false });
+    const heating = v.jobs.find((j) => j.title === LOFT_31_JOB)!;
+    // Nobody has it, it is to do, and Jonas is on Property Management Berlin: his to take.
+    expect(heating).toMatchObject({ status: "todo", assignee: null, takeable: true, mine: false, team: { name: "Property Management Berlin" }, place: { label: "LST-7304", buildingId: "bld-650cdd7b0c00", city: "Berlin" } });
+    expect(heating.case?.key).toMatch(/^C-\d+$/);
+    // The oven waits for the owner's OK: the system wrote no reason, the card says what it waits for.
+    const owner = (await orm.em.fork().findOneOrFail(UnitSchema, "unt-467bd4d4d64f", { populate: ["owner"] })).owner.name;
+    const oven = v.jobs.find((j) => j.title === OVEN_JOB)!;
+    expect(oven).toMatchObject({ status: "blocked", assignee: "ElektroBlitz Berlin", holdReason: `Waiting for ${owner} to approve €640`, place: { buildingId: "bld-51c890fc63a9" }, late: false });
     // Done jobs are not in the columns; those of the last day are listed apart.
     expect(v.jobs.every((j) => j.status !== "done" && j.status !== "cancelled")).toBe(true);
     expect(v.doneToday.every((j) => j.status === "done" && j.doneAt)).toBe(true);
-    // Every building has where it is.
-    // Every building with apartments, the design's eight cities included.
-    expect(v.buildings.map((b) => b.id).sort()).toEqual(["b_ber_berg", "b_ber_kreuz", "b_ber_mitte", "b_ber_pberg", "b_cgn_ehr", "b_fra_brg", "b_ham_ott", "b_ham_sch", "b_lej_kls", "b_muc_schw", "b_szg_lnz", "b_vie_neu"]);
+    // Every building with apartments, and where it is.
+    expect(v.buildings.map((b) => b.id).sort()).toEqual(["bld-2f30329d5c94", "bld-51c890fc63a9", "bld-650cdd7b0c00", "bld-9582c4544209", "bld-c4dd6b9eba2c", "bld-partner00001"]);
     expect(v.buildings.every((b) => typeof b.lat === "number" && typeof b.lng === "number")).toBe(true);
   });
 
   it("a partner's person sees only their manager's jobs, buildings and technicians", async () => {
-    const v = await jobs.board({ scope: "all", manager: "m_isar" }, katrin);
-    expect(v.jobs.length).toBeGreaterThan(0);
-    expect(v.jobs.every((j) => j.manager?.id === "m_isar")).toBe(true);
-    expect(v.buildings.map((b) => b.id)).toEqual(["b_muc_schw"]);
+    const v = await jobs.board({ scope: "all", manager: PARTNER }, katrin);
+    expect(v.jobs.map((j) => j.title)).toEqual(["Tap drips at Partner Flat 1"]);
+    expect(v.jobs.every((j) => j.manager?.id === PARTNER)).toBe(true);
+    expect(v.buildings.map((b) => b.id)).toEqual(["bld-partner00001"]);
     expect(v.technicians.map((t) => t.name)).toEqual(["David Thaler"]);
   });
 
@@ -66,102 +107,103 @@ describe("GET /jobs", () => {
     const mine = await jobs.board({ scope: "mine" }, jonas);
     expect(mine.jobs.length).toBeGreaterThan(0);
     expect(mine.jobs.every((j) => j.mine || j.takeable)).toBe(true);
-    const team = await jobs.board({ scope: "team", team: "guest_comms" }, lena);
-    expect(team.jobs.every((j) => j.team.kind === "guest_comms")).toBe(true);
+    const team = await jobs.board({ scope: "team", team: "guest_communication" }, lena);
+    expect(team.jobs.length).toBeGreaterThan(0);
+    expect(team.jobs.every((j) => j.team.kind === "guest_communication")).toBe(true);
   });
 });
 
 describe("technicians on the map", () => {
-  // These are about a technician with no job: the apartment design's sample gives Tom (the boiler visit
-  // at BER-KRZ-101) and Hannes (the worktop) one each; they go back to their teams' lists here.
+  // Sophie shares from the seed (Property Management Berlin's colleague on duty); Kowalczyk turns it on,
+  // on call all day, somewhere no building is.
   beforeAll(async () => {
-    await orm.em.fork().nativeUpdate(TicketSchema, { assignee: { $in: ["tom", "hannes"] } }, { assignee: null, status: "todo", eta: null });
+    await orm.em.fork().nativeUpdate(PersonSchema, { id: kowalczyk.staffId }, { shareLocation: true, shifts: ALWAYS });
+    await locations.report(kowalczyk.staffId, { lat: 52.45, lng: 13.3 });
   });
 
   it("only their team and its leads see them; guest communication sees none", async () => {
     const forJonas = await jobs.board({ scope: "all" }, jonas);
-    // Jonas leads Maintenance Berlin: Hannes and Tom. Not Marta (cleaning), Erik (building services) or David (Isar).
-    expect(forJonas.technicians.map((t) => t.name).sort()).toEqual(["Hannes Haas", "Tom Weber"]);
-    const hannes = forJonas.technicians.find((t) => t.name === "Hannes Haas")!;
-    expect(hannes.atBuildingId).toBe("b_ber_mitte");
-    expect(forJonas.technicians.find((t) => t.name === "Tom Weber")!.atBuildingId).toBeNull();
+    // Jonas leads Property Management Berlin: Sophie and Kowalczyk. Not Katharina (Vienna) or David (the partner's).
+    expect(forJonas.technicians.map((t) => t.name).sort()).toEqual(["Haustechnik Kowalczyk", "Sophie Wendt"]);
+    expect(forJonas.technicians.find((t) => t.name === "Sophie Wendt")!.atBuildingId).toBe("bld-650cdd7b0c00");
+    expect(forJonas.technicians.find((t) => t.name === "Haustechnik Kowalczyk")!.atBuildingId).toBeNull();
     expect((await jobs.board({ scope: "all" }, lena)).technicians).toEqual([]);
     // A colleague on the same team sees the others, and themself.
-    expect((await jobs.board({ scope: "all" }, tom)).technicians.map((t) => t.name).sort()).toEqual(["Hannes Haas", "Tom Weber"]);
+    expect((await jobs.board({ scope: "all" }, sophie)).technicians.map((t) => t.name).sort()).toEqual(["Haustechnik Kowalczyk", "Sophie Wendt"]);
   });
 
   it("sharing is the technician's own choice: off drops the position, a report while off is refused", async () => {
-    await locations.setSharing("hannes", { on: false });
-    expect(await orm.em.fork().findOneOrFail(StaffSchema, { id: "hannes" })).toMatchObject({ shareLocation: false });
-    expect(await orm.em.fork().findOne(StaffLocationSchema, { staff: "hannes" })).toBeNull();
-    expect((await jobs.board({ scope: "all" }, jonas)).technicians.map((t) => t.name)).toEqual(["Tom Weber"]);
-    await expect(locations.report("hannes", { lat: 52.5, lng: 13.4 })).rejects.toThrow("Location sharing is off");
+    await locations.setSharing(sophie.staffId, { on: false });
+    expect(await orm.em.fork().findOneOrFail(PersonSchema, { id: sophie.staffId })).toMatchObject({ shareLocation: false });
+    expect(await orm.em.fork().findOne(StaffLocationSchema, { person: sophie.staffId })).toBeNull();
+    expect((await jobs.board({ scope: "all" }, jonas)).technicians.map((t) => t.name)).toEqual(["Haustechnik Kowalczyk"]);
+    await expect(locations.report(sophie.staffId, { lat: 52.5, lng: 13.4 })).rejects.toThrow("Location sharing is off");
 
-    // On again (the demo has him on call): the next report is kept and shown.
-    expect(await locations.setSharing("hannes", { on: true })).toMatchObject({ sharing: true, onDuty: true, at: null });
-    const reported = await locations.report("hannes", { lat: 52.5001, lng: 13.4212, accuracy: 15 });
+    // On again (she is her team's colleague on duty): the next report is kept and shown.
+    expect(await locations.setSharing(sophie.staffId, { on: true })).toMatchObject({ sharing: true, onDuty: true, at: null });
+    const reported = await locations.report(sophie.staffId, { lat: 52.4901, lng: 13.4301, accuracy: 15 });
     expect(reported.at).not.toBeNull();
-    const back = (await jobs.board({ scope: "all" }, jonas)).technicians.find((t) => t.name === "Hannes Haas")!;
-    expect(back).toMatchObject({ lat: 52.5001, lng: 13.4212, atBuildingId: "b_ber_kreuz", job: null });
+    const back = (await jobs.board({ scope: "all" }, jonas)).technicians.find((t) => t.name === "Sophie Wendt")!;
+    expect(back).toMatchObject({ lat: 52.4901, lng: 13.4301, atBuildingId: "bld-51c890fc63a9", job: null });
   });
 
   it("off duty (outside their hours, not on duty, no job) a position is not kept; a job puts them back on the map, with the job", async () => {
-    // Tom's hours are over (the demo had him on call): his report is not kept; his choice to share stays.
-    await orm.em.fork().nativeUpdate(StaffSchema, { id: "tom" }, { hours: null });
-    expect(await locations.report("tom", { lat: 52.51, lng: 13.39 })).toMatchObject({ sharing: true, onDuty: false, at: null });
-    expect(await orm.em.fork().findOne(StaffLocationSchema, { staff: "tom" })).toBeNull();
-    expect((await jobs.board({ scope: "all" }, jonas)).technicians.map((t) => t.name)).not.toContain("Tom Weber");
+    // Kowalczyk's hours are over: his report is not kept; his choice to share stays.
+    await orm.em.fork().nativeUpdate(PersonSchema, { id: kowalczyk.staffId }, { shifts: [] });
+    expect(await locations.report(kowalczyk.staffId, { lat: 52.51, lng: 13.39 })).toMatchObject({ sharing: true, onDuty: false, at: null });
+    expect(await orm.em.fork().findOne(StaffLocationSchema, { person: kowalczyk.staffId })).toBeNull();
+    expect((await jobs.board({ scope: "all" }, jonas)).technicians.map((t) => t.name)).not.toContain("Haustechnik Kowalczyk");
 
-    // Tom takes the dishwasher: on duty by his job, the map shows him heading there.
-    const s = services(orm);
-    const dishwasher = (await jobs.board({ scope: "all" }, jonas)).jobs.find((j) => j.title === "Dishwasher leaks at BER-MIT-305")!;
-    await s.tickets.assign(dishwasher.id, { assignee: "Tom Weber" }, { type: "staff", staffId: "tom", name: "Tom Weber" });
-    await s.tickets.changeStatus(dishwasher.id, { to: "acknowledged" }, { type: "staff", staffId: "tom", name: "Tom Weber" });
-    expect((await locations.report("tom", { lat: 52.51, lng: 13.39 })).at).not.toBeNull();
-    const t = (await jobs.board({ scope: "all" }, jonas)).technicians.find((x) => x.name === "Tom Weber")!;
-    expect(t.job).toMatchObject({ key: dishwasher.key, status: "acknowledged", buildingId: "b_ber_mitte" });
+    // Kowalczyk takes the heating at Loft 31: on duty by his job, the map shows him heading there.
+    const heating = (await jobs.board({ scope: "all" }, jonas)).jobs.find((j) => j.title === LOFT_31_JOB)!;
+    await s.tickets.take(heating.id, { assignee: CAST.kowalczyk.name }, CAST.kowalczyk);
+    expect((await locations.report(kowalczyk.staffId, { lat: 52.51, lng: 13.39 })).at).not.toBeNull();
+    const t = (await jobs.board({ scope: "all" }, jonas)).technicians.find((x) => x.name === "Haustechnik Kowalczyk")!;
+    expect(t.job).toMatchObject({ key: heating.key, status: "acknowledged", buildingId: "bld-650cdd7b0c00" });
     // The job is his now, not anyone's to take.
-    const forTom = await jobs.board({ scope: "mine" }, tom);
-    expect(forTom.jobs.find((j) => j.id === dishwasher.id)).toMatchObject({ mine: true, takeable: false });
+    const forHim = await jobs.board({ scope: "mine" }, kowalczyk);
+    expect(forHim.jobs.find((j) => j.id === heating.id)).toMatchObject({ mine: true, takeable: false });
   });
 });
 
 describe("off duty and a person in two managers' teams", () => {
   it("the sweeper drops the position of whoever is off duty, and keeps the one with a job", async () => {
-    // Hannes's hours end too; he has no job. Tom has the dishwasher (accepted).
-    await orm.em.fork().nativeUpdate(StaffSchema, { id: "hannes" }, { hours: null });
+    // Sophie's day ends: no hours, no longer her team's colleague on duty, no accepted job. Kowalczyk has the heating (accepted).
+    const em = orm.em.fork();
+    await em.nativeUpdate(PersonSchema, { id: sophie.staffId }, { shifts: [] });
+    await em.nativeUpdate(TeamMemberSchema, { person: sophie.staffId }, { onDuty: false });
     expect(await locations.dropOffDuty()).toBeGreaterThanOrEqual(1);
-    expect(await orm.em.fork().findOne(StaffLocationSchema, { staff: "hannes" })).toBeNull();
-    // What his browser asks next: still sharing (his choice), off duty, no position: it stops reporting.
-    expect(await locations.mine("hannes")).toMatchObject({ sharing: true, onDuty: false, at: null });
-    expect(await orm.em.fork().findOne(StaffLocationSchema, { staff: "tom" })).not.toBeNull();
+    expect(await orm.em.fork().findOne(StaffLocationSchema, { person: sophie.staffId })).toBeNull();
+    // What her browser asks next: still sharing (her choice), off duty, no position: it stops reporting.
+    expect(await locations.mine(sophie.staffId)).toMatchObject({ sharing: true, onDuty: false, at: null });
+    expect(await orm.em.fork().findOne(StaffLocationSchema, { person: kowalczyk.staffId })).not.toBeNull();
   });
 
   it("a technician's job on the map is only one the viewer's manager runs", async () => {
-    // Tom also works for Isar Homes now; his job (the dishwasher) is Arbio's.
+    // Kowalczyk also works for the partner now; his job (the heating) is Arbio's.
     const em = orm.em.fork();
-    em.create(TeamMemberSchema, { team: "t_maint_munich", staff: "tom" });
+    em.create(TeamMemberSchema, { team: "t_partner_pm", person: kowalczyk.staffId, role: "member", onDuty: false });
     await em.flush();
-    const forKatrin = (await jobs.board({ scope: "all", manager: "m_isar" }, katrin)).technicians.find((t) => t.name === "Tom Weber");
-    expect(forKatrin).toMatchObject({ teamName: "Isar Homes Maintenance", job: null });
-    const forJonas = (await jobs.board({ scope: "all" }, jonas)).technicians.find((t) => t.name === "Tom Weber")!;
-    expect(forJonas.job?.title).toBe("Dishwasher leaks at BER-MIT-305");
+    const forKatrin = (await jobs.board({ scope: "all", manager: PARTNER }, katrin)).technicians.find((t) => t.name === "Haustechnik Kowalczyk");
+    expect(forKatrin).toMatchObject({ teamName: "Partner Maintenance", job: null });
+    const forJonas = (await jobs.board({ scope: "all" }, jonas)).technicians.find((t) => t.name === "Haustechnik Kowalczyk")!;
+    expect(forJonas.job?.title).toBe(LOFT_31_JOB);
   });
 });
 
 describe("pure rules", () => {
   it("who sees a technician", () => {
     const teams = [
-      { people: [{ id: "jonas", name: "Jonas Becker" }, { id: "tom", name: "Tom Weber" }], leadId: "jonas", manager: { id: "m_arbio" } },
-      { people: [{ id: "marta", name: "Marta Kowalski" }], leadId: null, manager: { id: "m_arbio" } },
+      { people: [{ id: "jonas", name: "Jonas Albrecht" }, { id: "kowalczyk", name: "Haustechnik Kowalczyk" }], leadId: "jonas", manager: { id: ORGANISATION_ID } },
+      { people: [{ id: "olena", name: "Olena Shevchenko" }], leadId: null, manager: { id: ORGANISATION_ID } },
     ] as never;
-    expect(seesTechnician("tom", { staffId: "jonas" }, teams)).toBe(true);
-    expect(seesTechnician("marta", { staffId: "jonas" }, teams)).toBe(false);
-    expect(seesTechnician("tom", { staffId: null }, teams)).toBe(false);
-    expect(seesTechnician("tom", { staffId: "jonas" }, teams, "m_isar")).toBe(false);
+    expect(seesTechnician("kowalczyk", { staffId: "jonas" }, teams)).toBe(true);
+    expect(seesTechnician("olena", { staffId: "jonas" }, teams)).toBe(false);
+    expect(seesTechnician("kowalczyk", { staffId: null }, teams)).toBe(false);
+    expect(seesTechnician("kowalczyk", { staffId: "jonas" }, teams, "m_partner")).toBe(false);
   });
   it("scope and distance", () => {
-    const j = { mine: false, takeable: false, team: { id: "t1", name: "T", kind: "maintenance" as const } };
+    const j = { mine: false, takeable: false, team: { id: "t1", name: "T", kind: "property_management" as const } };
     expect(inJobScope(j, "all", {})).toBe(true);
     expect(inJobScope(j, "mine", {})).toBe(false);
     expect(inJobScope({ ...j, takeable: true }, "mine", {})).toBe(true);

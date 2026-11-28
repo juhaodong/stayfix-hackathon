@@ -7,7 +7,7 @@ import { DispatcherReaction } from "../src/reactions/dispatcher.reaction.js";
 import { GuestStatusReaction } from "../src/reactions/guest-status.reaction.js";
 import { SlaSweeper } from "../src/sla/sla.sweeper.js";
 import { StreamService } from "../src/stream/stream.service.js";
-import { createTeam, createTestOrm, resetDb, services, settle } from "./db.js";
+import { createTeam, createTestOrm, resetDb, services, settle, equipmentOf, legacyReservation } from "./db.js";
 
 const agent: Actor = { type: "agent", agentId: "concierge" };
 const tech: Actor = { type: "staff", staffId: "tom1", name: "Tom" };
@@ -23,13 +23,13 @@ beforeEach(async () => {
   await resetDb(orm);
   const em = orm.em.fork();
   const u1 = await em.findOneOrFail(UnitSchema, "u1");
-  u1.appliances = [{ kind: "boiler", model: "Vaillant ecoTEC plus", selfHelpSteps: ["Press reset."] }];
-  await createTeam(em, { manager: "m_arbio", id: "t_maint", kind: "maintenance", name: "Maintenance Berlin", city: "Berlin" });
+  u1.equipmentAndAmenities = equipmentOf([{ kind: "boiler", model: "Vaillant ecoTEC plus", selfHelpSteps: ["Press reset."] }]);
+  await createTeam(em, { manager: "7f3c2a10-5b8e-4c61-9d2f-0a1b2c3d4e5f", id: "t_maint", kind: "property_management", name: "Maintenance Berlin", city: "Berlin" });
   for (const [id, unit, inHours, name] of [
     ["r2", "u2", -2, "Other Guest"],
     ["r_next", "u1", 30, "Next Guest"],
   ] as const) {
-    em.create(ReservationSchema, {
+    em.create(ReservationSchema, legacyReservation({
       id,
       code: id.toUpperCase(),
       unit,
@@ -40,7 +40,7 @@ beforeEach(async () => {
       channel: "direct",
       status: inHours < 0 ? "in_house" : "upcoming",
       purpose: "leisure",
-    });
+    }));
   }
   await em.flush();
 });
@@ -136,7 +136,7 @@ it("walks the hot-water case through people's work; the guest sees only their st
     if (e.type === "message") expect(e.message).not.toHaveProperty("cause");
   }
   const serialized = JSON.stringify(guestSeen);
-  for (const secret of ["0.4 bar", "spare pressure valve", "Maintenance Berlin", "maintenance", "local_ops", "Next Guest", "Wifi is down", "Why:", "Self-serve reset did not help", "Tom", "eta_missed", "not started", "t_maint", "#maintenance"]) {
+  for (const secret of ["0.4 bar", "spare pressure valve", "Maintenance Berlin", "property_management", "property_management", "Next Guest", "Wifi is down", "Why:", "Self-serve reset did not help", "Tom", "eta_missed", "not started", "t_maint", "#maintenance"]) {
     expect(serialized, secret).not.toContain(secret);
   }
 

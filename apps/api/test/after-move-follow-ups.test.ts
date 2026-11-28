@@ -14,7 +14,7 @@ import { caseToWrite } from "../src/documents/documents.service.js";
 import { ConversationsController } from "../src/http/conversations.controller.js";
 import { scriptedModel } from "./mock-model.js";
 import { ReservationSchema } from "../src/entities/index.js";
-import { createTeam, createTestOrm, resetDb, services, tomorrowAt } from "./db.js";
+import { createTeam, createTestOrm, resetDb, services, tomorrowAt, equipmentOf, legacyReservation } from "./db.js";
 import { HANDOVER_STEP } from "../src/domain/tickets.service.js";
 import { ApartmentsService } from "../src/read/apartments.service.js";
 import { JobViewService } from "../src/read/job-view.js";
@@ -42,13 +42,13 @@ afterAll(async () => {
 beforeEach(async () => {
   await resetDb(orm);
   const em = orm.em.fork();
-  await createTeam(em, { manager: "m_arbio", id: "t_c", kind: "guest_comms", name: "Guest Communication", city: null, people: [{ id: "lena", name: "Lena Meyer" }], onDutyId: "lena" });
-  await createTeam(em, { manager: "m_arbio", id: "t_m", kind: "maintenance", name: "Maintenance Berlin", city: "Berlin", people: [{ id: "tom", name: "Tom Weber" }] });
-  await createTeam(em, { manager: "m_arbio", id: "t_l", kind: "local_ops", name: "Local Ops Berlin", city: "Berlin", people: [] });
+  await createTeam(em, { manager: "7f3c2a10-5b8e-4c61-9d2f-0a1b2c3d4e5f", id: "t_c", kind: "guest_communication", name: "Guest Communication", city: null, people: [{ id: "lena", name: "Lena Meyer" }], onDutyId: "lena" });
+  await createTeam(em, { manager: "7f3c2a10-5b8e-4c61-9d2f-0a1b2c3d4e5f", id: "t_m", kind: "property_management", name: "Maintenance Berlin", city: "Berlin", people: [{ id: "tom", name: "Tom Weber" }] });
+  await createTeam(em, { manager: "7f3c2a10-5b8e-4c61-9d2f-0a1b2c3d4e5f", id: "t_l", kind: "property_management", name: "Local Ops Berlin", city: "Berlin", people: [] });
   const u1 = await em.findOneOrFail(UnitSchema, "u1");
-  u1.appliances = [{ kind: "boiler", model: "Junkers Cerapur", selfHelpSteps: ["Press reset."] }];
+  u1.equipmentAndAmenities = equipmentOf([{ kind: "boiler", model: "Junkers Cerapur", selfHelpSteps: ["Press reset."] }]);
   // The next guests arrive in the apartment tomorrow at 16:00.
-  em.create(ReservationSchema, { id: "r2", code: "R-2", unit: "u1", guest: { name: "Ben Next", email: "ben@example.com", language: "en" }, checkIn: tomorrowAt(16), checkOut: new Date(tomorrowAt(16).getTime() + 3 * 86_400_000), guests: 2, channel: "direct", status: "upcoming", purpose: "leisure" });
+  em.create(ReservationSchema, legacyReservation({ id: "r2", code: "R-2", unit: "u1", guest: { name: "Ben Next", email: "ben@example.com", language: "en" }, checkIn: tomorrowAt(16), checkOut: new Date(tomorrowAt(16).getTime() + 3 * 86_400_000), guests: 2, channel: "direct", status: "upcoming", purpose: "leisure" }));
   await em.flush();
 });
 
@@ -78,11 +78,11 @@ async function hotWater(model?: ReturnType<typeof scriptedModel>["model"]) {
 
 const owner: Actor = { type: "owner", ownerId: "o1", name: "Helga Test" };
 const change = {
-  quote: { kind: "create", title: "Second quote for the cracked heat exchanger", description: "", team: "maintenance", priority: "p2", scope: "unit" },
-  nextGuests: { kind: "create", title: "Plan for the next guests without hot water", description: "", team: "guest_comms", priority: "p2", scope: "unit" },
-  keys: { kind: "create", title: "Prepare U2 and hand over keys around 13:00", description: "", team: "local_ops", priority: "p2", scope: "reservation" },
-  refund: { kind: "create", title: "Offer Anna a refund for the night without hot water", description: "", team: "guest_comms", priority: "p3", scope: "reservation" },
-  ask: { kind: "create", title: "Ask Anna whether she wants to move", description: "", team: "guest_comms", priority: "p2", scope: "reservation" },
+  quote: { kind: "create", title: "Second quote for the cracked heat exchanger", description: "", team: "property_management", priority: "p2", scope: "unit" },
+  nextGuests: { kind: "create", title: "Plan for the next guests without hot water", description: "", team: "guest_communication", priority: "p2", scope: "unit" },
+  keys: { kind: "create", title: "Prepare U2 and hand over keys around 13:00", description: "", team: "property_management", priority: "p2", scope: "reservation" },
+  refund: { kind: "create", title: "Offer Anna a refund for the night without hot water", description: "", team: "guest_communication", priority: "p3", scope: "reservation" },
+  ask: { kind: "create", title: "Ask Anna whether she wants to move", description: "", team: "guest_communication", priority: "p2", scope: "reservation" },
   move: { kind: "relocate", unitCode: "U2" },
 } satisfies Record<string, SuggestedChange>;
 
@@ -124,7 +124,7 @@ it("moving the guest withdraws the move and on-site work for the stay (the keys)
   const d = await w.cb.detail(w.c.id, viewer);
   const shown = d.fix.callouts.flatMap((x) => (x.kind === "suggestion" ? [x.suggestion.id] : []));
   expect(shown.sort()).toEqual([w.ids.quote, w.ids.nextGuests, w.ids.ask, w.ids.refund].sort());
-  expect(await w.suggestions.propose(w.c.id, { kind: "create", title: "Check the boiler pressure", description: "", team: "maintenance", priority: "p3", scope: "unit" }, "x", dispatcher)).toBeTruthy();
+  expect(await w.suggestions.propose(w.c.id, { kind: "create", title: "Check the boiler pressure", description: "", team: "property_management", priority: "p3", scope: "unit" }, "x", dispatcher)).toBeTruthy();
   // Accepting one still works on the moved case.
   expect(await w.suggestions.resolve(w.ids.quote!, { decision: "accept" }, jonas)).toMatchObject({ status: "accepted" });
 });
@@ -157,7 +157,7 @@ it("the guest's question survives the move (the move's message is an update); a 
   await move(w);
   const msgs = await w.s.conversations.messages(w.conv.id, { includeInternal: false });
   expect(msgs.at(-1)).toMatchObject({ role: "staff", kind: "update" });
-  const d = await w.cb.detail(w.c.id, { staffId: "lena", name: "Lena Meyer" }, { team: "guest_comms" });
+  const d = await w.cb.detail(w.c.id, { staffId: "lena", name: "Lena Meyer" }, { team: "guest_communication" });
   expect(d.guestWaiting).toBe(true);
   expect(d.card.needsYou?.reason).toBe("guest_waiting");
 });
@@ -168,11 +168,11 @@ it("a plain yes is answered by the move's message", async () => {
   await v.s.conversations.post(v.conv.id, { role: "guest", text: "Yes please, thank you!", audience: "everyone" }, { type: "guest" });
   await move(v);
   expect((await v.s.conversations.messages(v.conv.id, { includeInternal: false })).at(-1)?.kind).toBeUndefined();
-  expect((await v.cb.detail(v.c.id, { staffId: "lena", name: "Lena Meyer" }, { team: "guest_comms" })).guestWaiting).toBe(false);
+  expect((await v.cb.detail(v.c.id, { staffId: "lena", name: "Lena Meyer" }, { team: "guest_communication" })).guestWaiting).toBe(false);
 });
 
 const lenaV = { staffId: "lena", name: "Lena Meyer" };
-const rowOf = (w: Awaited<ReturnType<typeof hotWater>>) => async (v: { staffId: string; name: string; team?: "guest_comms" | "maintenance" }, q: { team?: "guest_comms" | "maintenance" } = {}) => {
+const rowOf = (w: Awaited<ReturnType<typeof hotWater>>) => async (v: { staffId: string; name: string; team?: "guest_communication" | "property_management" }, q: { team?: "guest_communication" | "property_management" } = {}) => {
   const b = await w.cb.board({ scope: "all", ...q }, v);
   const where = b.needsYou.some((x) => x.caseId === w.c.id) ? "needs" : (b.waitingForOthers ?? []).some((x) => x.caseId === w.c.id) ? "others" : b.onTrack.some((x) => x.caseId === w.c.id) ? "quiet" : "none";
   return { where, card: [...b.needsYou, ...(b.waitingForOthers ?? []), ...b.onTrack].find((x) => x.caseId === w.c.id)!, detail: await w.cb.detail(w.c.id, v, q) };
@@ -189,7 +189,7 @@ it("after the move the row is about the apartment; it needs the lead until a way
   expect(jon.detail.subtitle).toBe("Anna Test · now in U2, moved from U1");
   expect(jon.detail.status).toBe("Declined");
   // Guest communication has no guest waiting there.
-  const len = await row(lenaV, { team: "guest_comms" });
+  const len = await row(lenaV, { team: "guest_communication" });
   expect(len.where).not.toBe("needs");
   expect(len.card.line).toBe("U1: no hot water, next guests tomorrow 16:00. Helga Test declined €980: “Get a second quote.” And 1 more.");
 
@@ -216,7 +216,7 @@ it("a guest in house on hold until tomorrow, no suggestion: guest communication 
   await w.done();
   const row = rowOf(w);
   // Nobody answers Anna: Lena is on duty in guest communication, she decides.
-  const len = await row({ ...lenaV, team: "guest_comms" }, { team: "guest_comms" });
+  const len = await row({ ...lenaV, team: "guest_communication" }, { team: "guest_communication" });
   expect(len.where).toBe("needs");
   expect(len.card.needsYou?.body).toMatch(/^Anna has no hot water (tonight|today)\. On hold until tomorrow 10:00, 6 h before the next guests: “The part comes tomorrow\.”$/);
   expect(len.detail.fix.callouts[0]).toMatchObject({ kind: "hold_with_guest", canMove: true, leaveLabel: "Leave it until tomorrow 10:00" });
@@ -227,7 +227,7 @@ it("a guest in house on hold until tomorrow, no suggestion: guest communication 
   expect(jon.card.waitingFor?.name).toBe("Lena");
   expect(jon.detail.fix.callouts.some((x) => x.kind === "hold_with_guest")).toBe(false);
   // The job's own team reads the same line: one need, one person.
-  const colleague = await row({ staffId: "erik", name: "Erik Maintenance", team: "maintenance" }, { team: "maintenance" });
+  const colleague = await row({ staffId: "erik", name: "Erik Maintenance", team: "property_management" }, { team: "property_management" });
   expect(colleague.where).toBe("others");
   expect(colleague.card.needsYou?.body).toBe("Waits for Lena to decide: move, refund or leave it.");
   expect(colleague.card.waitingFor?.name).toBe("Lena");
@@ -240,7 +240,7 @@ it("a guest in house on hold until tomorrow, no suggestion: guest communication 
   await w.done();
   const accepted = (await orm.em.fork().find(EventSchema, { caseId: w.c.id, type: "case.hold_accepted" })).length;
   expect(accepted).toBe(1);
-  expect((await row({ ...lenaV, team: "guest_comms" }, { team: "guest_comms" })).where).not.toBe("needs");
+  expect((await row({ ...lenaV, team: "guest_communication" }, { team: "guest_communication" })).where).not.toBe("needs");
 });
 
 it("hold-accepted refuses a job that is not on hold with a time, and a closed case", async () => {
@@ -276,9 +276,9 @@ it("after the move the next guests check in (by the clock, not the status) while
   await w.done();
   expect((await rowOf(w)(viewer)).card.needsYou?.reason).not.toBe("blocked");
   // Ben's check-in time has come (the dates move; the reservation stays "upcoming", as nothing changes it at check-in).
-  await orm.em.fork().nativeUpdate(ReservationSchema, { id: "r2" }, { checkIn: new Date(Date.now() - 60_000) });
-  expect((await orm.em.fork().findOneOrFail(ReservationSchema, "r2")).status).toBe("upcoming");
-  const len = await rowOf(w)({ ...lenaV, team: "guest_comms" }, { team: "guest_comms" });
+  await orm.em.fork().nativeUpdate(ReservationSchema, { id: "r2" }, { checkInAt: new Date(Date.now() - 60_000) });
+  expect((await orm.em.fork().findOneOrFail(ReservationSchema, "r2")).lifecycleState).toBe("confirmed");
+  const len = await rowOf(w)({ ...lenaV, team: "guest_communication" }, { team: "guest_communication" });
   expect(len.where).toBe("needs");
   expect(len.card.needsYou?.body).toMatch(/^Ben has no hot water (tonight|today)\. On hold until tomorrow 10:00/);
   expect(len.detail.fix.callouts[0]).toMatchObject({ kind: "hold_with_guest", guestName: "Ben Next", canMove: false });
@@ -300,7 +300,7 @@ it("a hold after an earlier promised time is no timed hold: it waits for the per
 
 it("the check's due time moves only when it must, follows the repair's time, goes back when it is cleared, and follows a check created after the time", async () => {
   // The next guests arrive in 40 h: the check is due by its SLA (24 h), before the buffer before the arrival.
-  await orm.em.fork().nativeUpdate(ReservationSchema, { id: "r2" }, { checkIn: new Date(Date.now() + 40 * 3_600_000) });
+  await orm.em.fork().nativeUpdate(ReservationSchema, { id: "r2" }, { checkInAt: new Date(Date.now() + 40 * 3_600_000) });
   const w = await hotWater();
   const check = (await w.s.tickets.list({ caseId: w.c.id })).find((t) => t.playbookStep === "precheck_next_arrival")!;
   expect(check).toBeTruthy();
@@ -329,7 +329,7 @@ it("the check's due time moves only when it must, follows the repair's time, goe
 
 it("a check created after the repair already has a time follows it", async () => {
   // No next arrival within 48 h at first: no check.
-  await orm.em.fork().nativeUpdate(ReservationSchema, { id: "r2" }, { checkIn: new Date(Date.now() + 72 * 3_600_000) });
+  await orm.em.fork().nativeUpdate(ReservationSchema, { id: "r2" }, { checkInAt: new Date(Date.now() + 72 * 3_600_000) });
   const w = await hotWater();
   expect((await w.s.tickets.list({ caseId: w.c.id })).some((t) => t.playbookStep === "precheck_next_arrival")).toBe(false);
   await w.s.tickets.assign(w.fix.id, { assignee: "Tom Weber" }, tom);
@@ -337,7 +337,7 @@ it("a check created after the repair already has a time follows it", async () =>
   await w.s.tickets.setEta(w.fix.id, { eta: eta.toISOString() }, tom);
   await w.done();
   // The next guests come in 40 h now; the dispatcher's rules open the check on the next change.
-  await orm.em.fork().nativeUpdate(ReservationSchema, { id: "r2" }, { checkIn: new Date(Date.now() + 40 * 3_600_000) });
+  await orm.em.fork().nativeUpdate(ReservationSchema, { id: "r2" }, { checkInAt: new Date(Date.now() + 40 * 3_600_000) });
   await w.s.tickets.changeStatus(w.fix.id, { to: "acknowledged" }, tom);
   await w.done();
   const check = (await w.s.tickets.list({ caseId: w.c.id })).find((t) => t.playbookStep === "precheck_next_arrival");
@@ -384,7 +384,7 @@ it("the move's message is an update for every reader: it closes no hand-over and
   expect((await handover())!.status).toBe(open!.status);
   // The colleague keeps the room while the question is open.
   expect((await w.s.conversations.get(w.conv.id)).mode).not.toBe("agent");
-  const d = await w.cb.detail(w.c.id, lenaV, { team: "guest_comms" });
+  const d = await w.cb.detail(w.c.id, lenaV, { team: "guest_communication" });
   expect(d.guestWaiting).toBe(true);
 });
 
@@ -410,7 +410,7 @@ it("Jonas answers Anna once: the board names Lena (on duty) and the api accepts 
   const jon = await row(viewer);
   expect(jon.card.needsYou?.body).toBe("Waits for Lena to decide: move, refund or leave it.");
   expect(jon.detail.fix.callouts.some((x) => x.kind === "hold_with_guest")).toBe(false);
-  const len = await row({ ...lenaV, team: "guest_comms" }, { team: "guest_comms" });
+  const len = await row({ ...lenaV, team: "guest_communication" }, { team: "guest_communication" });
   expect(len.detail.fix.callouts.some((x) => x.kind === "hold_with_guest")).toBe(true);
   await expect(w.s.cases.acceptHold(w.c.id, { ticketId: w.fix.id }, jonas)).rejects.toThrow(/Only Lena Meyer decides/);
   await w.s.cases.acceptHold(w.c.id, { ticketId: w.fix.id }, lena);
@@ -419,12 +419,12 @@ it("Jonas answers Anna once: the board names Lena (on duty) and the api accepts 
 it("a partner's apartment: the partner's guest communication decides, Arbio's people read who", async () => {
   const em = orm.em.fork();
   await em.nativeUpdate(UnitSchema, { id: "u1" }, { manager: "m_partner" });
-  await createTeam(em, { manager: "m_partner", id: "t_pc", kind: "guest_comms", name: "Partner Guest Care", city: null, people: [{ id: "katrin", name: "Katrin Brandt" }], onDutyId: "katrin" });
-  await createTeam(em, { manager: "m_partner", id: "t_pm", kind: "maintenance", name: "Partner Maintenance", city: "Berlin", people: [{ id: "tom", name: "Tom Weber" }] });
+  await createTeam(em, { manager: "m_partner", id: "t_pc", kind: "guest_communication", name: "Partner Guest Care", city: null, people: [{ id: "katrin", name: "Katrin Brandt" }], onDutyId: "katrin" });
+  await createTeam(em, { manager: "m_partner", id: "t_pm", kind: "property_management", name: "Partner Maintenance", city: "Berlin", people: [{ id: "tom", name: "Tom Weber" }] });
   await em.flush();
   const w = await inHouseHold();
   const row = rowOf(w);
-  const kat = await row({ staffId: "katrin", name: "Katrin Brandt", team: "guest_comms" }, { team: "guest_comms" });
+  const kat = await row({ staffId: "katrin", name: "Katrin Brandt", team: "guest_communication" }, { team: "guest_communication" });
   expect(kat.where).toBe("needs");
   expect(kat.detail.fix.callouts[0]).toMatchObject({ kind: "hold_with_guest" });
   // Arbio's lead reads the status line, without the buttons; Arbio's guest communication cannot decide.
@@ -444,12 +444,12 @@ it("Ben checked in by the clock (still “upcoming”): the papers, the apartmen
   expect(stayingIn(rec, new Date())).toBeNull();
   expect(emptyUntil(rec, new Date())).toBe(tomorrowAt(16).toISOString());
   // The clock moves, the status does not.
-  await orm.em.fork().nativeUpdate(ReservationSchema, { id: "r2" }, { checkIn: new Date(Date.now() - 60_000) });
-  expect((await orm.em.fork().findOneOrFail(ReservationSchema, "r2")).status).toBe("upcoming");
+  await orm.em.fork().nativeUpdate(ReservationSchema, { id: "r2" }, { checkInAt: new Date(Date.now() - 60_000) });
+  expect((await orm.em.fork().findOneOrFail(ReservationSchema, "r2")).lifecycleState).toBe("confirmed");
   const now = new Date();
   rec = (await loadCase(orm.em.fork(), w.c.id))!;
   // The repair order names who is in the apartment; nobody says it is empty.
-  expect(stayingIn(rec, now)?.guest.name).toBe("Ben Next");
+  expect(stayingIn(rec, now)?.guest.fullName).toBe("Ben Next");
   expect(emptyUntil(rec, now)).toBeNull();
   const order = KINDS.repair_order.render(rec, { status: "sent", serial: 1, writtenAt: now, sentAt: now, signedAt: null } as never, new Map());
   expect(JSON.stringify(order.body)).toContain("Ben Next, 2 guests.");
@@ -467,14 +467,14 @@ it("Ben checked in by the clock (still “upcoming”): the papers, the apartmen
 });
 
 it("a guest who left early or cancelled is not staying, whatever the dates say", async () => {
-  await orm.em.fork().nativeUpdate(ReservationSchema, { id: "r1" }, { status: "checked_out" });
+  await orm.em.fork().nativeUpdate(ReservationSchema, { id: "r1" }, { lifecycleState: "completed" });
   await expect(new GuestController(orm.em, services(orm).conversations, services(orm).workflow).session({ unitCode: "U1" })).rejects.toThrow();
   const portal = await new OwnerPortalService(orm.em).overview("o1");
   expect(portal.units.find((u) => u.code === "U1")?.occupied).toBe(false);
 });
 
 it("a finished repair keeps its floor: the check never falls back before it ended plus half an hour", async () => {
-  await orm.em.fork().nativeUpdate(ReservationSchema, { id: "r2" }, { checkIn: new Date(Date.now() + 40 * 3_600_000) });
+  await orm.em.fork().nativeUpdate(ReservationSchema, { id: "r2" }, { checkInAt: new Date(Date.now() + 40 * 3_600_000) });
   const w = await hotWater();
   const check = (await w.s.tickets.list({ caseId: w.c.id })).find((t) => t.playbookStep === "precheck_next_arrival")!;
   // The check's own rule gives a time in a few minutes (written almost a day ago).
@@ -517,7 +517,7 @@ it("a capped due time says the repair comes after the check; eta_set comes befor
 });
 
 it("lowering the check's priority does not freeze its due time", async () => {
-  await orm.em.fork().nativeUpdate(ReservationSchema, { id: "r2" }, { checkIn: new Date(Date.now() + 40 * 3_600_000) });
+  await orm.em.fork().nativeUpdate(ReservationSchema, { id: "r2" }, { checkInAt: new Date(Date.now() + 40 * 3_600_000) });
   const w = await hotWater();
   const check = (await w.s.tickets.list({ caseId: w.c.id })).find((t) => t.playbookStep === "precheck_next_arrival")!;
   await w.s.tickets.changePriority(check.id, { to: "p3" }, jonas);

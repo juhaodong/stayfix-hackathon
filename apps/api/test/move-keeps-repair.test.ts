@@ -10,7 +10,7 @@ import { afterAll, beforeAll, beforeEach, expect, it } from "vitest";
 import { AgentsService } from "../src/agents/agents.service.js";
 import { CaseSchema, TicketSchema, UnitSchema } from "../src/entities/index.js";
 import { scopeUnitIds } from "../src/domain/tickets.service.js";
-import { createTestOrm, resetDb, services } from "./db.js";
+import { createTestOrm, resetDb, services, equipmentOf } from "./db.js";
 
 const agent: Actor = { type: "agent", agentId: "concierge" };
 const lena: Actor = { type: "staff", staffId: "lena", name: "Lena Meyer" };
@@ -25,7 +25,7 @@ afterAll(async () => {
 beforeEach(async () => {
   await resetDb(orm);
   const em = orm.em.fork();
-  (await em.findOneOrFail(UnitSchema, "u1")).appliances = [{ kind: "boiler", model: "Junkers Cerapur", selfHelpSteps: ["Press reset once."] }];
+  (await em.findOneOrFail(UnitSchema, "u1")).equipmentAndAmenities = equipmentOf([{ kind: "boiler", model: "Junkers Cerapur", selfHelpSteps: ["Press reset once."] }]);
   await em.flush();
 });
 
@@ -55,14 +55,14 @@ it("“Still not working, we have a baby, can we move?” asks for the repair an
   expect(reply).toMatch(/technician/i);
   expect(reply).toMatch(/decides about a move/);
   const jobs = await openJobsOf(c.id);
-  expect(jobs).toEqual(expect.arrayContaining([expect.objectContaining({ team: "maintenance", template: "fix_boiler" }), expect.objectContaining({ team: "guest_comms" })]));
+  expect(jobs).toEqual(expect.arrayContaining([expect.objectContaining({ team: "property_management", template: "fix_boiler" }), expect.objectContaining({ team: "guest_communication" })]));
   expect((await orm.em.fork().findOneOrFail(CaseSchema, c.id)).status).toBe("escalated");
 });
 
 it("a bare “can we move?” during the steps still only asks a person (no repair from a question)", async () => {
   const { c, say } = await guestTryingSteps();
   await say("Can we move to another apartment?");
-  expect((await openJobsOf(c.id)).map((j) => j.team)).toEqual(["guest_comms"]);
+  expect((await openJobsOf(c.id)).map((j) => j.team)).toEqual(["guest_communication"]);
 });
 
 it("moving the guest out of a case still in self-help opens the apartment's repair first, for the old apartment, and it stays after the move", async () => {
@@ -71,7 +71,7 @@ it("moving the guest out of a case still in self-help opens the apartment's repa
   const after = await orm.em.fork().findOneOrFail(CaseSchema, c.id);
   expect(after.status).toBe("resolved");
   const repair = (await openJobsOf(c.id)).find((j) => j.template === "fix_boiler");
-  expect(repair).toMatchObject({ team: "maintenance" });
+  expect(repair).toMatchObject({ team: "property_management" });
   expect(repair!.units).toContain("u1");
   // The team reads why the work opened.
   const notes = await s.conversations.messages(c.conversationId, { includeInternal: true });

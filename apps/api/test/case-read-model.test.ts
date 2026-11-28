@@ -28,8 +28,8 @@ afterAll(async () => {
 beforeEach(async () => {
   await resetDb(orm);
   const em = orm.em.fork();
-  await createTeam(em, { manager: "m_arbio", id: "t_c", kind: "guest_comms", name: "Guest Communication", city: null, people: [{ id: "lena", name: "Lena Meyer" }, { id: "jonas", name: "Jonas Becker" }], onDutyId: "lena", leadId: "jonas" });
-  await createTeam(em, { manager: "m_arbio", id: "t_m", kind: "maintenance", name: "Maintenance Berlin", city: "Berlin", people: [{ id: "tom", name: "Tom Weber" }] });
+  await createTeam(em, { manager: "7f3c2a10-5b8e-4c61-9d2f-0a1b2c3d4e5f", id: "t_c", kind: "guest_communication", name: "Guest Communication", city: null, people: [{ id: "lena", name: "Lena Meyer" }, { id: "jonas", name: "Jonas Becker" }], onDutyId: "lena", leadId: "jonas" });
+  await createTeam(em, { manager: "7f3c2a10-5b8e-4c61-9d2f-0a1b2c3d4e5f", id: "t_m", kind: "property_management", name: "Maintenance Berlin", city: "Berlin", people: [{ id: "tom", name: "Tom Weber" }] });
   await em.flush();
 });
 
@@ -47,17 +47,17 @@ async function boiler() {
 }
 
 it("a Berlin apartment's job is the Berlin team's even when the manager's Vienna team comes first", () => {
-  const team = (id: string, kind: string, city: string | null, buildingWide = false) => ({ id, kind, city, manager: { id: "m_arbio" }, buildingWide });
+  const team = (id: string, kind: string, city: string | null) => ({ id, kind, city, manager: { id: "7f3c2a10-5b8e-4c61-9d2f-0a1b2c3d4e5f" } });
   // The seed's order, as the database gave it: Vienna first.
-  const teams = [team("t_maint_vienna", "maintenance", "Vienna"), team("t_maint_berlin", "maintenance", "Berlin"), team("t_building_berlin", "maintenance", "Berlin", true)];
-  expect(jobTeamOf(teams, { team: "maintenance", scope: { kind: "unit" } }, "Berlin", "m_arbio")?.id).toBe("t_maint_berlin");
-  expect(jobTeamOf(teams, { team: "maintenance", scope: { kind: "building" }, case: { wholeBuilding: true } }, "Berlin", "m_arbio")?.id).toBe("t_building_berlin");
-  expect(jobTeamOf(teams, { team: "maintenance", scope: { kind: "unit" } }, "Vienna", "m_arbio")?.id).toBe("t_maint_vienna");
+  const teams = [team("t_maint_vienna", "property_management", "Vienna"), team("t_maint_berlin", "property_management", "Berlin")];
+  expect(jobTeamOf(teams, { team: "property_management", scope: { kind: "unit" } }, "Berlin", "7f3c2a10-5b8e-4c61-9d2f-0a1b2c3d4e5f")?.id).toBe("t_maint_berlin");
+  expect(jobTeamOf(teams, { team: "property_management", scope: { kind: "building" }, case: { wholeBuilding: true } }, "Berlin", "7f3c2a10-5b8e-4c61-9d2f-0a1b2c3d4e5f")?.id).toBe("t_maint_berlin");
+  expect(jobTeamOf(teams, { team: "property_management", scope: { kind: "unit" } }, "Vienna", "7f3c2a10-5b8e-4c61-9d2f-0a1b2c3d4e5f")?.id).toBe("t_maint_vienna");
 });
 it("names other work in the Apartment tab after the team routing gives it: the apartment's city, not the manager's first team of that kind", async () => {
   // Arbio also has a maintenance team in another city (the test seed's "Test cast", made first).
   const { s, c, api } = await boiler();
-  await s.tickets.create({ caseId: null, title: "Dishwasher leaks", description: "", team: "maintenance", scope: { kind: "unit", unitId: "u1" }, priority: "p3", slaMinutes: null, playbookStep: null, guestFacing: false }, lena);
+  await s.tickets.create({ caseId: null, title: "Dishwasher leaks", description: "", team: "property_management", scope: { kind: "unit", unitId: "u1" }, priority: "p3", slaMinutes: null, playbookStep: null, guestFacing: false }, lena);
   const apt = C.CaseApartment.parse(await api.apartment(c.id, lena));
   expect(apt.otherWork.find((w) => w.title === "Dishwasher leaks")).toMatchObject({ team: "Maintenance Berlin" });
 });

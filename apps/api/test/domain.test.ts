@@ -69,8 +69,8 @@ describe("tickets", () => {
   it("creates tickets with increasing keys and an SLA deadline", async () => {
     const c = await openHotWaterCase();
     const scope = { kind: "unit" as const, unitId: "u1" };
-    const a = await tickets.create({ caseId: c.id, title: "Fix boiler", description: "", team: "maintenance", scope, priority: "p2", slaMinutes: 120, playbookStep: "fix_boiler", guestFacing: true }, agent);
-    const b = await tickets.create({ caseId: c.id, title: "Check before arrival", description: "", team: "local_ops", scope, priority: "p2", slaMinutes: null, playbookStep: null, guestFacing: false }, agent);
+    const a = await tickets.create({ caseId: c.id, title: "Fix boiler", description: "", team: "property_management", scope, priority: "p2", slaMinutes: 120, playbookStep: "fix_boiler", guestFacing: true }, agent);
+    const b = await tickets.create({ caseId: c.id, title: "Check before arrival", description: "", team: "property_management", scope, priority: "p2", slaMinutes: null, playbookStep: null, guestFacing: false }, agent);
     expect(a.key).toMatch(/^SF-\d+$/);
     expect(Number(b.key.slice(3))).toBe(Number(a.key.slice(3)) + 1);
     expect(Date.parse(a.dueAt!) - Date.parse(a.createdAt)).toBeGreaterThan(119 * 60_000);
@@ -78,7 +78,7 @@ describe("tickets", () => {
   });
 
   it("walks a ticket through a technician's updates and keeps the timeline", async () => {
-    const t = await tickets.create({ caseId: null, title: "Fix boiler", description: "", team: "maintenance", scope: { kind: "reservation", reservationId: "r1", unitId: "u1" }, priority: "p2", slaMinutes: 120, playbookStep: null, guestFacing: false }, agent);
+    const t = await tickets.create({ caseId: null, title: "Fix boiler", description: "", team: "property_management", scope: { kind: "reservation", reservationId: "r1", unitId: "u1" }, priority: "p2", slaMinutes: 120, playbookStep: null, guestFacing: false }, agent);
     await tickets.assign(t.key, { assignee: "Tom" }, tech);
     await tickets.changeStatus(t.key, { to: "acknowledged" }, tech);
     await tickets.setEta(t.key, { eta: new Date(Date.now() + 35 * 60_000).toISOString() }, tech);
@@ -101,7 +101,7 @@ describe("tickets", () => {
   });
 
   it("serializes concurrent status changes on one ticket", async () => {
-    const t = await tickets.create({ caseId: null, title: "x", description: "", team: "maintenance", scope: { kind: "unit", unitId: "u1" }, priority: "p2", slaMinutes: null, playbookStep: null, guestFacing: false }, agent);
+    const t = await tickets.create({ caseId: null, title: "x", description: "", team: "property_management", scope: { kind: "unit", unitId: "u1" }, priority: "p2", slaMinutes: null, playbookStep: null, guestFacing: false }, agent);
     const results = await Promise.allSettled([
       tickets.changeStatus(t.id, { to: "acknowledged" }, tech),
       tickets.changeStatus(t.id, { to: "in_progress" }, { type: "staff", staffId: "U2", name: "Ana" }),
@@ -122,7 +122,7 @@ describe("tickets", () => {
   });
 
   it("finds tickets about a unit, including building-wide ones", async () => {
-    await tickets.create({ caseId: null, title: "Lift broken", description: "", team: "maintenance", scope: { kind: "building", buildingId: "b1", unitIds: ["u1", "u2"] }, priority: "p2", slaMinutes: null, playbookStep: null, guestFacing: false }, agent);
+    await tickets.create({ caseId: null, title: "Lift broken", description: "", team: "property_management", scope: { kind: "building", buildingId: "b1", unitIds: ["u1", "u2"] }, priority: "p2", slaMinutes: null, playbookStep: null, guestFacing: false }, agent);
     await tickets.create({ caseId: null, title: "Only u2", description: "", team: "cleaning", scope: { kind: "unit", unitId: "u2" }, priority: "p3", slaMinutes: null, playbookStep: null, guestFacing: false }, agent);
     expect((await tickets.list({ unitId: "u1" })).map((t) => t.title)).toEqual(["Lift broken"]);
     expect(await tickets.list({ unitId: "u2", status: "open" })).toHaveLength(2);

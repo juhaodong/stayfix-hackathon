@@ -3,7 +3,7 @@ import { conversationContext } from "@stayfix/agents";
 import { afterAll, beforeAll, beforeEach, expect, it } from "vitest";
 import { AgentsService } from "../src/agents/agents.service.js";
 import { ReservationSchema } from "../src/entities/index.js";
-import { createTestOrm, resetDb, services } from "./db.js";
+import { createTestOrm, resetDb, services, legacyReservation } from "./db.js";
 
 let orm: MikroORM;
 beforeAll(async () => {
@@ -15,7 +15,7 @@ afterAll(async () => {
 beforeEach(async () => {
   await resetDb(orm);
   const em = orm.em.fork();
-  em.create(ReservationSchema, {
+  em.create(ReservationSchema, legacyReservation({
     id: "r_next",
     code: "R-NEXT",
     unit: "u1",
@@ -26,7 +26,7 @@ beforeEach(async () => {
     channel: "airbnb",
     status: "upcoming",
     purpose: "leisure",
-  });
+  }));
   await em.flush();
 });
 

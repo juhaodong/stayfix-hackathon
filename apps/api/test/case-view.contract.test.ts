@@ -13,7 +13,7 @@ const card: CaseCard = {
   title: "Wi-Fi not working",
   place: "VIE-NEU-101",
   guestName: "Anna Nguyen",
-  managerId: "m_arbio",
+  managerId: "7f3c2a10-5b8e-4c61-9d2f-0a1b2c3d4e5f",
   stage: "assigned",
   line: "Lena answers Anna.",
   needsYou: null,
@@ -33,7 +33,7 @@ describe("the case read model's contracts", () => {
       title: "Wi-Fi not working",
       origin: "guest",
       place: { unitCode: "VIE-NEU-101", label: "VIE-NEU-101", address: "Neubaugasse 44, 1070 Wien", city: "Vienna", buildingId: "b_vie_neu", lat: 48.2003, lng: 16.3497 },
-      managerId: "m_arbio",
+      managerId: "7f3c2a10-5b8e-4c61-9d2f-0a1b2c3d4e5f",
       conversationId: "conv_1",
       mode: "assisted",
       caseStatus: "in_progress",
@@ -82,15 +82,15 @@ describe("the case read model's contracts", () => {
         { kind: "confirm", key: "confirm", state: "todo", at: null, title: "Is it fixed?", detail: "Fixie asks Anna when the job is done." },
       ],
       jobs: [
-        { templateId: "wifi_comms", title: "Wi-Fi down at VIE-NEU-101", team: "guest_comms", opened: true, ticketKey: "SF-813", whyNot: null, suggested: false },
-        { templateId: "router_check", title: "Check router at VIE-NEU-101", team: "maintenance", opened: false, ticketKey: null, whyNot: "only when it happens again within 30 days", suggested: true },
+        { templateId: "wifi_comms", title: "Wi-Fi down at VIE-NEU-101", team: "guest_communication", opened: true, ticketKey: "SF-813", whyNot: null, suggested: false },
+        { templateId: "router_check", title: "Check router at VIE-NEU-101", team: "property_management", opened: false, ticketKey: null, whyNot: "only when it happens again within 30 days", suggested: true },
       ],
       tips: ["Check the provider's outage page before sending anyone."],
     });
     expect(CaseWork.parse({ callouts: [], lead: null, lines: [], steps: [], playbook, next: [], main: null, teamNotes: [TeamNote.parse({ id: "msg_9", at, author: { id: "jonas", name: "Jonas Becker", side: "team" }, text: "@Tom can you look at the router tomorrow at 8?" })], history: [{ at, text: "Anna reported it in the chat" }] }).playbook?.jobs).toHaveLength(2);
     expect(
       CaseStay.parse({
-        booking: { code: "BK-48213", channel: "booking" },
+        booking: { code: "BK-48213", channel: "bookingcom" },
         checkIn: at,
         checkOut: at,
         arrivedAt: at,
@@ -117,8 +117,8 @@ describe("the case read model's contracts", () => {
         nextGuest: { checkIn: at },
         owner: { name: "Markus Wagner", approvalLimitEur: 300, asksWaiting: 0 },
         otherWork: [{ ticketKey: "SF-820", title: "Dripping kitchen tap", team: "Maintenance Vienna", person: "Tom Weber", status: "acknowledged", when: "tomorrow 10:00" }],
-        managedBy: { id: "m_arbio", name: "Arbio", kind: "first_party", city: "Vienna", escalation: { id: "jonas", name: "Jonas Becker", role: "Guest communication lead" } },
-        teams: [{ teamId: "t_gc", name: "Guest communication", kind: "guest_comms", lead: { id: "jonas", name: "Jonas Becker" }, onDuty: { id: "lena", name: "Lena Meyer" }, open: 2, late: 0, inGroup: true }],
+        managedBy: { id: "7f3c2a10-5b8e-4c61-9d2f-0a1b2c3d4e5f", name: "Arbio", kind: "first_party", city: "Vienna", escalation: { id: "jonas", name: "Jonas Becker", role: "Guest communication lead" } },
+        teams: [{ teamId: "t_gc", name: "Guest communication", kind: "guest_communication", lead: { id: "jonas", name: "Jonas Becker" }, onDuty: { id: "lena", name: "Lena Meyer" }, open: 2, late: 0, inGroup: true }],
       }).teams[0]!.inGroup,
     ).toBe(true);
   });
@@ -132,7 +132,7 @@ describe("the case read model's contracts", () => {
       priority: "p2",
       dueAt: at,
       late: true,
-      team: { id: "t_gc", name: "Guest communication", kind: "guest_comms" },
+      team: { id: "t_gc", name: "Guest communication", kind: "guest_communication" },
       assignee: "Lena Meyer",
       mine: false,
       takeable: false,
@@ -141,7 +141,7 @@ describe("the case read model's contracts", () => {
       guestWaitingSince: at,
       holdReason: null,
       doneAt: null,
-      manager: { id: "m_arbio", name: "Arbio" },
+      manager: { id: "7f3c2a10-5b8e-4c61-9d2f-0a1b2c3d4e5f", name: "Arbio" },
       person: { id: "lena", name: "Lena Meyer" },
       facts,
     });
@@ -156,7 +156,7 @@ describe("the case read model's contracts", () => {
       city: "Berlin",
       building: { id: "b_ber_kreuz", name: "Oranienstraße 31", lat: 52.4998, lng: 13.4215 },
       owner: { id: "o_kaiser", name: "Kaiser Immobilien GmbH", approvalLimitEur: 800 },
-      managedBy: { id: "m_arbio", name: "Arbio", kind: "first_party", onDuty: [{ id: "sven", name: "Sven Hoffmann" }] },
+      managedBy: { id: "7f3c2a10-5b8e-4c61-9d2f-0a1b2c3d4e5f", name: "Arbio", kind: "first_party", onDuty: [{ id: "sven", name: "Sven Hoffmann" }] },
       nights: ["27", "28", "29", "30"].map((d) => night(`2026-11-${d}`, "booked")).concat([night("2026-12-01", "booked"), night("2026-12-02", "free"), night("2026-12-03", "out")]),
       maintenance: { count: 2, titles: ["Boiler service", "Pre-arrival check"] },
       openCase: { caseId: "case_148", key: "C-148", title: "Shower water only lukewarm", wholeBuilding: false, waitingFor: "Tom", status: { word: "In progress", tone: "open" } },

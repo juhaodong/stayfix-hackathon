@@ -61,7 +61,7 @@ it("streams the concierge's reply, runs its tools on this conversation, and stor
   expect(JSON.stringify(prompts[0])).toContain("Context for this turn");
   const ids = (type: string) => chunks.flatMap((c) => (c.type === type ? [(c as { data: { messageId: string } }).data.messageId] : []));
   expect(ids("data-guest-stored")).toHaveLength(1);
-  expect(ids("data-agent-stored")[0]).toMatch(/^msg_/);
+  expect(ids("data-agent-stored")[0]).toMatch(/^msg-[0-9a-f]{12}$/);
   // The guest's id comes before any of the agent's text.
   expect(chunks.findIndex((c) => c.type === "data-guest-stored")).toBeLessThan(chunks.findIndex((c) => c.type === "text-delta"));
 

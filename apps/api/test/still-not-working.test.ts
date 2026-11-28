@@ -11,7 +11,7 @@ import { ConversationsController } from "../src/http/conversations.controller.js
 import { DispatcherReaction } from "../src/reactions/dispatcher.reaction.js";
 import { JobViewService } from "../src/read/job-view.js";
 import { RoomFactsService } from "../src/read/room-facts.service.js";
-import { createTestOrm, resetDb, services, settle } from "./db.js";
+import { createTestOrm, resetDb, services, settle, legacyReservation } from "./db.js";
 import { scriptedModel } from "./mock-model.js";
 import { codePlaybook, resetLearnedPlaybooks, setLearnedPlaybooks } from "@stayfix/playbook";
 
@@ -29,10 +29,10 @@ afterAll(async () => {
 beforeEach(async () => {
   await resetDb(orm);
   const em = orm.em.fork();
-  em.create(ReservationSchema, {
+  em.create(ReservationSchema, legacyReservation({
     id: "r_next", code: "R-NEXT", unit: "u1", guest: { name: "Next", email: "n@example.com", language: "en" },
     checkIn: new Date(Date.now() + 20 * 3_600_000), checkOut: new Date(Date.now() + 60 * 3_600_000), guests: 1, channel: "direct", status: "upcoming", purpose: "leisure",
-  });
+  }));
   await em.flush();
 });
 
@@ -75,7 +75,7 @@ describe("still not working, before the next arrival", () => {
       const next = await orm.em.fork().findOneOrFail(ReservationSchema, "r_next");
       // Next arrival in 20 h minus 19 h = 1 h from now, earlier than the 2 h SLA.
       expect(again.tickets[0]!.id).toBe(fix.id);
-      expect(Date.parse(again.tickets[0]!.dueAt!)).toBe(next.checkIn.getTime() - 19 * 3_600_000);
+      expect(Date.parse(again.tickets[0]!.dueAt!)).toBe(next.checkInAt.getTime() - 19 * 3_600_000);
     } finally {
       resetLearnedPlaybooks();
     }

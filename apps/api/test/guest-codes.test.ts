@@ -9,7 +9,7 @@ import type { Actor } from "@stayfix/contracts";
 import { afterAll, beforeAll, beforeEach, expect, it } from "vitest";
 import { AgentsService } from "../src/agents/agents.service.js";
 import { CaseSchema, ReservationSchema } from "../src/entities/index.js";
-import { createTestOrm, resetDb, services } from "./db.js";
+import { createTestOrm, resetDb, services, legacyReservation } from "./db.js";
 
 const agent: Actor = { type: "agent", agentId: "concierge" };
 const day = 86_400_000;
@@ -25,7 +25,7 @@ beforeEach(async () => {
   await resetDb(orm);
   const em = orm.em.fork();
   const stay = (id: string, from: number, to: number, status: string) =>
-    em.create(ReservationSchema, { id, code: id.toUpperCase(), unit: "u2", guest: { name: `Guest ${id}`, email: `${id}@example.com`, language: "en" }, checkIn: new Date(Date.now() + from * day), checkOut: new Date(Date.now() + to * day), guests: 1, channel: "direct", status, purpose: "leisure" } as never);
+    em.create(ReservationSchema, legacyReservation({ id, code: id.toUpperCase(), unit: "u2", guest: { name: `Guest ${id}`, email: `${id}@example.com`, language: "en" }, checkIn: new Date(Date.now() + from * day), checkOut: new Date(Date.now() + to * day), guests: 1, channel: "direct", status, purpose: "leisure" }) as never);
   stay("r_soon", 2, 5, "upcoming");
   stay("r_gone", -9, -4, "checked_out");
   await em.flush();
@@ -101,7 +101,7 @@ it("names the arrival day in the apartment's zone", async () => {
   const em = orm.em.fork();
   // u2 is in Berlin: 23:30 UTC on Monday is already Tuesday there.
   const r = await em.findOneOrFail(ReservationSchema, "r_soon");
-  r.checkIn = new Date("2027-03-01T23:30:00Z");
+  r.checkInAt = new Date("2027-03-01T23:30:00Z");
   await em.flush();
   const g = await guest("r_soon");
   expect(await g.say("What is the door code?")).toContain("Tuesday 2 March");

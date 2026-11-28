@@ -12,7 +12,7 @@ import { JobViewService } from "../src/read/job-view.js";
 import { CaseViewService, noDocuments } from "../src/read/case-view/service.js";
 import { OwnerPortalService } from "../src/read/owner-portal.service.js";
 import { wireDemoListeners } from "../src/seed/listeners.js";
-import { createTestOrm, resetDb, services } from "./db.js";
+import { createTestOrm, resetDb, services, equipmentOf } from "./db.js";
 
 const agent: Actor = { type: "agent", agentId: "concierge" };
 const tech: Actor = { type: "staff", staffId: "debug", name: "Debug Tech" };
@@ -33,9 +33,9 @@ beforeEach(async () => {
   const em = orm.em.fork();
   // Serviced 20 days ago: the repair is a warranty claim to the service company.
   const u1 = await em.findOneOrFail(UnitSchema, "u1");
-  u1.appliances = [
+  u1.equipmentAndAmenities = equipmentOf([
     { kind: "boiler", model: "Junkers Cerapur", selfHelpSteps: ["Press reset once."], lastServicedAt: new Date(Date.now() - 20 * DAY).toISOString(), servicedBy: "Heizungsservice Krüger" },
-  ];
+  ]);
   // u2 has another owner: one building, two owners.
   em.create(OwnerSchema, { id: "o2", name: "Otto Zweit", email: "otto@example.com", language: "de", approvalLimitEur: 300 });
   (await em.findOneOrFail(UnitSchema, "u2")).owner = em.getReference(OwnerSchema, "o2");
@@ -263,7 +263,7 @@ it("a time set during the block stays when the price is corrected (a new request
 
 it("the estimate's note is masked in the papers: no guest's name goes to the company", async () => {
   const { s, settle, documents, c, fix } = await hotWater();
-  const guest = (await orm.em.fork().findOneOrFail(ReservationSchema, "r1")).guest.name;
+  const guest = (await orm.em.fork().findOneOrFail(ReservationSchema, "r1")).guest.fullName;
   const first = guest.split(" ")[0]!;
   await s.tickets.changeStatus(fix.id, { to: "acknowledged" }, tech);
   await s.tickets.changeStatus(fix.id, { to: "blocked", reason: "x" }, tech);

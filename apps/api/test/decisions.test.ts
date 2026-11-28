@@ -22,7 +22,7 @@ import { OwnersService } from "../src/domain/owners.service.js";
 import { TicketsService } from "../src/domain/tickets.service.js";
 import { tracer } from "../src/domain/trace.js";
 import { DocumentSchema } from "../src/documents/document.entity.js";
-import { CaseSchema, DecisionSchema, EventSchema, ReservationChargeSchema, ReservationSchema } from "../src/entities/index.js";
+import { CaseSchema, DecisionSchema, EventSchema, ReservationChargeSchema, ReservationSchema, UnitSchema } from "../src/entities/index.js";
 import { AccessModule } from "../src/http/access.js";
 import { HTTP_GLOBALS } from "../src/app.module.js";
 import { CasesController } from "../src/http/cases.controller.js";
@@ -34,10 +34,18 @@ import { ReadModule } from "../src/read/read.module.js";
 import { seedBase } from "../src/seed/base.js";
 import { seedDemo } from "../src/seed/demo.js";
 import { wireDemoListeners } from "../src/seed/listeners.js";
-import { createTestOrm, services, settle } from "./db.js";
+import { createTestOrm, services, settle, testReservation } from "./db.js";
 
-const LENA = { "x-staff-id": "lena", "x-staff-name": "Lena Meyer" };
-const JONAS = { "x-staff-id": "jonas", "x-staff-name": "Jonas Becker" };
+const LENA_ID = "80204b2637f39f058f9823c3";
+const LENA = { "x-staff-id": LENA_ID, "x-staff-name": "Lena Hartmann" };
+/** Leads Guest Experience: decides money above the limit. */
+const PRIYA = { "x-staff-id": "326e4d325e96b1ed479694dd", "x-staff-name": "Priya Menon" };
+const MONEY_LEADS = [
+  { id: "b70a98b6b1274b9dba32e5ec", name: "Nadia Rossi" },
+  { id: "326e4d325e96b1ed479694dd", name: "Priya Menon" },
+];
+const SOPHIE = { type: "staff", staffId: "ee1603d1d91df0af67ac0065", name: "Sophie Wendt" } as const;
+const UNIT = { loft31: "LST-7304", studio11: "LST-7301", balcony21: "LST-7302", kanalblick: "LST-7305", hofgarten3: "LST-7307", stadtbahn: "LST-7310" } as const;
 const concierge = { type: "agent", agentId: "concierge" } as const;
 
 let orm: MikroORM;
@@ -70,14 +78,21 @@ const decisionsOf = (documentId: string) => orm.em.fork().find(DecisionSchema, {
 const traceOf = async (caseId: string) => (await orm.em.fork().findOneOrFail(CaseSchema, caseId)).playbookTrace as PlaybookProgress | null;
 const eventsOf = async (caseId: string) => (await orm.em.fork().find(EventSchema, { caseId }, { orderBy: { at: "asc" } })).map((e) => e.payload as DomainEvent);
 
+let stays = 0;
+/** A stay of its own in house at `unitCode` (no test shares a booking with another), and a case on it. */
 async function freshCase(unitCode: string, said = "No hot water this morning."): Promise<Case> {
-  const r = (await orm.em.fork().find(ReservationSchema, { unit: { code: unitCode }, status: "in_house" }, { populate: ["unit"] }))[0]!;
+  const em = orm.em.fork();
+  const unit = await em.findOneOrFail(UnitSchema, { idReference: unitCode });
+  const id = `rsv-dec${String(++stays).padStart(9, "0")}`;
+  em.create(ReservationSchema, testReservation({ id, unit: unit.id, guest: `Mia Gast${stays}`, checkInAt: new Date(Date.now() - 86_400_000), checkOutAt: new Date(Date.now() + 3 * 86_400_000) }));
+  await em.flush();
+  const r = await orm.em.fork().findOneOrFail(ReservationSchema, id, { populate: ["unit"] });
   const conv = await app.get(ConversationsService).findOrStart({ reservationId: r.id, channel: "app_chat" });
   const cases = app.get(CasesService);
   for (let open = await cases.openCaseOf(conv.id); open; open = await cases.openCaseOf(conv.id)) await cases.setStatus(open.id, "resolved", { type: "system" });
   await app.get(ConversationsService).post(conv.id, { role: "guest", text: said, audience: "everyone" }, { type: "guest" });
   const c = await cases.open({ conversationId: conv.id, playbookId: "no_hot_water", summary: "No hot water" }, concierge);
-  return { id: c.id, conversationId: conv.id, reservationId: r.id, first: r.guest.name.split(" ")[0]!, unit: r.unit.code };
+  return { id: c.id, conversationId: conv.id, reservationId: r.id, first: r.guest.firstName, unit: r.unit.name };
 }
 
 beforeAll(async () => {
@@ -105,26 +120,26 @@ afterAll(async () => {
 
 describe("decisions", () => {
   it("a refund above the limit is a decision: asked, declined with a note, asked again, approved; the stay gets a refund charge, paid with its job", async () => {
-    const c = await freshCase("BER-KRZ-101");
+    const c = await freshCase(UNIT.loft31);
     const d = await refund(c);
     const asked = await send(d.id, 18_000, LENA, "Two nights without hot water.");
-    expect(asked.body).toMatchObject({ status: "waiting_lead", askedBy: { name: "Lena Meyer" }, askReason: "Two nights without hot water." });
+    expect(asked.body).toMatchObject({ status: "waiting_lead", askedBy: { name: "Lena Hartmann" }, askReason: "Two nights without hot water." });
     const [first] = await decisionsOf(d.id);
-    expect(first).toMatchObject({ kind: "refund", decider: "lead", status: "open", amountCents: 18_000, limitCents: 10_000, reason: "Two nights without hot water.", waitingFor: [{ id: "jonas", name: "Jonas Becker" }] });
+    expect(first).toMatchObject({ kind: "refund", decider: "lead", status: "open", amountCents: 18_000, limitCents: 10_000, reason: "Two nights without hot water.", waitingFor: MONEY_LEADS });
     expect(first!.facts).toMatch(/a night by the list price/);
     expect(Math.abs(first!.dueAt!.getTime() - first!.askedAt.getTime() - 24 * 3_600_000)).toBeLessThan(1_000);
     expect((await eventsOf(c.id)).filter((e) => e.type === "decision.requested")).toEqual([expect.objectContaining({ decisionId: first!.id, kind: "refund", documentId: d.id, ticketId: null, amountEur: 180 })]);
 
-    const no = await lead(d.id, JONAS, { decision: "decline", note: "Offer €60 instead." });
+    const no = await lead(d.id, PRIYA, { decision: "decline", note: "Offer €60 instead." });
     expect(no.body).toMatchObject({ status: "draft", leadNote: "Offer €60 instead." });
-    expect((await decisionsOf(d.id))[0]).toMatchObject({ status: "decided", outcome: "declined", note: "Offer €60 instead.", decidedBy: { name: "Jonas Becker" } });
+    expect((await decisionsOf(d.id))[0]).toMatchObject({ status: "decided", outcome: "declined", note: "Offer €60 instead.", decidedBy: { name: "Priya Menon" } });
 
     expect((await send(d.id, 15_000, LENA, "She has a baby.")).body.status).toBe("waiting_lead");
-    const yes = await lead(d.id, JONAS, { decision: "approve" });
-    expect(yes.body).toMatchObject({ status: "sent", decidedBy: { name: "Lena Meyer" } });
+    const yes = await lead(d.id, PRIYA, { decision: "approve" });
+    expect(yes.body).toMatchObject({ status: "sent", decidedBy: { name: "Lena Hartmann" } });
     const all = await decisionsOf(d.id);
     expect(all.map((x) => [x.status, x.outcome])).toEqual([["decided", "declined"], ["decided", "approved"]]);
-    expect(all[1]).toMatchObject({ amountCents: 15_000, decidedBy: { name: "Jonas Becker" } });
+    expect(all[1]).toMatchObject({ amountCents: 15_000, decidedBy: { name: "Priya Menon" } });
 
     const charge = await orm.em.fork().findOneOrFail(ReservationChargeSchema, { documentId: d.id });
     expect(charge).toMatchObject({ kind: "refund", amountCents: 15_000, status: "pending" });
@@ -134,7 +149,7 @@ describe("decisions", () => {
   });
 
   it("taking back a refund that waits for a lead withdraws its decision", async () => {
-    const c = await freshCase("BER-KRZ-203");
+    const c = await freshCase(UNIT.studio11);
     const d = await refund(c);
     expect((await send(d.id, 20_000, LENA, "The whole stay was cold.")).body.status).toBe("waiting_lead");
     const gone = await call("POST", `/documents/${d.id}/dismiss`, LENA, {});
@@ -143,23 +158,23 @@ describe("decisions", () => {
   });
 
   it("an approved refund that did not reach the guest is the proposer's to put right, not the lead's", async () => {
-    const c = await freshCase("VIE-NEU-203");
+    const c = await freshCase(UNIT.hofgarten3);
     const d = await refund(c);
     expect((await send(d.id, 15_000, LENA, "Cold for two days.")).body.status).toBe("waiting_lead");
     const conversations = app.get(ConversationsService);
     const post = conversations.post.bind(conversations);
     const spy = vi.spyOn(conversations, "post").mockImplementation(async (id, input, actor) => {
-      if (input.role === "agent" && !input.internal) throw new Error("chat is down");
+      if (input.role === "agent" && input.audience === "everyone") throw new Error("chat is down");
       return post(id, input, actor);
     });
-    const r = await lead(d.id, JONAS, { decision: "approve" });
+    const r = await lead(d.id, PRIYA, { decision: "approve" });
     spy.mockRestore();
     expect(r.status, JSON.stringify(r.body).slice(0, 300)).toBe(200);
-    expect((await get(`/documents/${d.id}`, LENA)).body).toMatchObject({ status: "sent", undelivered: true, waitingFor: [{ id: "lena", name: "Lena Meyer" }] });
+    expect((await get(`/documents/${d.id}`, LENA)).body).toMatchObject({ status: "sent", undelivered: true, waitingFor: [{ id: LENA_ID, name: "Lena Hartmann" }] });
   });
 
   it("the send of a refund waits for the stay's lock and then reads the stay's new total", async () => {
-    const c = await freshCase("BER-MIT-204");
+    const c = await freshCase(UNIT.balcony21);
     const d = await refund(c);
     // Another unit of work holds the stay (as a second send on another case of this stay would).
     const holder = orm.em.fork();
@@ -210,12 +225,11 @@ describe("decisions", () => {
   });
 
   it("the owner's OK on a cost is a decision held by the job; the job still says it as ownerApproval", async () => {
-    const c = await freshCase("MUC-SCH-101");
+    const c = await freshCase(UNIT.kanalblick);
     const { tickets } = await app.get(CaseWorkflowService).escalate({ caseId: c.id, selfServeFailed: true, selfServeRounds: 1, guestRequestedHuman: false }, concierge);
     const fix = tickets.find((t) => t.guestFacing)!;
-    const tom = { type: "staff", staffId: "tom", name: "Tom Weber" } as const;
-    await app.get(TicketsService).changeStatus(fix.id, { to: "acknowledged" }, tom);
-    const asked = await app.get(OwnersService).estimate(fix.id, { amountEur: 5_000, note: "New boiler" }, tom);
+    await app.get(TicketsService).changeStatus(fix.id, { to: "acknowledged" }, SOPHIE);
+    const asked = await app.get(OwnersService).estimate(fix.id, { amountEur: 5_000, note: "New boiler" }, SOPHIE);
     expect(asked.ownerApproval).toMatchObject({ status: "pending", amountEur: 5_000, reason: "New boiler" });
     const row = await orm.em.fork().findOneOrFail(DecisionSchema, { ticketId: fix.id });
     expect(row).toMatchObject({ kind: "owner_cost", decider: "owner", status: "open", amountCents: 500_000 });
@@ -231,7 +245,7 @@ describe("decisions", () => {
 
 describe("the playbook trace", () => {
   it("an escalation is recorded: the rules that fired, the jobs, the self-help with the playbook's rounds beside the guest's tries", async () => {
-    const c = await freshCase("MUC-SCH-203");
+    const c = await freshCase(UNIT.loft31);
     expect((await traceOf(c.id))?.stages.find((s) => s.kind === "intake")?.state).toBe("now");
     await app.get(CaseWorkflowService).escalate({ caseId: c.id, selfServeFailed: true, selfServeRounds: 1, guestRequestedHuman: false }, concierge);
     const e = (await eventsOf(c.id)).find((x): x is Extract<DomainEvent, { type: "case.escalated" }> => x.type === "case.escalated")!;
@@ -252,7 +266,7 @@ describe("the playbook trace", () => {
     const changed: Playbook = { ...code, escalateWhen: [...code.escalateWhen, { kind: "guest_says", anyOf: ["F28"], skipsSelfHelp: true }] };
     setLearnedPlaybooks([changed], new Map([["no_hot_water", 2]]));
     try {
-      const c = await freshCase("MUC-SCH-204", "No hot water, the boiler shows F28.");
+      const c = await freshCase(UNIT.stadtbahn, "No hot water, the boiler shows F28.");
       expect((await orm.em.fork().findOneOrFail(CaseSchema, c.id)).playbookRevision).toBe(2);
       await app.get(CaseWorkflowService).escalate({ caseId: c.id, selfServeFailed: false, selfServeRounds: 0, guestRequestedHuman: false }, concierge);
       const t = (await traceOf(c.id))!;
@@ -267,7 +281,7 @@ describe("the playbook trace", () => {
 
 describe("a trace that cannot be written", () => {
   it("never stops the command: the work goes through, the case keeps the trace it had", async () => {
-    const c = await freshCase("MUC-SCH-102");
+    const c = await freshCase(UNIT.balcony21);
     const before = await traceOf(c.id);
     const real = tracer.traceOf;
     tracer.traceOf = () => {
@@ -286,7 +300,7 @@ describe("a trace that cannot be written", () => {
 
 describe("a case's kind and its playbook", () => {
   it("a problem has its playbook; the trace is team only and never reaches the guest's view", async () => {
-    const c = await freshCase("VIE-NEU-102");
+    const c = await freshCase(UNIT.hofgarten3);
     const dto = await app.get(CasesService).get(c.id);
     expect(dto).toMatchObject({ kind: "problem", playbookId: "no_hot_water" });
     const view = await app.get(CaseWorkflowService).guestCaseView(c.id);

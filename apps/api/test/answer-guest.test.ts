@@ -23,8 +23,8 @@ afterAll(async () => {
 beforeEach(async () => {
   await resetDb(orm);
   const em = orm.em.fork();
-  await createTeam(em, { manager: "m_arbio", id: "t_c", kind: "guest_comms", name: "Guest Communication", city: null, people: [{ id: "lena", name: "Lena Meyer" }], onDutyId: "lena" });
-  await createTeam(em, { manager: "m_arbio", id: "t_m", kind: "maintenance", name: "Maintenance Berlin", city: "Berlin" });
+  await createTeam(em, { manager: "7f3c2a10-5b8e-4c61-9d2f-0a1b2c3d4e5f", id: "t_c", kind: "guest_communication", name: "Guest Communication", city: null, people: [{ id: "lena", name: "Lena Meyer" }], onDutyId: "lena" });
+  await createTeam(em, { manager: "7f3c2a10-5b8e-4c61-9d2f-0a1b2c3d4e5f", id: "t_m", kind: "property_management", name: "Maintenance Berlin", city: "Berlin" });
   await em.flush();
 });
 
@@ -42,8 +42,8 @@ async function waitingGuest() {
 it("gives the colleague who answers the guest the untaken guest-communication work, in one unit of work", async () => {
   const { s, settle, conv, c } = await waitingGuest();
   // Work of other teams, and guest-comms work somebody already has, stay as they are.
-  const repair = await s.tickets.create({ caseId: c.id, title: "Replace the router", description: "", team: "maintenance", scope: { kind: "unit", unitId: "u1" }, priority: "p3", slaMinutes: null, playbookStep: null, guestFacing: false }, concierge);
-  const taken = await s.tickets.create({ caseId: c.id, title: "Call the provider", description: "", team: "guest_comms", scope: { kind: "unit", unitId: "u1" }, priority: "p3", slaMinutes: null, playbookStep: null, guestFacing: false }, concierge);
+  const repair = await s.tickets.create({ caseId: c.id, title: "Replace the router", description: "", team: "property_management", scope: { kind: "unit", unitId: "u1" }, priority: "p3", slaMinutes: null, playbookStep: null, guestFacing: false }, concierge);
+  const taken = await s.tickets.create({ caseId: c.id, title: "Call the provider", description: "", team: "guest_communication", scope: { kind: "unit", unitId: "u1" }, priority: "p3", slaMinutes: null, playbookStep: null, guestFacing: false }, concierge);
   await s.tickets.assign(taken.id, { assignee: "Mia Fischer" }, concierge);
   const cb = new CaseViewService(orm.em, noDocuments);
   expect((await cb.board({ scope: "all" }, { staffId: "lena", name: "Lena Meyer" })).needsYou[0]).toMatchObject({ caseId: c.id, needsYou: { reason: "guest_waiting" } });
@@ -54,7 +54,7 @@ it("gives the colleague who answers the guest the untaken guest-communication wo
 
   const tickets = await s.tickets.list({ caseId: c.id });
   const by = (step: string | null, title?: string) => tickets.find((t) => (title ? t.title === title : t.playbookStep === step))!;
-  expect(by("check_internet")).toMatchObject({ team: "guest_comms", assignee: "Lena Meyer", status: "todo" });
+  expect(by("check_internet")).toMatchObject({ team: "guest_communication", assignee: "Lena Meyer", status: "todo" });
   expect(by(HANDOVER_STEP).status).toBe("done");
   expect(by(null, "Replace the router").assignee).toBeNull();
   expect(by(null, "Call the provider").assignee).toBe("Mia Fischer");
@@ -108,7 +108,7 @@ it("gives guest-communication work opened while a colleague answers to that coll
   const assigned = s.published.find((e) => e.type === "ticket.assigned" && e.ticketId === check.id);
   expect(assigned?.actor).toEqual(lena);
   // Work of another team opened now is not hers.
-  const repair = await s.tickets.create({ caseId: c.id, title: "Replace the router", description: "", team: "maintenance", scope: { kind: "unit", unitId: "u1" }, priority: "p3", slaMinutes: null, playbookStep: null, guestFacing: false }, { type: "agent", agentId: "dispatcher" });
+  const repair = await s.tickets.create({ caseId: c.id, title: "Replace the router", description: "", team: "property_management", scope: { kind: "unit", unitId: "u1" }, priority: "p3", slaMinutes: null, playbookStep: null, guestFacing: false }, { type: "agent", agentId: "dispatcher" });
   expect(repair.assignee).toBeNull();
   const detail = await new CaseViewService(orm.em, noDocuments).detail(c.id, { staffId: "lena", name: "Lena Meyer" });
   expect(detail.card).toMatchObject({ stage: "assigned", needsYou: null });
@@ -117,8 +117,8 @@ it("gives guest-communication work opened while a colleague answers to that coll
 it("releases what the colleague took by answering and has not started when they hand back", async () => {
   const { s, settle, conv, c } = await waitingGuest();
   const ctrl = new ConversationsController(s.conversations, s.workflow);
-  const started = await s.tickets.create({ caseId: c.id, title: "Send a hotspot code", description: "", team: "guest_comms", scope: { kind: "unit", unitId: "u1" }, priority: "p3", slaMinutes: null, playbookStep: null, guestFacing: false }, concierge);
-  const given = await s.tickets.create({ caseId: c.id, title: "Call the provider", description: "", team: "guest_comms", scope: { kind: "unit", unitId: "u1" }, priority: "p3", slaMinutes: null, playbookStep: null, guestFacing: false }, concierge);
+  const started = await s.tickets.create({ caseId: c.id, title: "Send a hotspot code", description: "", team: "guest_communication", scope: { kind: "unit", unitId: "u1" }, priority: "p3", slaMinutes: null, playbookStep: null, guestFacing: false }, concierge);
+  const given = await s.tickets.create({ caseId: c.id, title: "Call the provider", description: "", team: "guest_communication", scope: { kind: "unit", unitId: "u1" }, priority: "p3", slaMinutes: null, playbookStep: null, guestFacing: false }, concierge);
   await ctrl.post(conv.id, { text: "Hi, I'm Lena.", audience: "everyone" }, lena);
   await settle();
   const check = (await s.tickets.list({ caseId: c.id })).find((t) => t.playbookStep === "check_internet")!;

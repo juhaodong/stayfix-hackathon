@@ -148,7 +148,7 @@ describe("4. ask the guest first", () => {
     const u2 = await em.findOneOrFail(UnitSchema, "u2");
     u2.name = "Spacious 3-bedroom in Oranienstraße";
     u2.bedrooms = 3;
-    u2.maxGuests = 6;
+    u2.maxOccupancy = 6;
     await em.flush();
     const { conv, fix } = await hotWater(s);
     await s.tickets.assign(fix.id, { assignee: "Tom Weber" }, lena);
@@ -181,8 +181,8 @@ describe("4. ask the guest first", () => {
 
   it("picks the repair over the chat job, and says 'takes longer' only when it is blocked or late", () => {
     const now = new Date("2026-11-26T17:30:00Z"); // 18:30 in Berlin
-    const ticket = (over: Record<string, unknown>) => ({ id: "t", team: "maintenance", guestFacing: true, status: "acknowledged", eta: null, dueAt: null, ...over }) as never;
-    const chat = ticket({ id: "chat", team: "guest_comms", status: "blocked" });
+    const ticket = (over: Record<string, unknown>) => ({ id: "t", team: "property_management", guestFacing: true, status: "acknowledged", eta: null, dueAt: null, ...over }) as never;
+    const chat = ticket({ id: "chat", team: "guest_communication", status: "blocked" });
     const option = { name: "Kreuzberg 204", address: "Oranienstraße 18", bedrooms: 2, maxGuests: 4, sameBuilding: false };
     const ask = (tickets: never[]) => moveQuestion({ guest: "Mei", option, tickets, appliance: "boiler", now, tz: BERLIN });
     expect(repairOf([chat, ticket({ id: "fix" })])).toMatchObject({ id: "fix" });
@@ -253,24 +253,24 @@ describe("5. times given to a model are local", () => {
 
 describe("6. internal words in what people read", () => {
   it("turns team kinds into plain words", () => {
-    expect(plainWords("Right now only guest_comms tickets are open, so nobody is going on site.")).toBe("Right now only guest communication tickets are open, so nobody is going on site.");
-    expect(plainWords("Open a local_ops ticket to bring a hotspot.")).toBe("Open a local team ticket to bring a hotspot.");
-    expect(plainWords("Give it to local_ops.")).toBe("Give it to the local team.");
-    expect(plainWords("Ask the local_ops team.")).toBe("Ask the local team.");
-    expect(plainWords("guest_comms should call the guest.")).toBe("guest communication should call the guest.");
+    expect(plainWords("Right now only guest_communication tickets are open, so nobody is going on site.")).toBe("Right now only guest communication tickets are open, so nobody is going on site.");
+    expect(plainWords("Open a property_management ticket to bring a hotspot.")).toBe("Open a Property Management ticket to bring a hotspot.");
+    expect(plainWords("Give it to property_management.")).toBe("Give it to Property Management.");
+    expect(plainWords("Ask the property_management team.")).toBe("Ask the Property Management team.");
+    expect(plainWords("guest_communication should call the guest.")).toBe("guest communication should call the guest.");
     expect(plainWords("The guest comms team knows.")).toBe("The guest communication team knows.");
     expect(plainWords("It is in_progress and waits for owner_approval.")).toBe("It is in progress and waits for owner approval.");
     expect(plainWords("Maintenance has the boiler.")).toBe("Maintenance has the boiler.");
   });
   it("is part of a suggestion's reason", () => {
-    expect(colleagueReason("only guest_comms tickets are open, so nobody brings a backup.", { tickets: [] })).toBe("Only guest communication tickets are open, so nobody brings a backup.");
+    expect(colleagueReason("only guest_communication tickets are open, so nobody brings a backup.", { tickets: [] })).toBe("Only guest communication tickets are open, so nobody brings a backup.");
   });
 });
 
 describe("past times and the cache", () => {
   it("does not say a time that has passed on work done in the chat", () => {
     const d = { messages: [] } as never;
-    const t = (eta: string) => ({ team: "guest_comms", status: "acknowledged", eta, assignee: "Lena Meyer" }) as never;
+    const t = (eta: string) => ({ team: "guest_communication", status: "acknowledged", eta, assignee: "Lena Meyer" }) as never;
     const now = new Date("2026-11-26T17:30:00Z");
     const fmt = (iso: string) => clock(new Date(iso));
     expect(colleagueReply(d, "Anna", { name: "Lena Meyer" }, t("2026-11-26T18:00:00Z"), null, fmt, "We expect it back by {eta}.", now)).toBe("Hi Anna, I'm Lena. We expect it back by 19:00.");
@@ -285,7 +285,7 @@ describe("past times and the cache", () => {
     const { s, copilot } = setup(model);
     const { conv, c } = await hotWater(s);
     const check = await s.tickets.create(
-      { caseId: c.id, title: "Check the boiler pressure log", description: "", team: "local_ops", scope: { kind: "unit", unitId: "u1" }, priority: "p3", slaMinutes: null, playbookStep: null, guestFacing: false },
+      { caseId: c.id, title: "Check the boiler pressure log", description: "", team: "property_management", scope: { kind: "unit", unitId: "u1" }, priority: "p3", slaMinutes: null, playbookStep: null, guestFacing: false },
       lena,
     );
     const reader = { name: "Lena Meyer" };

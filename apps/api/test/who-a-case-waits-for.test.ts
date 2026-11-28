@@ -8,7 +8,7 @@ import type { Actor } from "@stayfix/contracts";
 import { afterAll, beforeAll, beforeEach, expect, it } from "vitest";
 import { ReservationSchema, TeamSchema, UnitSchema } from "../src/entities/index.js";
 import { CaseViewService, noDocuments } from "../src/read/case-view/service.js";
-import { createTeam, createTestOrm, resetDb, services } from "./db.js";
+import { createTeam, createTestOrm, resetDb, services, legacyUnit, legacyReservation } from "./db.js";
 
 const concierge: Actor = { type: "agent", agentId: "concierge" };
 const jonasActor: Actor = { type: "staff", staffId: "jonas", name: "Jonas Becker" };
@@ -25,14 +25,14 @@ afterAll(async () => {
 beforeEach(async () => {
   await resetDb(orm);
   const em = orm.em.fork();
-  await createTeam(em, { manager: "m_arbio", id: "t_m", kind: "maintenance", name: "Maintenance Berlin", city: "Berlin", people: [{ id: "jonas", name: "Jonas Becker" }, { id: "tom", name: "Tom Weber" }], leadId: "jonas" });
-  await createTeam(em, { manager: "m_arbio", id: "t_c", kind: "guest_comms", name: "Guest Communication", city: null, people: [{ id: "lena", name: "Lena Meyer" }, { id: "mia", name: "Mia Fischer" }], onDutyId: "lena" });
-  await createTeam(em, { manager: "m_partner", id: "t_pm", kind: "maintenance", name: "Partner Maintenance", city: "Berlin", people: [{ id: "pia", name: "Pia Kurz" }] });
+  await createTeam(em, { manager: "7f3c2a10-5b8e-4c61-9d2f-0a1b2c3d4e5f", id: "t_m", kind: "property_management", name: "Maintenance Berlin", city: "Berlin", people: [{ id: "jonas", name: "Jonas Becker" }, { id: "tom", name: "Tom Weber" }], leadId: "jonas" });
+  await createTeam(em, { manager: "7f3c2a10-5b8e-4c61-9d2f-0a1b2c3d4e5f", id: "t_c", kind: "guest_communication", name: "Guest Communication", city: null, people: [{ id: "lena", name: "Lena Meyer" }, { id: "mia", name: "Mia Fischer" }], onDutyId: "lena" });
+  await createTeam(em, { manager: "m_partner", id: "t_pm", kind: "property_management", name: "Partner Maintenance", city: "Berlin", people: [{ id: "pia", name: "Pia Kurz" }] });
   // A partner's apartment with a guest in house, and a second Arbio guest.
-  em.create(UnitSchema, { id: "u3", code: "U3", name: "Unit u3", building: "b1", owner: "o1", manager: "m_partner", city: "Berlin", floor: 2, bedrooms: 1, maxGuests: 2, access: { type: "keypad", instructions: "x" }, wifi: { ssid: "t" }, appliances: [], houseRules: [], notes: null });
+  em.create(UnitSchema, legacyUnit({ id: "u3", code: "U3", name: "Unit u3", building: "b1", owner: "o1", manager: "m_partner", city: "Berlin", floor: 2, bedrooms: 1, maxGuests: 2, access: { type: "keypad", instructions: "x" }, wifi: { ssid: "t" }, appliances: [], houseRules: [], notes: null }));
   const day = 86_400_000;
   for (const [id, unit, name] of [["r2", "u2", "Ben Test"], ["r3", "u3", "Cleo Test"]] as const) {
-    em.create(ReservationSchema, { id, code: id.toUpperCase(), unit, guest: { name, email: `${id}@example.com`, language: "en" }, checkIn: new Date(Date.now() - day), checkOut: new Date(Date.now() + 2 * day), guests: 2, channel: "direct", status: "in_house", purpose: "leisure" });
+    em.create(ReservationSchema, legacyReservation({ id, code: id.toUpperCase(), unit, guest: { name, email: `${id}@example.com`, language: "en" }, checkIn: new Date(Date.now() - day), checkOut: new Date(Date.now() + 2 * day), guests: 2, channel: "direct", status: "in_house", purpose: "leisure" }));
   }
   await em.flush();
 });
@@ -54,9 +54,9 @@ it("puts the guest under 'Needs you now' only for the colleague asked; a lead se
   await s.tickets.assign(fix.id, { assignee: "Tom Weber" }, { type: "staff", staffId: "tom", name: "Tom Weber" });
   const now = new Date();
   // Lena was asked: hers, and the panel says so; the banner's facts name her.
-  const lena = await cb.board({ scope: "all", team: "guest_comms" }, LENA, now);
+  const lena = await cb.board({ scope: "all", team: "guest_communication" }, LENA, now);
   expect(lena.needsYou.map((x) => x.caseId)).toEqual([c.id]);
-  const lenaPanel = await cb.detail(c.id, LENA, { team: "guest_comms" }, now);
+  const lenaPanel = await cb.detail(c.id, LENA, { team: "guest_communication" }, now);
   expect(lenaPanel).toMatchObject({ status: "Waiting for you", pulledIn: { id: "lena", name: "Lena Meyer" } });
 
   // Jonas (ops lead, no team): Lena's, with who and since when; the header names her.
@@ -74,7 +74,7 @@ it("puts the guest under 'Needs you now' only for the colleague asked; a lead se
   expect((await cb.detail(c.id, JONAS, {}, later)).status).toBe("Waiting for you");
 
   // As the maintenance lead (his own team), a guest communication wait is not his to chase.
-  const asLead = await cb.board({ scope: "all", team: "maintenance" }, JONAS, later);
+  const asLead = await cb.board({ scope: "all", team: "property_management" }, JONAS, later);
   expect(asLead.waitingForOthers?.map((x) => x.caseId)).toContain(c.id);
 });
 
@@ -84,9 +84,9 @@ it("once a colleague writes to the guest nobody is 'asked' any more, and the gue
   await s.conversations.setMode(conv.id, { mode: "assisted", assigneeId: "jonas", assigneeName: "Jonas Becker" }, jonasActor);
   await s.conversations.post(conv.id, { role: "staff", text: "Hi Anna, Jonas here.", audience: "everyone", author: { id: "jonas", name: "Jonas Becker" } }, jonasActor);
   await s.conversations.post(conv.id, { role: "guest", text: "When does someone come?", audience: "everyone" }, { type: "guest" });
-  const panel = await cb.detail(c.id, LENA, { team: "guest_comms" });
+  const panel = await cb.detail(c.id, LENA, { team: "guest_communication" });
   expect(panel.pulledIn).toBeNull();
-  const lena = await cb.board({ scope: "all", team: "guest_comms" }, LENA);
+  const lena = await cb.board({ scope: "all", team: "guest_communication" }, LENA);
   expect(lena.waitingForOthers?.find((x) => x.caseId === c.id)?.waitingFor?.name).toBe("Jonas");
   expect((await cb.board({ scope: "all" }, JONAS)).needsYou.map((x) => x.caseId)).toContain(c.id);
 });
@@ -94,7 +94,7 @@ it("once a colleague writes to the guest nobody is 'asked' any more, and the gue
 it("says a colleague's real load on 'Who takes this?'", async () => {
   const { s, cb } = await askedForPerson();
   // A guest communication job nobody has taken, in a case of its own.
-  const t = await s.tickets.create({ caseId: null, title: "Call the guest back", description: "Call the guest back about the invoice.", team: "guest_comms", scope: { kind: "unit", unitId: "u2" }, priority: "p3", slaMinutes: 60, playbookStep: null, guestFacing: false }, jonasActor);
+  const t = await s.tickets.create({ caseId: null, title: "Call the guest back", description: "Call the guest back about the invoice.", team: "guest_communication", scope: { kind: "unit", unitId: "u2" }, priority: "p3", slaMinutes: 60, playbookStep: null, guestFacing: false }, jonasActor);
   const d = await cb.detail(t.caseId!, JONAS);
   const callout = d.fix.callouts.find((x) => x.kind === "unassigned");
   // Lena has Anna waiting for her: never "No open work right now".
@@ -125,9 +125,9 @@ it("a job marked done that the guest says is not fixed needs the worker's team a
   expect(jonas).toMatchObject({ next: "you", needsYou: { reason: "not_fixed" } });
   expect(jonas!.line).toMatch(/^Anna says it is not fixed\. Tom marked it done at \d\d:\d\d\.$/);
   // Lena (guest communication): it waits for Tom.
-  const lena = await cb.board({ scope: "all", team: "guest_comms" }, LENA);
+  const lena = await cb.board({ scope: "all", team: "guest_communication" }, LENA);
   expect(lena.waitingForOthers?.find((x) => x.caseId === c.id)).toMatchObject({ waitingFor: { name: "Tom" } });
-  expect((await cb.detail(c.id, LENA, { team: "guest_comms" })).status).toBe("Waiting for Tom");
+  expect((await cb.detail(c.id, LENA, { team: "guest_communication" })).status).toBe("Waiting for Tom");
   // Tom accepts it again: the next move happened.
   await s.tickets.changeStatus(fix.id, { to: "acknowledged" }, tom);
   expect((await cb.board({ scope: "all" }, JONAS)).needsYou.find((x) => x.caseId === c.id)?.needsYou?.reason).not.toBe("not_fixed");
@@ -143,7 +143,7 @@ it("puts a waiting conversation without a case among the guests waiting, longest
   await s.conversations.setMember(conv.id, { id: "lena", name: "Lena Meyer" }, true, { type: "staff", staffId: "lena", name: "Lena Meyer" });
   await s.conversations.setMode(conv.id, { mode: "assisted", assigneeId: "lena", assigneeName: "Lena Meyer" }, { type: "staff", staffId: "lena", name: "Lena Meyer" });
   await s.conversations.post(conv.id, { role: "guest", text: "Where do I park?", audience: "everyone" }, { type: "guest" });
-  const lena = await cb.board({ scope: "all", team: "guest_comms" }, LENA);
+  const lena = await cb.board({ scope: "all", team: "guest_communication" }, LENA);
   expect(lena.needsYou.map((x) => x.conversationId ?? x.caseId)).toEqual([c.id, conv.id]);
 });
 
@@ -188,7 +188,7 @@ it("counts load within the viewer's manager, only real pull-ins and guests still
   const ben = await s.conversations.findOrStart({ reservationId: "r2", channel: "app_chat" });
   await s.conversations.setMember(ben.id, { id: "lena", name: "Lena Meyer" }, true, { type: "staff", staffId: "lena", name: "Lena Meyer" });
   // A guest communication job nobody has taken, on the partner's apartment.
-  const t = await s.tickets.create({ caseId: null, title: "Call the guest back", description: "Call back.", team: "guest_comms", scope: { kind: "unit", unitId: "u3" }, priority: "p3", slaMinutes: 60, playbookStep: null, guestFacing: false }, jonasActor);
+  const t = await s.tickets.create({ caseId: null, title: "Call the guest back", description: "Call back.", team: "guest_communication", scope: { kind: "unit", unitId: "u3" }, priority: "p3", slaMinutes: 60, playbookStep: null, guestFacing: false }, jonasActor);
   const cb = partner.cb;
   const note = async (manager?: string) => {
     const d = await cb.detail(t.caseId!, { staffId: "katrin", name: "Katrin Huber" }, manager ? { manager } : {});
@@ -204,19 +204,19 @@ it("everyone asked is asked, and after 20 minutes the whole guest communication 
   await s.conversations.setMember(conv.id, { id: "mia", name: "Mia Fischer" }, true, concierge);
   const now = new Date();
   const mia = { staffId: "mia", name: "Mia Fischer" };
-  expect((await cb.board({ scope: "all", team: "guest_comms" }, mia, now)).needsYou.map((x) => x.caseId)).toContain(c.id);
-  expect((await cb.detail(c.id, mia, { team: "guest_comms" }, now)).askedToAnswer?.map((x) => x.id)).toEqual(["lena", "mia"]);
+  expect((await cb.board({ scope: "all", team: "guest_communication" }, mia, now)).needsYou.map((x) => x.caseId)).toContain(c.id);
+  expect((await cb.detail(c.id, mia, { team: "guest_communication" }, now)).askedToAnswer?.map((x) => x.id)).toEqual(["lena", "mia"]);
   // Mia leaves; 25 minutes on, nobody answered: she has it again as one of the team.
   await s.conversations.setMember(conv.id, { id: "mia", name: "Mia Fischer" }, false, { type: "staff", staffId: "mia", name: "Mia Fischer" });
   const later = new Date(now.getTime() + 25 * 60_000);
-  expect((await cb.board({ scope: "all", team: "guest_comms" }, mia, now)).waitingForOthers?.map((x) => x.caseId)).toContain(c.id);
-  const card = (await cb.board({ scope: "all", team: "guest_comms" }, mia, later)).needsYou.find((x) => x.caseId === c.id);
+  expect((await cb.board({ scope: "all", team: "guest_communication" }, mia, now)).waitingForOthers?.map((x) => x.caseId)).toContain(c.id);
+  const card = (await cb.board({ scope: "all", team: "guest_communication" }, mia, later)).needsYou.find((x) => x.caseId === c.id);
   expect(card?.line).toBe("Lena has not answered for 25 min.");
 });
 
 it("gives Jonas a partner's work that needs someone as the partner's, and Katrin as hers", async () => {
   const s = services(orm);
-  const t = await s.tickets.create({ caseId: null, title: "Leak under the sink", description: "Water under the sink.", team: "maintenance", scope: { kind: "unit", unitId: "u3" }, priority: "p2", slaMinutes: 60, playbookStep: null, guestFacing: false }, jonasActor);
+  const t = await s.tickets.create({ caseId: null, title: "Leak under the sink", description: "Water under the sink.", team: "property_management", scope: { kind: "unit", unitId: "u3" }, priority: "p2", slaMinutes: 60, playbookStep: null, guestFacing: false }, jonasActor);
   const cb = new CaseViewService(orm.em, noDocuments);
   const jonas = await cb.board({ scope: "all" }, JONAS);
   expect(jonas.needsYou.map((x) => x.caseId)).not.toContain(t.caseId);

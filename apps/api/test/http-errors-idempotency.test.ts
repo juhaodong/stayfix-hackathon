@@ -37,7 +37,7 @@ beforeAll(async () => {
   await resetDb(orm);
   // A partner manager's person (Katrin, of m_partner) to check that "missing" and "not yours" read alike.
   const em = orm.em.fork();
-  await createTeam(em, { manager: "m_partner", id: "t_p", kind: "maintenance", name: "Partner Maintenance", city: "Berlin", people: [{ id: "katrin", name: "Katrin Huber" }] });
+  await createTeam(em, { manager: "m_partner", id: "t_p", kind: "property_management", name: "Partner Maintenance", city: "Berlin", people: [{ id: "katrin", name: "Katrin Huber" }] });
   await em.flush();
   class TestApp {}
   Module({
@@ -115,8 +115,8 @@ it("a refusal is not kept: after the state changed, the same act's repeat runs",
   const conv = await s.conversations.findOrStart({ reservationId: "r1", channel: "app_chat" });
   const c = await s.cases.open({ conversationId: conv.id, playbookId: "no_hot_water", summary: "No hot water" }, { type: "agent", agentId: "concierge" });
   const unit = { kind: "unit" as const, unitId: "u1" };
-  const x = await s.tickets.create({ caseId: c.id, title: "Fix the boiler", description: "", priority: "p2", slaMinutes: null, playbookStep: null, team: "maintenance", scope: unit, guestFacing: true }, LENA_ACTOR);
-  const y = await s.tickets.create({ caseId: c.id, title: "Bring a heater", description: "", priority: "p3", slaMinutes: null, playbookStep: null, team: "maintenance", scope: unit, guestFacing: false }, LENA_ACTOR);
+  const x = await s.tickets.create({ caseId: c.id, title: "Fix the boiler", description: "", priority: "p2", slaMinutes: null, playbookStep: null, team: "property_management", scope: unit, guestFacing: true }, LENA_ACTOR);
+  const y = await s.tickets.create({ caseId: c.id, title: "Bring a heater", description: "", priority: "p3", slaMinutes: null, playbookStep: null, team: "property_management", scope: unit, guestFacing: false }, LENA_ACTOR);
   const make = () =>
     fetch(`${base}/jobs/${y.id}/set-guest-facing`, { method: "POST", headers: { "content-type": "application/json", "idempotency-key": "k-wait", ...LENA }, body: JSON.stringify({ guestFacing: true }) });
   const refused = await make();
@@ -133,7 +133,7 @@ it("an owner's decision sent again with its key is decided once", async () => {
   const s = services(orm);
   const conv = await s.conversations.findOrStart({ reservationId: "r1", channel: "app_chat" });
   const c = await s.cases.open({ conversationId: conv.id, playbookId: "no_hot_water", summary: "No hot water" }, { type: "agent", agentId: "concierge" });
-  const t = await s.tickets.create({ caseId: c.id, title: "Replace the boiler", description: "", priority: "p2", slaMinutes: null, playbookStep: null, team: "maintenance", scope: { kind: "unit", unitId: "u1" }, guestFacing: false }, LENA_ACTOR);
+  const t = await s.tickets.create({ caseId: c.id, title: "Replace the boiler", description: "", priority: "p2", slaMinutes: null, playbookStep: null, team: "property_management", scope: { kind: "unit", unitId: "u1" }, guestFacing: false }, LENA_ACTOR);
   await s.owners.estimate(t.id, { amountEur: 900 }, LENA_ACTOR);
   const owner = { "content-type": "application/json", "idempotency-key": "k-own", "x-owner-id": "o1", "x-owner-name": "Helga Test" };
   // The owner decides the decision: its id is on the repair's approval.

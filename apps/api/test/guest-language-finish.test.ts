@@ -23,7 +23,7 @@ import { GuestDelivery } from "../src/translate/guest-delivery.js";
 import { TranslationReaction } from "../src/translate/translation.reaction.js";
 import { TranslationWarmer } from "../src/translate/translation-warmer.js";
 import { CACHE_VERSION, maskNumbers, maskValues, plausible, refusedSentences, TranslationService, translationKey, unmaskNumbers } from "../src/translate/translation.service.js";
-import { createTeam, createTestOrm, resetDb, services } from "./db.js";
+import { createTeam, createTestOrm, resetDb, services, equipmentOf, legacyUnit } from "./db.js";
 import { askedToTranslate, scriptedModel } from "./mock-model.js";
 
 const concierge: Actor = { type: "agent", agentId: "concierge" };
@@ -41,11 +41,11 @@ afterAll(async () => {
 beforeEach(async () => {
   await resetDb(orm);
   const em = orm.em.fork();
-  await createTeam(em, { manager: "m_arbio", id: "t_c", kind: "guest_comms", name: "Guest Communication", city: null, people: [{ id: "lena", name: "Lena Meyer" }], onDutyId: "lena" });
-  await createTeam(em, { manager: "m_arbio", id: "t_m", kind: "maintenance", name: "Maintenance Berlin", city: "Berlin", people: [] });
-  await createTeam(em, { manager: "m_arbio", id: "t_l", kind: "local_ops", name: "Local Ops Berlin", city: "Berlin", people: [{ id: "marta", name: "Marta Klein" }] });
+  await createTeam(em, { manager: "7f3c2a10-5b8e-4c61-9d2f-0a1b2c3d4e5f", id: "t_c", kind: "guest_communication", name: "Guest Communication", city: null, people: [{ id: "lena", name: "Lena Meyer" }], onDutyId: "lena" });
+  await createTeam(em, { manager: "7f3c2a10-5b8e-4c61-9d2f-0a1b2c3d4e5f", id: "t_m", kind: "property_management", name: "Maintenance Berlin", city: "Berlin", people: [] });
+  await createTeam(em, { manager: "7f3c2a10-5b8e-4c61-9d2f-0a1b2c3d4e5f", id: "t_l", kind: "property_management", name: "Local Ops Berlin", city: "Berlin", people: [{ id: "marta", name: "Marta Klein" }] });
   const u1 = await em.findOneOrFail(UnitSchema, "u1");
-  u1.appliances = [{ kind: "boiler", model: "Vaillant ecoTEC plus", selfHelpSteps: ["Open the cupboard left of the sink.", "Press the flame button for 3 seconds."] }];
+  u1.equipmentAndAmenities = equipmentOf([{ kind: "boiler", model: "Vaillant ecoTEC plus", selfHelpSteps: ["Open the cupboard left of the sink.", "Press the flame button for 3 seconds."] }]);
   await em.flush();
 });
 
@@ -329,8 +329,7 @@ describe("3. a rule line with values: the move", () => {
     it(`in ${lang}: every value byte for byte (a password with letters, a network, a key box), cached without them; the note after, as written`, async () => {
       const em = orm.em.fork();
       const u2 = await em.findOneOrFail(UnitSchema, "u2");
-      u2.wifi = { ssid: "Stay-U2" };
-      u2.access = { type: "keybox", instructions: "Key box A3 by the door. Type the code." };
+      Object.assign(u2, { profile: { ...u2.profile, wifiDetails: { ssid: "Stay-U2", password: null, routerLocation: null, instructions: null } }, accessInfo: legacyUnit({ id: "u2", access: { instructions: "Key box A3 by the door. Type the code." } }).accessInfo });
       await setSecret(em, { unitId: "u2", which: "wifi", secret: "SunnyFlat!", by: "test" });
       await setSecret(em, { unitId: "u2", which: "door", secret: "4711", by: "test" });
       await em.flush();
@@ -461,8 +460,7 @@ describe("values, faithful translation, refusals and the model", () => {
       const em = orm.em.fork();
       const u2 = await em.findOneOrFail(UnitSchema, "u2");
       u2.floor = 3;
-      u2.wifi = { ssid: "Stay-U2" };
-      u2.access = { type: "keybox", instructions: "Key box on floor 3, A3 by the door. Code 4711, again 4711." };
+      Object.assign(u2, { profile: { ...u2.profile, wifiDetails: { ssid: "Stay-U2", password: null, routerLocation: null, instructions: null } }, accessInfo: legacyUnit({ id: "u2", access: { instructions: "Key box on floor 3, A3 by the door. Code 4711, again 4711." } }).accessInfo });
       await setSecret(em, { unitId: "u2", which: "wifi", secret: "Sunny13Flat", by: "test" });
       await setSecret(em, { unitId: "u2", which: "door", secret: "4711", by: "test" });
       await em.flush();

@@ -10,6 +10,7 @@ import { Module, UnauthorizedException, type ExecutionContext, type INestApplica
 import { Reflector } from "@nestjs/core";
 import { EventEmitterModule } from "@nestjs/event-emitter";
 import { Test } from "@nestjs/testing";
+import { ORGANISATION_ID } from "@stayfix/contracts";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { AppModule, HTTP_GLOBALS } from "../src/app.module.js";
 import { currentSecret } from "../src/domain/access-codes.js";
@@ -30,9 +31,11 @@ import { wireDemoListeners } from "../src/seed/listeners.js";
 import { StreamModule } from "../src/stream/stream.module.js";
 import { createTestOrm, services } from "./db.js";
 
-const LENA = { "x-staff-id": "lena", "x-staff-name": "Lena Meyer" };
+const LENA_ID = "80204b2637f39f058f9823c3";
+const JONAS_ID = "8f743b3dd2a2a18bd68c8663";
+const LENA = { "x-staff-id": LENA_ID, "x-staff-name": "Lena Hartmann" };
 const NOBODY = {};
-const OWNER = { "x-owner-id": "o_kaiser", "x-owner-name": "Kaiser Immobilien GmbH" };
+const OWNER = { "x-owner-id": "7744564f62565b04b93a2314", "x-owner-name": "Lindenhof Grundbesitz GmbH" };
 
 // ---------------------------------------------------------------------------------------------
 // The walk: every route of the app, through the real guard, without headers and as an owner.
@@ -67,7 +70,7 @@ async function guardSays(route: Route, headers: Record<string, string>): Promise
   const req = { method: "GET", path: `/${route.name}`, params: {}, query: {}, body: {}, header: (h: string) => headers[h.toLowerCase()] };
   const ctx = { getType: () => "http", getHandler: () => route.handler, getClass: () => Object, switchToHttp: () => ({ getRequest: () => req }) } as unknown as ExecutionContext;
   // Not reached for a caller who is not staff: a guard that asked it would fail here.
-  const access = { partnerOf: async () => null, isColleague: async (id: string) => id === "lena" } as unknown as AccessService;
+  const access = { partnerOf: async () => null, isColleague: async (id: string) => id === LENA_ID, isExternal: async () => false } as unknown as AccessService;
   try {
     await new AccessGuard(new Reflector(), access).canActivate(ctx);
     return "pass";
@@ -123,7 +126,7 @@ describe("the walk: every route of the app", () => {
   });
 
   it("a colleague passes the guard everywhere (their manager's scope and each handler's checks follow)", async () => {
-    for (const r of routes) expect(await guardSays(r, { "x-staff-id": "lena" }), r.name).toBe("pass");
+    for (const r of routes) expect(await guardSays(r, { "x-staff-id": LENA_ID }), r.name).toBe("pass");
   });
 });
 
@@ -156,10 +159,10 @@ beforeAll(async () => {
   const s = services(orm);
   const done = wireDemoListeners({ orm, emitter: s.emitter, conversations: s.conversations, tickets: s.tickets, workflow: s.workflow });
   await seedDemo({ orm, conversations: s.conversations, cases: s.cases, tickets: s.tickets, workflow: s.workflow, owners: s.owners, settle: done });
-  const c = await orm.em.fork().findOneOrFail(CaseSchema, { origin: "guest", status: { $nin: ["resolved", "closed"] }, unit: { manager: "m_arbio" } }, { populate: ["unit"], orderBy: { createdAt: "desc" } });
+  const c = await orm.em.fork().findOneOrFail(CaseSchema, { origin: "guest", status: { $nin: ["resolved", "closed"] }, unit: { manager: ORGANISATION_ID } }, { populate: ["unit"], orderBy: { createdAt: "desc" } });
   caseId = c.id;
   conversationId = c.conversation.id;
-  unitCode = c.unit.code;
+  unitCode = c.unit.idReference;
   unitId = c.unit.id;
   class TestApp {}
   Module({
@@ -215,9 +218,9 @@ describe("the sweep's worst cases, without headers", () => {
     const X = { "x-staff-id": "x", "x-staff-name": "X" };
     expect((await call("GET", `/cases/${caseId}`, X)).status).toBe(401);
     expect((await call("POST", `/cases/${caseId}/notes`, X, { text: "From x" })).status).toBe(401);
-    expect((await call("POST", `/cases/${caseId}/notes?staff=jonas`, NOBODY, { text: "From ?staff=" })).status).toBe(401);
+    expect((await call("POST", `/cases/${caseId}/notes?staff=${JONAS_ID}`, NOBODY, { text: "From ?staff=" })).status).toBe(401);
     expect((await call("GET", `/cases/${caseId}?staff=x`, NOBODY)).status).toBe(401);
-    expect((await call("GET", `/cases/${caseId}?staff=jonas`, NOBODY)).status).toBe(200);
+    expect((await call("GET", `/cases/${caseId}?staff=${JONAS_ID}`, NOBODY)).status).toBe(200);
     expect(await orm.em.fork().count(MessageSchema, { conversation: conversationId, text: { $in: ["From x", "From ?staff="] } })).toBe(0);
   });
 
@@ -229,7 +232,7 @@ describe("the sweep's worst cases, without headers", () => {
 
 describe("the guest app's routes serve only what its guest may see", () => {
   it("the guest snapshot of their own conversation, never a team note", async () => {
-    await services(orm).conversations.post(conversationId, { role: "staff", text: "TEAM ONLY: check the boiler's warranty", audience: "team" }, { type: "staff", staffId: "lena", name: "Lena Meyer" });
+    await services(orm).conversations.post(conversationId, { role: "staff", text: "TEAM ONLY: check the boiler's warranty", audience: "team" }, { type: "staff", staffId: LENA_ID, name: "Lena Hartmann" });
     const r = await call("GET", `/stream/conversations/${conversationId}/guest-snapshot`, NOBODY);
     expect(r.status).toBe(200);
     expect(r.text).not.toContain("TEAM ONLY");
@@ -238,11 +241,11 @@ describe("the guest app's routes serve only what its guest may see", () => {
   it("a photo of a message to everyone, but never a team note's photo", async () => {
     const s = services(orm);
     const guest = await s.conversations.post(conversationId, { role: "guest", text: "Look", audience: "everyone", photos: [{ mediaType: "image/png", data: Buffer.from("guest-png") }] }, { type: "guest" });
-    const team = await s.conversations.post(conversationId, { role: "staff", text: "The meter", audience: "team", photos: [{ mediaType: "image/png", data: Buffer.from("team-png") }] }, { type: "staff", staffId: "lena", name: "Lena Meyer" });
+    const team = await s.conversations.post(conversationId, { role: "staff", text: "The meter", audience: "team", photos: [{ mediaType: "image/png", data: Buffer.from("team-png") }] }, { type: "staff", staffId: LENA_ID, name: "Lena Hartmann" });
     expect((await call("GET", `/attachments/${guest.attachments[0]!.id}`, NOBODY)).status).toBe(200);
     expect((await call("GET", `/attachments/${team.attachments[0]!.id}`, NOBODY)).status).toBe(404);
     // A colleague still reads the team note's photo (`?staff=` for an <img>).
-    expect((await call("GET", `/attachments/${team.attachments[0]!.id}?staff=lena`, NOBODY)).status).toBe(200);
+    expect((await call("GET", `/attachments/${team.attachments[0]!.id}?staff=${LENA_ID}`, NOBODY)).status).toBe(200);
     expect(await orm.em.fork().count(AttachmentSchema, { ownerId: team.id })).toBe(1);
   });
 
@@ -251,6 +254,6 @@ describe("the guest app's routes serve only what its guest may see", () => {
     const notes = await call("GET", `/conversations/${conversationId}/messages?internal=1`, LENA);
     expect(notes.status).toBe(200);
     expect(notes.text).toContain("TEAM ONLY");
-    expect((await orm.em.fork().findOneOrFail(UnitSchema, unitId)).code).toBe(unitCode);
+    expect((await orm.em.fork().findOneOrFail(UnitSchema, unitId)).idReference).toBe(unitCode);
   });
 });

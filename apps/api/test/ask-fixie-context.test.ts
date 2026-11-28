@@ -16,7 +16,7 @@ import { AssistantFactsService, collectRefs, withoutAccess, type AssistantRef } 
 import { JobViewService } from "../src/read/job-view.js";
 import { CaseViewService, noDocuments } from "../src/read/case-view/service.js";
 import { RoomFactsService } from "../src/read/room-facts.service.js";
-import { createTeam, createTestOrm, resetDb, services } from "./db.js";
+import { createTeam, createTestOrm, resetDb, services, legacyUnit, legacyReservation, legacyBuilding } from "./db.js";
 import { scriptedModel } from "./mock-model.js";
 
 const agent: Actor = { type: "agent", agentId: "concierge" };
@@ -35,12 +35,12 @@ beforeEach(async () => {
   await resetDb(orm);
   // A partner's building and apartment with a guest in house: Katrin's board shows only this one.
   const em = orm.em.fork();
-  em.create(BuildingSchema, { id: "b2", name: "Partner 1", city: "Berlin", address: "Partnerweg 1, Berlin", country: "DE" });
+  em.create(BuildingSchema, legacyBuilding({ id: "b2", name: "Partner 1", city: "Berlin", address: "Partnerweg 1, Berlin", country: "DE" }));
   const u1 = await em.findOneOrFail(UnitSchema, "u1");
-  em.create(UnitSchema, { ...u1, id: "u3", code: "PAR-TNR-301", name: "Unit u3", building: "b2", manager: "m_partner", owner: "o1" } as never);
-  em.create(ReservationSchema, { id: "r3", code: "R-3", unit: "u3", guest: { name: "Pia Partner", email: "pia@example.com", language: "en" }, checkIn: new Date(Date.now() - DAY), checkOut: new Date(Date.now() + 2 * DAY), guests: 1, channel: "direct", status: "in_house", purpose: "leisure" });
+  em.create(UnitSchema, legacyUnit({ ...u1, id: "u3", code: "PAR-TNR-301", name: "Unit u3", building: "b2", manager: "m_partner", owner: "o1" }) as never);
+  em.create(ReservationSchema, legacyReservation({ id: "r3", code: "R-3", unit: "u3", guest: { name: "Pia Partner", email: "pia@example.com", language: "en" }, checkIn: new Date(Date.now() - DAY), checkOut: new Date(Date.now() + 2 * DAY), guests: 1, channel: "direct", status: "in_house", purpose: "leisure" }));
   // The partner's people: Katrin and Paul (their scope is derived from these).
-  await createTeam(em, { id: "t_partner", kind: "maintenance", name: "Partner Maintenance", city: "Berlin", manager: "m_partner", people: [{ id: "katrin", name: "Katrin Huber" }, { id: "paul", name: "Paul Partner" }], leadId: "katrin", onDutyId: null, about: null });
+  await createTeam(em, { id: "t_partner", kind: "property_management", name: "Partner Maintenance", city: "Berlin", manager: "m_partner", people: [{ id: "katrin", name: "Katrin Huber" }, { id: "paul", name: "Paul Partner" }], leadId: "katrin", onDutyId: null, about: null });
   await em.flush();
 });
 
@@ -64,7 +64,7 @@ function wired(s: ReturnType<typeof services>, model?: ReturnType<typeof scripte
   return { facts, assistant, agents, access };
 }
 
-async function ask(assistant: AssistantService, text: string, board: { manager?: string; team?: "guest_comms" } = {}, actor: Actor = jonas) {
+async function ask(assistant: AssistantService, text: string, board: { manager?: string; team?: "guest_communication" } = {}, actor: Actor = jonas) {
   const q: UIMessage = { id: "q1", role: "user", parts: [{ type: "text", text }] };
   const chunks: UIMessageChunk[] = [];
   for await (const c of assistant.chat([q], { path: "/board" }, actor, board) as unknown as AsyncIterable<UIMessageChunk>) chunks.push(c);
@@ -98,7 +98,7 @@ it("open_promises comes from state: a time told, a job on hold the guest waits o
   await s.tickets.changeStatus(fix.id, { to: "acknowledged" }, tom);
   await s.tickets.setEta(fix.id, { eta: new Date(Date.now() + 3_600_000).toISOString() }, tom);
   const check = await s.tickets.create(
-    { caseId: c.id, title: "Check hot water before next arrival at U1", description: "", team: "local_ops", scope: { kind: "unit", unitId: "u1" }, priority: "p2", slaMinutes: null, playbookStep: "precheck_next_arrival", guestFacing: false },
+    { caseId: c.id, title: "Check hot water before next arrival at Unit u1", description: "", team: "property_management", scope: { kind: "unit", unitId: "u1" }, priority: "p2", slaMinutes: null, playbookStep: "precheck_next_arrival", guestFacing: false },
     { type: "agent", agentId: "dispatcher" },
     undefined,
     { dueAt: new Date(Date.now() + 2 * 3_600_000) },
@@ -130,7 +130,7 @@ it("a partner's person reads only their manager's cases, and the references only
     { key: arbio.fix.key, unitCode: "U1", caseId: arbio.c.id, title: "No hot water", guest: "Anna Test" },
     { key: partner.fix.key, unitCode: "PAR-TNR-301", caseId: partner.c.id, title: "No hot water", guest: "Pia Partner" },
   ]);
-  const text = `${arbio.fix.key} at U1 for Anna Test; ${partner.fix.key} at PAR-TNR-301 for Pia Partner.`;
+  const text = `${arbio.fix.key} at Unit u1 for Anna Test; ${partner.fix.key} at PAR-TNR-301 for Pia Partner.`;
   const forKatrin = await facts.references(text, named, katrin);
   const shown = new Set([partner.c.id]);
   expect(forKatrin.length).toBeGreaterThan(0);
@@ -153,7 +153,7 @@ it("the console answer carries its references next to the text, before it finish
   const arbio = await guestCase(s, "r1", "No hot water");
   const { model, prompts } = scriptedModel([
     { tools: [{ name: "what_waits", input: {} }] },
-    { text: `Pia Partner waits longest: nobody has taken ${partner.fix.key} at PAR-TNR-301. Anna Test at U1 waits on ${arbio.fix.key}.` },
+    { text: `Pia Partner waits longest: nobody has taken ${partner.fix.key} at PAR-TNR-301. Anna Test at Unit u1 waits on ${arbio.fix.key}.` },
   ]);
   const { assistant } = wired(s, model);
   const { chunks, refs, text } = await ask(assistant, "Who is waiting longest?", { manager: "m_partner" }, { type: "staff", staffId: "katrin", name: "Katrin Huber" });
@@ -219,7 +219,7 @@ it("Katrin without a board query: the three new tools, the four old ones and the
   const s = services(orm);
   const arbio = await guestCase(s, "r1", "No hot water");
   const partner = await guestCase(s, "r3", "No hot water either");
-  const { model, prompts } = scriptedModel([{ tools: everyTool(arbio.fix.key) }, { text: `${partner.fix.key} at PAR-TNR-301 for Pia Partner; ${arbio.fix.key} for ${ARBIO_GUEST} at U1.` }]);
+  const { model, prompts } = scriptedModel([{ tools: everyTool(arbio.fix.key) }, { text: `${partner.fix.key} at PAR-TNR-301 for Pia Partner; ${arbio.fix.key} for ${ARBIO_GUEST} at Unit u1.` }]);
   const { assistant } = wired(s, model);
   // No `board` in the request (an old tab, a hand-made request): the server still knows who Katrin is.
   const { refs } = await ask(assistant, "Who is waiting?", {}, { type: "staff", staffId: "katrin", name: "Katrin Huber" });
@@ -227,7 +227,7 @@ it("Katrin without a board query: the three new tools, the four old ones and the
   expect(seen).toContain("PAR-TNR-301");
   expect(seen).not.toContain(ARBIO_GUEST);
   // The Arbio job's title never comes back (its key is in the model's own tool call, which asked for it).
-  expect(seen).not.toContain("No hot water at U1");
+  expect(seen).not.toContain("No hot water at Unit u1");
   expect(refs.map((r) => r.label).sort()).toEqual([partner.fix.key, "PAR-TNR-301", "Pia Partner"].sort());
 });
 
@@ -239,9 +239,9 @@ it("a board's manager only narrows: Lena on the partner's board reads the partne
   await ask(wired(s, lena.model).assistant, "Who is waiting?", { manager: "m_partner" }, { type: "staff", staffId: "lena", name: "Lena Meyer" });
   expect(toolResults(lena.prompts)).not.toContain(ARBIO_GUEST);
   const katrin = scriptedModel([{ tools: [{ name: "what_waits", input: {} }, { name: "find_tickets", input: {} }] }, { text: "ok" }]);
-  await ask(wired(s, katrin.model).assistant, "Who is waiting?", { manager: "m_arbio" }, { type: "staff", staffId: "katrin", name: "Katrin Huber" });
+  await ask(wired(s, katrin.model).assistant, "Who is waiting?", { manager: "7f3c2a10-5b8e-4c61-9d2f-0a1b2c3d4e5f" }, { type: "staff", staffId: "katrin", name: "Katrin Huber" });
   expect(toolResults(katrin.prompts)).not.toContain(ARBIO_GUEST);
-  expect(toolResults(katrin.prompts)).not.toContain("No hot water at U1");
+  expect(toolResults(katrin.prompts)).not.toContain("No hot water at Unit u1");
   void arbio;
   expect(toolResults(katrin.prompts)).toContain("PAR-TNR-301");
 });
@@ -259,7 +259,7 @@ it("in a partner's room, @Fixie reads that manager only, whoever asks; the room'
   expect(seen).toContain("PAR-TNR-301");
   expect(seen).not.toContain(ARBIO_GUEST);
   // The Arbio job's title never comes back (its key is in the model's own tool call, which asked for it).
-  expect(seen).not.toContain("No hot water at U1");
+  expect(seen).not.toContain("No hot water at Unit u1");
   const note = JSON.stringify(prompts[0]);
   expect(note).toContain("team-only note in a case's room");
   expect(note).not.toContain("can open every ticket");
@@ -322,7 +322,7 @@ it("a refund paper says what its status says; a check before the next arrival is
   const s = services(orm);
   const { c } = await guestCase(s, "r1", "No hot water");
   await s.tickets.create(
-    { caseId: c.id, title: "Check hot water before next arrival at U1", description: "", team: "local_ops", scope: { kind: "unit", unitId: "u1" }, priority: "p2", slaMinutes: null, playbookStep: "precheck_next_arrival", guestFacing: false },
+    { caseId: c.id, title: "Check hot water before next arrival at Unit u1", description: "", team: "property_management", scope: { kind: "unit", unitId: "u1" }, priority: "p2", slaMinutes: null, playbookStep: "precheck_next_arrival", guestFacing: false },
     { type: "agent", agentId: "dispatcher" },
     undefined,
     { dueAt: new Date(Date.now() + 3_600_000) },

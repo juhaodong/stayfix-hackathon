@@ -12,7 +12,7 @@ import { workProgress } from "../src/domain/guest-view.js";
 import { wireDemoListeners } from "../src/seed/listeners.js";
 import { SlaSweeper } from "../src/sla/sla.sweeper.js";
 import { StreamService } from "../src/stream/stream.service.js";
-import { createTeam, createTestOrm, resetDb, services } from "./db.js";
+import { createTeam, createTestOrm, resetDb, services, equipmentOf } from "./db.js";
 
 const concierge: Actor = { type: "agent", agentId: "concierge" };
 const tom: Actor = { type: "staff", staffId: "tom", name: "Tom Weber" };
@@ -31,11 +31,11 @@ afterAll(async () => {
 beforeEach(async () => {
   await resetDb(orm);
   const em = orm.em.fork();
-  await createTeam(em, { manager: "m_arbio", id: "t_c", kind: "guest_comms", name: "Guest Communication", city: null, people: [{ id: "lena", name: "Lena Meyer" }], onDutyId: "lena" });
-  await createTeam(em, { manager: "m_arbio", id: "t_m", kind: "maintenance", name: "Maintenance Berlin", city: "Berlin", people: [{ id: "tom", name: "Tom Weber" }] });
-  await createTeam(em, { manager: "m_arbio", id: "t_l", kind: "local_ops", name: "Local Ops Berlin", city: "Berlin", people: [] });
+  await createTeam(em, { manager: "7f3c2a10-5b8e-4c61-9d2f-0a1b2c3d4e5f", id: "t_c", kind: "guest_communication", name: "Guest Communication", city: null, people: [{ id: "lena", name: "Lena Meyer" }], onDutyId: "lena" });
+  await createTeam(em, { manager: "7f3c2a10-5b8e-4c61-9d2f-0a1b2c3d4e5f", id: "t_m", kind: "property_management", name: "Maintenance Berlin", city: "Berlin", people: [{ id: "tom", name: "Tom Weber" }] });
+  await createTeam(em, { manager: "7f3c2a10-5b8e-4c61-9d2f-0a1b2c3d4e5f", id: "t_l", kind: "property_management", name: "Local Ops Berlin", city: "Berlin", people: [] });
   const u1 = await em.findOneOrFail(UnitSchema, "u1");
-  u1.appliances = [{ kind: "boiler", model: "Junkers Cerapur", selfHelpSteps: ["Press reset."] }];
+  u1.equipmentAndAmenities = equipmentOf([{ kind: "boiler", model: "Junkers Cerapur", selfHelpSteps: ["Press reset."] }]);
   await em.flush();
 });
 afterEach(() => {
@@ -135,7 +135,7 @@ describe("the work's news in the chat", () => {
     expect(streamed.filter((m) => m.kind === "update").map((m) => m.text)).toEqual(said);
     const serialized = JSON.stringify(guestSeen);
     // the guest's group names the technician by first name and role ("Tom · technician"); never the surname or the reason.
-    for (const secret of ["Maintenance Berlin", "maintenance", "Weber", "0.4 bar", "Heat exchanger", "tom"]) expect(serialized, secret).not.toContain(secret);
+    for (const secret of ["Maintenance Berlin", "property_management", "Weber", "0.4 bar", "Heat exchanger", "tom"]) expect(serialized, secret).not.toContain(secret);
     // The assistant's own messages: no author (a member would join the room by speaking).
     expect((await updates()).every((m) => m.author === null)).toBe(true);
   });
