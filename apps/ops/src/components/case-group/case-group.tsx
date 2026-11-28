@@ -7,7 +7,7 @@ import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent, type 
 
 import { CaseLoading, PanelMessage } from "@/components/case/case-panel";
 import { isClosed, useReopen } from "@/components/case/closed";
-import { Callout, FixTab } from "@/components/case/fix-tab";
+import { Callout } from "@/components/case/fix-tab";
 import { PeopleMenu } from "@/components/case/people-menu";
 import { calloutKey } from "@/components/case/lead-callout";
 import { DocsTab } from "@/components/docs/docs-tab";
@@ -17,6 +17,7 @@ import { Room } from "@/components/messages/room";
 import { buttonClass, LINK, PrimaryButton, QuietButton } from "@/components/shell/buttons";
 import { ExpandButton, SCROLL } from "@/components/shell/panel";
 import { Status, TEAM_ONLY_SURFACE } from "@/components/shell/status";
+import { WorkPanel } from "./work-panel";
 import { ApiError, ME, reasonSentence, send } from "@/lib/api";
 import { caseApartmentQuery, caseStayQuery, caseViewQuery, caseWorkQuery } from "./queries";
 import { ApartmentTab, History, PlaybookSection, StayTab } from "./team-panel";
@@ -85,7 +86,6 @@ const DRAWER_KEY = "stayfix.drawer";
 type DrawerTab = "fix" | "docs" | "stay" | "apartment";
 const DRAWER_TABS: { id: DrawerTab; label: string }[] = [
   { id: "fix", label: "Work" },
-  { id: "docs", label: "Documents" },
   { id: "stay", label: "Stay" },
   { id: "apartment", label: "Apartment" },
 ];
@@ -95,7 +95,7 @@ const TAB_KEY = "stayfix.team-tab";
 const lastTab = (): DrawerTab => {
   try {
     const t = localStorage.getItem(TAB_KEY);
-    return t === "docs" || t === "stay" || t === "apartment" ? t : "fix";
+    return t === "stay" || t === "apartment" ? t : "fix";
   } catch {
     return "fix";
   }
@@ -294,14 +294,16 @@ function DrawerBody({ d, caseId, tab, waitingPapers, onTab, onClose, autoFocusCl
       <div id="case-tabpanel" role="tabpanel" aria-labelledby={`case-tab-${tab}`} className={cn("min-h-0 flex-1 overflow-y-auto", SCROLL)}>
         <p className="px-6 pt-4 text-sm text-muted-foreground">Only your team sees this.</p>
         {tab === "fix" ? (
-          <>
-            <FixTab d={d} inset topPrimary={false} />
-            {/* A guest's case: the team's own lines live here, not in the group, under the job. */}
-            {d.card.origin === "guest" && <TeamNotes conversationId={d.conversationId} />}
-            {/* The playbook the case follows and where it is in it. */}
-            <WorkPlaybook caseId={caseId} guestFirst={d.card.guestName?.split(" ")[0] ?? null} />
-            <WorkHistory caseId={caseId} />
-          </>
+          <WorkPanel
+            d={d}
+            more={
+              <>
+                {d.card.origin === "guest" && <TeamNotes conversationId={d.conversationId} />}
+                <WorkPlaybook caseId={caseId} guestFirst={d.card.guestName?.split(" ")[0] ?? null} />
+                <WorkHistory caseId={caseId} />
+              </>
+            }
+          />
         ) : tab === "stay" ? (
           <StayOf caseId={caseId} onPaper={panel.openDoc} />
         ) : tab === "apartment" ? (

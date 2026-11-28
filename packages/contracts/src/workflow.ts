@@ -221,17 +221,11 @@ export const GuestSafeProgress = z.object({
 export type GuestSafeProgress = z.infer<typeof GuestSafeProgress>;
 
 /** The guest app's entry: which stay, which conversation. Demo: pick by unit or reservation code. */
-export const StartGuestSession = z.object({
-  unitCode: z.string().optional(),
-  /**
-   * Alone (`?r=`): that reservation, whoever it is and whatever its status. This is the demo's sign-in,
-   * like `?owner=` in the owner portal: the product has no real sign-in, and a guest may use the app
-   * before check-in day. With `unitCode`: the stay this tab found for that apartment's link
-   * before, used only while it is in house and lives there or was moved out of it; otherwise the
-   * apartment's guest in house.
-   */
-  reservationCode: z.string().optional(),
-});
+/**
+ * The guest app's entry, the demo's sign-in (like `?owner=` in the owner portal): one reservation by
+ * its id. The product has no guest login; a guest may use the app before check-in day.
+ */
+export const StartGuestSession = z.object({ reservationId: z.string().regex(/^rsv-[0-9a-f]{12}$/) });
 export type StartGuestSession = z.infer<typeof StartGuestSession>;
 
 /** A local time ("13:30") an extra is possible from or until, or null with the cleaning time that rules it out. */
@@ -259,6 +253,11 @@ export const GuestSession = z.object({
   reservationId: z.string(),
   stay: GuestSafeContext,
   booking: GuestBooking.optional(),
+  /** Signed for this conversation; the guest app's routes for it need it. Renewed by asking for the session again. */
+  token: z.string(),
+  tokenExpiresAt: z.iso.datetime(),
+  /** The same, valid two minutes, for URLs (`?gt=`: the guest stream, a plan card's photo, the call socket). */
+  urlToken: z.string(),
   /** The conversation's language: the guest's, else their profile's. Absent from older servers. */
   language: z.string().optional(),
 });

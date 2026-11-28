@@ -383,6 +383,8 @@ export const CaseView = z.object({
   status: StatusMark,
   /** Who or what the case waits for, most pressing first: the top bar names the first. */
   waitingFor: z.array(WaitingFor).optional(),
+  /** One sentence on where the work stands now (the Work brief). */
+  now: z.string().optional(),
   closed: z.boolean(),
   /** The same row the list shows, so a page that opens a case and the list never disagree. */
   card: CaseCard,

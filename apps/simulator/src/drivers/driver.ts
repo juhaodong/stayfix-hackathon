@@ -1,6 +1,6 @@
 export type Tone = "run" | "event" | "pass" | "partial" | "fail" | "fallback";
 
-export type OpenStay = { code: string; conversationId: string; title: string };
+export type OpenStay = { code: string; reservationId: string; conversationId: string; token: string; title: string };
 
 /**
  * How the simulated guest reaches Fixie. Everything that knows the guest app's pages lives in one

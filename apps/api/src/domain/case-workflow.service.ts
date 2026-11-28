@@ -155,6 +155,10 @@ export function filledValuesIn(line: string, vars: Record<string, unknown>): str
   return [...new Set(out)];
 }
 
+/** The day a part arrives, in words the translator carries over: "Monday 30 November". */
+const partDay = (date: string) => new Date(`${date}T12:00:00Z`).toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long", timeZone: "UTC" });
+const PART_PREFIX = genericGuestComms.holdForPartNoDay.split(" and ")[0]!;
+
 /** The job comes from one of the playbook's templates: its words fit it. A job a person added does not. */
 const templated = (playbook: Playbook, job: { playbookStep?: string | null }) => !!job.playbookStep && playbook.tickets.some((t) => t.id === job.playbookStep);
 
@@ -214,7 +218,7 @@ export function fixedGuestLines(): string[] {
   for (const t of [g.resolvedConfirmed, g.resolvedByStaff, g.timeWithdrawn, g.etaMissedNoRole, g.inProgressInChat, g.escalatedInChat, g.ticketAcknowledgedInChat, g.etaSetInChat, g.resolvedCheckInChat]) add(t);
   // the chat job's line, the hold in its parts, "not fixed", the approval, the answers to a tap, a close without the answer.
   add(ASSIGNED_IN_CHAT);
-  for (const why of [g.holdForApproval, g.holdGeneric]) for (const gone of [g.holdTimeGone, null]) add([why, gone, g.holdNext].filter(Boolean).join(" "));
+  for (const why of [g.holdForApproval, g.holdGeneric, g.holdForPartNoDay]) for (const gone of [g.holdTimeGone, null]) add([why, gone, g.holdNext].filter(Boolean).join(" "));
   for (const t of [g.notFixedBackInChat, g.notFixedBackLocal, g.notFixedNoJob, g.approvedNoTime, g.newTime, g.newTimeInChat, g.closedUnconfirmed, g.answerNoted, g.answerAfterClosed, g.answerWhileOpen]) add(t, { was: "11:00" });
   // While Fixie answers, the reply to "No" starts with the apology.
   for (const line of [...out]) if (line.startsWith("It is back with")) out.add(`${g.notFixedSorry} ${line}`);
@@ -763,13 +767,15 @@ export class CaseWorkflowService {
    */
   private async holdLine(em: EntityManager, c: LoadedCase, visit: Ticket, uow?: Uow): Promise<string> {
     const g = genericGuestComms;
-    const why = approvalOf(visit)?.status === "pending" ? g.holdForApproval : g.holdGeneric;
+    const part = visit.hold?.kind === "part" ? visit.hold : null;
+    const why =
+      approvalOf(visit)?.status === "pending" ? g.holdForApproval : part?.arrives ? fill(g.holdForPart, { day: partDay(part.arrives) }) : part ? g.holdForPartNoDay : g.holdGeneric;
     const now = await this.jobNowOf(em, visit.id, uow);
     let timeGone = !!now.etaAtHold && !!now.holdSince;
     const standing = c.guestStatus ?? "";
     // Told already in this hold, under another reason (the owner declined since): not again. Only a
     // hold line counts as told in this hold, never a line from before it.
-    const holdSaid = (text: string) => (text.startsWith(g.holdGeneric) || text.startsWith(g.holdForApproval)) && text.includes(g.holdTimeGone);
+    const holdSaid = (text: string) => (text.startsWith(g.holdGeneric) || text.startsWith(g.holdForApproval) || text.startsWith(PART_PREFIX)) && text.includes(g.holdTimeGone);
     if (timeGone && !(standing.startsWith(why) && holdSaid(standing))) {
       const told = holdSaid(standing) || (await em.find(MessageSchema, { conversation: c.conversation.id, audience: "everyone", createdAt: { $gte: now.holdSince! } }, { fields: ["text"] })).some((m) => holdSaid(m.text));
       if (told) timeGone = false;
