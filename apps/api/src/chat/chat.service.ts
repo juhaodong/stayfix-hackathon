@@ -237,7 +237,6 @@ export class ChatService {
         const visitTap = reply ? VisitsService.actionOf(reply) : null;
         if (visitTap && (await this.visits?.talkState(conversationId))) this.visitTaps.set(said.id, visitTap);
         if (isConfirmChip(chip) && tapped !== chip) this.staleTaps.set(said.id, chip === "confirm_yes" ? "yes" : "no");
-        // Marked only when it goes to a round, and unmarked whatever the round does.
         if (call) this.phoneTurns.add(said.id);
         try {
           await this.serial(conversationId, () => this.round(conversationId, said.id, writer));
