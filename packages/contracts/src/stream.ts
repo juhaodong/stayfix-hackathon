@@ -21,6 +21,8 @@ export const GuestStreamEvent = z.discriminatedUnion("type", [
   z.object({ type: z.literal("language"), language: z.string() }),
   /** The person coming reported a new position, or is no longer on the way: replaces `case.onTheWay`. */
   z.object({ type: z.literal("on_the_way"), caseId: z.string(), onTheWay: GuestOnTheWay.nullable() }),
+  /** Fixie is writing an answer the guest will read (asked in the group by a colleague), or has stopped. */
+  z.object({ type: z.literal("fixie_typing"), typing: z.boolean() }),
 ]);
 export type GuestStreamEvent = z.infer<typeof GuestStreamEvent>;
 
@@ -53,6 +55,8 @@ export const FixieActivity = z.object({
   answerId: z.string().optional(),
   /** a private question: only this colleague (staff id) is told Fixie is working on it. */
   privateTo: z.string().optional(),
+  /** Who reads the answer: the whole group (the guest too), the team, or the one who asked. */
+  audience: z.enum(["group", "team", "private"]).optional(),
   at: z.string(),
 });
 export type FixieActivity = z.infer<typeof FixieActivity>;

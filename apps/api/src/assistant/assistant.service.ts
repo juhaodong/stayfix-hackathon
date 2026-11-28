@@ -68,8 +68,8 @@ export class AssistantService {
    * Says on the staff stream what Fixie is doing with a question asked in a room; with
    * `answered`, which message is the answer (Fixie writes other team-only lines in a room too).
    */
-  private signal(conversationId: string, messageId: string, state: FixieActivity["state"], answerId?: string, privateTo?: string): void {
-    const activity: FixieActivity = { conversationId, messageId, state, ...(answerId ? { answerId } : {}), ...(privateTo ? { privateTo } : {}), at: new Date().toISOString() };
+  private signal(conversationId: string, messageId: string, state: FixieActivity["state"], answerId?: string, privateTo?: string, audience?: FixieActivity["audience"]): void {
+    const activity: FixieActivity = { conversationId, messageId, state, ...(answerId ? { answerId } : {}), ...(privateTo ? { privateTo } : {}), ...(audience ? { audience } : {}), at: new Date().toISOString() };
     this.emitter?.emit(FIXIE_ACTIVITY, activity);
   }
 
@@ -185,7 +185,9 @@ export class AssistantService {
       if (!asked) return;
       if (mode !== "private" && !/@fixie\b/i.test(asked.text)) return;
       working = true;
-      this.signal(e.conversationId, e.messageId, "thinking", undefined, privateTo);
+      // Without the model Fixie answers a group question to the asker only: the guest sees no typing.
+      const reads = mode === "group" && !this.agents.hasModel ? "private" : mode;
+      this.signal(e.conversationId, e.messageId, "thinking", undefined, privateTo, reads);
       const fixie: Actor = { type: "agent", agentId: "fixie" };
       const asker = e.actor.staffId;
       const say = (text: string, to: "group" | "team" | "asker" = mode === "private" ? "asker" : mode) =>
@@ -194,7 +196,7 @@ export class AssistantService {
           { role: "agent", text, audience: to === "group" ? "everyone" : "team", author: FIXIE_MEMBER, ...(to === "asker" ? { privateTo: privateTo ?? asker } : {}) },
           fixie,
         );
-      const done = (answerId: string) => this.signal(e.conversationId, e.messageId, "answered", answerId, privateTo);
+      const done = (answerId: string) => this.signal(e.conversationId, e.messageId, "answered", answerId, privateTo, reads);
       if (!this.agents.hasModel) {
         // Never a line to the guest about the server: in the group, Fixie tells only the asker.
         const answer = await say(mode === "group" ? "I can't answer in the group without the AI model. Ask me in Only you, or see Work." : "I can't answer here without the AI model. The board and the case page have the facts.", mode === "group" ? "asker" : undefined);
@@ -257,7 +259,7 @@ export class AssistantService {
     } catch (err) {
       this.log.warn(`Fixie couldn't answer in ${e.conversationId}: ${String(err).slice(0, 200)}`);
       // No answer will come: the asker stops being told Fixie is thinking and is told so.
-      if (working) this.signal(e.conversationId, e.messageId, "failed", undefined, privateTo);
+      if (working) this.signal(e.conversationId, e.messageId, "failed", undefined, privateTo, mode);
     }
   }
 

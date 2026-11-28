@@ -18,6 +18,8 @@ export type FixieLine = {
   timedOut?: boolean;
   /** When this state began (ms). */
   since: number;
+  /** The guest reads the answer too (asked in the group): no team-only lock. */
+  group?: boolean;
 };
 
 /** With no word from the api for this long, Fixie is taken to have failed. */
@@ -25,12 +27,12 @@ export const FIXIE_TIMEOUT_MS = 90_000;
 /** How long a stored answer may take to show in the thread before the line goes anyway. */
 export const ANSWER_GRACE_MS = 5_000;
 
-export const THINKING = "Fixie is thinking…";
+export const THINKING = "Fixie is typing…";
 export const COULD_NOT_ANSWER = "Fixie could not answer. Ask again.";
 
 /** The line after the api's word. An older question's word never replaces a newer question's line. */
-export function afterActivity(prev: FixieLine | undefined, a: Pick<FixieActivity, "state" | "messageId" | "answerId">, now: number): FixieLine | undefined {
-  if (a.state === "thinking") return { state: "thinking", messageId: a.messageId, since: now };
+export function afterActivity(prev: FixieLine | undefined, a: Pick<FixieActivity, "state" | "messageId" | "answerId" | "audience">, now: number): FixieLine | undefined {
+  if (a.state === "thinking") return { state: "thinking", messageId: a.messageId, since: now, ...(a.audience === "group" ? { group: true } : {}) };
   // "answered" or "failed" for a question that is not the one on screen: nothing changes.
   if (prev && prev.messageId !== a.messageId) return prev;
   return { state: a.state, messageId: a.messageId, ...(a.state === "answered" && a.answerId ? { answerId: a.answerId } : {}), since: now };

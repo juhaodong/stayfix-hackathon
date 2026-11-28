@@ -51,6 +51,14 @@ export function useGuestConversation(conversationId: string) {
   /** What the concierge is doing right now ("Checking your apartment…"), from the server. */
   const [activity, setActivity] = useState<string | null>(null);
   const [presence, setPresence] = useState<GuestPresence>({ mode: "agent", staffName: null, people: [], asked: [] });
+  // Fixie writing an answer asked in the group by a colleague: shown until it arrives (90 s at most).
+  const [fixieTyping, setFixieTyping] = useState(false);
+  const typingTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  const typing = (on: boolean) => {
+    clearTimeout(typingTimer.current);
+    setFixieTyping(on);
+    if (on) typingTimer.current = setTimeout(() => setFixieTyping(false), 90_000);
+  };
   const presenceRef = useRef(presence);
   /** Presence changes seen live, to show "Lena joined" in the thread (`who`: the colleague it is about). */
   const [notesSeen, setNotesSeen] = useState<PresenceNote[]>([]);
@@ -156,7 +164,10 @@ export function useGuestConversation(conversationId: string) {
     const onEvent = (ev: MessageEvent) => {
       fresh.current = Date.now();
       const e = JSON.parse(ev.data) as GuestStreamEvent;
-      if (e.type === "message") setStored((prev) => new Map(prev).set(e.message.id, e.message));
+      if (e.type === "message") {
+        setStored((prev) => new Map(prev).set(e.message.id, e.message));
+        if (e.message.role === "agent") typing(false);
+      } else if (e.type === "fixie_typing") typing(e.typing);
       else if (e.type === "presence") {
         // The room, as the guest sees it: who came in, who left, who answers now.
         const before = presenceRef.current;
@@ -300,6 +311,7 @@ export function useGuestConversation(conversationId: string) {
   const showError = !!errorAt && !storedList.some((m) => m.createdAt > errorAt);
 
   return {
+    fixieTyping,
     stored: storedList,
     inFlight,
     caseView,
