@@ -370,6 +370,7 @@ function Chat({ session }: { session: GuestSession }) {
         {waiting.map((r) => r.render(labelled(r.speaker)))}
         {/* A queued message's reply is on its way (it arrives as a stored message). */}
         {!c.busy && (awaited || (box.sending && queued.some((q) => q.state === "stored"))) && <Thinking label={t("thinking")} />}
+        {!c.busy && !awaited && c.fixieTyping && <Thinking label={t("typing")} />}
       </Thread>
 
       <div className="bg-background px-6 pt-2 pb-4">

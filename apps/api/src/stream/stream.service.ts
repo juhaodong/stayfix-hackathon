@@ -85,7 +85,12 @@ export class StreamService {
       concatMap((w) => this.safely(async () => ((await this.shownCaseOf(conversationId)) === w.caseId ? ({ type: "on_the_way", caseId: w.caseId, onTheWay: w.view } as GuestStreamEvent) : null))),
       filter((e): e is GuestStreamEvent => e !== null),
     );
-    return merge(events, reset, late, position);
+    // Fixie answering a colleague's "@Fixie" in the group: the guest will read it, so sees it typing.
+    const typing = this.fixieActivity$().pipe(
+      filter((a) => a.conversationId === conversationId && a.audience === "group"),
+      map((a): GuestStreamEvent => ({ type: "fixie_typing", typing: a.state === "thinking" })),
+    );
+    return merge(events, reset, late, position, typing);
   }
 
   /** Each position signal, read once for every guest stream: the cases whose guest waits for an accepted job of that colleague, and what that guest sees now. */
