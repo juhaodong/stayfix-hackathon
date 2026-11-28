@@ -1,6 +1,8 @@
 import type { GuestRole, Message } from "@stayfix/contracts";
 import { Shimmer } from "@stayfix/ui/ai-elements/shimmer";
+import { FixieMark } from "@stayfix/ui/compound/brand";
 import { ChatText } from "@stayfix/ui/compound/chat-text";
+import { PersonAvatar } from "@stayfix/ui/compound/person-avatar";
 import { cn } from "@stayfix/ui/lib/utils";
 import { API_URL } from "@/lib/api";
 import { t, type Key } from "@/lib/i18n";
@@ -17,7 +19,10 @@ export function Bubble({
   after,
   accent,
   automatic = false,
+  face,
 }: {
+  /** Beside the first bubble of a sender's run (with its label): who wrote it. The run's other bubbles keep its place empty. */
+  face?: React.ReactNode;
   from: "guest" | "agent" | "staff";
   /** Sent by the booking's automation (an auto-reply, the check-in message): outlined, never like Fixie's. */
   automatic?: boolean;
@@ -32,11 +37,11 @@ export function Bubble({
   note?: React.ReactNode;
 }) {
   const mine = from === "guest";
-  // No avatars: the side says who wrote it; Fixie's and a colleague's messages carry a label.
   return (
-    <div className={cn("flex w-full animate-in fade-in slide-in-from-bottom-1", mine ? "justify-end" : "justify-start")}>
-      {/* A 300px bubble (280 for the guest's own), its label 10px above. */}
-      <div className={cn("flex flex-col gap-[10px]", mine ? "max-w-[280px] items-end" : "max-w-[300px]")}>
+    <div className={cn("flex w-full gap-2 animate-in fade-in slide-in-from-bottom-1", mine ? "justify-end" : "justify-start")}>
+      {!mine && <div className="flex size-8 shrink-0 items-start">{face}</div>}
+      {/* A 280px bubble, its label 10px above. */}
+      <div className={cn("flex min-w-0 max-w-[280px] flex-col gap-[10px]", mine && "items-end")}>
         {who && <span className="text-[13px] leading-[1.45] text-muted-foreground">{who}</span>}
         {photos.length > 0 && (
           <div className={cn("flex flex-wrap gap-2", mine && "justify-end")}>
@@ -92,6 +97,13 @@ export function speakerOf(m: Pick<Message, "role" | "author" | "internal" | "isA
   return "fixie";
 }
 
+/** The face beside a sender's run: Fixie's mark, a colleague's face; the booking's automatic messages have none. */
+export function faceOf(m: Pick<Message, "role" | "author" | "isAutomation">): React.ReactNode {
+  if (m.isAutomation || m.role === "guest" || m.role === "system") return null;
+  if (m.role === "staff") return <PersonAvatar name={m.author?.name ?? "Team"} className="size-8" />;
+  return <FixieMark className="size-8" />;
+}
+
 /** The label above a bubble: Fixie by name and role, a colleague by first name. */
 export function labelOf(m: Pick<Message, "role" | "author" | "isAutomation">, roles?: Map<string, GuestRole>): string | undefined {
   if (m.isAutomation) return m.author?.name === "Auto-reply" ? t("msg.autoReply") : t("msg.automatic");
@@ -110,6 +122,7 @@ export function StoredBubble({ m, labelled = true, roles, accent }: { m: Message
     <Bubble
       from={m.role === "guest" ? "guest" : m.role === "staff" ? "staff" : "agent"}
       who={labelled ? labelOf(m, roles) : undefined}
+      face={labelled ? faceOf(m) : undefined}
       accent={accent}
       automatic={!!m.isAutomation}
       photos={m.attachments.map((a) => `${API_URL}/attachments/${a.id}`)}
@@ -126,7 +139,7 @@ export function LiveBubble({ m, labelled = true }: { m: UIMessage; labelled?: bo
   const photos = m.parts.flatMap((p) => (p.type === "file" && p.mediaType.startsWith("image/") ? [p.url] : []));
   if (!text && !photos.length) return null;
   return (
-    <Bubble from={m.role === "user" ? "guest" : "agent"} who={labelled && m.role !== "user" ? t("fixie") : undefined} photos={photos}>
+    <Bubble from={m.role === "user" ? "guest" : "agent"} who={labelled && m.role !== "user" ? t("fixie") : undefined} face={labelled && m.role !== "user" ? <FixieMark className="size-8" /> : undefined} photos={photos}>
       {text ? <ChatText text={text} /> : null}
     </Bubble>
   );
