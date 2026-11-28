@@ -238,7 +238,11 @@ export class ChatService {
         const visitTap = reply ? VisitsService.actionOf(reply) : null;
         if (visitTap && (await this.visits?.talkState(conversationId))) this.visitTaps.set(said.id, visitTap);
         if (isConfirmChip(chip) && tapped !== chip) this.staleTaps.set(said.id, chip === "confirm_yes" ? "yes" : "no");
-        await this.serial(conversationId, () => this.round(conversationId, said.id, writer));
+        try {
+          await this.serial(conversationId, () => this.round(conversationId, said.id, writer));
+        } finally {
+          this.phoneTurns.delete(said.id);
+        }
       },
       onError: (err) => {
         this.log.error(`chat turn failed in ${conversationId}: ${String(err)}`);
