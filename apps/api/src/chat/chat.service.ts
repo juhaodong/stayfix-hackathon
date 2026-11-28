@@ -576,7 +576,8 @@ export class ChatService {
     const lang = guestLanguage(history.filter((m) => m.role === "guest").map((m) => m.text));
     const gates = new Map<string, SentenceGate>();
     const pendingSpace = new Map<string, string>();
-    const net = new TruthNet(stay.activeCase, { lang, names: firstNames(conv.members) });
+    const saidBefore = history.filter((m) => m.role === "agent" && !m.internal).slice(-2).map((m) => m.text);
+    const net = new TruthNet(stay.activeCase, { lang, names: firstNames(conv.members), saidBefore });
     const checked = (sentence: string) => this.checkSentence(scope, sentence, net);
     // The reply streams as it is written. From the moment the model starts a call that can open a case
     // (open_case), what follows is held: if that turn opened a danger, the reply is dropped and the
