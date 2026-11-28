@@ -3,14 +3,14 @@ import { EntityManager } from "@mikro-orm/postgresql";
 import { Injectable, NotFoundException } from "@nestjs/common";
 import type * as C from "@stayfix/contracts";
 import { FIXIE_MEMBER, OPEN_TICKET_STATUSES } from "@stayfix/contracts";
-import { fill, settlingPlaybook, type DoorKind, type Playbook } from "@stayfix/playbook";
+import { fill, settlingPlaybook, type Playbook } from "@stayfix/playbook";
 import { ConversationSchema, ReservationSchema, type Reservation } from "../entities/index.js";
 import { moveGuestCodes } from "./access-codes.js";
 import { CasesService } from "./cases.service.js";
 import { ConversationsService } from "./conversations.service.js";
 import { EventBus, makeEvent, type Uow } from "./event-bus.js";
 import { cleaningJobOn, clock, earliestCheckIn, latestCheckOut, minutes } from "./guest-booking.js";
-import { UNIT_PLACE, resolvedOf, unitTimeZone } from "./places.js";
+import { UNIT_PLACE, doorKindOf, unitTimeZone } from "./places.js";
 import { isOff, localInstant } from "./stays.js";
 import { clockTime } from "./time.js";
 import { TicketsService } from "./tickets.service.js";
@@ -154,7 +154,7 @@ export class StayTimesService {
   private guestLines(playbook: Playbook, r: Reservation, slot: C.LocalSlot, which: "checkIn" | "checkOut", codeUntil: string): string {
     const lines = playbook.settle!.guestLines;
     const confirmed = fill(lines.confirmed, { date: dayLabel(slot.date), time: slot.time, what: which === "checkIn" ? "check-in" : "check-out" });
-    const leaving = lines.leaving?.[doorKindOf(r)];
+    const leaving = lines.leaving?.[doorKindOf(r.unit)];
     return leaving && which === "checkOut" ? `${confirmed} ${fill(leaving, { time: slot.time, codeUntil })}` : confirmed;
   }
 
@@ -167,9 +167,3 @@ export class StayTimesService {
 }
 
 const dayLabel = (date: string) => new Intl.DateTimeFormat("en-GB", { weekday: "long", day: "numeric", month: "long", timeZone: "UTC" }).format(new Date(`${date}T12:00:00Z`));
-
-function doorKindOf(r: Reservation): DoorKind {
-  const door = resolvedOf(r.unit).checkInSteps.find((s) => s.accessPoint === "apartment_door" && s.lock.classification === "primary");
-  if (door?.lock.type === "smart_lock") return "smart_lock";
-  return door?.accessMethods.some((m) => m.type === "key_box") ? "key_box" : "physical_key";
-}

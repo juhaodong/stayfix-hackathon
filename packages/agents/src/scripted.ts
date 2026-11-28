@@ -1,5 +1,5 @@
 import { KIND_NOUN, kindsIn, type GuestCaseView, type GuestChip, type GuestSafeContext, type MessagePart, type WhereIsFound, type WhereIsResult, type QuickReply } from "@stayfix/contracts";
-import { asksForMoney, fill, getPlaybook, moneyAskOf, normaliseForSignals, PERSON_CALL_WORDS, playbookBySignals, playbooks, selfHelpSkipped, type Playbook } from "@stayfix/playbook";
+import { asksForMoney, fill, getPlaybook, moneyAskOf, normaliseForSignals, PERSON_CALL_WORDS, playbookBySignals, playbooks, selfHelpSkipped, stepsApplyBehind, type Playbook } from "@stayfix/playbook";
 import type { ConciergeDeps, ConversationScope, VisitAction, VisitTalk } from "./deps.js";
 import { hasPageMark, withoutPageMarks } from "./page-marks.js";
 import { guestWordsForCase } from "./case-words.js";
@@ -241,6 +241,7 @@ function movedQuestion(stay: GuestSafeContext, p: Playbook, first: string | unde
  * skips them for what the guest said ("No reset for F28").
  */
 function steps(p: Playbook, stay: GuestSafeContext, said: string): string[] {
+  if (!stepsApplyBehind(p, stay.unit.access.door)) return [];
   const appliance = p.selfServe?.appliance ? stay.unit.appliances.find((a) => a.kind === p.selfServe?.appliance) : undefined;
   const list = appliance?.selfHelpSteps.length ? appliance.selfHelpSteps : (p.selfServe?.fallbackSteps ?? []);
   return selfHelpSkipped(p, said, list) ? [] : list;

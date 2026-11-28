@@ -1,4 +1,6 @@
-import type { ApplianceKind, DocumentKind, Priority, Severity, StayTimeChange, TeamKind } from "@stayfix/contracts";
+import type { ApplianceKind, DocumentKind, DoorKind, Priority, Severity, StayTimeChange, TeamKind } from "@stayfix/contracts";
+
+export type { DoorKind } from "@stayfix/contracts";
 
 /**
  * A playbook is what an experienced guest comms person knows about one kind of problem:
@@ -34,6 +36,8 @@ export interface Playbook {
     fallbackSteps: string[];
     /** Stop after this many failed rounds and escalate. */
     maxRounds: number;
+    /** The steps apply only behind these doors (a lost key behind a smart lock is a code to type again). */
+    door?: DoorKind[];
     /** The steps in one line, for the Playbooks page's flow ("Find the boiler, check the pressure, reset it, run the tap"). */
     summary?: string;
   };
@@ -131,9 +135,6 @@ export const END_KINDS = [
   "ready_next_guest",
 ] as const;
 export type EndKind = (typeof END_KINDS)[number];
-
-/** How the guest's apartment door is locked, for what the guest reads about leaving. */
-export type DoorKind = "smart_lock" | "key_box" | "physical_key";
 
 export interface StayTimesSettle {
   /** The changes Fixie makes alone. */
@@ -269,6 +270,8 @@ export type Condition =
   // (self_serve_failed and guest_requests_human only exist at escalation time: never use them in a
   // ticket template's `when`, the dispatcher re-checks those later without them. A test enforces it.)
   | { kind: "severity_at_least"; level: Severity }
+  /** The apartment door is locked this way (the unit's primary access step). */
+  | { kind: "door_lock"; is: DoorKind[] }
   | { kind: "repeat_issue"; withinDays: number };
 
 export interface TicketTemplate {

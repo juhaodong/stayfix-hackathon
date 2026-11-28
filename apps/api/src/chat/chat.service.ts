@@ -25,7 +25,7 @@ import {
 } from "@stayfix/agents";
 import { FIXIE_MEMBER, GuestChip, type Actor, type DomainEvent, type GuestCaseView, type GuestSafeContext, type Message } from "@stayfix/contracts";
 import type * as C from "@stayfix/contracts";
-import { asksForMoney, dangerBySignals, getPlaybook, playbooks } from "@stayfix/playbook";
+import { asksForMoney, dangerBySignals, getPlaybook, playbooks, stepsApplyBehind } from "@stayfix/playbook";
 import { createUIMessageStream, type ModelMessage, type UIMessageChunk, type UIMessageStreamWriter } from "ai";
 import { AgentsService } from "../agents/agents.service.js";
 import type { DangerReply } from "../domain/case-workflow.service.js";
@@ -918,7 +918,7 @@ export function contextNote(given: GuestSafeContext, history: Message[], extra: 
         id: p.id,
         title: p.title,
         intake: p.intake,
-        selfServe: p.selfServe ?? null,
+        selfServe: p.selfServe && stepsApplyBehind(p, stay.unit.access.door) ? p.selfServe : null,
         ...(followed.skipped ? { selfHelp: `${followed.skipped.line} Offer no steps to try.` } : {}),
         guestComms: p.guestComms,
         // Fixie settles it alone: no colleague unless the playbook names one.
