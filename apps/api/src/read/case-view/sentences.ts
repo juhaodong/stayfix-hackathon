@@ -150,7 +150,8 @@ export function over(due: Date, now: Date): string {
 // ---------------------------------------------------------------------------------------------
 // Pieces
 
-export const firstName = (name: string) => name.split(" ")[0]!;
+export { firstName } from "../../domain/names.js";
+import { firstName } from "../../domain/names.js";
 const eur = (n: number) => `€${n.toLocaleString("en-GB")}`;
 
 /**

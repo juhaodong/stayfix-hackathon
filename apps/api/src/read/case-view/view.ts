@@ -57,7 +57,7 @@ export type ViewRows = {
 };
 
 /** `GET /cases/:id`. */
-export function caseViewOf(d: C.PanelCase, f: CaseFacts, v: Viewer, rows: ViewRows): C.CaseView {
+export function caseViewOf(d: C.PanelCase, f: CaseFacts, v: Viewer, rows: ViewRows, now: Date): C.CaseView {
   const key = d.card.caseKey ?? f.key;
   return {
     caseId: f.id,
@@ -75,8 +75,8 @@ export function caseViewOf(d: C.PanelCase, f: CaseFacts, v: Viewer, rows: ViewRo
         ? { name: f.guest.name, firstName: firstOf(f.guest.name), reservationCode: rows.reservationCode ?? "", checkIn: (rows.checkIn ?? f.guest.checkIn ?? f.createdAt).toISOString(), checkOut: f.guest.checkOut.toISOString(), nowIn: d.guestNowIn ?? null }
         : null,
     status: statusMarkOf(d),
-    waitingFor: d.closed ? [] : waitingForOf(f, d, v.staffId ?? null, new Date()),
-    now: nowLineOf(f, new Date()),
+    waitingFor: d.closed ? [] : waitingForOf(f, d, v.staffId ?? null, now),
+    now: nowLineOf(f, now),
     closed: !!d.closed,
     card: d.card,
     members: d.group?.members ?? [],
@@ -150,7 +150,7 @@ export function caseMessagesOf(rows: Row[], viewerId: string | null, guestName: 
       textEn: m.textEn ?? null,
       attachments: m.attachments,
       sources: (m.sources ?? []).map((s) => ({ fileId: s.fileId, title: fileTitles.get(s.fileId) ?? "a file", page: s.page ?? null })),
-      ...(m.parts?.length ? { parts: m.parts } : {}),
+      ...(m.parts?.some((p) => p.type === "plan") ? { parts: m.parts.filter((p) => p.type === "plan") } : {}),
     }));
 }
 
@@ -165,6 +165,9 @@ export function teamNotesOf(rows: (Row & { author: C.RoomMember | null })[]): C.
         at: m.createdAt,
         author: fixie ? { id: "fixie", name: "Fixie", side: "fixie" as const } : { id: m.author?.id ?? "staff", name: m.author?.name ?? "A colleague", side: "team" as const, ...(m.author?.avatarUrl ? { avatarUrl: m.author.avatarUrl } : {}) },
         text: m.text,
+        ...(webSourcesOf(m.parts).length ? { sources: webSourcesOf(m.parts) } : {}),
       };
     });
 }
+
+const webSourcesOf = (parts: C.MessagePart[] | undefined): C.WebSourcePart[] => (parts ?? []).filter((p): p is C.WebSourcePart => p.type === "web");

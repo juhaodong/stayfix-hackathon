@@ -15,7 +15,7 @@ import { CaseViewService, caseVersion, CHANGED_SINCE_READ } from "../read/case-v
 import { EventBus, type Uow } from "../domain/event-bus.js";
 import type { Viewer } from "../read/facts.js";
 import { TranslationService } from "../translate/translation.service.js";
-import { Access } from "./access.js";
+import { Access, AccessService } from "./access.js";
 import { CurrentActor } from "./actor.js";
 import { ConversationsController } from "./conversations.controller.js";
 import { parse } from "./zod.js";
@@ -49,6 +49,7 @@ export class CaseViewController {
     @Optional() private readonly documents?: DocumentsService,
     @Optional() private readonly copilot?: CopilotService,
     @Optional() translations?: TranslationService,
+    @Optional() private readonly access?: AccessService,
   ) {
     // One way to post in a room: the case's routes and the conversation's run the same code.
     this.room = new ConversationsController(conversations, workflow, translations);
@@ -69,7 +70,6 @@ export class CaseViewController {
 
   @Get(":id")
   @Access.owns("case")
-  @Access.external("the case of a job given to them")
   @Access.manager()
   view(@Param("id") id: string, @Query() query: unknown, @CurrentActor() actor: C.Actor): Promise<C.CaseView> {
     return this.views.view(id, viewerOf(actor), parse(C.BoardQuery, query));
@@ -77,7 +77,6 @@ export class CaseViewController {
 
   @Get(":id/work")
   @Access.owns("case")
-  @Access.external("the case of a job given to them")
   @Access.manager()
   work(@Param("id") id: string, @Query() query: unknown, @CurrentActor() actor: C.Actor): Promise<C.CaseWork> {
     return this.views.work(id, viewerOf(actor), parse(C.BoardQuery, query));
@@ -85,9 +84,10 @@ export class CaseViewController {
 
   @Get(":id/messages")
   @Access.owns("case")
-  @Access.external("the case of a job given to them")
-  messages(@Param("id") id: string, @CurrentActor() actor: C.Actor): Promise<C.CaseMessage[]> {
-    return this.views.messages(id, viewerOf(actor));
+  @Access.external("the guest-visible chat of the case of a job given to them")
+  async messages(@Param("id") id: string, @CurrentActor() actor: C.Actor): Promise<C.CaseMessage[]> {
+    const all = await this.views.messages(id, viewerOf(actor));
+    return actor.type === "staff" && !!(await this.access?.isExternal(actor.staffId)) ? all.filter((m) => m.audience === "everyone") : all;
   }
 
   @Get(":id/stay")

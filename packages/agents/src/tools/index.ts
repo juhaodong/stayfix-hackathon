@@ -215,5 +215,6 @@ export const CONCIERGE_ACTIVITY: Record<string, string> = {
   look_up_apartment_file: "Checking the apartment's manual…",
   look_up_knowledge: "Checking our notes…",
   where_is: "Looking at the plan…",
+  look_up_outside_world: "Checking nearby…",
 };
 export type StaffTools = ReturnType<typeof createStaffTools>;
