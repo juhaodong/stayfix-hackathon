@@ -356,6 +356,22 @@ export function accessAnswer(what: "code" | "wifi", stay: GuestSafeContext, firs
   return pw ? `The network is “${stay.unit.wifi.ssid}” and the password is ${pw}.` : `You'll get the Wi-Fi password when your stay starts on ${day(stay.reservation.checkIn)}, ${first}.`;
 }
 
+const FAULT_WORDS = /\b(not working|doesn'?t work|does not work|won'?t (?:work|turn on)|broken|missing|can'?t find|cannot find|kaputt|funktioniert nicht|geht nicht|fehlt)\b/i;
+
+/** What the listing says about the thing asked for: where it is, not there, or failing (a fault). */
+function amenityAsked(rule: NonNullable<Playbook["answerOnly"]>, stay: GuestSafeContext, text: string): { kind: "listed"; reply: string } | { kind: "unlisted" } | { kind: "fault" } {
+  const said = ` ${norm(text)} `;
+  const group = rule.items.find((g) => g.some((w) => said.includes(` ${norm(w)} `)));
+  const things = [
+    ...(stay.unit.equipment ?? []).map((e) => ({ name: e.name, words: `${e.name} ${e.type}`, where: e.location, works: e.status === "operational" })),
+    ...stay.unit.appliances.map((a) => ({ name: a.model ?? a.kind, words: `${a.model ?? ""} ${a.kind}`, where: a.location ?? null, works: !a.status || a.status === "operational" })),
+  ];
+  const listed = group ? things.find((t) => group.some((w) => ` ${norm(t.words)} `.includes(` ${norm(w)} `) || norm(t.words).replace(/ /g, "").includes(norm(w).replace(/ /g, "")))) : undefined;
+  if (!listed) return FAULT_WORDS.test(text) ? { kind: "fault" } : { kind: "unlisted" };
+  if (!listed.works || FAULT_WORDS.test(text)) return { kind: "fault" };
+  return { kind: "listed", reply: `Yes, the apartment has that: ${listed.name}${listed.where ? ` (${listed.where})` : ""}.` };
+}
+
 const norm = (t: string) => t.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, " ").trim();
 
 /** A duration the guest already gave ("for an hour now", "since 10 pm"). */
@@ -430,6 +446,13 @@ async function problemTurn(deps: ConciergeDeps, scope: ConversationScope, text: 
         }
       }
     }
+    // A request is answered from the listing; a listed thing that fails, or a request for a person, is a case.
+    if (p?.answerOnly) {
+      const asked = HUMAN.test(text) ? null : amenityAsked(p.answerOnly, stay, text);
+      if (asked?.kind === "listed") return { activities: [], reply: asked.reply };
+      if (asked?.kind === "unlisted") return { activities: [], reply: p.answerOnly.rulesReply };
+      p = null;
+    }
     if (!p) {
       if (POSITIVE.test(text) && !NEGATIVE.test(text)) return { activities: [], reply: `You're welcome, ${first}! Anything else, just write here.` };
       activities.push("Making a note…");
@@ -441,7 +464,6 @@ async function problemTurn(deps: ConciergeDeps, scope: ConversationScope, text: 
     }
     activities.push("Looking up what to do…", "Making a note…");
     await deps.openCase(scope, { playbookId: p.id, summary: text.slice(0, 120), ...(confirmedInNewApartment ? { confirmedInNewApartment } : {}) });
-    if (p.answerOnly && !HUMAN.test(text)) return { activities: [], reply: p.answerOnly.rulesReply };
     // The rules read no times: a colleague settles what the model would settle alone.
     if (p.settle) {
       activities.push("Checking what happens next…");

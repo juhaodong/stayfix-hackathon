@@ -1,5 +1,19 @@
 import type { Playbook } from "../types.js";
 
+const ITEMS = [
+  ["tv", "television", "fernseher", "netflix"],
+  ["hair dryer", "hairdryer", "föhn", "fön"],
+  ["iron", "bügeleisen"],
+  ["coffee machine", "kaffeemaschine"],
+  ["microwave", "mikrowelle"],
+  ["baby cot", "crib", "babybett"],
+  ["high chair", "hochstuhl"],
+  ["extra towels", "towels", "handtücher"],
+  ["extra pillow", "pillow", "kissen"],
+  ["fan", "ventilator"],
+  ["air conditioning", "ac", "klimaanlage"],
+];
+
 /** A request for something the guest would like to have: the listing answers it; only a listed thing that fails is a fault. */
 export const amenityRequest: Playbook = {
   id: "amenity_request",
@@ -8,7 +22,7 @@ export const amenityRequest: Playbook = {
   category: "amenities",
   group: "info",
   saying: "Is there a TV?",
-  signals: ["tv", "television", "fernseher", "hair dryer", "hairdryer", "föhn", "iron", "bügeleisen", "coffee machine", "kaffeemaschine", "microwave", "mikrowelle", "baby cot", "crib", "babybett", "high chair", "hochstuhl", "extra towels", "extra pillow", "fan", "ventilator", "air conditioning", "klimaanlage", "netflix"],
+  signals: ITEMS.flat().filter((w) => w !== "ac"),
   defaultSeverity: "low",
   intake: [],
   answerOnly: {
@@ -16,6 +30,7 @@ export const amenityRequest: Playbook = {
       "Answer it yourself from stay.unit.equipment, stay.unit.appliances, stay.unit.houseRules and stay.unit.faqs; open no case and call no colleague. Listed and working: say where it is. Not listed: say kindly that this apartment does not have it and that we cannot add it for this stay, and offer what is there instead (something listed that does the job, the Wi-Fi for streaming on their own device) or a place nearby (stay.unit.nearby, look_up_knowledge). Never say a colleague will check or follow up.",
     fault: "The listing has it and it is missing, broken or not operational: that is a fault: open a case with the playbook that fits, else other.",
     rulesReply: "I'm sorry, this apartment doesn't have that, and we can't add it for this stay. If something that is listed is missing or broken, tell me and I'll get it sorted.",
+    items: ITEMS,
   },
   escalateWhen: [{ kind: "guest_requests_human" }],
   tickets: [
