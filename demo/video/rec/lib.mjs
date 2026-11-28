@@ -1,3 +1,4 @@
+import { execFileSync } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
 import { chromium } from "playwright";
@@ -82,11 +83,12 @@ export async function startTake(name, { headless = true, micFile } = {}) {
   const log = (s) => fs.appendFileSync(path.join(dir, "events.log"), `[${((Date.now() - t0) / 1000).toFixed(2)}] ${s}\n`);
   const saveMarks = () => fs.writeFileSync(path.join(dir, "marks.json"), JSON.stringify(marks, null, 1));
 
-  async function screen(id, { url, viewport = DESKTOP, touch = false, storage, geolocation, css } = {}) {
+  async function screen(id, { url, viewport = DESKTOP, touch = false, storage, geolocation, css, scale = 1, screencast = false } = {}) {
     const context = await browser.newContext({
       viewport,
+      deviceScaleFactor: scale,
       permissions: [...(micFile ? ["microphone"] : []), ...(geolocation ? ["geolocation"] : [])],
-      recordVideo: { dir: path.join(dir, "raw"), size: viewport },
+      ...(screencast ? {} : { recordVideo: { dir: path.join(dir, "raw"), size: viewport } }),
       ...(geolocation ? { geolocation } : {}),
     });
     await context.addInitScript(cursorScript(touch ? "touch" : "arrow"));
@@ -102,7 +104,29 @@ export async function startTake(name, { headless = true, micFile } = {}) {
     const s = {
       id, page, context, viewport, mouse: { x: viewport.width / 2, y: viewport.height * 0.6 },
       t: () => +((Date.now() - started) / 1000).toFixed(2),
+      frames: null,
     };
+    if (screencast) {
+      // Device-pixel frames as fast as the page paints them (recordVideo and CDP screencasts only give CSS
+      // pixels), each stamped with this machine's clock so screens recorded together share one timeline.
+      const framesDir = path.join(dir, "frames", id);
+      fs.mkdirSync(framesDir, { recursive: true });
+      s.frames = [];
+      s.cdp = await context.newCDPSession(page);
+      const clip = { x: 0, y: 0, width: viewport.width, height: viewport.height, scale };
+      s.capturing = (async () => {
+        while (!finished && !s.stop) {
+          const at = Date.now();
+          const shot = await s.cdp.send("Page.captureScreenshot", { format: "jpeg", quality: 90, optimizeForSpeed: true, clip }).catch(() => null);
+          if (!shot) { await sleep(50); continue; }
+          const file = path.join(framesDir, `${String(s.frames.length).padStart(6, "0")}.jpg`);
+          fs.writeFileSync(file, Buffer.from(shot.data, "base64"));
+          s.frames.push({ file, at });
+          const wait = 33 - (Date.now() - at);
+          if (wait > 0) await sleep(wait);
+        }
+      })();
+    }
     screens.set(id, s);
     mark(s, "video starts");
     if (url) await page.goto(url);
@@ -110,7 +134,7 @@ export async function startTake(name, { headless = true, micFile } = {}) {
   }
 
   function mark(s, label, extra = {}) {
-    const m = { screen: s.id, t: s.t(), label, ...extra };
+    const m = { screen: s.id, t: s.t(), wall: +((Date.now() - t0) / 1000).toFixed(2), label, ...extra };
     marks.push(m);
     saveMarks();
     log(`${s.id} @${m.t} ${label}`);
@@ -182,10 +206,15 @@ export async function startTake(name, { headless = true, micFile } = {}) {
     finished = true;
     const out = path.join(dir, "video");
     fs.mkdirSync(out, { recursive: true });
+    const end = Date.now();
     for (const s of screens.values()) {
+      s.stop = true;
+      await s.capturing;
       const v = s.page.video();
       await s.context.close();
       if (v) fs.renameSync(await v.path(), path.join(out, `${s.id}.webm`));
+      if (s.frames?.length) encodeFrames(s.frames, t0, end, path.join(out, `${s.id}.mp4`));
+      if (s.frames) fs.rmSync(path.join(dir, "frames", s.id), { recursive: true, force: true });
     }
     await browser.close();
     fs.rmSync(path.join(dir, "raw"), { recursive: true, force: true });
@@ -193,6 +222,30 @@ export async function startTake(name, { headless = true, micFile } = {}) {
   }
 
   return { dir, browser, screen, mark, moveTo, box, click, type, shot, finish, run, log, screens };
+}
+
+/**
+ * Screencast frames → a constant 30 fps MP4 on the take's clock (from the take's start to its end), so
+ * screens recorded together stay in sync frame for frame. Before a screen's first frame it is white.
+ */
+function encodeFrames(frames, start, end, out) {
+  const list = [];
+  const first = frames[0];
+  const lead = Math.max(0, (first.at - start) / 1000);
+  if (lead > 0.01) {
+    const blank = path.join(path.dirname(first.file), "blank.jpg");
+    execFileSync("ffmpeg", ["-loglevel", "error", "-y", "-i", first.file, "-vf", "drawbox=c=white:t=fill", "-frames:v", "1", blank]);
+    list.push(`file '${blank}'`, `duration ${lead.toFixed(3)}`);
+  }
+  frames.forEach((f, i) => {
+    const next = i + 1 < frames.length ? frames[i + 1].at : end;
+    list.push(`file '${f.file}'`, `duration ${Math.max(0.001, (next - f.at) / 1000).toFixed(3)}`);
+  });
+  list.push(`file '${frames.at(-1).file}'`);
+  const listFile = `${out}.txt`;
+  fs.writeFileSync(listFile, list.join("\n") + "\n");
+  execFileSync("ffmpeg", ["-loglevel", "error", "-y", "-f", "concat", "-safe", "0", "-i", listFile, "-vf", "fps=30,pad=ceil(iw/2)*2:ceil(ih/2)*2,format=yuv420p", "-c:v", "libx264", "-preset", "medium", "-crf", "16", "-movflags", "+faststart", out]);
+  fs.rmSync(listFile);
 }
 
 export async function api(pathname, { method = "GET", staff, body, headers = {} } = {}) {

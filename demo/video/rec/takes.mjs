@@ -28,9 +28,20 @@ async function waitReply(page, { timeout = 150_000, quiet = 2500 } = {}) {
   throw new Error("no reply from Fixie");
 }
 
+/** How fast a person types, and how long they read a reply before going on (the raw takes go at reading speed). */
+const pace = { type: 32, read: 0 };
+const read = () => sleep(pace.read);
+
+/** The next Monday after today, as the date input wants it. */
+function nextMonday(now = new Date()) {
+  const d = new Date(now);
+  d.setDate(d.getDate() + (((8 - d.getDay()) % 7) || 7));
+  return d.toISOString().slice(0, 10);
+}
+
 async function send(t, s, text) {
   const box = s.page.getByRole("textbox").first();
-  await t.type(s, box, text, { label: text.slice(0, 24) });
+  await t.type(s, box, text, { label: text.slice(0, 24), delay: pace.type });
   await sleep(400);
   t.mark(s, "#sent");
   await s.page.keyboard.press("Enter");
@@ -66,11 +77,18 @@ export async function context() {
 }
 
 /** Shots 3–5: Anna's evening, from the guest app, the console and the technician's phone at once. */
-export async function story({ mic }) {
-  const t = await startTake("story", { micFile: mic });
+/**
+ * `raw`: one continuous take per app for a hand-made edit: all three screens from the start, device-pixel
+ * screencasts (phones at 390×844 ×2), reading-speed pace, and the board and playbooks at the end.
+ */
+export async function story({ mic, raw = false }) {
+  Object.assign(pace, raw ? { type: 75, read: 2500 } : { type: 32, read: 0 });
+  const phone = raw ? { viewport: { width: 390, height: 844 }, scale: 2, screencast: true } : { viewport: PHONE };
+  const t = await startTake(raw ? "raw" : "story", { micFile: mic });
   await t.run(async () => {
-    const o = await t.screen("ops", { url: `${URLS.ops}/cases`, storage: LENA });
-    const g = await t.screen("guest", { viewport: PHONE, touch: true, url: GUEST_URL, css: NO_DEMO_BAR });
+    const o = await t.screen("ops", { url: `${URLS.ops}/cases`, storage: LENA, screencast: raw });
+    const g = await t.screen("guest", { ...phone, touch: true, url: GUEST_URL, css: NO_DEMO_BAR });
+    const early = raw ? await t.screen("field", { ...phone, touch: true, url: `${URLS.field}/?staff=${CAST.kowalczyk.id}`, geolocation: LOFT }) : null;
     await g.page.getByRole("button", { name: "See how to get in" }).waitFor();
     await sleep(1500);
 
@@ -89,19 +107,21 @@ export async function story({ mic }) {
     t.mark(g, "#chat");
     await send(t, g, "I'm in the courtyard. Which one is the back building door?");
     await waitReply(g.page);
+    await read();
     t.mark(g, "#door-answer");
     await sleep(2500);
 
     // Inside: no hot water. Fixie knows the boiler and shows it on the plan.
     await send(t, g, "We're in! But there's no hot water. Where is the boiler? Its display says F.28.");
     await waitReply(g.page);
+    await read();
     await g.page.getByText("Gas boiler").first().waitFor({ timeout: 60_000 }).catch(() => {});
     await sleep(1500);
     t.mark(g, "#boiler-answer");
     await sleep(4000);
 
     // The console opens Anna's group, so the call shows up live there.
-    await t.click(o, o.page.getByRole("button", { name: /^LST-7304 · C-/ }), "anna's group");
+    await t.click(o, o.page.getByRole("button", { name: /^Lindenhof Loft 31 · C-/ }), "anna's group");
     await sleep(2000);
 
     // A call to Fixie: the guest's voice comes from the fake microphone (Gradium transcribes it).
@@ -134,6 +154,7 @@ export async function story({ mic }) {
     await t.click(g, person, "a person");
     t.mark(g, "#person");
     await waitReply(g.page);
+    await read();
     t.mark(g, "#handed-over");
     const open = o.page.getByRole("button", { name: "Open", exact: true });
     await open.waitFor({ timeout: 30_000 });
@@ -155,7 +176,7 @@ export async function story({ mic }) {
     await sleep(3000);
 
     // The technician's phone.
-    const f = await t.screen("field", { viewport: PHONE, touch: true, url: `${URLS.field}/?staff=${CAST.kowalczyk.id}`, geolocation: LOFT });
+    const f = early ?? (await t.screen("field", { ...phone, touch: true, url: `${URLS.field}/?staff=${CAST.kowalczyk.id}`, geolocation: LOFT }));
     await f.page.getByText("No hot water at Lindenhof Loft 31").first().waitFor();
     await sleep(1500);
     t.mark(f, "#jobs");
@@ -182,8 +203,12 @@ export async function story({ mic }) {
     t.mark(g, "#onsite");
     await t.click(f, f.page.getByRole("button", { name: "On hold", exact: true }), "on hold");
     await sleep(600);
-    await t.type(f, f.page.locator("textarea"), "Ignition electrode is broken. New part ordered, arrives Monday.", { delay: 22, label: "hold reason" });
-    await sleep(500);
+    await t.click(f, f.page.getByRole("radio", { name: "A part" }), "a part");
+    await t.type(f, f.page.getByPlaceholder("Ignition electrode"), "Ignition electrode", { delay: pace.type, label: "the part" });
+    await sleep(400);
+    await t.click(f, f.page.locator("input[type=date]"), "arrives on");
+    await f.page.locator("input[type=date]").fill(nextMonday());
+    await sleep(900);
     await t.click(f, f.page.getByRole("button", { name: "Put on hold" }), "put on hold");
     t.mark(f, "#held");
     t.mark(g, "#held");
@@ -196,6 +221,7 @@ export async function story({ mic }) {
     // Money back: Fixie suggests an amount within Lena's limit, Lena approves.
     await send(t, g, "Thanks. Can we get some money back for the nights without hot water?");
     await waitReply(g.page);
+    await read();
     t.mark(g, "#refund-asked");
     const suggest = o.page.getByRole("button", { name: "Suggest an amount" });
     if (!(await suggest.isVisible().catch(() => false))) await t.click(o, o.page.getByRole("button", { name: "Jobs", exact: true }), "work overview").catch(() => {});
@@ -215,6 +241,19 @@ export async function story({ mic }) {
     t.mark(g, "#refund");
     t.mark(o, "#refund");
     await sleep(4000);
+    if (raw) {
+      await t.click(o, o.page.getByRole("link", { name: "Board" }), "board");
+      await sleep(3500);
+      const map = o.page.getByRole("radio", { name: "Map" }).or(o.page.getByRole("tab", { name: "Map" })).or(o.page.getByRole("button", { name: "Map", exact: true })).first();
+      await t.click(o, map, "map");
+      t.mark(o, "#map");
+      await sleep(6000);
+      await t.click(o, o.page.getByRole("link", { name: "Playbooks" }), "playbooks");
+      await sleep(4000);
+      await t.click(o, o.page.getByText(/\d+ suggestions?/).first(), "suggestions");
+      t.mark(o, "#suggestion");
+      await sleep(7000);
+    }
     t.mark(g, "#end");
   });
 }
@@ -245,7 +284,7 @@ export async function operations() {
   });
 }
 
-export const TAKES = { context, story, operations };
+export const TAKES = { context, story, operations, raw: (o) => story({ ...o, raw: true }) };
 
 export function micFile() {
   const f = path.join(WORK, "mic.wav");
