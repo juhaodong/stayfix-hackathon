@@ -41,10 +41,18 @@ export async function currentSecrets(em: EntityManager, unitIds: string[], now =
   return out;
 }
 
-/**
- * Every secret on file, current and past (a message may repeat an old code): what Fixie's facts hide
- * wherever a message repeats one (`assistant-facts.service.ts`).
- */
+/** Which secrets an apartment has on file (door, keybox, Wi-Fi), never their values. */
+export async function secretKindsOf(em: EntityManager, unitId: string): Promise<Set<AccessSecretKind>> {
+  const rows = await em.find(AccessCodeSchema, { unit: unitId }, { fields: ["which"] });
+  return new Set(rows.map((r) => r.which));
+}
+
+/** When a colleague last set one of the apartment's secrets (the seed's first values do not count), or null. */
+export async function lastSecretChangeOf(em: EntityManager, unitId: string): Promise<Date | null> {
+  const [row] = await em.find(AccessCodeSchema, { unit: unitId, by: { $ne: "seed" } }, { fields: ["validFrom"], orderBy: { validFrom: "desc" }, limit: 1 });
+  return row?.validFrom ?? null;
+}
+
 /** Every secret these apartments have had, the current and the replaced ones (none may be written on a plan). */
 export async function everySecretOf(em: EntityManager, unitIds: string[]): Promise<string[]> {
   if (!unitIds.length) return [];
@@ -53,6 +61,7 @@ export async function everySecretOf(em: EntityManager, unitIds: string[]): Promi
   return [...rows.map((r) => open(r.cipher, bound(r.unit.id, r.which))), ...(await lockCodesOf(em, stays.map((r) => r.id)))].filter((s): s is string => !!s);
 }
 
+/** Every secret on file, current and past, of every apartment and stay. */
 export async function allSecrets(em: EntityManager): Promise<string[]> {
   const rows = await em.find(AccessCodeSchema, {}, { fields: ["cipher", "which", "unit"] });
   const locks = await em.find(LockAccessCodeSchema, {}, { fields: ["cipher", "reservationId", "lock"] });
