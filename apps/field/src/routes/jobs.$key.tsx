@@ -4,7 +4,7 @@ import { Skeleton } from "@stayfix/ui/core/components/ui/skeleton";
 import { cn } from "@stayfix/ui/lib/utils";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { toast } from "sonner";
 
 import { Field, FOCUS_RING, JobStatus, Panel, PrimaryButton, QuietButton, quietLink, ROW, Section, Status } from "@/components/ui";
@@ -344,16 +344,20 @@ const asDataUrl = (file: File) =>
   });
 
 function ReportForm({ busy, canHold, onSend, onCancel }: { busy: boolean; canHold: boolean; onSend: (r: { problem: FieldProblem; text: string; photo?: string; blocks: boolean; act: string }) => void; onCancel: () => void }) {
-  const [act, setAct] = useState(newKey);
+  const sent = useRef<{ body: string; key: string } | null>(null);
   const [problem, setProblem] = useState<FieldProblem | null>(null);
   const [text, setText] = useState("");
   const [photo, setPhoto] = useState<{ name: string; url: string } | null>(null);
   const [blocks, setBlocks] = useState(false);
   const [photoError, setPhotoError] = useState<string | null>(null);
   // One key per report as written: a changed report after an unconfirmed send is a new one.
-  const said = text.trim();
-  useEffect(() => setAct(newKey()), [problem, said, photo?.url, blocks]);
   const ok = !!problem && (problem !== "other" || !!text.trim());
+  // The key belongs to the report exactly as sent: the same report sent again keeps it, a changed one gets a new one.
+  const send = (report: { problem: FieldProblem; text: string; photo?: string; blocks: boolean }) => {
+    const body = JSON.stringify(report);
+    if (sent.current?.body !== body) sent.current = { body, key: newKey() };
+    onSend({ ...report, act: sent.current.key });
+  };
   const pick = async (file: File | undefined) => {
     setPhotoError(null);
     if (!file) return;
@@ -401,7 +405,7 @@ function ReportForm({ busy, canHold, onSend, onCancel }: { busy: boolean; canHol
         </label>
       )}
       <div className="flex gap-2">
-        <PrimaryButton disabled={busy || !ok} onClick={() => problem && onSend({ problem, text: text.trim(), ...(photo ? { photo: photo.url } : {}), blocks, act })}>
+        <PrimaryButton disabled={busy || !ok} onClick={() => problem && send({ problem, text: text.trim(), ...(photo ? { photo: photo.url } : {}), blocks })}>
           Send
         </PrimaryButton>
         <QuietButton onClick={onCancel}>Cancel</QuietButton>
