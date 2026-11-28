@@ -182,13 +182,12 @@ export const BEATS = [
       await t.type(o, o.page.getByPlaceholder(/^(Ask Fixie|Write to everyone)/).first(), "@Fixie Anna has no hot water until the part comes on Monday. Please decide a refund for her stay.", { delay: pace.type, label: "ask fixie" });
       await sleep(800);
       await t.click(o, o.page.getByRole("button", { name: /Ask Fixie privately|Send/ }).last(), "ask fixie");
-      // Fixie's proposal waits in Work as a line; opening it shows the card with Approve.
-      const line = o.page.getByRole("tabpanel").getByRole("button", { name: /refund/i }).first();
-      await line.waitFor({ timeout: 150_000 });
-      await read();
-      await sleep(1500);
+      // Fixie's proposal waits for a person's OK: on a card with Approve, or as a line in Work that opens it.
       const approve = o.page.getByRole("button", { name: /^Approve/ }).first();
-      if (!(await approve.isVisible().catch(() => false))) await t.click(o, line, "the refund");
+      const line = o.page.getByRole("tabpanel").getByRole("button", { name: /refund/i }).first();
+      await until(async () => (await approve.isVisible()) || (await line.isVisible()), { timeout: 150_000, what: "a card to approve Fixie's refund" });
+      await read();
+      if (!(await approve.isVisible())) await t.click(o, line, "the refund");
       await approve.waitFor({ timeout: 15_000 });
       await sleep(2000);
       await t.click(o, approve, "approve");
