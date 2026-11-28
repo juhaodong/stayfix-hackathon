@@ -32,7 +32,7 @@ export const lockedOut: Playbook = {
   tickets: [
     {
       id: "let_guest_in",
-      team: "local_ops",
+      team: "property_management",
       title: "Let guest into {unit.code}",
       description: "Guest is outside and cannot get in. Bring a physical key or reset the lock on site.",
       priority: "p1",
@@ -42,7 +42,7 @@ export const lockedOut: Playbook = {
     },
     {
       id: "inspect_lock",
-      team: "maintenance",
+      team: "property_management",
       title: "Inspect lock at {unit.code}",
       description: "Lock failed for a guest. Check batteries and pairing.",
       priority: "p3",

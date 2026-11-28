@@ -77,7 +77,7 @@ export const unitNotClean: Playbook = {
     },
     {
       id: "cleaning_qa",
-      team: "local_ops",
+      team: "property_management",
       title: "Quality check on last clean of {unit.code}",
       description: "Review who cleaned last and what was missed.",
       priority: "p3",

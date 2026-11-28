@@ -66,7 +66,7 @@ export const waterLeak: Playbook = {
   tickets: [
     {
       id: "stop_leak",
-      team: "maintenance",
+      team: "property_management",
       title: "Water leak at {unit.code}",
       description:
         "Guest reports water coming through the ceiling or a wall, or from a burst pipe. Find the source (often the apartment above), close the water, and check the electrics before anyone uses them. Guest was told to keep away from sockets and lights near the water, to leave the room if the ceiling sags, to close the stop valve if safe, and to call {emergency.fire} in danger.",

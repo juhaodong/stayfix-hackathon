@@ -19,7 +19,7 @@ export const liftOutOfOrder: Playbook = {
   tickets: [
     {
       id: "lift_vendor",
-      team: "maintenance",
+      team: "property_management",
       title: "Lift out of order at {unit.code}'s building",
       description: "Reported by a guest. Call the lift company and post the expected repair time.",
       priority: "p2",
@@ -28,7 +28,7 @@ export const liftOutOfOrder: Playbook = {
     },
     {
       id: "luggage_help",
-      team: "local_ops",
+      team: "property_management",
       title: "Help with luggage at {unit.code}",
       description: "The lift is down; the guest needs a hand with luggage.",
       priority: "p3",

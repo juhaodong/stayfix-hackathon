@@ -18,7 +18,7 @@ export const noiseAtNight: Playbook = {
   tickets: [
     {
       id: "noise_visit",
-      team: "local_ops",
+      team: "property_management",
       title: "Noise complaint at {unit.code}",
       description: "Guest can't sleep because of noise. Check with the neighbours or the building manager.",
       priority: "p2",

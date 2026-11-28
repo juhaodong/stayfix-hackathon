@@ -32,7 +32,7 @@ export const wifiDown: Playbook = {
   tickets: [
     {
       id: "check_internet",
-      team: "guest_comms",
+      team: "guest_communication",
       title: "Wi-Fi down at {unit.code}",
       description: "Router restart didn't help. Check the provider status page and send the guest a hotspot option.",
       priority: "p2",
@@ -42,7 +42,7 @@ export const wifiDown: Playbook = {
     },
     {
       id: "replace_router",
-      team: "maintenance",
+      team: "property_management",
       title: "Check router at {unit.code}",
       description: "Wi-Fi failed for a guest and a restart didn't fix it. Check or swap the router.",
       priority: "p3",

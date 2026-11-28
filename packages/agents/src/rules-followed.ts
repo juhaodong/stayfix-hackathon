@@ -1,4 +1,4 @@
-import type { GuestSafeContext } from "@stayfix/contracts";
+import { applianceKindOf, type GuestSafeContext } from "@stayfix/contracts";
 import { escalatedLine, getPlaybook, selfHelpSkipped, type Playbook, type SelfHelpSkipped } from "@stayfix/playbook";
 import { classify } from "./scripted.js";
 
@@ -18,7 +18,14 @@ export function followedRules<T extends GuestSafeContext>(stay: T, guestSaid: st
   // Only the appliance the rule is about loses its steps (the boiler, not the washing machine).
   const about = p.selfServe?.appliance;
   return {
-    stay: { ...stay, unit: { ...stay.unit, appliances: stay.unit.appliances.map((a) => (!about || a.kind === about ? { ...a, selfHelpSteps: [] } : a)) } },
+    stay: {
+      ...stay,
+      unit: {
+        ...stay.unit,
+        appliances: stay.unit.appliances.map((a) => (!about || a.kind === about ? { ...a, selfHelpSteps: [] } : a)),
+        ...(stay.unit.equipment ? { equipment: stay.unit.equipment.map((e) => (!about || applianceKindOf(e.name) === about ? { ...e, instructions: [] } : e)) } : {}),
+      },
+    },
     playbook: withoutSelfHelp(p),
     skipped,
   };

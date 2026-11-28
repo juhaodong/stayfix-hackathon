@@ -26,7 +26,7 @@ describe("the workflow drawn", () => {
       { label: "Still not working", arrow: "↓", count: "21" },
       { label: "Asks for a person · a colleague joins the group", arrow: "↓", count: "3" },
     ]);
-    expect(f.nodes.find((n) => n.key === "fix_boiler")).toMatchObject({ title: "Fix the boiler", lines: ["*Maintenance* · within *2 h* · priority *High* · visit *as soon as possible*, the technician gives a time"] });
+    expect(f.nodes.find((n) => n.key === "fix_boiler")).toMatchObject({ title: "Fix the boiler", lines: ["*Property Management* · within *2 h* · priority *High* · visit *as soon as possible*, the technician gives a time"] });
     expect(f.nodes.find((n) => n.key === "precheck_next_arrival")).toMatchObject({ label: "Follow-up · only if the next guest arrives within 48 h", title: "Check hot water before the next arrival" });
     expect(f.ends.map((e) => [e.label, e.from, e.count])).toEqual(
       expect.arrayContaining([
@@ -164,7 +164,7 @@ describe("a job that books a visit", () => {
     const flow = flowOf(withVisit(visit));
     const step = flow.nodes.find((n) => n.key === "replace_router:visit")!;
     expect(step).toMatchObject({ kind: "visit", label: "Book a visit", title: "Fixie offers 3 times in the chat", lines: ["45 min · during the stay · asks before entering"] });
-    expect(flow.nodes.find((n) => n.key === "replace_router")!.lines).toEqual(["*Maintenance* · visit: *book a visit*"]);
+    expect(flow.nodes.find((n) => n.key === "replace_router")!.lines).toEqual(["*Property Management* · visit: *book a visit*"]);
     expect(flow.ends.filter((e) => e.from === "replace_router:visit").map((e) => e.label)).toEqual(["Visit done", "No time fits → a person"]);
   });
 

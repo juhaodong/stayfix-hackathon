@@ -16,18 +16,22 @@ export interface PlaybookChapter {
 export const CHAPTERS = ["Fixie asks first", "The guest tries", "People take over when", "Work that opens", "Documents Fixie writes", "Do not miss"] as const;
 
 export const TEAM_LABEL: Record<TeamKind, string> = {
-  guest_comms: "Guest Communication",
+  guest_communication: "Guest Communication",
+  property_management: "Property Management",
+  guest_experience: "Guest Experience",
+  central_ops: "Central Ops",
+  finops: "FinOps",
   cleaning: "Cleaning",
-  maintenance: "Maintenance",
-  local_ops: "Local team",
 };
 
 /** Who the guest waits for, as a role: what staff-facing lines say a team sends. */
 export const TEAM_ROLE: Record<TeamKind, string> = {
-  guest_comms: "a colleague",
+  guest_communication: "a colleague",
+  property_management: "a technician",
+  guest_experience: "a colleague",
+  central_ops: "a colleague",
+  finops: "a colleague",
   cleaning: "a cleaner",
-  maintenance: "a technician",
-  local_ops: "someone from the local team",
 };
 
 /** "washing_machine" → "washing machine". */
@@ -44,7 +48,7 @@ const conditionLine = (c: Condition) => (c.kind === "guest_says" && c.line ? c.l
 
 /** What Fixie writes for a case of this playbook (see the documents rules). */
 function documents(p: Playbook): string[] {
-  const doers = [...new Set(p.tickets.filter((t) => t.team !== "guest_comms").map((t) => TEAM_LABEL[t.team]))];
+  const doers = [...new Set(p.tickets.filter((t) => t.team !== "guest_communication").map((t) => TEAM_LABEL[t.team]))];
   return [
     ...(doers.length ? [`A repair order for ${doers.join(" and ")} when they take the work.`] : []),
     "An incident report for the owner when the case closes.",

@@ -9,7 +9,7 @@ import type { AgentDeps } from "./deps.js";
 import { createConciergeTools, createStaffTools } from "./tools/index.js";
 import { createOpsTools } from "./tools/ops.js";
 
-export type { AgentDeps, AssistantAsker, AssistantCase, AssistantCases, CaseNotOpened, ConciergeDeps, ConversationScope, DraftChangeResult, NotAvailable, OpenPromise, OpenPromises, OpsDeps, PlaybookStats, StaffDeps, WaitingCase } from "./deps.js";
+export type { AgentDeps, AssistantAsker, AssistantCase, AssistantCases, CaseNotOpened, ConciergeDeps, ConversationScope, DraftChangeResult, KnowledgeHit, MailHit, NotAvailable, OpenPromise, OpenPromises, OpsDeps, PlaybookStats, StaffDeps, WaitingCase } from "./deps.js";
 export { askerContext, conversationContext, viewerContext, type OpsViewer } from "./tools/scope.js";
 export { fixedSentenceForms } from "./agents/translator.js";
 export { CONCIERGE_ACTIVITY } from "./tools/index.js";

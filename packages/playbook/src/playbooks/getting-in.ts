@@ -45,7 +45,7 @@ export const gettingIn: Playbook = {
     "self_serve.worked": "Got in",
     "self_serve.failed": "Still locked out",
     "self_serve.person": "",
-    "handover.lines": "Opens *Let the guest in* · Local team · within 30 min",
+    "handover.lines": "Opens *Let the guest in* · Property Management · within 30 min",
     // The lanes.
     "lane.recognises.line": "key, code, door …",
     "lane.rules.title": "Arrival day? Early?",

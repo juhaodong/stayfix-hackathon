@@ -25,7 +25,7 @@ const hob: Playbook = {
   id: "hob_wont_turn_on",
   title: "Hob will not turn on",
   signals: ["hob"],
-  tickets: [{ id: "fix_hob", team: "maintenance", title: "Hob at {unit.code}", description: "Check the hob.", priority: "p2", slaMinutes: 240, scope: "reservation", guestFacing: true }],
+  tickets: [{ id: "fix_hob", team: "property_management", title: "Hob at {unit.code}", description: "Check the hob.", priority: "p2", slaMinutes: 240, scope: "reservation", guestFacing: true }],
 };
 const f28: Playbook = {
   ...hotWater,
@@ -132,15 +132,15 @@ describe("chapters and changes", () => {
     expect(ch.map((c) => c.chapter)).toEqual(["Fixie asks first", "The guest tries", "People take over when", "Work that opens", "Documents Fixie writes", "Do not miss"]);
     expect(ch[0]!.lines[0]).toBe("Since when is the water cold?");
     expect(ch[3]!.lines).toEqual([
-      "Maintenance: No hot water at the apartment, within 2 h.",
-      "Local team: Check hot water before next arrival at the apartment, within 1 day, when next guest arrives within 48h.",
+      "Property Management: No hot water at the apartment, within 2 h.",
+      "Property Management: Check hot water before next arrival at the apartment, within 1 day, when next guest arrives within 48h.",
     ]);
   });
 
   it("lists the documents Fixie writes from the playbook itself", () => {
     const docs = (p: Playbook) => playbookChapters(p).find((c) => c.chapter === "Documents Fixie writes")!.lines;
     expect(docs(hotWater)).toEqual([
-      "A repair order for Maintenance and Local team when they take the work.",
+      "A repair order for Property Management when they take the work.",
       "An incident report for the owner when the case closes.",
       "A warranty claim if the boiler was serviced in the last 6 months.",
     ]);
@@ -166,7 +166,7 @@ describe("chapters and changes", () => {
     ]);
     // A new playbook: every line is new.
     expect(diffPlaybooks(undefined, hob).every((c) => c.removed.length === 0)).toBe(true);
-    expect(diffPlaybooks(undefined, hob).find((c) => c.chapter === "Work that opens")!.added).toEqual(["Maintenance: Hob at the apartment, within 4 h."]);
+    expect(diffPlaybooks(undefined, hob).find((c) => c.chapter === "Work that opens")!.added).toEqual(["Property Management: Hob at the apartment, within 4 h."]);
   });
 });
 

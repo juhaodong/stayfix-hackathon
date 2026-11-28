@@ -91,7 +91,7 @@ describe("conditions", () => {
   it("night alone escalates a lockout", () => {
     const d = decide(lockedOut, { ...base, severity: "critical", now: at("23:40") });
     expect(d.escalate).toBe(true);
-    expect(d.tickets.map((t) => t.team)).toEqual(["local_ops", "maintenance"]);
+    expect(d.tickets.map((t) => t.team)).toEqual(["property_management", "property_management"]);
   });
 
   it("severity_at_least compares levels", () => {
@@ -121,7 +121,7 @@ describe("instantiateTicket", () => {
       caseId: "case_1",
       title: "No hot water at BER-MIT-101",
       description: "Guest reports no hot water. Self-serve reset did not help. Boiler: Vaillant ecoTEC plus.",
-      team: "maintenance",
+      team: "property_management",
       scope: { kind: "reservation", reservationId: "r1", unitId: "u1" },
       priority: "p2",
       slaMinutes: 120,
@@ -158,7 +158,7 @@ describe("self-serve rounds and fallback", () => {
   it("always sends 'other' to a person", () => {
     const d = decide(getPlaybook("other")!, base);
     expect(d.escalate).toBe(true);
-    expect(d.tickets.map((t) => t.team)).toEqual(["guest_comms"]);
+    expect(d.tickets.map((t) => t.team)).toEqual(["guest_communication"]);
   });
 
   it("marks the ticket the guest waits for as guest-facing", () => {

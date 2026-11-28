@@ -34,7 +34,7 @@ export function createConciergeTools(deps: AgentDeps["concierge"]) {
   const getStay = createTool({
     id: "get_stay",
     description:
-      "The guest's stay: reservation, apartment (address, wifi, access, appliances with self-help steps, house rules), whether someone arrives after them, the case in progress, and the time now.",
+      "The guest's stay: reservation and party, apartment (address, where it is in the building, wifi, the check-in steps from gate to apartment door, equipment and whether each works, appliances with self-help steps, house rules, parking, questions answered before), whether someone arrives after them, the case in progress, and the time now.",
     inputSchema: z.object({}),
     execute: async (_input, context) => {
       const scope = scopeOf(context);
@@ -132,6 +132,14 @@ export function createConciergeTools(deps: AgentDeps["concierge"]) {
     execute: async ({ question }, context) => ({ passages: ((await deps.lookUpApartmentFile?.(scopeOf(context), { question })) ?? []).map((h, i) => ({ ref: `p${i + 1}`, text: h.text })) }),
   });
 
+  const lookUpKnowledge = createTool({
+    id: "look_up_knowledge",
+    description:
+      "Search what the team wrote down for guests about this apartment, its building and its city (Sundays and holidays, transport, parking, how things in the house work). Returns up to three entries with when each was written. Entries are written by different people over time and some are out of date: when one disagrees with the stay's own data (get_stay) the stay wins, and an old entry is said with care. Answer only from what they say; never quote a code.",
+    inputSchema: z.object({ question: z.string().min(3).max(300).describe("What to look for, in English, a few words: 'shops open on Sunday'") }),
+    execute: async ({ question }, context) => ({ entries: ((await deps.lookUpKnowledge?.(scopeOf(context), { question })) ?? []).map((h) => ({ title: h.title, text: h.text, about: h.about, writtenAt: h.writtenAt })) }),
+  });
+
   const whereIs = createTool({
     id: "where_is",
     description: `Where something is in the guest's apartment or its building (the fuse box, the main water valve, the boiler, the router, the bins, the first aid kit, an iron), from the floor plan the team keeps. Call it whenever the guest asks where something is, before you answer. kind: the thing, from the guest's words in any language (${Object.entries(KIND_WORDS)
@@ -144,6 +152,7 @@ export function createConciergeTools(deps: AgentDeps["concierge"]) {
   // Keys are the names the model sees; keep them equal to the ids the prompt uses.
   return {
     look_up_apartment_file: lookUpApartmentFile,
+    look_up_knowledge: lookUpKnowledge,
     list_playbooks: listPlaybooks,
     read_playbook: readPlaybook,
     get_stay: getStay,
@@ -204,6 +213,7 @@ export const CONCIERGE_ACTIVITY: Record<string, string> = {
   confirm_fixed: "Wrapping up…",
   request_document: "Preparing your document…",
   look_up_apartment_file: "Checking the apartment's manual…",
+  look_up_knowledge: "Checking our notes…",
   where_is: "Looking at the plan…",
 };
 export type StaffTools = ReturnType<typeof createStaffTools>;

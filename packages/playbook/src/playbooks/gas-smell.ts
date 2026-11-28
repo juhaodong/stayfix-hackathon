@@ -62,7 +62,7 @@ export const gasSmell: Playbook = {
   tickets: [
     {
       id: "gas_check",
-      team: "maintenance",
+      team: "property_management",
       title: "Gas danger at {unit.code}",
       description:
         "Guest reports a smell of gas, or a gas or carbon monoxide alarm. They were told to leave and not go back in, not to use their phone inside, switches, the doorbell, the intercom, the lift or flames, to open windows, to warn the neighbours by knocking and to call the fire brigade on {emergency.fire} from outside. Go on site, keep the apartment empty, and call the gas emergency service if gas or carbon monoxide is confirmed.",

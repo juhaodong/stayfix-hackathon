@@ -19,7 +19,7 @@ export const earlyCheckin: Playbook = {
   tickets: [
     {
       id: "check_turnover",
-      team: "guest_comms",
+      team: "guest_communication",
       title: "Early check-in / late check-out request at {unit.code}",
       description: "Check the previous and next stay and the cleaning slot; confirm or offer luggage drop.",
       priority: "p3",

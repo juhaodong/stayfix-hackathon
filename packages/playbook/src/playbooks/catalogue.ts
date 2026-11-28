@@ -172,7 +172,7 @@ export const turnoverCleaning: Playbook = {
     },
     {
       id: "damage_check",
-      team: "local_ops",
+      team: "property_management",
       title: "Look at damage reported at {unit.code}",
       description: "The cleaner reported damage after check-out; look before the next guest arrives.",
       priority: "p2",

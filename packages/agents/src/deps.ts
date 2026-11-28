@@ -85,6 +85,31 @@ export interface ConciergeDeps {
    * out. Whatever is quoted is stored as the reply's sources (team only). Absent: the apartment has none.
    */
   lookUpApartmentFile?(scope: ConversationScope, input: { question: string }): Promise<FileHit[]>;
+  /**
+   * The team's knowledge entries for this stay's apartment, its property and its city: only those
+   * published and marked for the automatic replies (`aiEligible`). Written by people over time: some
+   * are out of date. Absent: there is no knowledge to read.
+   */
+  lookUpKnowledge?(scope: ConversationScope, input: { question: string }): Promise<KnowledgeHit[]>;
+}
+
+/** One knowledge entry that matched: its title, its text and when it was last written. */
+export interface KnowledgeHit {
+  id: string;
+  title: string;
+  text: string;
+  /** "unit", "property" or "city": what it is about. */
+  about: string;
+  writtenAt: string;
+}
+
+/** One mail of the shared ops mailbox that matched. */
+export interface MailHit {
+  id: string;
+  receivedAt: string;
+  from: string;
+  subject: string;
+  body: string;
 }
 
 /** Read access for staff-side agents (copilot, dispatcher). */
@@ -246,6 +271,10 @@ export interface OpsDeps {
   playbookStats?(playbookId: string, asker: AssistantAsker): Promise<PlaybookStats | NotAvailable>;
   /** A change to the page's playbook, written into the asker's open draft through the drafts' checks; never published. */
   draftPlaybookChange?(playbookId: string, change: { patch: Record<string, unknown>; why: string }, asker: AssistantAsker): Promise<DraftChangeResult | NotAvailable>;
+  /** Knowledge entries the team wrote, by words, for an apartment (by its reference or name) or everywhere. Team only. */
+  knowledge?(search: { question: string; apartment?: string }, asker: AssistantAsker): Promise<KnowledgeHit[]>;
+  /** The shared ops mailbox, by words: offers, building management notices, new door codes. */
+  mail?(search: { question: string }, asker: AssistantAsker): Promise<MailHit[]>;
   /**
    * What a tool result looks like to the model: the api adds each time's local text beside its
    * ISO field (`etaLocal: "19:08 today"`, in the apartment's zone) and drops what the model must not
