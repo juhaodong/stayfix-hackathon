@@ -256,6 +256,8 @@ export interface IntakeQuestion {
 
 export type Condition =
   | { kind: "always" }
+  /** The job opens as soon as the guest reports it: nobody decides first. */
+  | { kind: "on_report" }
   | { kind: "self_serve_failed" }
   | { kind: "guest_requests_human" }
   | { kind: "night"; fromHour: number; toHour: number }

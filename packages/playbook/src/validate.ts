@@ -16,6 +16,7 @@ const snake = (max: number, what: string) => z.string().max(max).regex(/^[a-z][a
 export const RESERVED_STEP_IDS = ["guest_asked_for_person"] as const;
 
 const Condition = z.discriminatedUnion("kind", [
+  z.strictObject({ kind: z.literal("on_report") }),
   z.strictObject({ kind: z.literal("always") }),
   z.strictObject({ kind: z.literal("self_serve_failed") }),
   z.strictObject({ kind: z.literal("guest_requests_human") }),
