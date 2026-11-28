@@ -83,11 +83,12 @@ const WIDE_COLUMN = "w-full px-10 max-md:px-4";
 /** Wide enough for the chat and the drawer side by side: below it the drawer lies over the chat. */
 const DOCK_WIDTH = 1180;
 const DRAWER_KEY = "stayfix.drawer";
-type DrawerTab = "fix" | "docs" | "stay" | "apartment";
+type DrawerTab = "fix" | "docs" | "stay" | "apartment" | "playbook";
 const DRAWER_TABS: { id: DrawerTab; label: string }[] = [
   { id: "fix", label: "Work" },
   { id: "stay", label: "Stay" },
   { id: "apartment", label: "Apartment" },
+  { id: "playbook", label: "Playbook" },
 ];
 
 /** The team panel's tab the viewer read last (the one button opens on it). */
@@ -95,7 +96,7 @@ const TAB_KEY = "stayfix.team-tab";
 const lastTab = (): DrawerTab => {
   try {
     const t = localStorage.getItem(TAB_KEY);
-    return t === "stay" || t === "apartment" ? t : "fix";
+    return t === "stay" || t === "apartment" || t === "playbook" ? t : "fix";
   } catch {
     return "fix";
   }
@@ -151,7 +152,7 @@ function useKeptOpen(): [boolean, (open: boolean) => void] {
 function useDrawer(wide: boolean) {
   const panel = usePanel();
   const [kept, setKept] = useKeptOpen();
-  const asked = panel.tab === "fix" || panel.tab === "docs" || panel.tab === "stay" || panel.tab === "apartment" ? panel.tab : null;
+  const asked = panel.tab === "fix" || panel.tab === "docs" || panel.tab === "stay" || panel.tab === "apartment" || panel.tab === "playbook" ? panel.tab : null;
   const open = asked ? true : panel.tab === "chat" ? false : wide && kept;
   const tab: DrawerTab = asked ?? lastTab();
   return {
@@ -294,16 +295,12 @@ function DrawerBody({ d, caseId, tab, waitingPapers, onTab, onClose, autoFocusCl
       <div id="case-tabpanel" role="tabpanel" aria-labelledby={`case-tab-${tab}`} className={cn("min-h-0 flex-1 overflow-y-auto", SCROLL)}>
         <p className="px-6 pt-4 text-sm text-muted-foreground">Only your team sees this.</p>
         {tab === "fix" ? (
-          <WorkPanel
-            d={d}
-            more={
-              <>
-                {d.card.origin === "guest" && <TeamNotes conversationId={d.conversationId} />}
-                <WorkPlaybook caseId={caseId} guestFirst={d.card.guestName?.split(" ")[0] ?? null} />
-                <WorkHistory caseId={caseId} />
-              </>
-            }
-          />
+          <WorkPanel d={d} notes={d.card.origin === "guest" ? <TeamNotes conversationId={d.conversationId} /> : undefined} />
+        ) : tab === "playbook" ? (
+          <>
+            <WorkPlaybook caseId={caseId} guestFirst={d.card.guestName?.split(" ")[0] ?? null} />
+            <WorkHistory caseId={caseId} />
+          </>
         ) : tab === "stay" ? (
           <StayOf caseId={caseId} onPaper={panel.openDoc} />
         ) : tab === "apartment" ? (

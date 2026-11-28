@@ -10,7 +10,7 @@ import { boardQueryFor } from "./api";
  * expanded; the other one is a rail. `scope` is whose cases the board shows; the case panel asks
  * with the same scope so its sentence agrees with the board.
  */
-export type CaseTab = "chat" | "fix" | "docs" | "stay" | "apartment";
+export type CaseTab = "chat" | "fix" | "docs" | "stay" | "apartment" | "playbook";
 export type PanelSearch = {
   case?: string;
   tab?: CaseTab;
@@ -28,7 +28,7 @@ const str = (v: unknown) => (typeof v === "string" && v ? v : undefined);
 export function parsePanelSearch(s: Record<string, unknown>): PanelSearch {
   return {
     case: str(s.case),
-    tab: s.tab === "chat" || s.tab === "fix" || s.tab === "docs" || s.tab === "stay" || s.tab === "apartment" ? s.tab : undefined,
+    tab: s.tab === "chat" || s.tab === "fix" || s.tab === "docs" || s.tab === "stay" || s.tab === "apartment" || s.tab === "playbook" ? s.tab : undefined,
     doc: str(s.doc),
     job: str(s.job),
     chat: str(s.chat),
