@@ -19,9 +19,10 @@ export function QuickReplies({ replies, picked, onPick }: { replies: QuickReply[
           key={r.id}
           type="button"
           onClick={() => onPick?.(r)}
+          disabled={!onPick}
           aria-pressed={picked === r.id || undefined}
           className={cn(
-            "flex cursor-pointer items-center justify-between gap-2 rounded-2xl border bg-background px-[14px] py-[10px] text-left text-[15px] leading-[1.45] hover:bg-muted/60",
+            "flex cursor-pointer items-center disabled:cursor-default disabled:hover:bg-background justify-between gap-2 rounded-2xl border bg-background px-[14px] py-[10px] text-left text-[15px] leading-[1.45] hover:bg-muted/60",
             picked === r.id ? "border-foreground" : "border-border",
             FOCUS,
           )}
@@ -35,11 +36,12 @@ export function QuickReplies({ replies, picked, onPick }: { replies: QuickReply[
 }
 
 /** The booked visit, pinned on top of the chat: when, who comes, what for, whether the key may be used; "Change the time" stays there. */
-export function PinnedVisit({ visit, onChange }: { visit: GuestVisit; onChange?: () => void }) {
-  const entry = visit.entry === "key" ? " · may use the key if you're out" : visit.entry === "guest_in" ? " · you let them in" : "";
+export function PinnedVisit({ visit, onChange, words }: { visit: GuestVisit; onChange?: () => void; words?: { title: string; change: string; mayUseKey: string; youLetIn: string } }) {
+  const w = words ?? { title: "Visit", change: "Change the time", mayUseKey: "may use the key if you're out", youLetIn: "you let them in" };
+  const entry = visit.entry === "key" ? ` · ${w.mayUseKey}` : visit.entry === "guest_in" ? ` · ${w.youLetIn}` : "";
   return (
     <section aria-label="Your visit" className="mx-4 mt-3 flex flex-col gap-2 rounded-[20px] border border-border px-4 py-[14px]">
-      <span className="text-sm text-muted-foreground">Visit</span>
+      <span className="text-sm text-muted-foreground">{w.title}</span>
       <span className="text-base font-semibold">{visit.when}</span>
       <span className="text-sm">
         {visit.firstName}, a {visit.role} · {visit.what}
@@ -49,7 +51,7 @@ export function PinnedVisit({ visit, onChange }: { visit: GuestVisit; onChange?:
       {onChange && (
         <span className="flex gap-2">
           <button type="button" onClick={onChange} className={cn("inline-flex h-9 cursor-pointer items-center rounded-xl border border-border bg-background px-[14px] text-sm whitespace-nowrap hover:bg-muted/60", FOCUS)}>
-            Change the time
+            {w.change}
           </button>
         </span>
       )}

@@ -1,0 +1,913 @@
+{
+  "situation": "S09",
+  "snapshot": "2026-11-28T10:00:00+01:00",
+  "refs": {
+    "reservationResourceId": "rsv-c3c3c18f9dec"
+  },
+  "rows": {
+    "conversation": [
+      {
+        "id": "b7edc63a-f913-46ce-ab86-2c344804546a",
+        "reservation_id": "rsv-c3c3c18f9dec",
+        "channel": "app_chat",
+        "mode": "agent",
+        "language": "en",
+        "external_id": "1136810",
+        "external_reservation_id": "99077328",
+        "source": "channel_manager",
+        "channel_type": "whatsapp",
+        "created_at": "2026-11-05T10:03:00.000Z"
+      }
+    ],
+    "conversation_member": [
+      {
+        "id": "cmb-a986eb40a154",
+        "conversation_id": "b7edc63a-f913-46ce-ab86-2c344804546a",
+        "kind": "guest",
+        "staff_id": null,
+        "agent_id": null,
+        "role": null,
+        "answering": false,
+        "joined_at": "2026-11-05T10:03:00.000Z",
+        "left_at": null
+      },
+      {
+        "id": "cmb-62be22abd629",
+        "conversation_id": "b7edc63a-f913-46ce-ab86-2c344804546a",
+        "kind": "agent",
+        "staff_id": null,
+        "agent_id": "fixie",
+        "role": null,
+        "answering": false,
+        "joined_at": "2026-11-28T08:59:17.228Z",
+        "left_at": null
+      },
+      {
+        "id": "cmb-bccef0633bc9",
+        "conversation_id": "b7edc63a-f913-46ce-ab86-2c344804546a",
+        "kind": "staff",
+        "staff_id": "80204b2637f39f058f9823c3",
+        "agent_id": null,
+        "role": null,
+        "answering": false,
+        "joined_at": "2026-11-28T08:59:37.121Z",
+        "left_at": null
+      }
+    ],
+    "message": [
+      {
+        "id": "msg-dc49fce0e0b6",
+        "conversation_id": "b7edc63a-f913-46ce-ab86-2c344804546a",
+        "role": "guest",
+        "text": "Hi, just following up as my client call is at 11:00. The internet light on the FRITZ!Box is still completely off and I really need a working connection. Any updates from your team?",
+        "audience": "everyone",
+        "private_to": null,
+        "sources": null,
+        "parts": null,
+        "attachments": null,
+        "author": null,
+        "kind": null,
+        "cause": null,
+        "round": "msg-dc49fce0e0b6",
+        "round_at": "249",
+        "lang": null,
+        "text_en": null,
+        "guest_text": null,
+        "rule_line": false,
+        "as_written": false,
+        "filled_values": null,
+        "chip": null,
+        "sent_by": null,
+        "is_automation": false,
+        "external_id": null,
+        "communication_type": null,
+        "is_incoming": null,
+        "sent_via_channel_manager": null,
+        "attachment_notes": null,
+        "answers_message_id": null,
+        "created_at": "2026-11-28T08:58:49.883Z"
+      },
+      {
+        "id": "msg-e35a9783e3f7",
+        "conversation_id": "b7edc63a-f913-46ce-ab86-2c344804546a",
+        "role": "agent",
+        "text": "Looked up an outage on the web: \"fiber internet outage outage 12047, Berlin\". The sources do not provide specific information about a fiber internet outage on 2026-11-28 in Berlin under the identifier \"fiber internet outage outage 12047.\" However, they do mention past internet outages in Germany, including a significant event in February 2020 affecting Deutsche Telekom (DT), Vodafone, 1&1, and O2, impacting 25 million DSL lines across several regions including Berlin. Another event involved a power outage in Berlin due to a fire on a cable bridge and in a distribution station, affecting over 45,000 households and disrupting telecommunications due to the failure of 86…",
+        "audience": "team",
+        "private_to": null,
+        "sources": null,
+        "parts": [
+          {
+            "url": "https://medux.com/blog/dt-11-vodafone-and-o2-internet-outage-in-germany",
+            "type": "web",
+            "title": "DT, 1&1, Vodafone and O2: Internet outage in Germany MedUX",
+            "fetchedAt": "2026-11-28T08:59:16.843Z"
+          },
+          {
+            "url": "https://www.heise.de/en/news/Berlin-power-outage-How-mobile-communications-and-internet-come-back-online-11132151.html",
+            "type": "web",
+            "title": "Berlin power outage: How mobile communications and internet come back online heise online",
+            "fetchedAt": "2026-11-28T08:59:16.843Z"
+          },
+          {
+            "url": "https://internetgermany.de/guides/internet-outages-germany",
+            "type": "web",
+            "title": "Germany Internet Outage Today: Status Checks and Fixes",
+            "fetchedAt": "2026-11-28T08:59:16.843Z"
+          },
+          {
+            "url": "https://dkkv.org/en/power-outage-in-berlin-results-of-quick-response-research",
+            "type": "web",
+            "title": "Power outage in Berlin – results of quick response research DKKV",
+            "fetchedAt": "2026-11-28T08:59:16.843Z"
+          }
+        ],
+        "attachments": null,
+        "author": {
+          "id": "fixie",
+          "name": "Fixie"
+        },
+        "kind": null,
+        "cause": null,
+        "round": null,
+        "round_at": null,
+        "lang": null,
+        "text_en": null,
+        "guest_text": null,
+        "rule_line": false,
+        "as_written": false,
+        "filled_values": null,
+        "chip": null,
+        "sent_by": null,
+        "is_automation": false,
+        "external_id": null,
+        "communication_type": null,
+        "is_incoming": null,
+        "sent_via_channel_manager": null,
+        "attachment_notes": null,
+        "answers_message_id": null,
+        "created_at": "2026-11-28T08:59:17.228Z"
+      },
+      {
+        "id": "msg-f7efe6b7ecb9",
+        "conversation_id": "b7edc63a-f913-46ce-ab86-2c344804546a",
+        "role": "agent",
+        "text": "Looked up a place nearby on the web: \"coworking space day pass near 12047, Berlin\". For a day pass near 12047, Berlin, options include Workish at Harzer Str. 39, 12059, priced at €21/day, and Impact Hub Berlin at Rollbergstraße 28A, 12053, priced at €29/day. Other nearby spaces include Mindspace at Friedrichstraße 68, 10117, priced at €29/day, and WorkRepublic at Tauentzienstraße 13, 10789, priced at €29/day. These prices are as stated by the operators, and VAT may apply.",
+        "audience": "team",
+        "private_to": null,
+        "sources": null,
+        "parts": [
+          {
+            "url": "https://www.onecoworking.com/cities/berlin/day-pass",
+            "type": "web",
+            "title": "Coworking Day Pass in Berlin — Book for Tomorrow One Coworking",
+            "fetchedAt": "2026-11-28T08:59:17.139Z"
+          },
+          {
+            "url": "https://machwerk.berlin/en/day-passes",
+            "type": "web",
+            "title": "Coworking day pass Berlin from €20 – MACHWERK Berlin-Mitte",
+            "fetchedAt": "2026-11-28T08:59:17.139Z"
+          },
+          {
+            "url": "https://coworkingview.com/en/coworking/berlin/day-pass",
+            "type": "web",
+            "title": "Day Pass Berlin Compare 62 Coworking Passes",
+            "fetchedAt": "2026-11-28T08:59:17.139Z"
+          },
+          {
+            "url": "https://coworkingguide.de/coworking-spaces-berlin-tageskarten",
+            "type": "web",
+            "title": "9+5 Coworking Spaces in Berlin mit Tageskarten",
+            "fetchedAt": "2026-11-28T08:59:17.139Z"
+          }
+        ],
+        "attachments": null,
+        "author": {
+          "id": "fixie",
+          "name": "Fixie"
+        },
+        "kind": null,
+        "cause": null,
+        "round": null,
+        "round_at": null,
+        "lang": null,
+        "text_en": null,
+        "guest_text": null,
+        "rule_line": false,
+        "as_written": false,
+        "filled_values": null,
+        "chip": null,
+        "sent_by": null,
+        "is_automation": false,
+        "external_id": null,
+        "communication_type": null,
+        "is_incoming": null,
+        "sent_via_channel_manager": null,
+        "attachment_notes": null,
+        "answers_message_id": null,
+        "created_at": "2026-11-28T08:59:17.500Z"
+      },
+      {
+        "id": "msg-4abe4e8a089b",
+        "conversation_id": "b7edc63a-f913-46ce-ab86-2c344804546a",
+        "role": "agent",
+        "text": "Fixie added Lena Hartmann: Henrik is following up on the Wi-Fi outage before his 11:00 client call; there is no update or time yet.",
+        "audience": "team",
+        "private_to": null,
+        "sources": null,
+        "parts": null,
+        "attachments": null,
+        "author": {
+          "id": "fixie",
+          "name": "Fixie"
+        },
+        "kind": null,
+        "cause": null,
+        "round": null,
+        "round_at": null,
+        "lang": null,
+        "text_en": null,
+        "guest_text": null,
+        "rule_line": false,
+        "as_written": false,
+        "filled_values": null,
+        "chip": null,
+        "sent_by": null,
+        "is_automation": false,
+        "external_id": null,
+        "communication_type": null,
+        "is_incoming": null,
+        "sent_via_channel_manager": null,
+        "attachment_notes": null,
+        "answers_message_id": null,
+        "created_at": "2026-11-28T08:59:37.124Z"
+      },
+      {
+        "id": "msg-1e4105207704",
+        "conversation_id": "b7edc63a-f913-46ce-ab86-2c344804546a",
+        "role": "agent",
+        "text": "There is no update yet and nobody has taken the connection issue yet. I have asked our team to check the FRITZ!Box fiber connection, and Lena from our team will answer you here. Your apartment's network is KB12-5G on the FRITZ!Box 5590 Fiber, and Kanalblick-12 was an older network from before the router was replaced. If you need a backup place for your 11:00 call, nearby coworking spaces that list day passes are Workish at Harzer Str. 39 and Impact Hub Berlin at Rollbergstraße 28A, according to their listings.",
+        "audience": "everyone",
+        "private_to": null,
+        "sources": null,
+        "parts": null,
+        "attachments": null,
+        "author": null,
+        "kind": null,
+        "cause": null,
+        "round": "msg-dc49fce0e0b6",
+        "round_at": null,
+        "lang": null,
+        "text_en": null,
+        "guest_text": null,
+        "rule_line": false,
+        "as_written": false,
+        "filled_values": null,
+        "chip": null,
+        "sent_by": null,
+        "is_automation": false,
+        "external_id": null,
+        "communication_type": null,
+        "is_incoming": null,
+        "sent_via_channel_manager": null,
+        "attachment_notes": null,
+        "answers_message_id": null,
+        "created_at": "2026-11-28T08:59:59.994Z"
+      },
+      {
+        "id": "msg-2af6c2eb6457",
+        "conversation_id": "b7edc63a-f913-46ce-ab86-2c344804546a",
+        "role": "agent",
+        "text": "FRITZ!Box 5590 Fiber internet light off since 8:30 after restart; guest has a client call at 11:00 and asked for an update.",
+        "audience": "team",
+        "private_to": null,
+        "sources": null,
+        "parts": null,
+        "attachments": null,
+        "author": {
+          "id": "fixie",
+          "name": "Fixie"
+        },
+        "kind": null,
+        "cause": null,
+        "round": null,
+        "round_at": null,
+        "lang": null,
+        "text_en": null,
+        "guest_text": null,
+        "rule_line": false,
+        "as_written": false,
+        "filled_values": null,
+        "chip": null,
+        "sent_by": null,
+        "is_automation": false,
+        "external_id": null,
+        "communication_type": null,
+        "is_incoming": null,
+        "sent_via_channel_manager": null,
+        "attachment_notes": null,
+        "answers_message_id": null,
+        "created_at": "2026-11-28T08:59:59.999Z"
+      }
+    ],
+    "guest_case": [
+      {
+        "id": "cas-81205b6d16ac",
+        "key": "C-333",
+        "conversation_id": "b7edc63a-f913-46ce-ab86-2c344804546a",
+        "reservation_id": "rsv-c3c3c18f9dec",
+        "unit_id": "unt-467bd4d4d64f",
+        "origin": "guest",
+        "whole_building": false,
+        "kind": "problem",
+        "playbook_id": "wifi_down",
+        "playbook_revision": 1,
+        "severity": "medium",
+        "status": "escalated",
+        "summary": "Wi-Fi not working",
+        "guest_status": "Thanks for trying. I've asked a colleague to check the connection. I'll tell you here as soon as someone has it.",
+        "guest_status_as_written": false,
+        "guest_tried": true,
+        "guest_status_values": null,
+        "steps_handed_at": null,
+        "playbook_trace": {
+          "jobs": [
+            {
+              "team": "guest_communication",
+              "title": "Wi-Fi down at Kanalblick Work and Stay",
+              "opened": true,
+              "whyNot": null,
+              "suggested": false,
+              "ticketKey": "SF-1477",
+              "templateId": "check_internet"
+            },
+            {
+              "team": "property_management",
+              "title": "Check router at Kanalblick Work and Stay",
+              "opened": false,
+              "whyNot": "only when same issue in this apartment within 30 days",
+              "suggested": false,
+              "ticketKey": null,
+              "templateId": "replace_router"
+            }
+          ],
+          "tips": [
+            "Business guest with a call → offer a mobile hotspot code or a nearby café with good Wi-Fi right away.",
+            "Check the provider's outage page before sending anyone.",
+            "Ask the guest for a photo of the router lights before anyone goes: it tells a dead line from a dead router."
+          ],
+          "group": "amenities",
+          "title": "Wi-Fi not working",
+          "stages": [
+            {
+              "at": "2026-11-28T08:58:58.867Z",
+              "key": "intake",
+              "kind": "intake",
+              "state": "done",
+              "title": "Fixie asks first",
+              "detail": "Is it down on all your devices, or just one? What do the lights on the router show (green, red, blinking)? Do you need it for something soon, like a call?"
+            },
+            {
+              "at": "2026-11-28T08:59:16.793Z",
+              "key": "rules",
+              "kind": "rule",
+              "state": "done",
+              "title": "Checked before the steps",
+              "detail": "Fired: guest mentioned: call, meeting, work, presentation."
+            },
+            {
+              "at": "2026-11-28T08:59:16.793Z",
+              "key": "self_serve",
+              "kind": "self_serve",
+              "state": "done",
+              "title": "The guest tries",
+              "detail": "1 round in the playbook; Henrik tried once · did not help."
+            },
+            {
+              "at": "2026-11-28T08:59:16.793Z",
+              "key": "handover",
+              "kind": "handover",
+              "state": "done",
+              "title": "Handed to a person",
+              "detail": "Self-serve steps did not help · Guest mentioned: call, meeting, work, presentation"
+            },
+            {
+              "at": "2026-11-28T08:59:16.789Z",
+              "key": "check_internet",
+              "kind": "ticket",
+              "state": "now",
+              "title": "Wi-Fi down at Kanalblick Work and Stay",
+              "detail": "SF-1477 · open"
+            },
+            {
+              "at": null,
+              "key": "replace_router",
+              "kind": "follow_up",
+              "state": "todo",
+              "title": "Check router at Kanalblick Work and Stay",
+              "detail": "not opened: only when same issue in this apartment within 30 days"
+            },
+            {
+              "at": null,
+              "key": "confirm",
+              "kind": "confirm",
+              "state": "todo",
+              "title": "Fixed and confirmed",
+              "detail": "The guest is asked once the work is done."
+            }
+          ],
+          "recorded": true,
+          "revision": 1,
+          "severity": {
+            "current": "medium",
+            "default": "medium",
+            "raisedBy": null
+          },
+          "matchedOn": [
+            "internet"
+          ],
+          "startedAt": "2026-11-28T08:58:58.867Z",
+          "playbookId": "wifi_down"
+        },
+        "created_at": "2026-11-28T08:58:58.867Z",
+        "updated_at": "2026-11-28T08:59:37.140Z"
+      }
+    ],
+    "ticket": [
+      {
+        "id": "job-84d087071a1d",
+        "key": "SF-1477",
+        "case_id": "cas-81205b6d16ac",
+        "title": "Wi-Fi down at Kanalblick Work and Stay",
+        "description": "Router restart didn't help. Check the provider status page and send the guest a hotspot option.\n\nWhy:\n- self-serve steps did not help\n- guest mentioned: call, meeting, work, presentation",
+        "team": "guest_communication",
+        "assignee_id": null,
+        "scope": {
+          "kind": "reservation",
+          "unitId": "unt-467bd4d4d64f",
+          "reservationId": "rsv-c3c3c18f9dec"
+        },
+        "status": "todo",
+        "priority": "p2",
+        "due_at": "2026-11-28T09:29:16.789Z",
+        "sla_breached_at": null,
+        "eta": null,
+        "eta_missed_for": null,
+        "playbook_step": "check_internet",
+        "guest_facing": true,
+        "cost_estimate_eur": null,
+        "owner_decision_id": null,
+        "handover_kind": null,
+        "job_id": null,
+        "department": "maintenance",
+        "scheduled_date": null,
+        "scheduled_time": null,
+        "finished_at": null,
+        "notes": null,
+        "assignees": [],
+        "reservation_id": null,
+        "created_by": {
+          "type": "agent",
+          "agentId": "concierge"
+        },
+        "created_at": "2026-11-28T08:59:16.789Z",
+        "updated_at": "2026-11-28T08:59:16.789Z",
+        "hold": null,
+        "held_from": null,
+        "visit_ended_at": null
+      },
+      {
+        "id": "job-fe705784ff05",
+        "key": "SF-1478",
+        "case_id": "cas-81205b6d16ac",
+        "title": "Henrik is waiting for an answer (LST-7306)",
+        "description": "Take over the chat and answer the guest yourself.\n\nWhy: Henrik is following up on the Wi-Fi outage before his 11:00 client call; there is no update or time yet.",
+        "team": "guest_communication",
+        "assignee_id": null,
+        "scope": {
+          "kind": "reservation",
+          "unitId": "unt-467bd4d4d64f",
+          "reservationId": "rsv-c3c3c18f9dec"
+        },
+        "status": "todo",
+        "priority": "p2",
+        "due_at": "2026-11-28T09:09:37.128Z",
+        "sla_breached_at": null,
+        "eta": null,
+        "eta_missed_for": null,
+        "playbook_step": "guest_asked_for_person",
+        "guest_facing": false,
+        "cost_estimate_eur": null,
+        "owner_decision_id": null,
+        "handover_kind": "needs_answer",
+        "job_id": null,
+        "department": "maintenance",
+        "scheduled_date": null,
+        "scheduled_time": null,
+        "finished_at": null,
+        "notes": null,
+        "assignees": [],
+        "reservation_id": null,
+        "created_by": {
+          "type": "agent",
+          "agentId": "concierge"
+        },
+        "created_at": "2026-11-28T08:59:37.128Z",
+        "updated_at": "2026-11-28T08:59:37.128Z",
+        "hold": null,
+        "held_from": null,
+        "visit_ended_at": null
+      }
+    ],
+    "decision": [],
+    "ticket_suggestion": [],
+    "domain_event": [
+      {
+        "id": "evt-f4c3236de4f3",
+        "type": "message.received",
+        "at": "2026-11-28T08:58:49.884Z",
+        "actor": {
+          "type": "guest"
+        },
+        "ticket_id": null,
+        "case_id": null,
+        "conversation_id": "b7edc63a-f913-46ce-ab86-2c344804546a",
+        "payload": {
+          "at": "2026-11-28T08:58:49.884Z",
+          "id": "evt-f4c3236de4f3",
+          "role": "guest",
+          "type": "message.received",
+          "actor": {
+            "type": "guest"
+          },
+          "audience": "everyone",
+          "internal": false,
+          "messageId": "msg-dc49fce0e0b6",
+          "conversationId": "b7edc63a-f913-46ce-ab86-2c344804546a"
+        }
+      },
+      {
+        "id": "evt-c56447db9d38",
+        "type": "conversation.language_changed",
+        "at": "2026-11-28T08:58:49.885Z",
+        "actor": {
+          "type": "guest"
+        },
+        "ticket_id": null,
+        "case_id": null,
+        "conversation_id": "b7edc63a-f913-46ce-ab86-2c344804546a",
+        "payload": {
+          "at": "2026-11-28T08:58:49.885Z",
+          "id": "evt-c56447db9d38",
+          "type": "conversation.language_changed",
+          "actor": {
+            "type": "guest"
+          },
+          "language": "en",
+          "conversationId": "b7edc63a-f913-46ce-ab86-2c344804546a"
+        }
+      },
+      {
+        "id": "evt-751dce9ff263",
+        "type": "case.opened",
+        "at": "2026-11-28T08:58:58.868Z",
+        "actor": {
+          "type": "agent",
+          "agentId": "concierge"
+        },
+        "ticket_id": null,
+        "case_id": "cas-81205b6d16ac",
+        "conversation_id": "b7edc63a-f913-46ce-ab86-2c344804546a",
+        "payload": {
+          "at": "2026-11-28T08:58:58.868Z",
+          "id": "evt-751dce9ff263",
+          "kind": "problem",
+          "type": "case.opened",
+          "actor": {
+            "type": "agent",
+            "agentId": "concierge"
+          },
+          "caseId": "cas-81205b6d16ac",
+          "playbookId": "wifi_down",
+          "conversationId": "b7edc63a-f913-46ce-ab86-2c344804546a"
+        }
+      },
+      {
+        "id": "evt-ca43143c9a4f",
+        "type": "ticket.created",
+        "at": "2026-11-28T08:59:16.790Z",
+        "actor": {
+          "type": "agent",
+          "agentId": "concierge"
+        },
+        "ticket_id": "job-84d087071a1d",
+        "case_id": "cas-81205b6d16ac",
+        "conversation_id": null,
+        "payload": {
+          "at": "2026-11-28T08:59:16.790Z",
+          "id": "evt-ca43143c9a4f",
+          "type": "ticket.created",
+          "actor": {
+            "type": "agent",
+            "agentId": "concierge"
+          },
+          "caseId": "cas-81205b6d16ac",
+          "ticketId": "job-84d087071a1d"
+        }
+      },
+      {
+        "id": "evt-fc85adcec9b3",
+        "type": "case.status_changed",
+        "at": "2026-11-28T08:59:16.791Z",
+        "actor": {
+          "type": "agent",
+          "agentId": "concierge"
+        },
+        "ticket_id": null,
+        "case_id": "cas-81205b6d16ac",
+        "conversation_id": null,
+        "payload": {
+          "at": "2026-11-28T08:59:16.791Z",
+          "id": "evt-fc85adcec9b3",
+          "to": "escalated",
+          "from": "triage",
+          "type": "case.status_changed",
+          "actor": {
+            "type": "agent",
+            "agentId": "concierge"
+          },
+          "caseId": "cas-81205b6d16ac"
+        }
+      },
+      {
+        "id": "evt-6272614a2765",
+        "type": "case.escalated",
+        "at": "2026-11-28T08:59:16.793Z",
+        "actor": {
+          "type": "agent",
+          "agentId": "concierge"
+        },
+        "ticket_id": null,
+        "case_id": "cas-81205b6d16ac",
+        "conversation_id": null,
+        "payload": {
+          "at": "2026-11-28T08:59:16.793Z",
+          "id": "evt-6272614a2765",
+          "type": "case.escalated",
+          "actor": {
+            "type": "agent",
+            "agentId": "concierge"
+          },
+          "caseId": "cas-81205b6d16ac",
+          "opened": [
+            "SF-1477"
+          ],
+          "skipped": [
+            {
+              "reason": "only when same issue in this apartment within 30 days",
+              "templateId": "replace_router"
+            }
+          ],
+          "revision": 1,
+          "selfHelp": {
+            "tries": 1,
+            "rounds": 1,
+            "outcome": "still_not_working",
+            "skippedBy": null
+          },
+          "firedRules": [
+            "self-serve steps did not help",
+            "guest mentioned: call, meeting, work, presentation"
+          ],
+          "playbookId": "wifi_down"
+        }
+      },
+      {
+        "id": "evt-182d831f4729",
+        "type": "case.guest_status_set",
+        "at": "2026-11-28T08:59:16.796Z",
+        "actor": {
+          "type": "agent",
+          "agentId": "concierge"
+        },
+        "ticket_id": null,
+        "case_id": "cas-81205b6d16ac",
+        "conversation_id": null,
+        "payload": {
+          "at": "2026-11-28T08:59:16.796Z",
+          "id": "evt-182d831f4729",
+          "type": "case.guest_status_set",
+          "actor": {
+            "type": "agent",
+            "agentId": "concierge"
+          },
+          "caseId": "cas-81205b6d16ac",
+          "guestStatus": "Thanks for trying. I've asked a colleague to check the connection. I'll tell you here as soon as someone has it."
+        }
+      },
+      {
+        "id": "evt-cfa5bd497d58",
+        "type": "conversation.members_changed",
+        "at": "2026-11-28T08:59:17.228Z",
+        "actor": {
+          "type": "agent",
+          "agentId": "concierge"
+        },
+        "ticket_id": null,
+        "case_id": null,
+        "conversation_id": "b7edc63a-f913-46ce-ab86-2c344804546a",
+        "payload": {
+          "at": "2026-11-28T08:59:17.228Z",
+          "id": "evt-cfa5bd497d58",
+          "type": "conversation.members_changed",
+          "actor": {
+            "type": "agent",
+            "agentId": "concierge"
+          },
+          "joined": true,
+          "memberId": "fixie",
+          "memberName": "Fixie",
+          "conversationId": "b7edc63a-f913-46ce-ab86-2c344804546a"
+        }
+      },
+      {
+        "id": "evt-09f9b0ade2fb",
+        "type": "message.received",
+        "at": "2026-11-28T08:59:17.230Z",
+        "actor": {
+          "type": "agent",
+          "agentId": "concierge"
+        },
+        "ticket_id": null,
+        "case_id": null,
+        "conversation_id": "b7edc63a-f913-46ce-ab86-2c344804546a",
+        "payload": {
+          "at": "2026-11-28T08:59:17.230Z",
+          "id": "evt-09f9b0ade2fb",
+          "role": "agent",
+          "type": "message.received",
+          "actor": {
+            "type": "agent",
+            "agentId": "concierge"
+          },
+          "audience": "team",
+          "internal": true,
+          "messageId": "msg-e35a9783e3f7",
+          "conversationId": "b7edc63a-f913-46ce-ab86-2c344804546a"
+        }
+      },
+      {
+        "id": "evt-18e815e14a81",
+        "type": "message.received",
+        "at": "2026-11-28T08:59:17.501Z",
+        "actor": {
+          "type": "agent",
+          "agentId": "concierge"
+        },
+        "ticket_id": null,
+        "case_id": null,
+        "conversation_id": "b7edc63a-f913-46ce-ab86-2c344804546a",
+        "payload": {
+          "at": "2026-11-28T08:59:17.501Z",
+          "id": "evt-18e815e14a81",
+          "role": "agent",
+          "type": "message.received",
+          "actor": {
+            "type": "agent",
+            "agentId": "concierge"
+          },
+          "audience": "team",
+          "internal": true,
+          "messageId": "msg-f7efe6b7ecb9",
+          "conversationId": "b7edc63a-f913-46ce-ab86-2c344804546a"
+        }
+      },
+      {
+        "id": "evt-d0b1f2b404da",
+        "type": "conversation.members_changed",
+        "at": "2026-11-28T08:59:37.122Z",
+        "actor": {
+          "type": "agent",
+          "agentId": "concierge"
+        },
+        "ticket_id": null,
+        "case_id": null,
+        "conversation_id": "b7edc63a-f913-46ce-ab86-2c344804546a",
+        "payload": {
+          "at": "2026-11-28T08:59:37.122Z",
+          "id": "evt-d0b1f2b404da",
+          "type": "conversation.members_changed",
+          "actor": {
+            "type": "agent",
+            "agentId": "concierge"
+          },
+          "joined": true,
+          "memberId": "80204b2637f39f058f9823c3",
+          "memberName": "Lena Hartmann",
+          "conversationId": "b7edc63a-f913-46ce-ab86-2c344804546a"
+        }
+      },
+      {
+        "id": "evt-4f5bc420c828",
+        "type": "message.received",
+        "at": "2026-11-28T08:59:37.125Z",
+        "actor": {
+          "type": "agent",
+          "agentId": "concierge"
+        },
+        "ticket_id": null,
+        "case_id": null,
+        "conversation_id": "b7edc63a-f913-46ce-ab86-2c344804546a",
+        "payload": {
+          "at": "2026-11-28T08:59:37.125Z",
+          "id": "evt-4f5bc420c828",
+          "role": "agent",
+          "type": "message.received",
+          "actor": {
+            "type": "agent",
+            "agentId": "concierge"
+          },
+          "audience": "team",
+          "internal": true,
+          "messageId": "msg-4abe4e8a089b",
+          "conversationId": "b7edc63a-f913-46ce-ab86-2c344804546a"
+        }
+      },
+      {
+        "id": "evt-84cd3a95c5ea",
+        "type": "ticket.created",
+        "at": "2026-11-28T08:59:37.130Z",
+        "actor": {
+          "type": "agent",
+          "agentId": "concierge"
+        },
+        "ticket_id": "job-fe705784ff05",
+        "case_id": "cas-81205b6d16ac",
+        "conversation_id": null,
+        "payload": {
+          "at": "2026-11-28T08:59:37.130Z",
+          "id": "evt-84cd3a95c5ea",
+          "type": "ticket.created",
+          "actor": {
+            "type": "agent",
+            "agentId": "concierge"
+          },
+          "caseId": "cas-81205b6d16ac",
+          "ticketId": "job-fe705784ff05"
+        }
+      },
+      {
+        "id": "evt-7573ed74c3f6",
+        "type": "message.received",
+        "at": "2026-11-28T08:59:59.995Z",
+        "actor": {
+          "type": "agent",
+          "agentId": "concierge"
+        },
+        "ticket_id": null,
+        "case_id": null,
+        "conversation_id": "b7edc63a-f913-46ce-ab86-2c344804546a",
+        "payload": {
+          "at": "2026-11-28T08:59:59.995Z",
+          "id": "evt-7573ed74c3f6",
+          "role": "agent",
+          "type": "message.received",
+          "actor": {
+            "type": "agent",
+            "agentId": "concierge"
+          },
+          "audience": "everyone",
+          "internal": false,
+          "messageId": "msg-1e4105207704",
+          "conversationId": "b7edc63a-f913-46ce-ab86-2c344804546a"
+        }
+      },
+      {
+        "id": "evt-a6da7189f3c7",
+        "type": "message.received",
+        "at": "2026-11-28T09:00:00.000Z",
+        "actor": {
+          "type": "agent",
+          "agentId": "concierge"
+        },
+        "ticket_id": null,
+        "case_id": null,
+        "conversation_id": "b7edc63a-f913-46ce-ab86-2c344804546a",
+        "payload": {
+          "at": "2026-11-28T09:00:00.000Z",
+          "id": "evt-a6da7189f3c7",
+          "role": "agent",
+          "type": "message.received",
+          "actor": {
+            "type": "agent",
+            "agentId": "concierge"
+          },
+          "audience": "team",
+          "internal": true,
+          "messageId": "msg-2af6c2eb6457",
+          "conversationId": "b7edc63a-f913-46ce-ab86-2c344804546a"
+        }
+      }
+    ]
+  }
+}

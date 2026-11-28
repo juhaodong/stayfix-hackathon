@@ -40,6 +40,8 @@ export interface NewMessage {
   asWritten?: boolean;
   /** The values the system filled into this rule line: masked like numbers when it is translated. */
   filledValues?: string[];
+  /** Quick replies under it: the times offered, the key's answers, "None of these work". */
+  replies?: C.QuickReply[];
   /** When it was said, when the caller orders two lines in one moment (the move, then a colleague's note). */
   at?: Date;
   /** A colleague's reply sent in the guest's language: that language and their English original. */
@@ -51,6 +53,10 @@ export interface NewMessage {
   privateTo?: string;
   /** The files Fixie's answer drew on: team-only, never in the guest's view. */
   sources?: C.MessageSource[];
+  /** Sent by our automation (the booking confirmation, the check-in message), over this booking channel. */
+  automation?: { channel: string };
+  /** Said in a phone call: the line is "phone" and carries the call. */
+  callId?: string;
 }
 
 const sha256 = (data: Buffer) => createHash("sha256").update(data).digest("hex");
@@ -250,9 +256,12 @@ export class ConversationsService {
         ruleLine: input.kind === "update" || !!input.ruleLine,
         asWritten: !!input.asWritten,
         filledValues: input.filledValues?.length ? input.filledValues : null,
+        replies: input.replies?.length ? input.replies : null,
         ...(input.at ? { createdAt: input.at } : {}),
         chip: input.chip ?? null,
         answersMessageId: input.answersMessageId ?? null,
+        ...(input.automation ? { isAutomation: true, communicationType: input.automation.channel } : {}),
+        ...(input.callId ? { communicationType: "phone", callId: input.callId } : {}),
         ...(input.lang && input.textEn ? { lang: input.lang, textEn: input.textEn } : {}),
       });
       await em.flush();

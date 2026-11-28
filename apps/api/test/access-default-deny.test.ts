@@ -92,8 +92,8 @@ const GUEST_ROUTES = [
 ];
 /** The owner portal's routes (the signed-in owner's own; each handler checks the owner). */
 const OWNER_ROUTES = ["DecisionsController.decide", "DecisionsController.list", "FloorPlansController.owner", "OwnersController.overview", "OwnersController.paper"];
-/** Anyone: the health check, the owner portal's sign-in list, and what answers only behind `x-demo-reset`. */
-const PUBLIC_ROUTES = ["DemoController.reset", "HealthController.check", "OwnersController.list"];
+/** Anyone: the health check, the owner portal's and the field app's sign-in lists, and what answers only behind `x-demo-reset`. */
+const PUBLIC_ROUTES = ["DemoController.reset", "HealthController.check", "OwnersController.list", "PeopleController.signIn"];
 
 describe("the walk: every route of the app", () => {
   const routes = routesOf();

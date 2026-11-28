@@ -5,7 +5,7 @@ import { CaseWorkflowService } from "../domain/case-workflow.service.js";
 import { commitOf, DOMAIN_EVENT } from "../domain/event-bus.js";
 
 const system: Actor = { type: "system" };
-const TRIGGERS = new Set<DomainEvent["type"]>(["ticket.status_changed", "ticket.eta_set", "ticket.created", "ticket.assigned", "decision.decided", "ticket.eta_missed", "ticket.guest_facing_changed"]);
+const TRIGGERS = new Set<DomainEvent["type"]>(["ticket.status_changed", "ticket.eta_set", "ticket.created", "ticket.assigned", "decision.decided", "ticket.eta_missed", "ticket.guest_facing_changed", "ticket.visit_ended"]);
 // The owner's decision clears the ETA: the line stops saying the old time even when the status stays.
 // A time that passed with the work not started: the line says it is running late.
 

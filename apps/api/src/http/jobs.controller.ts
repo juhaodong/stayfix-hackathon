@@ -1,8 +1,10 @@
 import { Body, Controller, Get, HttpCode, Param, Post, Query, UnprocessableEntityException } from "@nestjs/common";
 import * as C from "@stayfix/contracts";
+import { FieldReportService } from "../domain/field-report.service.js";
 import { OwnersService } from "../domain/owners.service.js";
 import { actorStaffId } from "../domain/people.js";
 import { TicketsService } from "../domain/tickets.service.js";
+import { VisitsService } from "../domain/visits/visits.service.js";
 import { JobViewService } from "../read/job-view.js";
 import { CurrentActor } from "./actor.js";
 import { parse } from "./zod.js";
@@ -20,7 +22,9 @@ export class JobsController {
     private readonly tickets: TicketsService,
     private readonly owners: OwnersService,
     private readonly jobs: JobViewService,
+    private readonly visits: VisitsService,
     private readonly access: AccessService,
+    private readonly reports: FieldReportService,
   ) {}
 
   /** The Board: the cards, the buildings for the map, the technicians the viewer may see. */
@@ -31,8 +35,9 @@ export class JobsController {
     const view = await this.jobs.board(parse(C.JobsQuery, query), actor.type === "staff" ? { staffId: actor.staffId, name: actor.name } : { staffId: null, name: null });
     if (actor.type !== "staff" || !(await this.access.isExternal(actor.staffId))) return view;
     const mine = (j: C.JobCard) => j.person?.id === actor.staffId;
-    const jobs = view.jobs.filter(mine);
-    const doneToday = view.doneToday.filter(mine);
+    const own = (j: C.JobCard): C.JobCard => ({ ...j, parent: null, subJobs: [], blockedBy: null, blocks: null });
+    const jobs = view.jobs.filter(mine).map(own);
+    const doneToday = view.doneToday.filter(mine).map(own);
     const buildings = new Set([...jobs, ...doneToday].map((j) => j.place.buildingId));
     return { ...view, jobs, doneToday, buildings: view.buildings.filter((b) => buildings.has(b.id)), technicians: [] };
   }
@@ -43,7 +48,23 @@ export class JobsController {
   async detail(@Param("key") key: string, @CurrentActor() actor: C.Actor) {
     const d = await this.jobs.detail(key);
     if (!(await this.external(actor))) return d;
-    return { ...d, timeline: d.timeline.filter(externalEvent), conversation: d.conversation.filter((m) => m.audience === "everyone"), related: [] };
+    return { ...d, timeline: d.timeline.filter(externalEvent), conversation: d.conversation.filter((m) => m.audience === "everyone"), related: [], ownerApproval: null };
+  }
+
+  @Get("jobs/:key/place")
+  @Access.owns("ticket", "key", "job")
+  @Access.external("a job given to them: its apartment's address and how to get in")
+  place(@Param("key") key: string) {
+    return this.jobs.place(key);
+  }
+
+  /** "Report a problem" from the apartment: a team note in the job's case group (`FieldReportService`). */
+  @Post("jobs/:key/report")
+  @HttpCode(200)
+  @Access.owns("ticket", "key", "job")
+  @Access.external("a job given to them")
+  report(@Param("key") key: string, @Body() body: unknown, @CurrentActor() actor: C.Actor) {
+    return this.reports.report(key, parse(C.FieldReport, body), actor);
   }
 
   @Get("jobs/:key/timeline")
@@ -66,6 +87,7 @@ export class JobsController {
   }
 
   @Post("jobs")
+  @Access.owns("ticket", "body:parentId", "job")
   @Access.owns("case", "body:caseId")
   @Access.owns("unit", "body:scope.unitId")
   @Access.owns("unit", "body:scope.unitIds")
@@ -85,7 +107,8 @@ export class JobsController {
   async move(@Param("key") key: string, @Body() body: unknown, @CurrentActor() actor: C.Actor) {
     const { costEur, ...move } = parse(C.MoveJob, body);
     if (costEur !== undefined && move.to !== "blocked") throw new UnprocessableEntityException("A cost goes with putting the job on hold.");
-    const moved = costEur !== undefined ? await this.owners.holdWithCost(key, { reason: move.reason, costEur }, actor) : await this.tickets.changeStatus(key, move, actor);
+    if (move.to === "in_progress") await this.visits.mayStart(key);
+    const moved = costEur !== undefined ? await this.owners.holdWithCost(key, { reason: move.reason, hold: move.hold, costEur }, actor) : await this.tickets.changeStatus(key, move, actor);
     return this.view(moved.id);
   }
 
@@ -156,6 +179,23 @@ export class JobsController {
   @Access.owns("ticket", "key", "job")
   async estimate(@Param("key") key: string, @Body() body: unknown, @CurrentActor() actor: C.Actor) {
     return this.view((await this.owners.estimate(key, parse(C.EstimateCost, body), actor)).id);
+  }
+
+  /** The time(s) the technician offered, recorded by a colleague: a guest staying then is asked which works. */
+  @Post("jobs/:key/visit")
+  @HttpCode(200)
+  @Access.owns("ticket", "key", "job")
+  async recordVisit(@Param("key") key: string, @Body() body: unknown, @CurrentActor() actor: C.Actor) {
+    return this.view((await this.visits.record(key, parse(C.RecordVisit, body), actor)).ticket.id);
+  }
+
+  /** Nobody opened: in with the key the guest allowed, else a colleague finds a new time with the guest. */
+  @Post("jobs/:key/visit-missed")
+  @HttpCode(200)
+  @Access.owns("ticket", "key", "job")
+  @Access.external("a job given to them")
+  async visitMissed(@Param("key") key: string, @Body() body: unknown, @CurrentActor() actor: C.Actor) {
+    return this.view((await this.visits.missed(key, parse(C.VisitMissed, body ?? {}), actor)).ticket.id);
   }
 
   private async view(id: string): Promise<C.JobView> {

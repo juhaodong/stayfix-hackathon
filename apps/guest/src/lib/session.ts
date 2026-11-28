@@ -1,56 +1,27 @@
 import type { GuestSession } from "@stayfix/contracts";
 import { queryOptions } from "@tanstack/react-query";
-import { api, retryDelay, retryWhileUnreachable } from "./api";
+import { api, retryDelay, retryWhileUnreachable, setGuestToken } from "./api";
 
 const KEY = "stayfix.demo-target";
+/** Anna at Lindenhof Loft 31 (situation S01): the story's guest. */
+const DEFAULT_RESERVATION = "rsv-3eeb36b503f1";
 
 /**
- * Which stay the demo shows: `?unit=LST-7304` (the guest in house) or `?r=<the booking's number>`.
- * Remembered for the tab, so links inside the app keep it.
+ * Which stay the demo shows: `?r=<reservation id>` (the demo's sign-in). Remembered for the tab, so
+ * links inside the app keep it.
  */
-export function demoTarget(): { unitCode?: string; reservationCode?: string } {
-  const params = new URLSearchParams(window.location.search);
-  const fromUrl = params.get("r") ? { reservationCode: params.get("r")! } : params.get("unit") ? { unitCode: params.get("unit")! } : null;
+export function demoTarget(): { reservationId: string } {
+  const fromUrl = new URLSearchParams(window.location.search).get("r");
   try {
-    if (fromUrl) sessionStorage.setItem(KEY, JSON.stringify(fromUrl));
+    if (fromUrl) sessionStorage.setItem(KEY, fromUrl);
     const saved = sessionStorage.getItem(KEY);
-    if (saved) return JSON.parse(saved) as ReturnType<typeof demoTarget>;
+    if (saved && saved.startsWith("rsv-")) return { reservationId: saved };
   } catch {
     // storage blocked: fall through
   }
-  return fromUrl ?? { unitCode: "LST-7304" };
+  return { reservationId: fromUrl ?? DEFAULT_RESERVATION };
 }
 
-/** apartment code → the reservation this tab found for that apartment's link. */
-const FOUND = "stayfix.stay-for-apartment";
-
-function found(): Record<string, string> {
-  try {
-    return JSON.parse(sessionStorage.getItem(FOUND) ?? "{}") as Record<string, string>;
-  } catch {
-    return {};
-  }
-}
-
-function remember(unitCode: string, reservationCode: string | null) {
-  try {
-    const all = found();
-    if (reservationCode) all[unitCode] = reservationCode;
-    else delete all[unitCode];
-    sessionStorage.setItem(FOUND, JSON.stringify(all));
-  } catch {
-    // storage blocked: nothing to remember
-  }
-}
-
-/**
- * The stay for this tab, or null when nobody is staying in the apartment the link names.
- *
- * One guest per link: what this tab found is remembered per apartment, never as "the last
- * guest". The api answers with the apartment's guest in house; with nobody in house, with the stay
- * this tab found for that same apartment only if that guest was moved out of it and is still
- * staying (the link still names the old apartment).
- */
 /** The number to call from the last successful load (an urgent problem was open), for when we cannot connect. */
 const CALL_US = "stayfix.call-us";
 export function lastCallUs(): string | null {
@@ -77,18 +48,13 @@ async function loadSession(): Promise<GuestSession | null> {
 }
 
 async function readSession(): Promise<GuestSession | null> {
-  const target = demoTarget();
-  const post = (body: object) => api<GuestSession>("/guest/session", { method: "POST", body: JSON.stringify(body) });
-  if (!target.unitCode) return post(target);
-  const before = found()[target.unitCode];
   try {
-    const session = await post({ unitCode: target.unitCode, ...(before ? { reservationCode: before } : {}) });
-    remember(target.unitCode, session.stay.reservation.code);
+    const session = await api<GuestSession>("/guest/session", { method: "POST", body: JSON.stringify(demoTarget()) });
+    setGuestToken(session);
     return session;
   } catch (err) {
-    if (!(err instanceof Error) || !err.message.startsWith("404")) throw err;
-    remember(target.unitCode, null);
-    return null;
+    if (err instanceof Error && err.message.startsWith("404")) return null;
+    throw err;
   }
 }
 

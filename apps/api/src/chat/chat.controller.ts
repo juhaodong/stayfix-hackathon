@@ -14,7 +14,7 @@ const ChatRequest = z.object({
       z.object({
         role: z.string(),
         /** A tapped quick reply's id; the text part is what the guest saw. */
-        metadata: z.object({ chip: z.string().optional() }).loose().optional(),
+        metadata: z.object({ chip: z.string().optional(), /** A visit's quick reply: "slot:1", "entry:key", "none". */ reply: z.string().max(32).optional() }).loose().optional(),
         parts: z.array(z.object({ type: z.string(), text: z.string().optional(), mediaType: z.string().optional(), url: z.string().optional() }).loose()),
       }).loose(),
     )
@@ -29,7 +29,7 @@ export class ChatController {
 
   @Post(":id/chat")
   @Access.owns("conversation")
-  @Access.guest("the guest's own conversation, by its id; a conversation without a guest is refused")
+  @Access.guestOf("the guest's own conversation, by its id; a conversation without a guest is refused")
   async turn(@Param("id") id: string, @Body() body: unknown, @Res() res: Response) {
     const { messages } = parse(ChatRequest, body);
     if (await this.chat.isTeamConversation(id)) {
@@ -59,6 +59,6 @@ export class ChatController {
     }
     // The AI SDK already sends x-accel-buffering: no; no-transform keeps a proxy or tunnel from
     // compressing or buffering the stream (Nest's @Sse streams send both already).
-    pipeUIMessageStreamToResponse({ response: res, headers: { "cache-control": "no-cache, no-transform" }, stream: this.chat.turn(id, text, photos, last?.metadata?.chip) });
+    pipeUIMessageStreamToResponse({ response: res, headers: { "cache-control": "no-cache, no-transform" }, stream: this.chat.turn(id, text, photos, last?.metadata?.chip, undefined, last?.metadata?.reply) });
   }
 }

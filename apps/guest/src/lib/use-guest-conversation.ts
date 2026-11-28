@@ -3,7 +3,7 @@ import type { GuestCaseView, GuestChip, GuestPresence, GuestSnapshot, GuestStrea
 import { useQueryClient } from "@tanstack/react-query";
 import { DefaultChatTransport, type UIMessage } from "ai";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { API_URL, api, ApiError } from "./api";
+import { API_URL, api, ApiError, guestHeaders, withGuestToken } from "./api";
 import { outbox, type RoundEnd } from "./outbox";
 import { retryingRead, type ReadResult } from "./retry";
 import { setLanguage, t } from "./i18n";
@@ -134,7 +134,7 @@ export function useGuestConversation(conversationId: string) {
     loader.current = snapshot;
     snapshot.now();
     const connect = () => {
-      es = new EventSource(`${API_URL}/stream/conversations/${conversationId}`);
+      es = new EventSource(withGuestToken(`${API_URL}/stream/conversations/${conversationId}`));
       es.onopen = () => {
         wait = 1000;
         open = true;
@@ -169,6 +169,11 @@ export function useGuestConversation(conversationId: string) {
         ];
         const at = Date.now();
         setNotesSeen((n) => [...n, ...notes.map((note, i) => ({ ...note, at: new Date(at + i).toISOString() }))]);
+      } else if (e.type === "on_the_way") {
+        caseSeq.current += 1;
+        setCaseView((v) => (v && v.caseId === e.caseId ? { ...v, onTheWay: e.onTheWay } : v));
+        // A snapshot in flight is now stale and is dropped: read the case again.
+        snapshot.later();
       } else if (e.type === "language") {
         setLanguage(e.language);
       } else if (e.type === "reset" || e.type === "stay") {
@@ -196,7 +201,7 @@ export function useGuestConversation(conversationId: string) {
   // The screen's own message of this turn is stored: what the guest writes next may go now,
   // and the api reads it together with this one when it arrives before the reply starts.
   const [turnStored, setTurnStored] = useState(false);
-  const transport = useMemo(() => new DefaultChatTransport({ api: `${API_URL}/conversations/${conversationId}/chat` }), [conversationId]);
+  const transport = useMemo(() => new DefaultChatTransport({ api: `${API_URL}/conversations/${conversationId}/chat`, headers: () => guestHeaders() }), [conversationId]);
   const chat = useChat({
     id: conversationId,
     transport,
@@ -250,7 +255,7 @@ export function useGuestConversation(conversationId: string) {
   const loadedRef = useRef(loaded);
   loadedRef.current = loaded;
   const send = useCallback(
-    (text: string, photos: PendingPhoto[] = [], chip?: GuestChip) => {
+    (text: string, photos: PendingPhoto[] = [], chip?: GuestChip, reply?: string) => {
       setActivity(null);
       setTurnStored(false);
       outbox.clearNoAnswer(conversationId);
@@ -259,7 +264,7 @@ export function useGuestConversation(conversationId: string) {
       // Not read yet: where to look for its copy is decided by the first read, not guessed.
       lastTurn.current = { text, photos, after: !loadedRef.current ? "pending" : list.length ? list[list.length - 1]!.createdAt : null, chip };
       // A tapped quick reply carries its id: the api reads the answer, not the words.
-      void chat.sendMessage({ text, files: photos.map((p) => ({ type: "file" as const, mediaType: p.mediaType, url: p.url })), ...(chip ? { metadata: { chip } } : {}) });
+      void chat.sendMessage({ text, files: photos.map((p) => ({ type: "file" as const, mediaType: p.mediaType, url: p.url })), ...(chip || reply ? { metadata: { ...(chip ? { chip } : {}), ...(reply ? { reply } : {}) } } : {}) });
     },
     [chat],
   );

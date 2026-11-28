@@ -5,6 +5,7 @@ From guest problem to fixed. Built for Arbio's hackathon challenge.
 - **Guest app** — chat with an agent that actually fixes the problem, or gets the right people moving.
 - **Ops console** — cases as group chats and a board of jobs that keep themselves up to date, with an assistant for the person who takes over.
 - **Owner portal** — owners see their apartments and decide on repairs above their limit.
+- **Field app** — a phone app for the people on site (employees, cleaners, technicians): my jobs, "on my way", report a problem, the case's group chat, my day.
 
 All of them read one **playbook**: what to do in each kind of case.
 
@@ -27,6 +28,7 @@ pnpm dev
 | guest app (`apps/guest`) | 5173 |
 | ops console (`apps/ops`) | 5174 |
 | owner portal (`apps/owner`) | 5175 |
+| field app (`apps/field`) | 5176 |
 
 Without a model key the guest concierge runs on rules and the whole demo works offline.
 
@@ -86,8 +88,8 @@ It expects, in that project and region:
 - a Cloud SQL Postgres 17 instance `stayfix-db` with a database and user `stayfix`;
 - Secret Manager secrets, readable by the Cloud Run service account:
   `stayfix-database-url` (`postgres://stayfix:<password>@%2Fcloudsql%2F<project>%3A<region>%3Astayfix-db/stayfix`),
-  `stayfix-secret-key` (`openssl rand -hex 32`), `stayfix-gemini-key` (a Gemini API key) and
-  `stayfix-demo-reset-token` (`openssl rand -hex 24`).
+  `stayfix-secret-key` (`openssl rand -hex 32`), `stayfix-gemini-key` (a Gemini API key),
+  `stayfix-demo-reset-token` (`openssl rand -hex 24`) and `stayfix-gradium-key` (a Gradium API key, for phone calls).
 
 Set `CORS_ORIGINS` on the service once the front ends have their URLs
 (`gcloud run services update stayfix-api --update-env-vars ...`).

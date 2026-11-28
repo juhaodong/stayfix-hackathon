@@ -5,7 +5,7 @@ import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import { createPortal } from "react-dom";
 
-import { API_URL, ApiError, api, retryWhileUnreachable } from "@/lib/api";
+import { API_URL, ApiError, api, retryWhileUnreachable, withGuestToken } from "@/lib/api";
 import { t } from "@/lib/i18n";
 
 /**
@@ -75,7 +75,7 @@ export function PlanCard({ conversationId, markerId }: { conversationId: string;
               {c.place.room && <span className="text-muted-foreground">{c.place.room}</span>}
             </span>
             <span className="flex gap-3">
-              {c.marker.photoId && <img src={`${API_URL}/conversations/${conversationId}/plan-cards/${markerId}/photo`} alt={c.marker.name} className="h-16 w-24 shrink-0 rounded-lg object-cover" />}
+              {c.marker.photoId && <img src={withGuestToken(`${API_URL}/conversations/${conversationId}/plan-cards/${markerId}/photo`)} alt={c.marker.name} className="h-16 w-24 shrink-0 rounded-lg object-cover" />}
               {c.marker.note && <span>{c.marker.note}</span>}
             </span>
           </div>

@@ -64,20 +64,25 @@ export class GuestDelivery {
   /**
    * The case as the guest sees it: the status line in their language when already translated. The
    * confirm answers only in a language the guest reads: untranslated, they are left out and the app
-   * shows its own yes and no (the chip is an id). Never a model.
+   * shows its own yes and no (the chip is an id). Never waits for a model.
    */
   async caseView(v: GuestCaseView, lang: string): Promise<GuestCaseView> {
     if (!deliversIn(lang)) return v;
     const known = async (text: string, opts: { context?: string; values?: string[] } = {}) => (detectLanguage(text).lang === lang ? text : await this.translator.peek(text, lang, opts));
     // The values come with the view (one read): a line and its values can never be of two states.
     const values = statusValuesOf.get(v) ?? [];
-    const guestStatus = v.guestStatus && !v.guestStatusAsWritten ? ((await known(v.guestStatus, { values })) ?? v.guestStatus) : v.guestStatus;
+    const translated = v.guestStatus && !v.guestStatusAsWritten ? await known(v.guestStatus, { values }) : null;
+    // Not translated yet (a cold cache, a line stored before): asked for now, in the background; the next read shows it.
+    if (v.guestStatus && !v.guestStatusAsWritten && !translated) void this.translator.fixed(v.guestStatus, lang, { values }).catch(() => null);
+    const guestStatus = translated ?? v.guestStatus;
     // A danger case's answers are hand-written in the guest's language: as they are.
     if (isDanger(v.playbookId)) return { ...v, guestStatus };
     const { confirmReplies: english, ...rest } = v;
     // The answers are translated with the question they answer, as it was asked ("Yes, I'm in": inside, not taking part).
     const context = v.stage === "confirm" ? (v.guestStatus ?? undefined) : undefined;
     const replies = english ? await Promise.all(english.map((x) => known(x, { context }))) : [];
+    // The answers too, once the question reads in the guest's language: the next read offers them.
+    if (english && !v.guestStatusAsWritten) english.forEach((x, i) => !replies[i] && void this.translator.fixed(x, lang, { context }).catch(() => null));
     const confirmReplies = replies.length === 2 && replies.every((x) => x !== null) ? (replies as [string, string]) : undefined;
     return { ...rest, guestStatus, ...(confirmReplies ? { confirmReplies } : {}) };
   }

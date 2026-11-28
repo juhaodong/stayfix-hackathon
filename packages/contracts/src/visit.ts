@@ -1,8 +1,8 @@
 import { z } from "zod";
 
 /**
- * Visits: a job that needs someone at the door books a time with the guest instead of a technician's
- * ETA. The screens draw these shapes from fixtures; the api does not book visits.
+ * Visits: a colleague records the time(s) the technician offered for a job; Fixie asks the guest
+ * whether one works and how the technician gets in.
  */
 
 /** A time a visit can take, in the apartment's zone as an instant; `note` says why it stands out ("before check-out"). */
@@ -72,6 +72,8 @@ export const JobVisit = z.object({
   /** "From the local team's box at Neubaugasse 12", or null when no key is needed. */
   key: z.string().nullable(),
   status: Appointment.shape.status,
+  /** The colleague's note on the offer ("weekend surcharge"): team only. */
+  note: z.string().nullable().optional(),
 });
 export type JobVisit = z.infer<typeof JobVisit>;
 
@@ -89,6 +91,8 @@ export const DayBlock = z.object({
   /** The case the viewer comes from: drawn chosen. */
   current: z.boolean().optional(),
   caseId: z.string().nullable().optional(),
+  /** For a visit: its job (`SF-123`). */
+  jobKey: z.string().optional(),
 });
 export type DayBlock = z.infer<typeof DayBlock>;
 
@@ -113,3 +117,21 @@ export const PersonDay = z.object({
   blocks: z.array(DayBlock),
 });
 export type PersonDay = z.infer<typeof PersonDay>;
+
+/**
+ * POST /jobs/:key/visit: the time(s) the technician offered, recorded by a colleague. With a guest
+ * staying then, Fixie asks them which works and how the technician gets in; else the first is booked
+ * and the technician uses the key.
+ */
+export const RecordVisit = z.object({
+  /** An ISO time with its zone, or "YYYY-MM-DDTHH:MM" local to the apartment. */
+  options: z.array(z.object({ start: z.union([z.iso.datetime({ offset: true }), z.iso.datetime({ local: true })]), end: z.union([z.iso.datetime({ offset: true }), z.iso.datetime({ local: true })]).optional() })).min(1).max(2),
+  /** Who comes: a technician company or a colleague of Field Ops. Default: the job's person. */
+  personId: z.string().optional(),
+  note: z.string().max(200).optional(),
+});
+export type RecordVisit = z.infer<typeof RecordVisit>;
+
+/** POST /jobs/:key/visit-missed: nobody opened. `entered`: the technician went in with the key the guest allowed. */
+export const VisitMissed = z.object({ entered: z.boolean().optional() });
+export type VisitMissed = z.infer<typeof VisitMissed>;

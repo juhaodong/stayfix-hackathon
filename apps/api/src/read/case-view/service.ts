@@ -7,7 +7,8 @@ import { ANSWERED_BY_REPLY_SQL, answersGuest, GUEST_OR_ANSWER_SQL } from "../../
 import { MESSAGE_ORDER } from "../../domain/message-order.js";
 import { ApartmentFilesReadService } from "../apartment-files.service.js";
 import { EntityManager } from "@mikro-orm/postgresql";
-import { Inject, Injectable, NotFoundException } from "@nestjs/common";
+import { Inject, Injectable, NotFoundException, Optional } from "@nestjs/common";
+import { VisitsService } from "../../domain/visits/visits.service.js";
 import type * as C from "@stayfix/contracts";
 import { OPEN_TICKET_STATUSES } from "@stayfix/contracts";
 import { HANDOVER_STEP } from "../../domain/case-workflow.service.js";
@@ -65,7 +66,13 @@ export class CaseViewService {
   constructor(
     private readonly em: EntityManager,
     @Inject(CASE_DOCUMENTS) private readonly documents: CaseDocuments,
+    @Optional() private readonly visits?: VisitsService,
   ) {}
+
+  private async withVisits(jobs: NonNullable<C.CaseGroup["jobs"]>): Promise<NonNullable<C.CaseGroup["jobs"]>> {
+    const visits = this.visits ? await this.visits.jobVisits(jobs.map((j) => j.ticketId)) : new Map<string, C.JobVisit>();
+    return jobs.map((j) => (visits.has(j.ticketId) ? { ...j, visit: visits.get(j.ticketId)! } : j));
+  }
 
   /** The board's groups, read by `list()` (`GET /cases?scope=`). */
   async board(query: C.BoardQuery, viewer: Viewer, now = new Date()): Promise<C.BoardView> {
@@ -221,7 +228,7 @@ export class CaseViewService {
       group: {
         members: groupMembersOf(f!, await loadTeams(em)),
         events: groupEventsOf(f!, callouts, top.lead),
-        jobs: groupJobsOf(f!),
+        jobs: await this.withVisits(groupJobsOf(f!, now)),
       },
       jobTitles: [...new Set(f!.tickets.map((t) => t.title))],
     };
@@ -269,7 +276,7 @@ export class CaseViewService {
     for (const t of teams) for (const p of t.people ?? []) if (!inGroup.has(p.id) && !addable.has(p.id)) addable.set(p.id, { person: { id: p.id, name: p.name }, role: addableRole(t, p.id, row.unit.manager.name) });
     const basedOn = await caseVersion(em, caseId, row.conversation.id);
     const b = row.unit.building;
-    return caseViewOf(d, f!, v, { reservationCode: row.reservation?.externalId ?? null, checkIn: row.reservation?.checkInAt ?? null, address: b.address, buildingId: b.id, lat: b.lat ?? null, lng: b.lng ?? null, addable: [...addable.values()], basedOn });
+    return caseViewOf(d, f!, v, { reservationCode: row.reservation?.externalId ?? null, checkIn: row.reservation?.checkInAt ?? null, address: b.address, buildingId: b.id, lat: b.lat ?? null, lng: b.lng ?? null, addable: [...addable.values()], basedOn }, now);
   }
 
   /** `GET /cases/:id/work`: the decision first, the steps, the playbook's trace, next jobs, team notes, history. */

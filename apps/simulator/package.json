@@ -1,0 +1,21 @@
+{
+  "name": "@stayfix/simulator",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Plays the challenge's situations as AI guests through the real guest app, many windows at once, and judges each run.",
+  "type": "module",
+  "scripts": {
+    "simulate": "tsx src/main.ts",
+    "typecheck": "tsc -p tsconfig.json --noEmit"
+  },
+  "dependencies": {
+    "pg": "8.23.1",
+    "playwright": "1.57.0"
+  },
+  "devDependencies": {
+    "@types/node": "^24.0.0",
+    "@types/pg": "^8.23.1",
+    "tsx": "^4.23.15",
+    "typescript": "~6.0.3"
+  }
+}

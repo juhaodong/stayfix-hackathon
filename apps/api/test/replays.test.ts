@@ -7,7 +7,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { CaseSchema, ConversationSchema, MessageSchema } from "../src/entities/index.js";
 import { seedBase } from "../src/seed/base.js";
 import { readPack } from "../src/seed/pack.js";
-import { restoreReplays } from "../src/seed/replays.js";
+import { readReplays, restoreReplays } from "../src/seed/replays.js";
 import { createTestOrm } from "./db.js";
 
 let orm: MikroORM;
@@ -66,5 +66,16 @@ describe("frozen situations", () => {
     expect(c.playbookTrace).toEqual({ at: new Date(Date.parse(sent) + 3 * week).toISOString() });
     const [{ n }] = await em.getConnection().execute<{ n: string }[]>("select nextval('case_key_seq') as n");
     expect(Number(n)).toBeGreaterThan(900);
+  });
+
+  it("restore every file in data/stayfix/replays, and leave out what the caller skips", async () => {
+    await seedBase(orm);
+    const all = readReplays().map((r) => r.replay.situation);
+    expect(all.length).toBeGreaterThan(0);
+    const { restored, skipped } = await restoreReplays(orm, { timezone: pack.meta.timezone, skip: ["S01"] });
+    expect(skipped).toEqual([]);
+    expect(restored).toEqual(all.filter((s) => s !== "S01"));
+    const anna = await orm.em.fork().find(CaseSchema, { reservation: "rsv-3eeb36b503f1" });
+    expect(anna).toEqual([]);
   });
 });

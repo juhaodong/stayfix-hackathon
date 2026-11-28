@@ -5,9 +5,9 @@ import type { ConciergeTools } from "../tools/index.js";
 import { OUTSIDE_WORLD_GUEST_POLICY } from "../tools/outside-world/look-up.js";
 
 /** Layer 1: talks to the guest and handles the case end to end. */
-export function createConcierge(tools: ConciergeTools & { look_up_outside_world?: Tool<any, any, any, any> }, model: MastraModelConfig) {
+export function createConcierge(tools: ConciergeTools & { look_up_outside_world?: Tool<any, any, any, any> }, model: MastraModelConfig, id = "concierge") {
   return new Agent({
-    id: "concierge",
+    id,
     name: "StayFix Concierge",
     model,
     instructions: `You help guests staying in our furnished apartments when something is wrong, and with
@@ -104,6 +104,13 @@ Notes for the team:
   does not list: say you will check with the team, never that it is there.
 - The team's notes for guests (Sundays, transport, how the house works): call look_up_knowledge and
   answer from the entries; the stay's own data wins where they disagree.
+- Visits: when a colleague records the times a technician offered, Fixie asks the guest in the chat
+  with buttons, and a tap is answered for you. When the guest types about it instead (a time offered,
+  "the second one", the key, none of them works), read visit_times and call book_visit,
+  set_visit_entry or no_visit_time_fits, and reply from guestMessage; when it says the message is
+  posted already, add nothing about the visit. A message that also reports a problem or asks about
+  the door, the key, a code or the Wi-Fi is not an answer about the visit: handle that and call none
+  of these tools.
 - Only promise what a tool told you. Never invent an ETA, a compensation or a visit.
 - Times: the note and the tools give each time as an ISO field (UTC, for code) and as local text
   beside it (checkOutLocal, etaLocal: the apartment's zone). Say and write the local one, also in

@@ -1,4 +1,5 @@
 /** Loading the facts: the cases' facts and the viewer, in a handful of queries. */
+import { EXTERNAL_TYPES } from "@stayfix/contracts";
 import { roomOf } from "../../domain/room.js";
 import { closeWithoutAnswerAllowed } from "../../domain/case-workflow.service.js";
 import { approvalOf } from "../../domain/decisions.js";
@@ -12,6 +13,7 @@ import { type RefundMark } from "../../domain/refund-ask.js";
 import { timeZoneOf } from "../../domain/time.js";
 import { arrivesLater, staysNow, OFF_STATES } from "../../domain/stays.js";
 import { toSuggestionDto } from "../../domain/suggestions.service.js";
+import { noteCompany } from "../../domain/names.js";
 import {
 CaseSchema,
 ConversationSchema,
@@ -181,7 +183,7 @@ export async function loadFacts(em: EntityManager, cases: Case[], now: Date, doc
           team: t.team,
           teamName: teamOf(t)?.name ?? t.team,
           teamId: teamOf(t)?.id ?? null,
-          assignee: t.assignee?.name ?? null,
+          assignee: t.assignee ? companyAware(t.assignee) : null,
           assigneeId: t.assignee?.id ?? null,
           status: t.status,
           eta: t.eta ?? null,
@@ -202,6 +204,14 @@ export async function loadFacts(em: EntityManager, cases: Case[], now: Date, doc
           // lowered it, because the neighbour let the guest in, said it is not any more).
           urgent: !!t.playbookStep && playbook?.tickets.find((x) => x.id === t.playbookStep)?.priority === "p1" && t.priority === "p1",
           priority: t.priority,
+          department: t.department,
+          parentId: t.parentId ?? null,
+          blocksParent: t.blocksParent,
+          assigneeExternal: !!t.assignee && (EXTERNAL_TYPES as readonly string[]).includes(t.assignee.type),
+          scheduledDate: t.scheduledDate ?? null,
+          scheduledTime: t.scheduledTime ?? null,
+          hold: t.status === "blocked" ? (t.hold ?? null) : null,
+          visitEndedAt: t.visitEndedAt ?? null,
         };
       }),
       suggestions: suggestions.filter((s) => s.case.id === c.id).map(toSuggestionDto),
@@ -254,4 +264,9 @@ export async function loadFacts(em: EntityManager, cases: Case[], now: Date, doc
 export async function loadFactsOf(em: EntityManager, docs: CaseDocuments, caseIds: string[], now = new Date()): Promise<CaseFacts[]> {
   if (!caseIds.length) return [];
   return loadFacts(em, await em.find(CaseSchema, { id: { $in: caseIds } }), now, docs);
+}
+
+function companyAware(p: { name: string; type: string }): string {
+  if (p.type === "Technician") noteCompany(p.name);
+  return p.name;
 }

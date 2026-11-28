@@ -1,4 +1,4 @@
-import type { AssignTicket, CaseJobs, CaseView, PanelCase, CaseStatus, ChangeTicketStatus, CreateTicket, EstimateCost, JobView, MoveJob, ResolveSuggestion, SetTicketEta, SettleRefundRequest } from "@stayfix/contracts";
+import type { AssignTicket, CaseJobs, EndVisit, CaseView, PanelCase, CaseStatus, ChangeTicketStatus, CreateTicket, EstimateCost, JobView, MoveJob, RecordVisit, ResolveSuggestion, SetTicketEta, SettleRefundRequest } from "@stayfix/contracts";
 import { useMutation, useQueryClient, type QueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 
@@ -11,6 +11,7 @@ import { actionFailed, api, endAct as endActOf, keyOfAct, ME, onServerClock, ref
 type Command =
   | { kind: "status"; ticketId: string; body: MoveJob }
   | { kind: "eta"; ticketId: string; body: SetTicketEta }
+  | { kind: "visit_ended"; ticketId: string; body: EndVisit }
   /** `name`: who it goes to, for the message when it fails (not sent; the body carries their id). */
   | { kind: "assignee"; ticketId: string; body: AssignTicket; name?: string }
   | { kind: "estimate"; ticketId: string; body: EstimateCost }
@@ -26,7 +27,10 @@ type Command =
    */
   | { kind: "remind"; documentId: string; remindedAt?: string | null }
   /** "No refund" or "Not a refund request" for the guest's money request. */
-  | { kind: "refund_request"; caseId: string; body: SettleRefundRequest };
+  | { kind: "refund_request"; caseId: string; body: SettleRefundRequest }
+  /** The time(s) the technician offered; nobody opened. */
+  | { kind: "visit"; ticketId: string; body: RecordVisit }
+  | { kind: "visit_missed"; ticketId: string };
 
 /**
  * The checked commands (closing, moving the guest) rest on what the person read: the case's
@@ -46,6 +50,8 @@ const call = (c: Command, key: string) => {
       return send("POST", `/jobs/${c.ticketId}/move`, c.body, key);
     case "eta":
       return send("POST", `/jobs/${c.ticketId}/set-eta`, c.body, key);
+    case "visit_ended":
+      return send("POST", `/jobs/${c.ticketId}/visit-ended`, c.body, key);
     case "assignee":
       return c.body.assigneeId && c.body.assigneeId === ME.id ? send("POST", `/jobs/${c.ticketId}/take`, {}, key) : send("POST", `/jobs/${c.ticketId}/assign`, c.body, key);
     case "estimate":
@@ -64,6 +70,10 @@ const call = (c: Command, key: string) => {
       return send("POST", `/documents/${c.documentId}/remind`, {}, key);
     case "refund_request":
       return send("POST", `/cases/${c.caseId}/refund-request`, c.body, key);
+    case "visit":
+      return send("POST", `/jobs/${c.ticketId}/visit`, c.body, key);
+    case "visit_missed":
+      return send("POST", `/jobs/${c.ticketId}/visit-missed`, {}, key);
   }
 };
 
@@ -115,6 +125,8 @@ export function notDone(c: Command): Outcome {
           : o("The job's status was not changed.", "We could not confirm that the job's status was changed.");
     case "eta":
       return o("The new time was not saved.", "We could not confirm that the new time was saved.");
+    case "visit_ended":
+      return o("The visit was not marked as ended.", "We could not confirm that the visit was marked as ended.");
     case "assignee":
       return !(c.body.assigneeId ?? c.body.assignee)
         ? o("The job was not given back.", "We could not confirm that the job was given back.")
@@ -145,6 +157,10 @@ export function notDone(c: Command): Outcome {
       return c.body.decision === "no_refund"
         ? o("“No refund” was not saved.", "We could not confirm that “No refund” was saved.")
         : o("“Not a refund request” was not saved.", "We could not confirm that “Not a refund request” was saved.");
+    case "visit":
+      return o("The visit was not booked.", "We could not confirm that the visit was booked.");
+    case "visit_missed":
+      return o("“Nobody in” was not saved.", "We could not confirm that “Nobody in” was saved.");
   }
 }
 
@@ -172,6 +188,11 @@ export async function markFixed(qc: QueryClient, ticketId: string, opts: { keepa
 export async function landed(c: Command, before: Before): Promise<boolean> {
   try {
     switch (c.kind) {
+      case "visit_ended": {
+        const t = await api<JobView>(`/jobs/${c.ticketId}`);
+        const since = onServerClock(before.at);
+        return t.status === "acknowledged" && !!t.visitEndedAt && (since === null || Date.parse(t.visitEndedAt) >= since);
+      }
       case "status":
       case "eta":
       case "assignee":

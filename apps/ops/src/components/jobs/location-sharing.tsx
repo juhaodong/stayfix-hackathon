@@ -28,7 +28,7 @@ export function LocationSwitch({ teamName, sharing, onDuty, onChange, busy = fal
           <span id="share-location" className="font-medium">
             Share my location while on duty
           </span>
-          <span className="text-muted-foreground">{teamName} and its leads see where you are while you are on duty or have a job. Guests and owners never see it. No history is kept.</span>
+          <span className="text-muted-foreground">{teamName} and its leads see where you are while you are on duty or have a job. A guest sees you only after you tap “On my way” for their job in the field app, until you start the work, the job is cancelled or given to someone else, or an hour after the time you gave (three hours at most). Owners never do. No history is kept.</span>
         </div>
         <Switch aria-labelledby="share-location" checked={sharing} disabled={busy} onCheckedChange={(on) => onChange(!!on)} className="data-[size=default]:h-6 data-[size=default]:w-11 [&_[data-slot=switch-thumb]]:size-5 [&_[data-slot=switch-thumb]]:data-checked:translate-x-5" />
       </div>

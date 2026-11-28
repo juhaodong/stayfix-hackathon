@@ -1,4 +1,5 @@
 import { EntityManager } from "@mikro-orm/postgresql";
+import { verifyGuestToken } from "../domain/guest-token.js";
 import {
   type CallHandler,
   type CanActivate,
@@ -50,7 +51,7 @@ export type Rule =
   | { how: "keep"; kind: Kept; path?: string }
   | { how: "handler"; reason: string }
   | { how: "none"; reason: string }
-  | { how: "guest"; reason: string }
+  | { how: "guest"; reason: string; conversation?: Pick }
   | { how: "external"; reason: string }
   | { how: "owner"; reason: string }
   | { how: "public"; reason: string };
@@ -102,6 +103,12 @@ export const Access = {
    * conversation's guest may see (their own conversation by its id, the guest audience, an everyone photo).
    */
   guest: (reason: string): MethodDecorator => add({ how: "guest", reason }),
+  /**
+   * The guest app's routes for one conversation (`:id`): without a staff id they need the guest-session
+   * token of that conversation (`x-guest-token`), or its short-lived URL token (`?gt=`) where a request
+   * cannot send headers.
+   */
+  guestOf: (reason: string): MethodDecorator => add({ how: "guest", reason, conversation: (req) => req.params.id }),
   /**
    * A cleaner or a technician (an external partner, signed in) may call it: every id the route addresses
    * must be theirs (`AccessService.externalVisible`: their jobs, those jobs' cases, rooms, stays and
@@ -156,6 +163,9 @@ export const EVENT_SUBJECT = {
   "message.received": "conversation",
   "conversation.language_changed": "conversation",
   "message.translated": "conversation",
+  "call.started": "conversation",
+  "call.joined": "conversation",
+  "call.ended": "conversation",
   "case.opened": "case",
   "case.status_changed": "case",
   "case.severity_changed": "case",
@@ -182,6 +192,13 @@ export const EVENT_SUBJECT = {
   // scopes it by its case, which every decision carries.
   "decision.requested": "ticket",
   "decision.decided": "ticket",
+  "appointment.offered": "ticket",
+  "appointment.booked": "ticket",
+  "appointment.entry_set": "ticket",
+  "appointment.reminded": "ticket",
+  "appointment.missed": "ticket",
+  "appointment.no_time_fits": "ticket",
+  "appointment.cancelled": "ticket",
   "suggestion.proposed": "ticket",
   "suggestion.resolved": "ticket",
   "reservation.changed": "reservation",
@@ -282,7 +299,8 @@ export class AccessService {
 
   /**
    * Whether an external partner may see `kind` by id: a job given to them; a case, its room and its stay
-   * when one of its jobs is theirs; an apartment while a job of theirs there is open. Nothing else.
+   * when one of its jobs is theirs, a photo said to everyone in that room; an apartment while a
+   * job of theirs there is open. Nothing else.
    */
   async externalVisible(personId: string, kind: Owned, id: string): Promise<boolean> {
     const em = this.em.fork();
@@ -301,6 +319,11 @@ export class AccessService {
       case "conversation": {
         const cases = await em.find(CaseSchema, { conversation: id }, { fields: ["id"] });
         return cases.some((c) => mine.some((t) => t.case?.id === c.id));
+      }
+      case "attachment": {
+        const a = await em.findOne(AttachmentSchema, { id, ownerKind: "message" }, { fields: ["id", "ownerId"] });
+        const m = a ? await em.findOne(MessageSchema, { id: a.ownerId, audience: "everyone" }, { fields: ["id", "conversation"] }) : null;
+        return !!m && (await this.externalVisible(personId, "conversation", m.conversation.id));
       }
       case "reservation":
         return mine.some((t) => t.scope.kind === "reservation" && t.scope.reservationId === id);
@@ -512,6 +535,12 @@ export class AccessGuard implements CanActivate {
     const caller = callerOf(req);
     if (caller !== "staff") {
       if (!rules.some((r) => OPEN_TO[caller].includes(r.how))) throw new UnauthorizedException(caller === "owner" ? "Owners cannot do this" : "Sign in as a colleague to do this");
+      if (caller === "anyone") {
+        const header = req.header("x-guest-token");
+        const claims = header ? verifyGuestToken(header, "session") : verifyGuestToken(typeof req.query.gt === "string" ? req.query.gt : undefined, "url");
+        for (const r of rules)
+          if (r.how === "guest" && r.conversation && claims?.conversationId !== r.conversation(req)) throw new UnauthorizedException("Open the guest app again: this guest session has ended");
+      }
       return true;
     }
     const staffId = staffIdOf(req)!;

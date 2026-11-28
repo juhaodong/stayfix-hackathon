@@ -23,6 +23,8 @@ export interface DemoDeps {
   owners: OwnersService;
   /** Wait until reactions triggered so far have run. */
   settle: () => Promise<void>;
+  /** The video's start: Anna's S01 is left unreported (`seedStory` shapes her stay). */
+  story?: boolean;
 }
 
 /** The stays of the pack's situations (`data/situations.json`) the demo tells. */
@@ -32,9 +34,12 @@ export const DEMO = {
   carlos: { reservationId: "rsv-7d4f21c4d58c", unitId: "unt-01c572fed84c" },
 } as const;
 
-export async function seedDemo({ orm, settle }: DemoDeps) {
+/** The situation the story scene tells live: its replay is not restored there. */
+export const STORY_SITUATION = "S01";
+
+export async function seedDemo({ orm, settle, story = false }: DemoDeps) {
   const pack = readPack();
-  await restoreReplays(orm, { timezone: pack.meta.timezone });
+  await restoreReplays(orm, { timezone: pack.meta.timezone, skip: story ? [STORY_SITUATION] : [] });
 
   // Invented positions: only the latest is kept.
   {

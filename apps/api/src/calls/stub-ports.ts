@@ -8,6 +8,10 @@ export class MemoryTranscript implements CallTranscript {
   readonly utterances = new Map<string, CallUtterance[]>();
   readonly endedCalls: CallInfo[] = [];
 
+  async started() {}
+
+  async joined() {}
+
   async utterance(call: CallInfo, utterance: CallUtterance) {
     const list = this.utterances.get(call.id) ?? [];
     list.push(utterance);

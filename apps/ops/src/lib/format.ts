@@ -40,3 +40,9 @@ export const languageName = (code: string) => LANGUAGES[code] ?? code;
  * address). What happened is said under it, never as the name.
  */
 export const groupName = (place: string, caseKey?: string) => (caseKey ? `${place} · ${caseKey}` : place);
+
+/** A message as one quoted line: no bold marks, lines joined, cut at `max` characters. */
+export const quoteLine = (text: string, max = 160) => {
+  const flat = text.replace(/\*\*/g, "").replace(/\s*\n+\s*/g, " · ").trim();
+  return flat.length > max ? `${flat.slice(0, max - 1).trimEnd()}…` : flat;
+};

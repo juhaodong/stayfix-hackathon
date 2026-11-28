@@ -61,11 +61,12 @@ export function readReplays(dir: URL = REPLAYS): { file: string; replay: Replay 
 
 export async function restoreReplays(
   orm: MikroORM,
-  { timezone, now = new Date(), dir }: { timezone: string; now?: Date; dir?: URL },
+  { timezone, now = new Date(), dir, skip = [] }: { timezone: string; now?: Date; dir?: URL; skip?: readonly string[] },
 ): Promise<{ restored: string[]; skipped: string[] }> {
   const restored: string[] = [];
   const skipped: string[] = [];
   for (const { file, replay } of readReplays(dir)) {
+    if (skip.includes(replay.situation)) continue;
     const em = orm.em.fork();
     if (!(await em.findOne(ReservationSchema, replay.refs.reservationResourceId))) {
       console.warn(`replay ${file}: stay ${replay.refs.reservationResourceId} is not in the pack, skipped`);

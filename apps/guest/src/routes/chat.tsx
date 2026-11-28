@@ -9,9 +9,11 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react
 
 import { Bubble, LiveBubble, speakerOf, StoredBubble, Thinking } from "@/components/bubbles";
 import { TalkButton, TalkLevel, TalkLine } from "@/components/hold-to-talk";
-import { CallButton, CallScreen } from "@/components/call-screen";
+import { CallButton, CallRecord, CallScreen, callsIn } from "@/components/call-screen";
 import { CaseStatus } from "@/components/case-status";
+import { PinnedVisit, QuickReplies } from "@/components/visit";
 import { NobodyHere } from "@/components/nobody-here";
+import { OnTheWay } from "@/components/on-the-way";
 import { CantReach, StaleLine } from "@/components/unreachable";
 import { useReadFailure } from "@/lib/failing";
 import { Thread, type ThreadHandle } from "@/components/thread";
@@ -202,14 +204,15 @@ function Chat({ session }: { session: GuestSession }) {
     outbox.reconcile(conv, c.stored);
   }, [conv, c.stored, box.items]);
 
-  const submit = (text: string, chip?: GuestChip) => {
+  const submit = (text: string, chip?: GuestChip, reply?: string) => {
     // Not while the guest holds the microphone: the words still coming would land in an emptied box.
     if (talking) return;
     const t = text.trim();
     if (!t && !photos.length) return;
-    // While Fixie answers (or earlier messages wait), the message waits its turn, out of the box.
+    // While Fixie answers (or earlier messages wait), the message waits its turn, out of the box
+    // (a visit's button then counts as the guest's words, which the api reads too).
     if (c.busy || outbox.active(conv)) outbox.enqueue(conv, t, photos, chip);
-    else c.send(t, photos, chip);
+    else c.send(t, photos, chip, reply);
     // The guest's own message always goes to the bottom, wherever they were reading.
     threadBox.current?.toEnd();
     setDraft("");
@@ -234,7 +237,9 @@ function Chat({ session }: { session: GuestSession }) {
   // One list in time order; a label above a bubble only when the speaker changes.
   type Row = { at: string; key: string; speaker: string | null; render: (labelled: boolean) => React.ReactNode };
   const rows: Row[] = [
-    ...visible.map((m): Row => ({ at: m.createdAt, key: m.id, speaker: m.role === "guest" ? "guest" : (speakerOf(m) ?? "notice"), render: (l) => <StoredBubble key={m.id} m={m} labelled={l} roles={roles} accent={channel.accent} /> })),
+    ...visible.filter((m) => !m.callId).map((m): Row => ({ at: m.createdAt, key: m.id, speaker: m.role === "guest" ? "guest" : (speakerOf(m) ?? "notice"), render: (l) => <StoredBubble key={m.id} m={m} labelled={l} roles={roles} accent={channel.accent} /> })),
+    // A phone call: its lines as one block where it happened, closed until the guest opens it.
+    ...callsIn(visible).map((lines): Row => ({ at: lines[0]!.createdAt, key: `call-${lines[0]!.callId}`, speaker: "note", render: () => <CallRecord key={`call-${lines[0]!.callId}`} lines={lines} roles={roles} /> })),
     // What happened in the work the guest waits for: a quiet line where it happened.
     ...(c.caseView?.group?.events ?? []).map(
       (e): Row => ({ at: e.at, key: `event-${e.kind}-${e.at}`, speaker: "note", render: () => <p key={`event-${e.kind}-${e.at}`} className="py-1 text-center text-sm text-muted-foreground">{eventLine(e)}</p> }),
@@ -243,6 +248,26 @@ function Chat({ session }: { session: GuestSession }) {
       (n): Row => ({ at: n.at, key: `note-${n.at}`, speaker: "note", render: () => <p key={`note-${n.at}`} className="py-1 text-center text-sm text-muted-foreground">{n.text}</p> }),
     ),
   ].sort((a, b) => a.at.localeCompare(b.at));
+  // A visit's buttons: under Fixie's latest message that has them; once the guest answered,
+  // the one they tapped stays outlined and nothing more can be tapped.
+  let visitButtonsOpen = false;
+  const offerAt = visible.findLastIndex((m) => m.role !== "guest" && (m.replies?.length ?? 0) > 0);
+  if (offerAt >= 0) {
+    const offer = visible[offerAt]!;
+    const answer = visible.slice(offerAt + 1).find((m) => m.role === "guest");
+    const later = visible.slice(offerAt + 1).some((m) => m.role !== "guest");
+    if (!later) {
+      visitButtonsOpen = !answer;
+      const picked = answer ? (offer.replies!.find((r) => r.label === answer.text.trim())?.id ?? null) : null;
+      rows.push({
+        at: offer.createdAt,
+        key: `replies-${offer.id}`,
+        speaker: speakerOf(offer) ?? "fixie",
+        render: () => <QuickReplies key={`replies-${offer.id}`} replies={offer.replies!} picked={picked} onPick={answer || talking || c.busy || outbox.active(conv) ? undefined : (r) => submit(r.label, undefined, r.id)} />,
+      });
+      rows.sort((a, b) => a.at.localeCompare(b.at));
+    }
+  }
   const live: Row[] = c.inFlight.map((m) => ({ at: "", key: m.id, speaker: m.role === "user" ? "guest" : "fixie", render: (l) => <LiveBubble key={m.id} m={m} labelled={l} /> }));
   const waiting: Row[] = queued.map((q) => ({
     at: "",
@@ -276,7 +301,7 @@ function Chat({ session }: { session: GuestSession }) {
 
   return (
     <div className="flex h-full flex-col">
-      <header className="flex items-center gap-3 border-t-4 px-6 pt-8 pb-4" style={{ borderTopColor: channel.accent ?? "transparent" }}>
+      <header className="flex items-center gap-3 px-6 pt-8 pb-4">
         {/* Who is with the guest is said in the thread (the joined line, the name on each message); who was asked, here. */}
         <div className="min-w-0 flex-1">
           <h1 className="text-lg leading-tight font-semibold">{t("tab.messages")}</h1>
@@ -297,6 +322,15 @@ function Chat({ session }: { session: GuestSession }) {
       {c.caseView?.group && c.caseView.group.members.length > 1 && <Members name={c.caseView.group.name} members={c.caseView.group.members} />}
 
       {c.caseView && <CaseStatus view={c.caseView} shown={shown} fixieSaid={fixieSaid} />}
+      {/* The visit booked with the guest, pinned; "Change the time" asks Fixie for other times. */}
+      {c.caseView?.visit && (
+        <PinnedVisit
+          visit={c.caseView.visit}
+          words={{ title: t("visit.title"), change: t("visit.change"), mayUseKey: t("visit.mayUseKey"), youLetIn: t("visit.youLetIn") }}
+          onChange={c.busy ? undefined : () => submit(t("visit.askChange"), undefined, "change")}
+        />
+      )}
+      {c.caseView?.onTheWay && <OnTheWay way={c.caseView.onTheWay} etaLocal={c.caseView.etaLocal} />}
 
       <Thread
         ref={threadBox}
@@ -327,7 +361,7 @@ function Chat({ session }: { session: GuestSession }) {
       </Thread>
 
       <div className="bg-background px-6 pt-2 pb-4">
-        {replies.length > 0 && (
+        {replies.length > 0 && !visitButtonsOpen && (
           <div className="mb-4 flex flex-wrap gap-2">
             {/* Every answer the same neutral pill: the guest is not pushed toward one. */}
             {replies.map((r) => (

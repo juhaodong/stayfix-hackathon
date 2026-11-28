@@ -1,4 +1,5 @@
 import { Injectable, Logger, Optional } from "@nestjs/common";
+import { turnOptions } from "../agents/turn-options.js";
 import { toAISdkStream } from "@mastra/ai-sdk";
 import { EventEmitter2, OnEvent } from "@nestjs/event-emitter";
 import { askerContext, type AssistantAsker, type PlaybookStats } from "@stayfix/agents";
@@ -116,6 +117,7 @@ export class AssistantService {
         const output = await this.agents.mastra.getAgent("assistant").stream([note, ...history], {
           maxSteps: 8,
           abortSignal: AbortSignal.timeout(TIMEOUT_MS),
+          ...turnOptions(),
           // One context: the asker for the case tools and, from it, the viewer for the scoped ops tools.
           requestContext: askerContext(asker),
         });
@@ -171,6 +173,8 @@ export class AssistantService {
   @OnEvent(DOMAIN_EVENT, { async: true, promisify: true })
   async onMessage(e: DomainEvent): Promise<void> {
     if (e.type !== "message.received" || e.role !== "staff" || e.actor.type !== "staff") return;
+    // Cleaners and technicians never run Fixie: its tools see the whole organisation.
+    if (await this.access?.isExternal(e.actor.staffId)) return;
     const privateTo = e.privateTo;
     const mode: "private" | "group" | "team" = privateTo ? "private" : e.internal ? "team" : "group";
     // Whether the asker was told Fixie is working: then they are also told how that ended.
@@ -213,7 +217,7 @@ export class AssistantService {
             },
             { role: "user", content: `The group chat so far:\n${said}\n\nAnswer the last message addressed to you (@Fixie).` },
           ],
-          { maxSteps: 1, toolChoice: "none", abortSignal: AbortSignal.timeout(TIMEOUT_MS) },
+          { maxSteps: 1, toolChoice: "none", abortSignal: AbortSignal.timeout(TIMEOUT_MS), ...turnOptions() },
         );
         const answer = await say(withoutClockAsides(out.text, { now: new Date(), timeZone: timeZoneOf("Berlin") }).trim() || "A colleague will look into it.");
         done(answer.id);
@@ -228,18 +232,27 @@ export class AssistantService {
         .map((m) => `${m.role === "guest" ? "Guest" : (m.author?.name ?? (m.role === "agent" ? "Concierge (AI)" : m.role))}${m.privateTo ? " (only you and Fixie)" : m.audience !== "everyone" ? " (team only)" : ""}: ${m.text}`)
         .join("\n");
       const whoReads = mode === "private" ? `Your answer is only for ${e.actor.name}: nobody else sees it, not the guest, not other colleagues.` : "Your answer is team-only: the guest can't see it.";
-      const out = await this.agents.mastra.getAgent("assistant").generate(
-        [
-          note,
-          {
-            role: "user",
-            content: `${team ? "You are in the room of a problem a team found; there is no guest in it." : "You are in this guest's room with the team."} ${whoReads} Keep it to a few lines.\n\nThe room so far:\n${transcript}\n\nAnswer the last message addressed to you.`,
-          },
-        ],
-        { maxSteps: 8, abortSignal: AbortSignal.timeout(TIMEOUT_MS), requestContext: askerContext({ channel: "room", staffId: e.actor.staffId, name: e.actor.name, ...scopeOf(partner) }) },
-      );
+      const question = [
+        note,
+        {
+          role: "user" as const,
+          content: `${team ? "You are in the room of a problem a team found; there is no guest in it." : "You are in this guest's room with the team."} ${whoReads} Keep it to a few lines.\n\nThe room so far:\n${transcript}\n\nAnswer the last message addressed to you.`,
+        },
+      ];
+      const assistant = this.agents.mastra.getAgent("assistant");
+      // One deadline for the answer and its fallback turn.
+      const deadline = Date.now() + TIMEOUT_MS;
+      const left = () => AbortSignal.timeout(Math.max(1, deadline - Date.now()));
+      const out = await assistant.generate(question, { maxSteps: 8, abortSignal: left(), ...turnOptions(), requestContext: askerContext({ channel: "room", staffId: e.actor.staffId, name: e.actor.name, ...scopeOf(partner) }) });
+      // Some models end on a tool result with no words: one more turn, tools off, answers from what the tools found.
+      const text = out.text.trim()
+        ? out.text
+        : await assistant
+            .generate([...question, ...(out.response?.messages ?? [])], { maxSteps: 1, toolChoice: "none", abortSignal: left(), ...turnOptions() })
+            .then((again) => again.text)
+            .catch(() => "");
       // A model's words: no aside about its own clock.
-      const answer = await say(withoutClockAsides(out.text, { now: new Date(), timeZone: timeZoneOf("Berlin") }).trim() || "I couldn't find anything useful on that.");
+      const answer = await say(withoutClockAsides(text, { now: new Date(), timeZone: timeZoneOf("Berlin") }).trim() || "I couldn't find anything useful on that.");
       done(answer.id);
     } catch (err) {
       this.log.warn(`Fixie couldn't answer in ${e.conversationId}: ${String(err).slice(0, 200)}`);

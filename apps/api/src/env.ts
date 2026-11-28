@@ -79,6 +79,14 @@ export const env = {
   demoReset: process.env.DEMO_RESET !== "off",
   /** When set, POST /demo/reset needs `x-demo-reset` equal to it instead of `1`. */
   demoResetToken: process.env.DEMO_RESET_TOKEN || undefined,
+  /**
+   * "off" (default): Fixie, the copilot, the dispatcher and the translator answer without a thinking
+   * phase first (Gemini `thinkingBudget: 0`); a chat turn waits seconds, not half a minute. "on"
+   * (STAYFIX_THINKING=on): the provider's default.
+   */
+  thinking: process.env.STAYFIX_THINKING === "on" ? ("on" as const) : ("off" as const),
+  /** Translate every fixed sentence into every guest language at start-up (STAYFIX_TRANSLATION_WARMUP=on); else on first use. */
+  translationWarmUp: process.env.STAYFIX_TRANSLATION_WARMUP === "on",
   /** Web search for Fixie and the copilot (outages, nearby places); off without TAVILY_API_KEY. */
   tavilyKey: process.env.TAVILY_API_KEY || undefined,
   /** Phone calls with Fixie (Gradium speech); off without GRADIUM_API_KEY. */

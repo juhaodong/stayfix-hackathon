@@ -32,6 +32,7 @@ export function Room({
   events,
   decision,
   onPaper,
+  onJob,
   jobTitles,
   worker = false,
   quietSend = false,
@@ -44,6 +45,8 @@ export function Room({
   events?: GroupEvent[];
   decision?: (calloutKey: string) => ReactNode;
   onPaper?: (documentId: string) => void;
+  /** Opens a job's detail in Work (its key). */
+  onJob?: (key: string) => void;
   conversationId: string;
   guestName: string | null;
   members: RoomMember[];
@@ -191,6 +194,7 @@ export function Room({
           events={events}
           decision={decision}
           onPaper={onPaper}
+          onJob={onJob}
           jobTitles={jobTitles}
           onShare={(text) => {
             // Into the box, to everyone: the person reads it, edits it if they like, and sends it.

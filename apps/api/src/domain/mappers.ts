@@ -77,6 +77,7 @@ export const toMessageDto = (m: Message): C.Message => ({
   ...(m.kind ? { kind: m.kind } : {}),
   ...(m.sentBy ? { sentBy: m.sentBy } : {}),
   ...(m.communicationType ? { communicationType: m.communicationType } : {}),
+  ...(m.callId ? { callId: m.callId } : {}),
   ...(m.isAutomation ? { isAutomation: true } : {}),
   ...(m.attachmentNotes?.length ? { attachmentNotes: m.attachmentNotes } : {}),
   ...(m.cause ? { cause: m.cause } : {}),
@@ -90,6 +91,7 @@ export const toMessageDto = (m: Message): C.Message => ({
   ...(m.asWritten ? { asWritten: true } : {}),
   ...(m.chip ? { chip: m.chip as C.GuestChip } : {}),
   ...(m.answersMessageId ? { answersMessageId: m.answersMessageId } : {}),
+  ...(m.replies?.length ? { replies: m.replies } : {}),
   createdAt: iso(m.createdAt),
 });
 
@@ -135,6 +137,8 @@ export const toTicketDto = (t: Ticket): C.Ticket => ({
   scheduledTime: t.scheduledTime ?? null,
   hold: t.status === "blocked" ? (t.hold ?? null) : null,
   visitEndedAt: isoOrNull(t.visitEndedAt),
+  parentId: t.parentId ?? null,
+  blocksParent: t.blocksParent,
   createdBy: t.createdBy,
   createdAt: iso(t.createdAt),
   updatedAt: iso(t.updatedAt),

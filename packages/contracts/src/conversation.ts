@@ -47,6 +47,8 @@ export const Message = z.object({
   isAutomation: z.boolean().optional(),
   /** The channel it came or went through ("airbnb", "bookingcom", "email"), for a message from the channel manager. */
   communicationType: z.string().optional(),
+  /** The phone call it was said in (`communicationType` "phone"): one call's lines group together. */
+  callId: z.string().optional(),
   /** Attachments the history describes without their bytes. */
   attachmentNotes: z.array(z.object({ type: z.string(), description: z.string().nullable() })).optional(),
   /** Who reads it. */

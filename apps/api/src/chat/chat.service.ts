@@ -1,4 +1,7 @@
+import { turnEnded, turnStarted } from "./turns.js";
+import { VisitsService, type VisitAction } from "../domain/visits/visits.service.js";
 import { Injectable, Logger, Optional } from "@nestjs/common";
+import { turnOptions } from "../agents/turn-options.js";
 import { OnEvent } from "@nestjs/event-emitter";
 import { toAISdkStream } from "@mastra/ai-sdk";
 import {
@@ -156,6 +159,8 @@ export class ChatService {
    * stored as words, never applied, answered "We noted your answer already. …". In process only.
    */
   private readonly staleTaps = new Map<string, "yes" | "no">();
+  /** A visit's quick reply the guest tapped, by message: answered by rule, like "is it fixed?". */
+  private readonly visitTaps = new Map<string, VisitAction>();
   /** A first message after this long without the guest writing starts at once, without the settle. */
   lonelyAfterMs = LONELY_AFTER_MS;
 
@@ -166,6 +171,7 @@ export class ChatService {
     @Optional() private readonly workflow?: CaseWorkflowService,
     @Optional() private readonly cases?: CasesService,
     @Optional() private readonly documents?: DocumentsService,
+    @Optional() private readonly visits?: VisitsService,
   ) {}
 
   /**
@@ -173,7 +179,7 @@ export class ChatService {
    * this conversation now; then it is stored with the message (whose text is what the guest saw), and
    * the concierge reads its meaning, not its words.
    */
-  turn(conversationId: string, text: string, photos: Photo[] = [], chip?: string): ReadableStream<UIMessageChunk> {
+  turn(conversationId: string, text: string, photos: Photo[] = [], chip?: string, call?: { callId: string }, reply?: string): ReadableStream<UIMessageChunk> {
     return createUIMessageStream({
       execute: async ({ writer }) => {
         // A danger is read from the words first, before any database call: when the database is
@@ -187,7 +193,7 @@ export class ChatService {
           try {
             tapped = chip ? await this.trustedChip(conversationId, chip) : undefined;
             // Stored before queueing, so a slow turn never holds later messages back from staff.
-            said = await this.conversations.post(conversationId, { role: "guest", text, audience: "everyone", photos, ...(tapped ? { chip: tapped } : {}) }, guest);
+            said = await this.conversations.post(conversationId, { role: "guest", text, audience: "everyone", photos, ...(tapped ? { chip: tapped } : {}), ...(call ? { callId: call.callId } : {}) }, guest);
           } catch (err) {
             if (!reported) throw err;
             this.log.error(`danger ${reported.id} in ${conversationId}: the message could not be stored, the playbook's text is sent as it is: ${String(err)}`);
@@ -225,6 +231,9 @@ export class ChatService {
           this.storing.set(conversationId, (this.storing.get(conversationId) ?? 1) - 1);
         }
         writer.write({ type: "data-guest-stored", data: { messageId: said.id } });
+        // A visit's button counts only while what it answers is open; else it is the guest's words.
+        const visitTap = reply ? VisitsService.actionOf(reply) : null;
+        if (visitTap && (await this.visits?.talkState(conversationId))) this.visitTaps.set(said.id, visitTap);
         if (isConfirmChip(chip) && tapped !== chip) this.staleTaps.set(said.id, chip === "confirm_yes" ? "yes" : "no");
         await this.serial(conversationId, () => this.round(conversationId, said.id, writer));
       },
@@ -257,10 +266,27 @@ export class ChatService {
   private async answerTaps(conversationId: string, taps: Message[]): Promise<void> {
     for (const tap of taps) {
       await this.conversations.markRead(conversationId, [tap.id], tap.id);
-      if (isConfirmChip(tap.chip) && !this.staleTaps.has(tap.id)) await this.answerByChip(conversationId, tap.chip, tap.id);
+      const visit = this.visitTaps.get(tap.id);
+      this.visitTaps.delete(tap.id);
+      if (visit) await this.answerVisitTap(conversationId, visit, tap.id);
+      else if (isConfirmChip(tap.chip) && !this.staleTaps.has(tap.id)) await this.answerByChip(conversationId, tap.chip, tap.id);
       else await this.workflow?.answerNoted(conversationId, tap.id, this.staleTaps.get(tap.id));
       this.staleTaps.delete(tap.id);
     }
+  }
+
+  /** A visit's button, answered by rule whoever answers the guest; one on something no longer open is "noted already". */
+  private async answerVisitTap(conversationId: string, action: VisitAction, tapId: string): Promise<void> {
+    const say = await this.visits?.act(conversationId, action, concierge).catch((err: Error) => {
+      this.log.warn(`visit tap in ${conversationId}: ${err.message}`);
+      return null;
+    });
+    if (!say) return void (await this.workflow?.answerNoted(conversationId, tapId, undefined));
+    await this.conversations.post(
+      conversationId,
+      { role: "agent", text: say.text, audience: "everyone", ruleLine: true, filledValues: say.values, round: tapId, answersMessageId: tapId, ...(say.replies ? { replies: say.replies } : {}) },
+      concierge,
+    );
   }
 
   private async trustedChip(conversationId: string, chip: string | undefined): Promise<GuestChip | undefined> {
@@ -358,7 +384,7 @@ export class ChatService {
       // A stale tap (not offered when it arrived) counts as one only when there is a question it can be
       // about; while the guest tries the steps alone it is their words.
       for (const m of read0) if (this.staleTaps.has(m.id) && !(await this.workflow?.staleTapHasQuestion(conversationId))) this.staleTaps.delete(m.id);
-      const isTap = (m: Message) => isConfirmChip(m.chip) || this.staleTaps.has(m.id);
+      const isTap = (m: Message) => isConfirmChip(m.chip) || this.staleTaps.has(m.id) || this.visitTaps.has(m.id);
       const taps = read0.filter(isTap);
       const words = read0.filter((m) => !isTap(m));
       await this.answerTaps(conversationId, taps);
@@ -469,6 +495,7 @@ export class ChatService {
     await this.recordMoneyAsk(conversationId, text).catch((err: Error) => this.log.warn(`refund request not recorded in ${conversationId}: ${err.message}`));
     const stop = new AbortController();
     this.inFlight.set(conversationId, stop);
+    turnStarted(conversationId);
     // Fixie's team notes of this turn go out as one note when it ends.
     const release = this.conversations.holdNotes(conversationId);
     try {
@@ -476,6 +503,7 @@ export class ChatService {
       else await this.runTurn(conversationId, text, writer, stop.signal, history, round);
     } finally {
       if (this.inFlight.get(conversationId) === stop) this.inFlight.delete(conversationId);
+      turnEnded(conversationId);
       await release().catch((err: Error) => this.log.warn(`team note after a turn in ${conversationId}: ${err.message}`));
     }
   }
@@ -503,16 +531,21 @@ export class ChatService {
     scope.guestSaid = guestWordsForCase(raw, history);
     // Now as `now: "Friday 27 November, 01:02"`, not a "localTime" label: the model wrote "Local time
     // Fri 01:02." into its team note.
-    const stay = withLocalTimes(withPlainNow(raw, raw.unit.city), { city: raw.unit.city });
+    const local = withLocalTimes(withPlainNow(raw, raw.unit.city), { city: raw.unit.city });
+    const stay = callOfRound(history, round) ? withoutSecrets(local) : local;
     // Whether the team has Fixie's summary of this case already: later notes say only what is new.
     const openedAt = stay.activeCase?.openedAt;
     const teamHasSummary =
       !!openedAt &&
       (await this.conversations.messages(conversationId, { includeInternal: true })).some((m) => m.audience !== "everyone" && m.author?.id === FIXIE_MEMBER.id && m.createdAt >= openedAt);
-    const output = await this.agents.mastra.getAgent("concierge").stream([contextNote(stay, history, { teamHasSummary, language: await this.conversations.languageOf(conversationId) }), ...toModelMessages(history, await this.recentPhotos(history))], {
+    const callId = callOfRound(history, round);
+    const output = await this.agents.mastra.getAgent(callId ? "phoneConcierge" : "concierge").stream([contextNote(stay, history, { teamHasSummary, language: await this.conversations.languageOf(conversationId), phone: !!callId }), ...toModelMessages(history, await this.recentPhotos(history))], {
       requestContext: conversationContext(scope),
-      maxSteps: 8,
+      maxSteps: callId ? PHONE_MAX_STEPS : 8,
+      // On the phone every second is silence: no thinking before each step.
+      ...(callId ? { providerOptions: { google: { thinkingConfig: { thinkingBudget: 0 } } } } : {}),
       abortSignal: AbortSignal.any([AbortSignal.timeout(this.turnTimeoutMs), takenOver]),
+      ...turnOptions(),
     });
 
     const ui = toAISdkStream(output, {
@@ -645,7 +678,7 @@ export class ChatService {
     // Before the reply is stored: the guest's view that follows it carries "That worked / Still not working".
     if (reply && gaveSteps && NUMBERED_LIST.test(reply)) await this.agents.deps.concierge.markStepsHanded?.(scope);
     if (reply) {
-      const stored = await this.conversations.post(conversationId, { role: "agent", text: reply, audience: "everyone", ...(round ? { round } : {}), ...(hits.length ? { sources: citedIn(reply, hits) } : {}), ...(planCard ? { parts: [planCard] } : {}) }, concierge);
+      const stored = await this.conversations.post(conversationId, { role: "agent", text: reply, audience: "everyone", ...(round ? { round } : {}), ...(hits.length ? { sources: citedIn(reply, hits) } : {}), ...(planCard ? { parts: [planCard] } : {}), ...(callId ? { callId } : {}) }, concierge);
       writer.write({ type: "data-agent-stored", data: { messageId: stored.id } });
     }
   }
@@ -732,7 +765,8 @@ export class ChatService {
     writer.write({ type: "finish" });
     // The rules know when they give the steps: recorded before the reply is stored.
     if (turn.stepsHanded) await this.agents.deps.concierge.markStepsHanded?.(scope);
-    const stored = await this.conversations.post(conversationId, { role: "agent", text: turn.reply, audience: "everyone", ...(opts.round ? { round: opts.round } : {}), ...(turn.sources?.length ? { sources: turn.sources } : {}), ...(turn.parts?.length ? { parts: turn.parts } : {}) }, concierge);
+    const callId = callOfRound(await this.historyOf(conversationId, opts.history), opts.round);
+    const stored = await this.conversations.post(conversationId, { role: "agent", text: turn.reply, audience: "everyone", ...(opts.round ? { round: opts.round } : {}), ...(turn.sources?.length ? { sources: turn.sources } : {}), ...(turn.parts?.length ? { parts: turn.parts } : {}), ...(callId ? { callId } : {}), ...(turn.replies?.length ? { replies: turn.replies } : {}) }, concierge);
     writer.write({ type: "data-agent-stored", data: { messageId: stored.id } });
   }
 
@@ -761,6 +795,15 @@ export class ChatService {
   }
 
   /** Run work after the conversation's previous turn has finished. */
+  /** Until this conversation's guest messages are stored and its rounds have ended (at most `withinMs`). */
+  async settled(conversationId: string, withinMs = 30_000): Promise<void> {
+    const until = Date.now() + withinMs;
+    await new Promise((r) => setTimeout(r, 300));
+    while ((this.storing.get(conversationId) ?? 0) > 0 && Date.now() < until) await new Promise((r) => setTimeout(r, 50));
+    const queue = this.queues.get(conversationId);
+    if (queue) await Promise.race([queue.catch(() => undefined), new Promise((r) => setTimeout(r, Math.max(0, until - Date.now())))]);
+  }
+
   private serial<T>(key: string, work: () => Promise<T>): Promise<T> {
     const prev = this.queues.get(key) ?? Promise.resolve();
     const next = prev.catch(() => undefined).then(work);
@@ -833,7 +876,23 @@ const firstNames = (members: { name: string }[] | undefined) => (members ?? []).
 /** The case's playbook, or the one the guest's words point to before there is a case. */
 const stay0Playbook = (stay: GuestSafeContext, said: string) => (stay.activeCase ? getPlaybook(stay.activeCase.playbookId) : (classify(said) ?? undefined)) ?? null;
 
-export function contextNote(given: GuestSafeContext, history: Message[], extra: { teamHasSummary?: boolean; language?: string } = {}): ModelMessage {
+/** A phone turn's stay: the voice never says a code, so the model never has one. */
+function withoutSecrets<T extends GuestSafeContext>(stay: T): T {
+  return { ...stay, unit: { ...stay.unit, wifi: { ...stay.unit.wifi, password: null }, access: { ...stay.unit.access, code: null, keyboxCode: null } } };
+}
+
+/** The guest's words a round read were said in a phone call: its id (Fixie's reply joins the call). */
+function callOfRound(history: Message[], round?: string): string | undefined {
+  if (!round) return undefined;
+  return history.find((m) => m.role === "guest" && m.round === round && m.callId)?.callId;
+}
+
+const PHONE_MAX_STEPS = 5;
+
+const PHONE_CALL =
+  "This turn is a phone call. A voice reads your reply aloud; the guest hears it and cannot see it. Speak English. Answer in one to three short spoken sentences: no lists, numbering, links, markdown or emoji. Give self-help steps one at a time: say one step, then ask the guest to tell you when it is done. Never read out a door code, a Wi-Fi password or any other code: say it is in the chat. When you hand the guest to a person, say that a colleague will join this call shortly.";
+
+export function contextNote(given: GuestSafeContext, history: Message[], extra: { teamHasSummary?: boolean; language?: string; phone?: boolean } = {}): ModelMessage {
   // After a move only what the guest wrote since counts as their problem: the old one is the old
   // apartment's. No case yet: the playbook those words point to, so the first reply needs no lookups.
   const since = given.movedFrom && !given.activeCase ? given.movedFrom.at : null;
@@ -882,7 +941,7 @@ export function contextNote(given: GuestSafeContext, history: Message[], extra: 
   // Only when the latest message says it clearly (no tie, no quote): else the model follows the guest.
   // A short or unclear message ("ok"): the language the conversation is in.
   const lang = clearLanguageOf(history.filter((m) => m.role === "guest").at(-1)?.text) ?? (extra.language as Lang | undefined) ?? null;
-  const answerIn = lang ? { answerIn: `${languageName(lang)} (the language of the guest's latest message)` } : {};
+  const answerIn = extra.phone ? { phoneCall: PHONE_CALL } : lang ? { answerIn: `${languageName(lang)} (the language of the guest's latest message)` } : {};
   const coming = whoIsComing(stay.activeCase);
   const note = stay.activeCase
     ? {
