@@ -3,14 +3,14 @@ import fs from "node:fs";
 import path from "node:path";
 import { CAST, PHONE, URLS, api, sleep, startTake, storyReset, until, WORK } from "./lib.mjs";
 
-const LENA = { "stayfix-ops-persona": CAST.lena.id };
+export const LENA = { "stayfix-ops-persona": CAST.lena.id };
 /** The guest app's demo switcher is a stand-in for signing in; it is not part of what the video shows. */
-const NO_DEMO_BAR = "div:has(> label > select){display:none!important}";
-const GUEST_URL = `${URLS.guest}/?r=${CAST.anna.reservationId}`;
-const LOFT = { latitude: 52.5352, longitude: 13.4085 };
+export const NO_DEMO_BAR = "div:has(> label > select){display:none!important}";
+export const GUEST_URL = `${URLS.guest}/?r=${CAST.anna.reservationId}`;
+export const LOFT = { latitude: 52.5352, longitude: 13.4085 };
 
 /** Fixie has answered when a new reply of Fixie's appeared, nothing is in progress and the reply stood still for a moment. */
-async function waitReply(page, { timeout = 150_000, quiet = 2500 } = {}) {
+export async function waitReply(page, { timeout = 150_000, quiet = 2500 } = {}) {
   const labels = page.getByText("Fixie · assistant", { exact: true });
   const before = await labels.count();
   const start = Date.now();
@@ -29,17 +29,17 @@ async function waitReply(page, { timeout = 150_000, quiet = 2500 } = {}) {
 }
 
 /** How fast a person types, and how long they read a reply before going on (the raw takes go at reading speed). */
-const pace = { type: 32, read: 0 };
-const read = () => sleep(pace.read);
+export const pace = { type: 32, read: 0 };
+export const read = () => sleep(pace.read);
 
 /** The next Monday after today, as the date input wants it. */
-function nextMonday(now = new Date()) {
+export function nextMonday(now = new Date()) {
   const d = new Date(now);
   d.setDate(d.getDate() + (((8 - d.getDay()) % 7) || 7));
   return d.toISOString().slice(0, 10);
 }
 
-async function send(t, s, text) {
+export async function send(t, s, text) {
   const box = s.page.getByRole("textbox").first();
   await t.type(s, box, text, { label: text.slice(0, 24), delay: pace.type });
   await sleep(400);

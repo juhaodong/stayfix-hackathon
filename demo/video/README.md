@@ -39,6 +39,11 @@ Raw footage of the hero story, one continuous take per app (guest and field app 
 console at 1920×1080, all on one clock): `node demo/video/rec/record.mjs raw`, then
 `node demo/video/rec/raw.mjs` → `out/raw/{guest,ops,field}.mp4`, `side-by-side.mp4` and a sped-up preview.
 
+The same story as beats, each its own clip per app and re-recordable alone:
+`node demo/video/rec/beats.mjs` records all of them from a story reset and saves the database after each
+(`stack.sh snapshot`); `node demo/video/rec/beats.mjs 03` re-records one from the state the beat before
+left (`stack.sh restore`) → `out/beats/<beat>/<beat>.{guest,ops,field}.mp4`.
+
 Generated files stay in `.work/` and `out/`, which git ignores.
 
 Remotion is free for individuals and teams of up to three; larger companies need a Remotion company licence.

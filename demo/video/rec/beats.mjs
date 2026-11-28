@@ -1,0 +1,235 @@
+// The hero story as beats, each its own continuous take of all three apps, so one beat can be re-recorded
+// alone. Every beat starts from the database snapshot the beat before it left (stack.sh snapshot/restore).
+//   node demo/video/rec/beats.mjs              all beats, from a story reset
+//   node demo/video/rec/beats.mjs 03 07        just those beats, each from its saved starting state
+// → demo/video/out/beats/<beat>/<beat>.{guest,ops,field}.mp4 (+ marks.json)
+import { execFileSync } from "node:child_process";
+import fs from "node:fs";
+import path from "node:path";
+import { CAST, ROOT, URLS, WORK, sleep, startTake, storyReset, until } from "./lib.mjs";
+import { GUEST_URL, LENA, LOFT, NO_DEMO_BAR, nextMonday, pace, read, send, waitReply } from "./takes.mjs";
+
+const PHONE2X = { viewport: { width: 390, height: 844 }, scale: 2, screencast: true, touch: true };
+const CHAT_URL = `${URLS.guest}/chat?r=${CAST.anna.reservationId}`;
+const FIELD_URL = `${URLS.field}/?staff=${CAST.kowalczyk.id}`;
+const OUT = path.join(ROOT, "out", "beats");
+const stack = (...args) => execFileSync("bash", [path.join(ROOT, "stack.sh"), ...args], { stdio: ["ignore", "ignore", "inherit"] });
+
+/** Anna's group in the Cases list: under her name until a case opens, then under the apartment and the case. */
+const ANNA_ROW = /^(Anna Zieli\S+ · Lindenhof Loft 31|Lindenhof Loft 31 · C-)/;
+const openGroup = async (t, o) => {
+  const row = o.page.getByRole("button", { name: ANNA_ROW }).first();
+  if (!(await row.isVisible().catch(() => false))) {
+    await t.type(o, o.page.getByPlaceholder(/Search/), "Anna", { delay: pace.type, label: "search" });
+    await sleep(1500);
+  }
+  await t.click(o, o.page.getByRole("button", { name: ANNA_ROW }).first(), "anna's group");
+  await o.page.getByText("No hot water", { exact: true }).first().waitFor({ timeout: 15_000 }).catch(() => {});
+  await sleep(1500);
+};
+const chip = (g, name) => g.page.getByRole("button", { name, exact: true });
+
+/** Each beat: where every app stands when the clip starts (`prepare`, not filmed) and what happens in it. */
+export const BEATS = [
+  {
+    id: "01-arrival",
+    guest: GUEST_URL,
+    async run({ t, g }) {
+      await sleep(2500);
+      await t.click(g, g.page.getByRole("link", { name: "Messages" }).or(g.page.getByRole("button", { name: "Messages" })).first(), "messages");
+      await g.page.getByRole("textbox").first().waitFor();
+      await sleep(1500);
+      await send(t, g, "Hi! Sorry, we're arriving late. We're outside Lindenhofer Straße 38 now. How do we get in?");
+      await waitReply(g.page);
+      await read();
+      await sleep(1500);
+      await t.click(g, g.page.getByRole("link", { name: "Reservation" }).or(g.page.getByRole("button", { name: "Reservation" })).first(), "reservation");
+      await sleep(1500);
+      await t.click(g, g.page.getByRole("button", { name: "See how to get in" }), "how to get in");
+      await sleep(800);
+      await t.moveTo(g, 340, 790);
+      await sleep(5000);
+      await t.click(g, g.page.getByRole("button", { name: /close/i }).first(), "close guide");
+      await sleep(1500);
+    },
+  },
+  {
+    id: "02-call",
+    mic: true,
+    async prepare({ t, o }) {
+      await openGroup(t, o);
+    },
+    async run({ t, g, o }) {
+      await sleep(1500);
+      await t.click(g, g.page.getByRole("button", { name: /call/i }).first(), "call fixie");
+      await until(async () => (await g.page.getByText(/through the gate/i).count()) > 0, { timeout: 60_000, what: "the guest's words in the call" });
+      t.mark(g, "#call-heard");
+      await sleep(3000);
+      await until(async () => (await g.page.getByText("Fixie is listening").count()) > 0, { timeout: 90_000, what: "Fixie to finish speaking" });
+      await sleep(2500);
+      await t.click(g, g.page.getByRole("button", { name: "End call" }), "end call");
+      await sleep(1500);
+      await t.click(g, g.page.getByRole("button", { name: "Back to chat" }), "back to chat", { timeout: 10_000 }).catch(() => {});
+      await sleep(2500);
+    },
+  },
+  {
+    id: "03-boiler",
+    async prepare({ t, o }) {
+      await openGroup(t, o);
+    },
+    async run({ t, g }) {
+      await sleep(1500);
+      await send(t, g, "We're in, thanks! But there's no hot water. Where is the boiler? Its display says F.28.");
+      await waitReply(g.page);
+      await g.page.getByText("Gas boiler").first().waitFor({ timeout: 20_000 }).catch(() => {});
+      await read();
+      await sleep(2000);
+      const still = chip(g, "Still not working");
+      if (await still.isVisible().catch(() => false)) await t.click(g, still, "still not working");
+      else await send(t, g, "I held the flame button, but it still shows F.28.");
+      await waitReply(g.page);
+      await read();
+    },
+  },
+  {
+    id: "04-handover",
+    async run({ t, g, o }) {
+      await sleep(1500);
+      const person = chip(g, "I'd like a person");
+      if (await person.isVisible().catch(() => false)) await t.click(g, person, "a person");
+      else await send(t, g, "I'd like to talk to a person, please.");
+      await waitReply(g.page);
+      await o.page.getByRole("button", { name: "Open", exact: true }).waitFor({ timeout: 30_000 }).catch(() => {});
+      await read();
+      await sleep(1500);
+    },
+  },
+  {
+    id: "05-booking",
+    async run({ t, o }) {
+      await sleep(1500);
+      await openGroup(t, o);
+      await sleep(2500);
+      await t.click(o, o.page.getByRole("button", { name: /^No hot water at Lindenhof Loft 31 SF-/ }).last(), "the job");
+      await sleep(2000);
+      const row = o.page.getByText("Haustechnik Kowalczyk", { exact: true }).locator("xpath=ancestor::*[.//button[normalize-space()='Assign']][1]");
+      await t.click(o, row.getByRole("button", { name: "Assign" }).first(), "assign kowalczyk");
+      await sleep(4500);
+    },
+  },
+  {
+    id: "06-accept",
+    async prepare({ t, o }) {
+      await openGroup(t, o);
+    },
+    async run({ t, g, f }) {
+      await sleep(1500);
+      await t.click(f, f.page.getByText("No hot water at Lindenhof Loft 31").first(), "job");
+      await f.page.getByRole("button", { name: "On my way" }).waitFor();
+      await sleep(2000);
+      await t.click(f, f.page.getByRole("button", { name: "On my way" }), "on my way");
+      await sleep(800);
+      await t.click(f, f.page.locator("button", { hasText: "30 min" }), "30 min");
+      await sleep(800);
+      await t.click(f, f.page.getByRole("button", { name: "On my way", exact: true }).last(), "confirm");
+      await until(async () => (await g.page.getByText(/is on the way/).count()) > 0, { what: "the guest's on-the-way card" });
+      await sleep(5000);
+    },
+  },
+  {
+    id: "07-hold",
+    async prepare({ t, o, f }) {
+      await openGroup(t, o);
+      await f.page.getByText("No hot water at Lindenhof Loft 31").first().click();
+      await f.page.getByRole("button", { name: "I'm there, start work" }).waitFor();
+    },
+    async run({ t, g, f }) {
+      await sleep(1500);
+      await t.click(f, f.page.getByRole("button", { name: "I'm there, start work" }), "start work");
+      await sleep(2500);
+      await t.click(f, f.page.getByRole("button", { name: "On hold", exact: true }), "on hold");
+      await sleep(600);
+      await t.click(f, f.page.getByRole("radio", { name: "A part" }), "a part");
+      await t.type(f, f.page.getByPlaceholder("Ignition electrode"), "Ignition electrode", { delay: pace.type, label: "the part" });
+      await sleep(400);
+      await t.click(f, f.page.locator("input[type=date]"), "arrives on");
+      await f.page.locator("input[type=date]").fill(nextMonday());
+      await sleep(1200);
+      await t.click(f, f.page.getByRole("button", { name: "Put on hold" }), "put on hold");
+      await until(async () => (await g.page.getByText(/swimming|pool/i).count()) > 0, { timeout: 120_000, what: "Fixie's shower offer" });
+      await read();
+      await sleep(2500);
+    },
+  },
+  {
+    id: "08-refund",
+    async prepare({ t, o }) {
+      await openGroup(t, o);
+    },
+    async run({ t, g, o }) {
+      await sleep(1500);
+      await send(t, g, "Thanks. Can we get some money back for the nights without hot water?");
+      await waitReply(g.page);
+      await read();
+      const suggest = o.page.getByRole("button", { name: "Suggest an amount" });
+      if (!(await suggest.isVisible().catch(() => false))) await t.click(o, o.page.getByRole("button", { name: "Jobs", exact: true }), "work overview").catch(() => {});
+      await suggest.waitFor({ timeout: 60_000 });
+      await sleep(1500);
+      await t.click(o, suggest, "suggest an amount");
+      const approve = o.page.getByRole("button", { name: /^Approve/ });
+      await approve.waitFor({ timeout: 120_000 });
+      await sleep(3500);
+      await t.click(o, approve, "approve");
+      await until(async () => (await g.page.getByText("Your refund").count()) > 0, { timeout: 60_000, what: "the refund paper in the guest's chat" });
+      await read();
+      await sleep(3000);
+    },
+  },
+];
+
+async function record(beat, mic) {
+  const t = await startTake(beat.id, { micFile: beat.mic ? mic : undefined });
+  await t.run(async () => {
+    const o = await t.screen("ops", { url: `${URLS.ops}/cases`, storage: LENA, screencast: true });
+    const g = await t.screen("guest", { ...PHONE2X, url: beat.guest ?? CHAT_URL, css: NO_DEMO_BAR });
+    const f = await t.screen("field", { ...PHONE2X, url: FIELD_URL, geolocation: LOFT });
+    await o.page.getByRole("button", { name: / · C-\d+/ }).first().waitFor({ timeout: 30_000 });
+    await g.page.waitForLoadState("networkidle").catch(() => {});
+    await sleep(1500);
+    await beat.prepare?.({ t, g, o, f });
+    await sleep(1000);
+    t.begin();
+    await beat.run({ t, g, o, f });
+  });
+  const dir = path.join(OUT, beat.id);
+  fs.rmSync(dir, { recursive: true, force: true });
+  fs.mkdirSync(dir, { recursive: true });
+  for (const app of ["guest", "ops", "field"]) fs.copyFileSync(path.join(t.dir, "video", `${app}.mp4`), path.join(dir, `${beat.id}.${app}.mp4`));
+  fs.copyFileSync(path.join(t.dir, "marks.json"), path.join(dir, "marks.json"));
+}
+
+const asked = process.argv.slice(2);
+const chosen = asked.length ? BEATS.filter((b) => asked.some((a) => b.id.startsWith(a))) : BEATS;
+if (!chosen.length) throw new Error(`no beat matches ${asked.join(" ")} (beats: ${BEATS.map((b) => b.id).join(", ")})`);
+const mic = path.join(WORK, "mic.wav");
+if (chosen.some((b) => b.mic) && !fs.existsSync(mic)) throw new Error("no microphone audio: run node demo/video/tts/voice.mjs first");
+Object.assign(pace, { type: 75, read: 2500 });
+
+let previous = null;
+for (const beat of chosen) {
+  const index = BEATS.indexOf(beat);
+  const start = index === 0 ? "00-start" : BEATS[index - 1].id;
+  if (index === 0) {
+    await storyReset();
+    stack("snapshot", "00-start");
+  } else if (previous !== start) {
+    stack("restore", start);
+  }
+  const started = Date.now();
+  console.log(`beat ${beat.id}…`);
+  await record(beat, mic);
+  stack("snapshot", beat.id);
+  previous = beat.id;
+  console.log(`beat ${beat.id} done in ${((Date.now() - started) / 1000).toFixed(0)} s`);
+}
