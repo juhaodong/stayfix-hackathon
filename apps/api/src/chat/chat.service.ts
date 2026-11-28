@@ -591,6 +591,7 @@ export class ChatService {
     this.agents.takeFileHits(conversationId);
     // The plan card a where_is answer brings: stored with the reply; the last one wins.
     const toolNames = new Map<string, string>();
+    const toolStarted = new Map<string, number>();
     let planCard: C.MessagePart | null = null;
     const reader = ui.getReader();
     for (;;) {
@@ -624,6 +625,8 @@ export class ChatService {
         if (value.type === "tool-input-available" && toolName === "give_steps") gaveSteps = true;
         const callId = "toolCallId" in value ? String(value.toolCallId) : "";
         if (toolName && callId) toolNames.set(callId, toolName);
+        if (value.type === "tool-input-available") toolStarted.set(callId, Date.now());
+        if (value.type === "tool-output-available") this.log.debug(`concierge tool in ${conversationId}: ${toolNames.get(callId)} took ${Date.now() - (toolStarted.get(callId) ?? Date.now())} ms`);
         if (value.type === "tool-output-available" && toolNames.get(callId) === "where_is") planCard = planCardOf((value as { output?: unknown }).output) ?? planCard;
         if ((value.type === "tool-input-start" || value.type === "tool-input-available") && label !== lastActivity) {
           lastActivity = label;
@@ -895,7 +898,7 @@ const PHONE_MAX_STEPS = 5;
 const SETTLED_WITHIN_MS = 120_000;
 
 const PHONE_CALL =
-  "This turn is a phone call. A voice reads your reply aloud; the guest hears it and cannot see it. Speak English. Answer in one to three short spoken sentences: no lists, numbering, links, markdown or emoji. Give self-help steps one at a time: say one step, then ask the guest to tell you when it is done. Say a code or password slowly, one character at a time. When you hand the guest to a person, say that a colleague will join this call shortly.";
+  "This turn is a phone call. A voice reads your reply aloud; the guest hears it and cannot see it. Speak English. Answer in one to three short spoken sentences: no lists, numbering, links, markdown or emoji. Give self-help steps one at a time: say one step, then ask the guest to tell you when it is done. Say a code or password slowly, one character at a time. When you hand the guest to a person, say that a colleague has it and will get back to them on this call or in the chat; never promise only one of the two.";
 
 export function contextNote(given: GuestSafeContext, history: Message[], extra: { teamHasSummary?: boolean; language?: string; phone?: boolean } = {}): ModelMessage {
   // After a move only what the guest wrote since counts as their problem: the old one is the old

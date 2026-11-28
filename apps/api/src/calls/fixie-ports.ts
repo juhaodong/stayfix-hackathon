@@ -15,7 +15,7 @@ const GUEST: Actor = { type: "guest" };
 const CONCIERGE: Actor = { type: "agent", agentId: "concierge" };
 const staffActor = (c: Caller): Actor => ({ type: "staff", staffId: c.id, name: c.name });
 
-export const HANDED_OVER = "A colleague will join this call shortly. Please stay on the line.";
+export const HANDED_OVER = "A colleague from our team has your request and will get back to you, on this call or in the chat.";
 export const SORRY = "Sorry, I couldn't answer that just now. Could you say it again?";
 
 /** The call on record: its lines are the conversation's messages (line "phone"), its moments are events, and the team gets a summary. */
