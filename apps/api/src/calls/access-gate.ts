@@ -1,6 +1,6 @@
 import { EntityManager } from "@mikro-orm/postgresql";
 import { Injectable } from "@nestjs/common";
-import { ConversationSchema, StaffSchema } from "../entities/index.js";
+import { ConversationSchema, PersonSchema } from "../entities/index.js";
 import { AccessService } from "../http/access.js";
 import type { CallGate, Caller } from "./ports.js";
 
@@ -19,7 +19,7 @@ export class AccessCallGate implements CallGate {
     const conv = await this.em.fork().findOne(ConversationSchema, conversationId, { populate: ["reservation"] });
     const stay = conv?.reservation;
     if (!stay) return null;
-    const name = stay.guest.name.split(" ")[0] || "Guest";
+    const name = stay.guest.firstName || "Guest";
     return { speaker: "guest", id: `guest:${conversationId}`, name };
   }
 
@@ -27,7 +27,7 @@ export class AccessCallGate implements CallGate {
     if (!staffId || !(await this.access.isColleague(staffId))) return null;
     if (!(await this.access.visible(await this.access.partnerOf(staffId), "conversation", conversationId))) return null;
     const em = this.em.fork();
-    const [conv, person] = await Promise.all([em.findOne(ConversationSchema, conversationId, { fields: ["id"] }), em.findOne(StaffSchema, staffId, { fields: ["id", "name"] })]);
+    const [conv, person] = await Promise.all([em.findOne(ConversationSchema, conversationId, { fields: ["id"] }), em.findOne(PersonSchema, staffId, { fields: ["id", "name"] })]);
     if (!conv) return null;
     return { speaker: "staff", id: staffId, name: person?.name ?? staffId };
   }
