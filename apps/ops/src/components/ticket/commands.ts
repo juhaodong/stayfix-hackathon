@@ -1,4 +1,4 @@
-import type { AssignTicket, CaseJobs, EndVisit, CaseView, PanelCase, CaseStatus, ChangeTicketStatus, CreateTicket, EstimateCost, JobView, MoveJob, RecordVisit, ResolveSuggestion, SetTicketEta, SettleRefundRequest } from "@stayfix/contracts";
+import type { AssignTicket, CaseJobs, EndVisit, ReopenJob, CaseView, PanelCase, CaseStatus, ChangeTicketStatus, CreateTicket, EstimateCost, JobView, MoveJob, RecordVisit, ResolveSuggestion, SetTicketEta, SettleRefundRequest } from "@stayfix/contracts";
 import { useMutation, useQueryClient, type QueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 
@@ -12,6 +12,7 @@ type Command =
   | { kind: "status"; ticketId: string; body: MoveJob }
   | { kind: "eta"; ticketId: string; body: SetTicketEta }
   | { kind: "visit_ended"; ticketId: string; body: EndVisit }
+  | { kind: "reopen"; ticketId: string; body: ReopenJob }
   /** `name`: who it goes to, for the message when it fails (not sent; the body carries their id). */
   | { kind: "assignee"; ticketId: string; body: AssignTicket; name?: string }
   | { kind: "estimate"; ticketId: string; body: EstimateCost }
@@ -52,6 +53,8 @@ const call = (c: Command, key: string) => {
       return send("POST", `/jobs/${c.ticketId}/set-eta`, c.body, key);
     case "visit_ended":
       return send("POST", `/jobs/${c.ticketId}/visit-ended`, c.body, key);
+    case "reopen":
+      return send("POST", `/jobs/${c.ticketId}/reopen`, c.body, key);
     case "assignee":
       return c.body.assigneeId && c.body.assigneeId === ME.id ? send("POST", `/jobs/${c.ticketId}/take`, {}, key) : send("POST", `/jobs/${c.ticketId}/assign`, c.body, key);
     case "estimate":
@@ -125,6 +128,8 @@ export function notDone(c: Command): Outcome {
           : o("The job's status was not changed.", "We could not confirm that the job's status was changed.");
     case "eta":
       return o("The new time was not saved.", "We could not confirm that the new time was saved.");
+    case "reopen":
+      return o("The job was not brought back.", "We could not confirm that the job was brought back.");
     case "visit_ended":
       return o("The visit was not marked as ended.", "We could not confirm that the visit was marked as ended.");
     case "assignee":

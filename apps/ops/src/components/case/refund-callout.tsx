@@ -119,7 +119,11 @@ function RefundDecision({ documentId, guest, primary, onPaper }: { documentId: s
   if (!doc) return <p className="text-base text-muted-foreground">Reading Fixie's suggestion…</p>;
   if (doc.status === "waiting_lead")
     return doc.decide?.you ? (
-      <LeadDecision doc={doc} />
+      <div className="flex flex-col gap-3">
+        {doc.askReason && <p className="text-base">“{doc.askReason}”</p>}
+        {doc.askFacts && <p className="text-sm text-muted-foreground">{doc.askFacts}</p>}
+        <LeadDecision doc={doc} />
+      </div>
     ) : (
       <p className="text-base">Waiting for {doc.waitingFor?.map((l) => firstName(l.name)).join(" or ") || "a lead"} to approve {doc.amountCents ? formatCents(doc.amountCents) : "the refund"}.</p>
     );

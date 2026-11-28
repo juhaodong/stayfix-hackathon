@@ -139,6 +139,15 @@ export class JobsController {
     return this.view((await this.tickets.endVisit(key, parse(C.EndVisit, body ?? {}), actor)).id);
   }
 
+  /** A done or cancelled job comes back to do, with a new due time and the reason on its timeline. */
+  @Post("jobs/:key/reopen")
+  @HttpCode(200)
+  @Access.owns("ticket", "key", "job")
+  async reopen(@Param("key") key: string, @Body() body: unknown, @CurrentActor() actor: C.Actor) {
+    const { reason } = parse(C.ReopenJob, body ?? {});
+    return this.view((await this.tickets.reopen(key, { reason: reason ?? "Brought back", slaMinutes: 60 }, actor)).id);
+  }
+
   @Post("jobs/:key/set-eta")
   @HttpCode(200)
   @Access.owns("ticket", "key", "job")

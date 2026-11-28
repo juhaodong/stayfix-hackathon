@@ -41,7 +41,7 @@ export interface JobNow {
  * any order: the order they can happen in decides (a time is given before the job is put on hold).
  */
 const TIE: (e: C.DomainEvent) => number = (e) =>
-  e.type === "ticket.created" ? 0 : e.type === "ticket.assigned" ? 1 : e.type === "ticket.status_changed" ? (["blocked", "done", "cancelled"].includes(e.to) ? 5 : 2) : e.type === "ticket.eta_set" ? 3 : e.type === "decision.decided" ? 4 : 6;
+  e.type === "ticket.created" ? 0 : e.type === "ticket.assigned" ? 1 : e.type === "ticket.status_changed" ? (["blocked", "done", "cancelled"].includes(e.to) ? 5 : 2) : e.type === "ticket.visit_ended" ? 2 : e.type === "ticket.eta_set" ? 3 : e.type === "decision.decided" ? 4 : 6;
 
 export function jobNow(rows: readonly Row[]): JobNow {
   const fresh = (): JobNow => ({ assignee: null, accepted: false, acceptedAt: null, eta: null, etaWithdrawn: false, status: null, onHold: false, holdSince: null, etaAtHold: null, doneAt: null, notFixedAt: null, backWithSame: false, etaGiven: false, previousEta: null, approvedSinceTime: false });

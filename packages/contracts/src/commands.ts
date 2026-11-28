@@ -34,6 +34,8 @@ export type SetGuestFacing = z.infer<typeof SetGuestFacing>;
 export const ChangeTicketStatus = z.object({ to: TicketStatus, reason: z.string().optional(), hold: Hold.optional() });
 
 export const EndVisit = z.object({ note: z.string().trim().max(1000).optional() });
+export const ReopenJob = z.object({ reason: z.string().trim().min(1).max(500).optional() });
+export type ReopenJob = z.infer<typeof ReopenJob>;
 export type EndVisit = z.infer<typeof EndVisit>;
 export type ChangeTicketStatus = z.infer<typeof ChangeTicketStatus>;
 /**
