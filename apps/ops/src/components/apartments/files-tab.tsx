@@ -304,6 +304,9 @@ export function FileViewer({ file, page, onClose }: { file: { id: string; title:
             {page ? <span className="font-normal text-muted-foreground"> · page {page}</span> : null}
           </b>
           <TeamOnlyMark />
+          <a href={url} target="_blank" rel="noreferrer" className="shrink-0 text-sm text-muted-foreground underline underline-offset-4 hover:text-foreground">
+            Open in a new tab
+          </a>
           <Btn size="sm" icon aria-label="Close" onClick={onClose}>
             <CloseIcon aria-hidden="true" style={ICON_16} />
           </Btn>
