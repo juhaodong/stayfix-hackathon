@@ -89,6 +89,30 @@ function Chat({ session }: { session: GuestSession }) {
   const t = useT();
   const c = useGuestConversation(session.conversationId);
   const phone = useCall(session.conversationId);
+  // A call that ended (by the guest or the other side) goes straight back to the chat, at its record.
+  const endedCallId = phone.phase === "ended" ? (phone.call?.id ?? "") : null;
+  const closeCall = phone.dismiss;
+  const [showRecord, setShowRecord] = useState<string | null>(null);
+  useEffect(() => {
+    if (endedCallId === null) return;
+    setShowRecord(endedCallId);
+    closeCall();
+  }, [endedCallId, closeCall]);
+  useEffect(() => {
+    if (showRecord === null) return;
+    let tries = 0;
+    // The record is stored a moment after the call ends: look for it for a few seconds.
+    const id = setInterval(() => {
+      const records = document.querySelectorAll<HTMLElement>("[data-call]");
+      const record = (showRecord && document.querySelector<HTMLElement>(`[data-call="${CSS.escape(showRecord)}"]`)) || (tries >= 10 ? records[records.length - 1] : null);
+      if (record || ++tries > 12) {
+        clearInterval(id);
+        record?.scrollIntoView({ block: "center", behavior: "smooth" });
+        setShowRecord(null);
+      }
+    }, 250);
+    return () => clearInterval(id);
+  }, [showRecord]);
   const { data: callsOn } = useQuery(callsQuery);
   // "Call" on the reservation page lands here with `?call=1`: the call starts once calls are known to work.
   const { call: callAsked, write: writeAsked } = Route.useSearch();
