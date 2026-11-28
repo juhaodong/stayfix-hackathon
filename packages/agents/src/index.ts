@@ -8,7 +8,10 @@ import { createFixedTranslator, createTranslator } from "./agents/translator.js"
 import type { AgentDeps } from "./deps.js";
 import { createConciergeTools, createStaffTools } from "./tools/index.js";
 import { createOpsTools } from "./tools/ops.js";
+import { createLookUpOutsideWorldTool } from "./tools/outside-world/look-up.js";
+import { scopeOf } from "./tools/scope.js";
 
+export type { OutsideWorldDeps } from "./deps.js";
 export type { AgentDeps, AssistantAsker, AssistantCase, AssistantCases, CaseNotOpened, ConciergeDeps, ConversationScope, DraftChangeResult, KnowledgeHit, MailHit, NotAvailable, OpenPromise, OpenPromises, OpsDeps, PlaybookStats, StaffDeps, WaitingCase } from "./deps.js";
 export { askerContext, conversationContext, viewerContext, type OpsViewer } from "./tools/scope.js";
 export { fixedSentenceForms } from "./agents/translator.js";
@@ -29,10 +32,21 @@ export const DEFAULT_MODEL = "anthropic/claude-opus-5-5";
 export function createStayfixMastra(deps: AgentDeps, opts: { model?: MastraModelConfig; translateModel?: MastraModelConfig } = {}) {
   const model = opts.model ?? DEFAULT_MODEL;
   const staff = createStaffTools(deps.staff);
+  const outside = deps.outsideWorld;
+  const lookUp = (agent: "concierge" | "copilot") =>
+    outside?.client.enabled
+      ? {
+          look_up_outside_world: createLookUpOutsideWorldTool({
+            client: outside.client,
+            placeOf: (context) => outside.place(scopeOf(context as Parameters<typeof scopeOf>[0])),
+            log: (entry, context) => outside.record(scopeOf(context as Parameters<typeof scopeOf>[0]), entry, agent),
+          }),
+        }
+      : {};
   return new Mastra({
     agents: {
-      concierge: createConcierge(createConciergeTools(deps.concierge), model),
-      copilot: createCopilot(staff, model),
+      concierge: createConcierge({ ...createConciergeTools(deps.concierge), ...lookUp("concierge") }, model),
+      copilot: createCopilot({ ...staff, ...lookUp("copilot") }, model),
       dispatcher: createDispatcher(staff, model),
       assistant: createAssistant(createOpsTools(deps.ops), model),
       // Its own, fast model when given: the guest waits for the first translation of a line.

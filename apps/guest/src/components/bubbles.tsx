@@ -102,7 +102,7 @@ export function StoredBubble({ m, labelled = true, roles }: { m: Message; labell
       from={m.role === "guest" ? "guest" : m.role === "staff" ? "staff" : "agent"}
       who={labelled ? labelOf(m, roles) : undefined}
       photos={m.attachments.map((a) => `${API_URL}/attachments/${a.id}`)}
-      after={m.parts?.map((p) => <PlanCard key={p.markerId} conversationId={m.conversationId} markerId={p.markerId} />)}
+      after={m.parts?.map((p) => (p.type === "plan" ? <PlanCard key={p.markerId} conversationId={m.conversationId} markerId={p.markerId} /> : null))}
     >
       {m.text ? <ChatText text={m.text} /> : null}
     </Bubble>

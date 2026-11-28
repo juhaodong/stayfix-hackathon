@@ -1,5 +1,7 @@
 import type { FlowStats } from "@stayfix/playbook";
 import type { OpsViewer } from "./tools/scope.js";
+import type { OutsideWorldPlace, OutsideWorldSearchLog } from "./tools/outside-world/look-up.js";
+import type { TavilyClient } from "./tools/outside-world/tavily.js";
 import type {
   ApartmentDetail,
   ApartmentSummary,
@@ -291,4 +293,14 @@ export interface AgentDeps {
   concierge: ConciergeDeps;
   staff: StaffDeps;
   ops: OpsDeps;
+  /** Web search about the area of the run's apartment, for the concierge and the copilot. Absent: no search tool. */
+  outsideWorld?: OutsideWorldDeps;
+}
+
+export interface OutsideWorldDeps {
+  client: TavilyClient;
+  /** The apartment of the run's stay, from our data, with the words that never leave in a query. */
+  place(scope: ConversationScope): Promise<OutsideWorldPlace | null>;
+  /** Each search, as a team-only note in the conversation. */
+  record(scope: ConversationScope, entry: OutsideWorldSearchLog, agent: "concierge" | "copilot"): Promise<void>;
 }
