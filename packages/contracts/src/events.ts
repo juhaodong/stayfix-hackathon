@@ -173,6 +173,17 @@ export const DomainEvent = z.discriminatedUnion("type", [
     /** The decision cleared the job's arrival time: it was given before the request and the work waited for this answer. */
     etaCleared: z.boolean().optional(),
   }),
+  /**
+   * A job's visit: the times the technician offered (recorded by a colleague), the guest's pick and
+   * answer about the key, the reminder, nobody in, and the end. The `appointment` table is their read model.
+   */
+  z.object({ ...base, type: z.literal("appointment.offered"), ticketId: z.string(), caseId: z.string().nullable(), options: z.array(z.object({ start: z.iso.datetime(), end: z.iso.datetime() })), personId: z.string().nullable() }),
+  z.object({ ...base, type: z.literal("appointment.booked"), ticketId: z.string(), caseId: z.string().nullable(), start: z.iso.datetime(), end: z.iso.datetime(), personId: z.string().nullable() }),
+  z.object({ ...base, type: z.literal("appointment.entry_set"), ticketId: z.string(), caseId: z.string().nullable(), entry: z.enum(["guest_in", "key"]) }),
+  z.object({ ...base, type: z.literal("appointment.reminded"), ticketId: z.string(), caseId: z.string().nullable() }),
+  z.object({ ...base, type: z.literal("appointment.missed"), ticketId: z.string(), caseId: z.string().nullable(), entered: z.boolean() }),
+  z.object({ ...base, type: z.literal("appointment.no_time_fits"), ticketId: z.string(), caseId: z.string().nullable() }),
+  z.object({ ...base, type: z.literal("appointment.cancelled"), ticketId: z.string(), caseId: z.string().nullable(), reason: z.string() }),
   z.object({ ...base, type: z.literal("suggestion.proposed"), suggestionId: z.string(), caseId: z.string(), ticketId: z.string().nullable() }),
   z.object({
     ...base,

@@ -60,16 +60,21 @@ function latestWrite(rows: Record<Table, Row[]>, since: Date): Date | null {
   return latest ? new Date(latest) : null;
 }
 
-const TIME_OR_DATE = /^(\d{1,2}[:.]\d{2}|\d{4}-\d{2}-\d{2}.*|\d{1,2}\.\d{1,2}\.(\d{2,4})?)$/;
+/** A time, a date, a day label ("Mon 30 Nov") or an amount with its currency: what the api fills in besides names and codes. */
+const LABEL = /^(\d{1,2}[:.]\d{2}|\d{4}-\d{2}-\d{2}.*|\d{1,2}\.\d{1,2}\.(\d{2,4})?|(Mon|Tue|Wed|Thu|Fri|Sat|Sun|Mo|Di|Mi|Do|Fr|Sa|So|Lun|Mar|Mer|Jeu|Ven|Sam|Dim)\.?,?\s+\d.*|[€$£]\s?\d[\d.,]*|\d[\d.,]*\s?(€|EUR))$/i;
 
 /**
- * Values the api filled into a message (a code a colleague set, a time, someone's name): every one
- * is masked except a time, a date or a name of someone on file.
+ * Values the api filled into a message are masked unless they come from a source that holds no
+ * secret: names on file, the stay's booking number and apartment, its equipment, the case's own
+ * summary; or are a time, date, day label or amount. A value the message shows in bold is the code
+ * a colleague set ("The new one is **…**") and is always masked, whatever it looks like.
  */
-function filledSecrets(messages: Row[], names: ReadonlySet<string>): string[] {
-  return messages
-    .flatMap((m) => (Array.isArray(m.filled_values) ? (m.filled_values as unknown[]) : []))
-    .filter((v): v is string => typeof v === "string" && v.length >= 4 && !TIME_OR_DATE.test(v) && !names.has(v));
+function filledSecrets(messages: Row[], open: ReadonlySet<string>): string[] {
+  return messages.flatMap((m) => {
+    const values = (Array.isArray(m.filled_values) ? (m.filled_values as unknown[]) : []).filter((v): v is string => typeof v === "string" && v.length >= 2);
+    const text = typeof m.text === "string" ? m.text : "";
+    return values.filter((v) => text.includes(`**${v}**`) || (v.length >= 4 && !LABEL.test(v) && !open.has(v)));
+  });
 }
 
 export async function freeze(args: { situation: string; reservationId: string; packArrivalDate: string; snapshot: string; since: Date; until: Date }): Promise<string> {
@@ -101,9 +106,22 @@ export async function freeze(args: { situation: string; reservationId: string; p
     const since = args.since < seededSnapshot ? args.since : seededSnapshot;
     const until = latestWrite(rows, since) ?? args.until;
     const move = shifter(since, until, new Date(args.snapshot), seedShiftMs);
-    const people = await q("select name from person union select guest->>'firstName' from reservation where id = $1 union select guest->>'lastName' from reservation where id = $1 union select guest->>'fullName' from reservation where id = $1", [args.reservationId]);
-    const names = new Set(people.flatMap((p) => (typeof p.name === "string" ? [p.name, ...p.name.split(/\s+/)] : [])));
-    const known = [...knownSecrets(), ...filledSecrets(messages, names)];
+    const sources = await q(
+      `select name as v from person
+       union select guest->>'firstName' from reservation where id = $1
+       union select guest->>'lastName' from reservation where id = $1
+       union select guest->>'fullName' from reservation where id = $1
+       union select external_id from reservation where id = $1
+       union select listing_name from reservation where id = $1
+       union select u.name from unit u join reservation r on r.unit_id = u.id where r.id = $1
+       union select u.profile->>'name' from unit u join reservation r on r.unit_id = u.id where r.id = $1
+       union select u.id_reference from unit u join reservation r on r.unit_id = u.id where r.id = $1
+       union select e->>k from unit u join reservation r on r.unit_id = u.id, jsonb_array_elements(u.equipment_and_amenities) e, unnest(array['name','brand','model','location']) k where r.id = $1`,
+      [args.reservationId],
+    );
+    const open = new Set(sources.flatMap((x) => (typeof x.v === "string" ? [x.v, ...x.v.split(/\s+/)] : [])));
+    for (const c of guest_case) if (typeof c.summary === "string") open.add(c.summary);
+    const known = [...knownSecrets(), ...filledSecrets(messages, open)];
     for (const t of TABLES) rows[t] = rows[t].map((r) => masked(move(r), known) as Row);
     const replay: Replay = { situation: args.situation, snapshot: args.snapshot, refs: { reservationResourceId: args.reservationId }, rows };
     mkdirSync(REPLAYS_DIR, { recursive: true });

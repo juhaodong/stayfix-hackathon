@@ -1,5 +1,5 @@
 import { defineEntity, p, type InferEntity } from "@mikro-orm/core";
-import type { AttachmentRef, Conversation as ConversationDto, ConversationMode, MessageAudience, MessageRole, MessageSource, RoomMember, MessagePart } from "@stayfix/contracts";
+import type { AttachmentRef, Conversation as ConversationDto, ConversationMode, MessageAudience, MessageRole, MessageSource, RoomMember, MessagePart, QuickReply } from "@stayfix/contracts";
 
 /** Whose file it is: a message's photo, an apartment file, a floor's tracing underlay or a marker's photo. */
 export type AttachmentOwnerKind = "message" | "apartment_file" | "floor_underlay" | "marker_photo";
@@ -84,6 +84,8 @@ export const MessageSchema = defineEntity({
     parts: p.json<MessagePart[]>().nullable(),
     attachments: p.json<AttachmentRef[]>().nullable(),
     author: p.json<RoomMember>().nullable(),
+    /** Quick replies under it: the times offered, the key's answers, "None of these work". */
+    replies: p.json<QuickReply[]>().nullable(),
     /** "update": Fixie's message about a change in the work, the status line's sentence. */
     kind: p.string().$type<"update">().nullable(),
     /** The domain event that caused it: an update and the team's line of one event share it. */

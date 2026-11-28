@@ -20,7 +20,7 @@ export { CONCIERGE_ACTIVITY } from "./tools/index.js";
 export { createOpsTools } from "./tools/ops.js";
 export { hasPageMark, PAGE_MARK, withoutPageMarks } from "./page-marks.js";
 export { DispatcherProposals } from "./agents/dispatcher.js";
-export { CHIP_MEANING, answerOf, answerToMovedQuestion, classify, MOVED_QUESTION, NOT_OPENED_AFTER_MOVE, NOT_OPENED_ON_THANKS, onlyThanks, paperAsked, paperRequested, refusedAfterMove, scriptedTurn, type ScriptedTurn } from "./scripted.js";
+export { CHIP_MEANING, answerOf, answerToMovedQuestion, classify, MOVED_QUESTION, NOT_OPENED_AFTER_MOVE, NOT_OPENED_ON_THANKS, onlyThanks, paperAsked, paperRequested, refusedAfterMove, scriptedTurn, pickedTime, visitActionOf, type ScriptedTurn } from "./scripted.js";
 export * from "./truth.js";
 export { followedRules } from "./rules-followed.js";
 export { guestWordsForCase } from "./case-words.js";

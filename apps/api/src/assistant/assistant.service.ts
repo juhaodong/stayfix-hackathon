@@ -240,11 +240,17 @@ export class AssistantService {
         },
       ];
       const assistant = this.agents.mastra.getAgent("assistant");
-      const out = await assistant.generate(question, { maxSteps: 8, abortSignal: AbortSignal.timeout(TIMEOUT_MS), ...turnOptions(), requestContext: askerContext({ channel: "room", staffId: e.actor.staffId, name: e.actor.name, ...scopeOf(partner) }) });
+      // One deadline for the answer and its fallback turn.
+      const deadline = Date.now() + TIMEOUT_MS;
+      const left = () => AbortSignal.timeout(Math.max(1, deadline - Date.now()));
+      const out = await assistant.generate(question, { maxSteps: 8, abortSignal: left(), ...turnOptions(), requestContext: askerContext({ channel: "room", staffId: e.actor.staffId, name: e.actor.name, ...scopeOf(partner) }) });
       // Some models end on a tool result with no words: one more turn, tools off, answers from what the tools found.
       const text = out.text.trim()
         ? out.text
-        : (await assistant.generate([...question, ...(out.response?.messages ?? [])], { maxSteps: 1, toolChoice: "none", abortSignal: AbortSignal.timeout(TIMEOUT_MS), ...turnOptions() })).text;
+        : await assistant
+            .generate([...question, ...(out.response?.messages ?? [])], { maxSteps: 1, toolChoice: "none", abortSignal: left(), ...turnOptions() })
+            .then((again) => again.text)
+            .catch(() => "");
       // A model's words: no aside about its own clock.
       const answer = await say(withoutClockAsides(text, { now: new Date(), timeZone: timeZoneOf("Berlin") }).trim() || "I couldn't find anything useful on that.");
       done(answer.id);

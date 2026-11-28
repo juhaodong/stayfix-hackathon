@@ -34,26 +34,30 @@ export function myJobOf(d: PanelCase): Job | undefined {
  */
 export function MyJob({ d, job }: { d: PanelCase; job: Job }) {
   const cmd = useCaseCommand();
+  const [dialog, setDialog] = useState<FixDialog | null>(null);
   // A job with a visit booked: its own card, the visit's facts and its three actions.
   if (job.visit && job.status !== "in_progress" && job.status !== "blocked")
     return (
-      <VisitJobCard
-        title={job.title}
-        visit={job.visit}
-        busy={cmd.isPending}
-        onStart={() => cmd.mutate({ kind: "status", ticketId: job.ticketId, body: { to: "in_progress" } }, { onSuccess: () => toast.success("The visit has started") })}
-      />
+      <>
+        <VisitJobCard
+          title={job.title}
+          visit={job.visit}
+          busy={cmd.isPending}
+          onStart={() => cmd.mutate({ kind: "status", ticketId: job.ticketId, body: { to: "in_progress" } }, { onSuccess: () => toast.success("The visit has started") })}
+          onNobodyIn={() => cmd.mutate({ kind: "visit_missed", ticketId: job.ticketId }, { onSuccess: () => toast.success("Saved. If the guest allowed the key, go in; else a colleague finds a new time.") })}
+          onChange={() => setDialog({ kind: "visit", ticketId: job.ticketId })}
+        />
+        <FixDialogs open={dialog} d={d} onClose={() => setDialog(null)} />
+      </>
     );
   return <PlainJob d={d} job={job} cmd={cmd} />;
 }
 
 /**
- * The job's card when a visit is booked: when, how the person gets
- * in, where the key is; "Start the visit" is the one filled button. "Nobody in" and "Change the time"
- * (an appointment missed or moved) have no api: they say so.
+ * The job's card when a visit is booked: when, how the person gets in, where the key is; "Start the
+ * visit" is the one filled button, "Nobody in" and "Change the time" outlined.
  */
-export function VisitJobCard({ title, visit, busy, onStart }: { title: string; visit: NonNullable<Job["visit"]>; busy?: boolean; onStart: () => void }) {
-  const later = () => toast("Booking visits comes with U4b: until then, write to the guest in the group.");
+export function VisitJobCard({ title, visit, busy, onStart, onNobodyIn, onChange }: { title: string; visit: NonNullable<Job["visit"]>; busy?: boolean; onStart: () => void; onNobodyIn?: () => void; onChange?: () => void }) {
   return (
     <section aria-label="Your job" className="flex flex-col gap-[10px] rounded-[20px] border border-border px-5 py-4 [&_.text-base]:leading-[1.45] [&_.text-sm]:leading-[1.45]">
       {/* No fill of its own: it stands on the group's white, as the design draws it. */}
@@ -68,6 +72,12 @@ export function VisitJobCard({ title, visit, busy, onStart }: { title: string; v
         <dd className="m-0">{visit.when}</dd>
         <dt className="text-muted-foreground">Entry</dt>
         <dd className="m-0">{visit.entry}</dd>
+        {visit.note && (
+          <>
+            <dt className="text-muted-foreground">Note</dt>
+            <dd className="m-0">{visit.note}</dd>
+          </>
+        )}
         {visit.key && (
           <>
             <dt className="text-muted-foreground">Key</dt>
@@ -77,13 +87,15 @@ export function VisitJobCard({ title, visit, busy, onStart }: { title: string; v
       </dl>
       <div className="flex flex-wrap gap-2">
         {/* The design's buttons on this card: 14px in, the outlined ones at regular weight on the light border. */}
-        <PrimaryButton size="sm" className="px-[14px]" disabled={busy} onClick={onStart}>
-          Start the visit
-        </PrimaryButton>
-        <QuietButton size="sm" className="border-border px-[14px] font-normal" onClick={later}>
+        {visit.status === "booked" && (
+          <PrimaryButton size="sm" className="px-[14px]" disabled={busy} onClick={onStart}>
+            Start the visit
+          </PrimaryButton>
+        )}
+        <QuietButton size="sm" className="border-border px-[14px] font-normal" disabled={busy || !onNobodyIn || visit.status !== "booked"} onClick={onNobodyIn}>
           Nobody in
         </QuietButton>
-        <QuietButton size="sm" className="border-border px-[14px] font-normal" onClick={later}>
+        <QuietButton size="sm" className="border-border px-[14px] font-normal" disabled={!onChange} onClick={onChange}>
           Change the time
         </QuietButton>
       </div>
