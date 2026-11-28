@@ -11,7 +11,7 @@ import * as S from "../case-view/sentences.js";
  * sentence) is computed here from facts, by the pure functions below and `case-view/sentences.ts`.
  */
 
-import type { TicketFacts, CaseFacts, Viewer, EventLike } from "./types.js";
+import type { TicketFacts, CaseFacts, Viewer, EventLike, PhaseStep } from "./types.js";
 import { guestWaitingSince } from "./guest.js";
 import type { NeedsYou } from "../case-view/needs.js";
 
@@ -177,6 +177,30 @@ export function approvalOvertaken(f: Pick<CaseFacts, "tickets" | "movedTo">, t: 
 // ---------------------------------------------------------------------------------------------
 // Facts from events (pure)
 
+/** The job replayed from its events: one step after each event that can change what phase it is in. */
+export function phaseLogOf(events: EventLike[]): PhaseStep[] {
+  const out: PhaseStep[] = [];
+  let job: PhaseStep["job"] = { status: "todo", assignee: null, eta: null, hold: null, visitEndedAt: null };
+  for (const row of [...events].sort((a, b) => a.at.getTime() - b.at.getTime())) {
+    const e = row.payload;
+    if (e.type === "ticket.created") job = { ...job, status: "todo" };
+    else if (e.type === "ticket.assigned") job = { ...job, assignee: e.assignee, ...(e.etaCleared ? { eta: null } : {}) };
+    else if (e.type === "ticket.eta_set") job = { ...job, eta: e.eta };
+    else if (e.type === "ticket.visit_ended") job = { ...job, visitEndedAt: row.at.toISOString() };
+    else if (e.type === "ticket.status_changed")
+      job = {
+        ...job,
+        status: e.to,
+        hold: e.to === "blocked" ? (e.hold ?? null) : null,
+        visitEndedAt: e.to === "todo" || e.to === "acknowledged" ? job.visitEndedAt : null,
+        ...(e.from === "done" || e.from === "cancelled" ? { eta: null } : {}),
+      };
+    else continue;
+    out.push({ at: row.at, job });
+  }
+  return out;
+}
+
 /**
  * What a ticket's events say: who accepted it and when, when it was blocked and why, when done.
  * `notFixed` is the one definition of "the guest says it is not fixed" (for the board and the
@@ -187,7 +211,7 @@ export function approvalOvertaken(f: Pick<CaseFacts, "tickets" | "movedTo">, t: 
 export function ticketHistory(events: EventLike[], playbookStep?: string | null): Pick<
   TicketFacts,
   "acceptedAt" | "acceptedBy" | "assignedAt" | "assignedBy" | "estimateNote" | "startedAt" | "etaSetAt" | "doneAt" | "doneBy" | "blockedAt" | "blockedFrom" | "blockReason" | "blocks"
-> & { reopenedAt: Date | null; notFixed: TicketFacts["notFixed"]; lastReopen: TicketFacts["lastReopen"] } {
+> & { reopenedAt: Date | null; notFixed: TicketFacts["notFixed"]; lastReopen: TicketFacts["lastReopen"]; phaseLog: PhaseStep[] } {
   const h = {
     acceptedAt: null as Date | null,
     acceptedBy: null as TicketFacts["acceptedBy"],
@@ -205,6 +229,7 @@ export function ticketHistory(events: EventLike[], playbookStep?: string | null)
     reopenedAt: null as Date | null,
     notFixed: null as TicketFacts["notFixed"],
     lastReopen: null as TicketFacts["lastReopen"],
+    phaseLog: phaseLogOf(events),
   };
   // When the latest cost estimate was made: a block without a reason of its own was the estimate's.
   let estimateAt: Date | null = null;
