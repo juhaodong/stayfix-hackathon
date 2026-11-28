@@ -18,7 +18,7 @@ export const lostKey: Playbook = {
   tickets: [
     {
       id: "spare_key",
-      team: "local_ops",
+      team: "property_management",
       title: "Bring spare key to {unit.code}",
       description: "Guest lost the key. Bring the spare and note the deposit.",
       // Urgent: without a key the guest cannot get in, like a failed lock.
@@ -30,7 +30,7 @@ export const lostKey: Playbook = {
     },
     {
       id: "change_lock_code",
-      team: "maintenance",
+      team: "property_management",
       title: "Reset lock / cut new key for {unit.code}",
       description: "A key is lost. Reset the code or replace the cylinder before the next guest.",
       priority: "p3",

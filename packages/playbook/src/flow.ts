@@ -350,7 +350,7 @@ export function flowOf(p: Playbook, stats?: FlowStats, vars: Record<string, unkn
   }
 
   for (const t of p.tickets.filter((x) => !x.when)) {
-    const field = t.team !== "guest_comms";
+    const field = t.team !== "guest_communication";
     push({
       key: t.id,
       kind: "ticket",
@@ -360,7 +360,7 @@ export function flowOf(p: Playbook, stats?: FlowStats, vars: Record<string, unkn
       lines: [
         t.visit
           ? `*${TEAM_LABEL[t.team]}* · visit: *book a visit*`
-          : `*${TEAM_LABEL[t.team]}* · within *${duration(t.slaMinutes)}* · priority *${PRIORITY[t.priority]}*${t.guestFacing && field ? ` · visit *as soon as possible*, ${t.team === "maintenance" ? "the technician" : "the colleague"} gives a time` : ""}`,
+          : `*${TEAM_LABEL[t.team]}* · within *${duration(t.slaMinutes)}* · priority *${PRIORITY[t.priority]}*${t.guestFacing && field ? ` · visit *as soon as possible*, ${t.team === "property_management" ? "the technician" : "the colleague"} gives a time` : ""}`,
       ],
       outcomes: [],
       detail: {
@@ -370,7 +370,7 @@ export function flowOf(p: Playbook, stats?: FlowStats, vars: Record<string, unkn
           { label: "Team", value: TEAM_LABEL[t.team] },
           { label: "Due", value: `within ${duration(t.slaMinutes)}` },
           { label: "Priority", value: PRIORITY[t.priority] },
-          ...(t.visit ? [{ label: "Visit", value: "Booked with the guest" }] : t.guestFacing && field ? [{ label: "Visit", value: `As soon as possible · ${t.team === "maintenance" ? "the technician" : "the colleague"} gives a time` }] : []),
+          ...(t.visit ? [{ label: "Visit", value: "Booked with the guest" }] : t.guestFacing && field ? [{ label: "Visit", value: `As soon as possible · ${t.team === "property_management" ? "the technician" : "the colleague"} gives a time` }] : []),
           { label: "For", value: t.scope === "reservation" ? (t.widenBeforeArrival ? "this stay; becomes the apartment's when the next guest arrives within 48 h" : "this stay") : t.scope === "unit" ? "the apartment" : "the building" },
         ],
         guestReads: t.guestFacing ? example([comms.escalated, comms.ticketAcknowledged, comms.etaSet].join(" → ")) : null,

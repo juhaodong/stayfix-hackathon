@@ -377,7 +377,7 @@ export function playbookBySignals(text: string): Playbook | null {
   // A repair beside a cleaning complaint ("no hot water and the flat has not been cleaned"): the repair is
   // the case, so the technician is not lost behind the cleaner. One case per problem; the guest's words
   // about the cleaning stay in the case for the colleague.
-  const repairs = found.filter((f) => f.p.category !== "cleanliness" && f.p.tickets.some((x) => x.team === "maintenance"));
+  const repairs = found.filter((f) => f.p.category !== "cleanliness" && f.p.tickets.some((x) => x.team === "property_management"));
   const pool = repairs.length && found.some((f) => f.p.category === "cleanliness") ? repairs : found;
   return pool.reduce<{ p: Playbook; len: number } | null>((best, f) => (!best || f.len > best.len ? f : best), null)?.p ?? null;
 }

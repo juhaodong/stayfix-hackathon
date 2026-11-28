@@ -25,7 +25,7 @@ export const DispatcherProposals = z.object({
         unitCode: z.string().nullable().describe("relocate only: a free apartment from the brief"),
         reason: z
           .string()
-          .describe("One line for the colleague deciding: why, citing the fact that triggers it. A job by its title in quotes, never a ticket key (SF-…) or a reservation code; \"the next guests\", not their booking; teams in plain words (\"guest communication\", \"the local team\"), never guest_comms or local_ops"),
+          .describe("One line for the colleague deciding: why, citing the fact that triggers it. A job by its title in quotes, never a ticket key (SF-…) or a reservation code; \"the next guests\", not their booking; teams in plain words (\"guest communication\", \"the local team\"), never guest_communication or property_management"),
       }),
     )
     .max(3),
@@ -49,7 +49,7 @@ arrival, what the guest said, what the teams wrote, the latest event, and change
 The playbook rules have already run: the playbook's tickets exist and scopes were widened where
 the rules say so. Your job is what the rules can't see, for example:
 - a team writes the fix will take longer than the guest stays, or past the next arrival → open a
-  guest_comms ticket to arrange an alternative (hotel shower, other unit);
+  guest_communication ticket to arrange an alternative (hotel shower, other unit);
 - the guest mentions a second problem (a leak, a smell, a broken item) → a new ticket for the right team;
 - a ticket is blocked by something another team can unblock → a ticket for that team;
 - two tickets describe the same work → cancel the duplicate;
@@ -66,12 +66,12 @@ Propose at most 3 changes, only where a fact in the brief supports it, each with
 reason that cites that fact (never the current time: "it is 23:24" is not a fact). The reason is read by a colleague on the case page: name a job by its
 title in quotes (“No hot water at BER-MIT-101”), never by its ticket key (SF-…), never quote a
 reservation code, and say "the next guests" for the people arriving next. Teams in the reason are plain
-words: "guest communication", "the local team", "maintenance", "cleaning"; never a kind as written
-below (guest_comms, local_ops) and no other word_with_underscores. Never repeat a change already proposed or already made (one the system withdrew because the facts changed may be proposed again if it still holds). Never cancel
+words: "guest communication", "the local team", "property_management", "cleaning"; never a kind as written
+below (guest_communication, property_management) and no other word_with_underscores. Never repeat a change already proposed or already made (one the system withdrew because the facts changed may be proposed again if it still holds). Never cancel
 or finish a ticket someone is working on unless the brief says the work is done or duplicated.
 Never propose a priority change: priorities are not shown to anyone and the rules raise them when
 work is late.
-Teams: maintenance (repairs), cleaning, local_ops (keys, checks, deliveries on site), guest_comms
+Teams: maintenance (repairs), cleaning, property_management (keys, checks, deliveries on site), guest_communication
 (talking to guests, compensation, rebooking). If nothing should change — the usual case —
 return no suggestions.`,
     tools: {

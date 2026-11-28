@@ -158,12 +158,12 @@ export const PlaybookShape = z.strictObject({
 
 /**
  * Words that name an internal team or its kind: guests hear roles ("a technician"), never these
- * ("Maintenance Berlin", "the maintenance team", "Local team"). "Our team" / "the team" as a general
- * word is fine.
+ * ("Property Management Berlin", "the maintenance team", "Guest Experience", "CleanCrew"). A team's own
+ * name counts too (the overlay's and the pack's: "Sauber & Co Wien"). "Our team" / "the team" as a
+ * general word is fine.
  */
-// A team's own name ("Cleaning Vienna", "Isar Homes Cleaning", data/teams.json) too, not only the kind of team.
 export const INTERNAL_WORDING =
-  /\b(maintenance|local[_ ]ops|guest[_ ]comms|guest communication|building services)\b|\b(cleaning|local|ops|building|service|services) team\b|\bcleaning (berlin|vienna|wien|munich|münchen)\b|\bisar homes (cleaning|maintenance|local team)\b/i;
+  /\b(maintenance|local[_ ]ops|property[_ ]management|guest[_ ]comm(s|unication)?|guest[_ ]experience|central[_ ]ops|finops|building services|cleancrew|sauber & co)\b|\b(cleaning|local|ops|building|service|services) team\b|\bcleaning (berlin|vienna|wien|munich|münchen)\b/i;
 
 /** Facts the dispatcher can't re-check later: never a ticket template's `when`. */
 const ESCALATION_ONLY = new Set(["self_serve_failed", "guest_requests_human"]);

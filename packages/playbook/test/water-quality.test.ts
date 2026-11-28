@@ -47,7 +47,7 @@ describe("water_quality", () => {
     expect(decide(wq, base).escalate).toBe(false);
     const d = decide(wq, { ...base, selfServeFailed: true, selfServeRounds: 1 });
     expect(d.escalate).toBe(true);
-    expect(d.tickets.map((t) => [t.id, t.team, t.guestFacing])).toEqual([["check_water", "maintenance", true]]);
+    expect(d.tickets.map((t) => [t.id, t.team, t.guestFacing])).toEqual([["check_water", "property_management", true]]);
   });
 
   it("tells the guest not to drink it, in roles, never a team", () => {

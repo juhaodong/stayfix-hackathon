@@ -29,7 +29,7 @@ export const noHeating: Playbook = {
     {
       id: "fix_heating",
       widenBeforeArrival: true,
-      team: "maintenance",
+      team: "property_management",
       title: "No heating at {unit.code}",
       description: "Guest reports no heating; thermostat and valves checked.",
       priority: "p2",
@@ -39,7 +39,7 @@ export const noHeating: Playbook = {
     },
     {
       id: "heater_drop",
-      team: "local_ops",
+      team: "property_management",
       title: "Bring an electric heater to {unit.code}",
       description: "Heating is down at night; bring a spare electric heater until the repair.",
       priority: "p2",

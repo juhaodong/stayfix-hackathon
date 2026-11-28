@@ -77,7 +77,7 @@ export const waterQuality: Playbook = {
     {
       id: "check_water",
       widenBeforeArrival: true,
-      team: "maintenance",
+      team: "property_management",
       title: "Dirty tap water at {unit.code}",
       description: "Guest reports dirty or brown tap water; it stayed after the cold tap ran for a minute. Check the pipes and the building's supply.",
       priority: "p2",

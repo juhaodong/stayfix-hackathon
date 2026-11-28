@@ -17,7 +17,7 @@ const base: CaseFacts = {
 const pb = (id: string) => getPlaybook(id)!;
 
 describe("example cases", () => {
-  const cases = JSON.parse(readFileSync(new URL("../../../data/cases.json", import.meta.url), "utf8")) as { id: string; expectedPlaybook: string | null; script: string[] }[];
+  const cases = JSON.parse(readFileSync(new URL("./fixtures/intake-cases.json", import.meta.url), "utf8")) as { id: string; expectedPlaybook: string | null; script: string[] }[];
   it.each(cases.filter((c) => c.expectedPlaybook))("$id: the first message hints at $expectedPlaybook", (c) => {
     const text = c.script[0]!.toLowerCase();
     const hinted = playbooks.filter((p) => p.signals.some((s) => text.includes(s.toLowerCase()))).map((p) => p.id);
@@ -109,7 +109,7 @@ describe("before and at acceptance", () => {
     }
   });
   it("team names and kinds are internal; our team is not", () => {
-    for (const bad of ["Maintenance Berlin is on it.", "I've told the maintenance team.", "Local team Berlin has it.", "The cleaning team will come.", "Cleaning Vienna will come at 11.", "Isar Homes Cleaning has it."]) expect(bad, bad).toMatch(INTERNAL_WORDING);
+    for (const bad of ["Maintenance Berlin is on it.", "I've told the maintenance team.", "Local team Berlin has it.", "The cleaning team will come.", "Cleaning Vienna will come at 11.", "Property Management Berlin will come.", "Guest Experience decides.", "CleanCrew comes at noon.", "Sauber & Co Wien has it."]) expect(bad, bad).toMatch(INTERNAL_WORDING);
     for (const ok of ["I've asked the team to send someone with a key.", "Lena from our team will answer you here.", "A cleaner will come before you arrive.", "The cleaning fee is on your booking."]) expect(ok, ok).not.toMatch(INTERNAL_WORDING);
   });
 });

@@ -56,7 +56,7 @@ export const noHotWater: Playbook = {
       id: "fix_boiler",
       name: "Fix the boiler",
       widenBeforeArrival: true,
-      team: "maintenance",
+      team: "property_management",
       title: "No hot water at {unit.code}",
       description: "Guest reports no hot water. Self-serve reset did not help. Boiler: {appliance.model}.",
       priority: "p2",
@@ -69,7 +69,7 @@ export const noHotWater: Playbook = {
     {
       id: "precheck_next_arrival",
       name: "Check hot water before the next arrival",
-      team: "local_ops",
+      team: "property_management",
       title: "Check hot water before next arrival at {unit.code}",
       description: "Hot water was broken during the previous stay. Confirm it works before the next guest arrives.",
       priority: "p2",

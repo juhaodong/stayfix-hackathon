@@ -32,7 +32,7 @@ export function createOpsTools(deps: OpsDeps) {
     inputSchema: z.object({
       unitCode: z.string().optional().describe("e.g. BER-MIT-101"),
       city: z.string().optional(),
-      team: z.string().optional().describe("team name or kind: maintenance, cleaning, local_ops, guest_comms"),
+      team: z.string().optional().describe("team name or kind: maintenance, cleaning, property_management, guest_communication"),
       assignee: z.string().optional(),
       includeClosed: z.boolean().optional(),
     }),
@@ -131,7 +131,25 @@ export function createOpsTools(deps: OpsDeps) {
     },
   });
 
+  const lookUpKnowledge = createTool({
+    id: "look_up_knowledge",
+    description:
+      "What the team wrote down, by a few words: how something was handled, a building's quirks, a city's rules. For an apartment (its reference LST-7304 or its name) the entries on it, its property and its city; else every entry. Written by different people over time, in English and German, some out of date: say who wrote it when and how old it is when it matters.",
+    inputSchema: z.object({ question: z.string().min(2), apartment: z.string().optional() }),
+    execute: async (input, context) => (deps.knowledge ? { entries: await deps.knowledge(input, askerOf(context)) } : { error: "Not available here" }),
+  });
+
+  const searchMail = createTool({
+    id: "search_mail",
+    description:
+      "The shared ops mailbox by a few words: a technician's offer, the building management's notices (work on the heating, a new door code), a complaint. Mail names addresses and flats in plain text, not by id. Never repeat a door code from a mail.",
+    inputSchema: z.object({ question: z.string().min(2) }),
+    execute: async (input, context) => (deps.mail ? { mails: await deps.mail(input, askerOf(context)) } : { error: "Not available here" }),
+  });
+
   return {
+    look_up_knowledge: lookUpKnowledge,
+    search_mail: searchMail,
     playbook_stats: playbookStats,
     draft_playbook_change: draftPlaybookChange,
     find_tickets: findTickets,

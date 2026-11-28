@@ -38,7 +38,7 @@ describe("the danger playbooks", () => {
       const d = decide(p, base);
       expect(d.escalate).toBe(true);
       expect(d.tickets).toHaveLength(1);
-      expect(d.tickets[0]).toMatchObject({ priority: "p1", slaMinutes: 30, guestFacing: true, team: "maintenance" });
+      expect(d.tickets[0]).toMatchObject({ priority: "p1", slaMinutes: 30, guestFacing: true, team: "property_management" });
     }
     expect(decide(water, base).tickets[0]!.scope).toBe("building");
     expect(decide(gas, base).tickets[0]!.scope).toBe("unit");

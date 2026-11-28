@@ -16,7 +16,7 @@ export const other: Playbook = {
   tickets: [
     {
       id: "human_review",
-      team: "guest_comms",
+      team: "guest_communication",
       title: "Guest needs help at {unit.code}: {case.summary}",
       description: "No playbook covers this case. Read the conversation and decide the next step.",
       priority: "p2",
