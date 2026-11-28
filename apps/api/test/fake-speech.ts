@@ -1,13 +1,10 @@
-import type { Speech, SttHandlers, SttOptions, SttStream, TtsHandlers, TtsStream } from "../src/calls/speech.js";
+import type { Speech, SttHandlers, SttStream, TtsHandlers, TtsStream } from "../src/calls/speech.js";
 
 export class FakeStt implements SttStream {
   readonly audio: Buffer[] = [];
   readonly flushes: number[] = [];
   closed = false;
-  constructor(
-    readonly h: SttHandlers,
-    readonly options: SttOptions,
-  ) {}
+  constructor(readonly h: SttHandlers) {}
   send(pcm: Buffer) {
     this.audio.push(pcm);
   }
@@ -51,8 +48,8 @@ export class FakeTts implements TtsStream {
 export class FakeSpeech implements Speech {
   readonly stts: FakeStt[] = [];
   readonly ttss: FakeTts[] = [];
-  stt(h: SttHandlers, options: SttOptions = {}) {
-    const s = new FakeStt(h, options);
+  stt(h: SttHandlers) {
+    const s = new FakeStt(h);
     this.stts.push(s);
     return s;
   }

@@ -56,11 +56,14 @@ describe("turns", () => {
   it("ends a turn after three quiet steps, once, and joins its segments", () => {
     const t = new Turns();
     expect(t.step([0.9, 0.9, 0.9, 0.9])).toBe(false);
-    t.text("the heating", 1.2);
-    t.text("is cold", 2);
-    t.endText(2.8);
+    t.text("hi fixy the heating", 0);
+    t.endText(3.2);
+    t.text("is cold", 3.2);
+    t.endText(3.8);
     expect([t.step([0, 0, 0, 0.6]), t.step([0, 0, 0, 0.6]), t.step([0, 0, 0, 0.6]), t.step([0, 0, 0, 0.9])]).toEqual([false, false, true, false]);
-    expect(t.take()).toEqual({ text: "the heating is cold", startS: 1.2, stopS: 2.8 });
+    const turn = t.take()!;
+    expect(turn).toMatchObject({ text: "hi Fixie the heating is cold", stopS: 3.8 });
+    expect(turn.startS).toBeCloseTo(2.4);
     expect(t.take()).toBeNull();
   });
 
@@ -81,7 +84,6 @@ describe("call hub", () => {
   it("greets the guest with the consent line and records it when spoken", () => {
     const { speech, guest, transcript } = setup();
     expect(guest.lastCall()).toMatchObject({ state: "agent", conversationId: "conv-1" });
-    expect(speech.stts[0]!.options.keywords).toContain("Fixie");
     const greeting = speech.ttss[0]!;
     expect(greeting.said).toEqual([GREETING]);
     expect(greeting.finished).toBe(true);
@@ -99,11 +101,12 @@ describe("call hub", () => {
     speech.ttss[0]!.done();
     const stt = speech.stts[0]!;
     stt.say("the heating is cold", 3, 4.5);
+    const startedAt = new Date(start.getTime() + 3700).toISOString();
     expect(stt.flushes).toEqual([1]);
     await tick();
     const id = guest.lastCall()!.id;
     const guestTurn = transcript.utterances.get(id)![1]!;
-    expect(guestTurn).toMatchObject({ speaker: "guest", text: "the heating is cold", startedAt: new Date(start.getTime() + 3000).toISOString() });
+    expect(guestTurn).toMatchObject({ speaker: "guest", text: "the heating is cold", startedAt });
     expect(concierge.rounds[0]!.input.utterance.text).toBe("the heating is cold");
     const reply = speech.ttss[1]!;
     expect(reply.said).toEqual([FILLER, "Does the display show F.28?", "Thanks."]);

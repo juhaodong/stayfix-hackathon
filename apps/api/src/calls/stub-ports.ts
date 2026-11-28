@@ -46,6 +46,6 @@ export class OpenGate implements CallGate {
   }
 
   async staff(_conversationId: string, staffId: string): Promise<Caller | null> {
-    return staffId ? { speaker: "staff", id: staffId, name: staffId } : null;
+    return staffId ? { speaker: "staff", id: staffId, name: staffId.charAt(0).toUpperCase() + staffId.slice(1) } : null;
   }
 }

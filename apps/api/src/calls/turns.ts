@@ -5,6 +5,19 @@ export const QUIET_STEPS = 3;
 /** Words of a speaker's unfinished turn that interrupt Fixie. */
 export const BARGE_IN_WORDS = 2;
 
+/** Fixie's name as speech recognition writes it ("fixie", "Fixi", "fixy"). */
+const FIXIE = /\bfix(?:ie|i|y)\b/gi;
+
+/**
+ * A segment's `start_s` is where the word before it stopped, so a turn's first word after a pause
+ * "starts" at the end of the previous turn: its start is estimated back from its stop instead.
+ */
+function firstWordStart(s: Segment): number {
+  if (s.stopS === null) return s.startS;
+  const spoken = Math.min(0.8, Math.max(0.2, s.text.length * 0.08));
+  return Math.max(s.startS, s.stopS - spoken);
+}
+
 export type Segment = { text: string; startS: number; stopS: number | null };
 
 /**
@@ -53,7 +66,8 @@ export class Turns {
     this.quietSteps = 0;
     if (!done.length) return null;
     const last = done.at(-1)!;
-    return { text: done.map((s) => s.text).join(" "), startS: done[0]!.startS, stopS: last.stopS ?? last.startS };
+    const text = done.map((s) => s.text).join(" ").replace(FIXIE, "Fixie");
+    return { text, startS: firstWordStart(done[0]!), stopS: last.stopS ?? last.startS };
   }
 }
 
