@@ -1,5 +1,5 @@
 import type { QuickReply, TeamKind } from "@stayfix/contracts";
-import { fill, type VisitSettings } from "@stayfix/playbook";
+import { fill, teamRoles, type VisitSettings } from "@stayfix/playbook";
 
 /**
  * What Fixie says to the guest about a visit, one template each, filled from the record. Guest-safe:
@@ -8,7 +8,7 @@ import { fill, type VisitSettings } from "@stayfix/playbook";
  */
 export type Say = { text: string; values: string[]; replies?: QuickReply[] };
 
-export const ROLE: Record<TeamKind, string> = { property_management: "technician", cleaning: "cleaner", guest_communication: "colleague", guest_experience: "colleague", central_ops: "colleague", finops: "colleague" };
+export const ROLE: Record<TeamKind, string> = teamRoles({ article: "none" });
 
 export const ENTRY_REPLIES: QuickReply[] = [
   { id: "entry:in", label: "I'll be in", kind: "entry" },
