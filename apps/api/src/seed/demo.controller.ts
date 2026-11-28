@@ -1,3 +1,4 @@
+import { createHash, timingSafeEqual } from "node:crypto";
 import { MikroORM } from "@mikro-orm/postgresql";
 import { ConflictException, Controller, ForbiddenException, Headers, HttpCode, Post } from "@nestjs/common";
 import { EventEmitter2 } from "@nestjs/event-emitter";
@@ -16,9 +17,17 @@ import { Access } from "../http/access.js";
 /**
  * Puts the demo back to its starting point in a few seconds: base data plus background work,
  * created through the running app's services, so reactions and every open screen follow.
- * Disable with DEMO_RESET=off. Needs the header `x-demo-reset: 1`: a custom header makes browsers
- * preflight, and CORS only lets our localhost apps through, so no other page can wipe the data.
+ * Disable with DEMO_RESET=off. Needs the header `x-demo-reset`: equal to DEMO_RESET_TOKEN when that is
+ * set (a public deployment), else `1`. A custom header makes browsers preflight, so only allowed origins
+ * can send it.
  */
+export function resetAllowed(header: string | undefined, token: string | undefined): boolean {
+  if (!token) return header === "1";
+  if (!header) return false;
+  const digest = (v: string) => createHash("sha256").update(v).digest();
+  return timingSafeEqual(digest(header), digest(token));
+}
+
 @Controller("demo")
 export class DemoController {
   private running = false;
@@ -35,11 +44,11 @@ export class DemoController {
 
   @Post("reset")
   @Access.platform("puts the whole demo back, every manager's data")
-  @Access.public("`pnpm demo:reset` and the deploy call it without a person: it answers only with the env switch on and `x-demo-reset: 1`")
+  @Access.public("`pnpm demo:reset` and the deploy call it without a person: it answers only with the env switch on and `x-demo-reset` matching the reset token")
   @HttpCode(200)
   async reset(@Headers("x-demo-reset") confirm?: string) {
     if (!env.demoReset) throw new ForbiddenException("Demo reset is off");
-    if (confirm !== "1") throw new ForbiddenException("Send the header x-demo-reset: 1");
+    if (!resetAllowed(confirm, env.demoResetToken)) throw new ForbiddenException(env.demoResetToken ? "Send the reset token in x-demo-reset" : "Send the header x-demo-reset: 1");
     if (this.running) throw new ConflictException("A reset is already running");
     this.running = true;
     try {

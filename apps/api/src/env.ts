@@ -77,4 +77,6 @@ export const env = {
    * deployment that is the demo keeps it on (we reset between rehearsals); any other deployment turns it off.
    */
   demoReset: process.env.DEMO_RESET !== "off",
+  /** When set, POST /demo/reset needs `x-demo-reset` equal to it instead of `1`. */
+  demoResetToken: process.env.DEMO_RESET_TOKEN || undefined,
 };

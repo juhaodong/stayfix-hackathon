@@ -42,6 +42,12 @@ Reset a running api to the demo's starting point (needs `DEMO_RESET` on):
 DEMO_API_URL=http://localhost:3000 pnpm demo:reset
 ```
 
+An api with `DEMO_RESET_TOKEN` set accepts the reset only with that token; pass it the same way:
+
+```bash
+DEMO_API_URL=https://api.example.com DEMO_RESET_TOKEN=<token> pnpm demo:reset
+```
+
 `CLAUDE.md` describes the layout and conventions; `DESIGN.md` the UI rules.
 
 ## Deploy

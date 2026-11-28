@@ -22,7 +22,7 @@
     "db:test:init": "docker compose exec -T db sh -c \"psql -U stayfix -tc \\\"select 1 from pg_database where datname='stayfix_test'\\\" | grep -q 1 || createdb -U stayfix stayfix_test\"",
     "set:key": "bash scripts/set-anthropic-key.sh",
     "translations": "pnpm --filter @stayfix/api exec tsx src/translate/cli.ts",
-    "demo:reset": "if [ -z \"$DEMO_API_URL\" ]; then echo \"Set DEMO_API_URL to the api you mean to reset\" >&2; exit 1; fi; echo \"Resetting $DEMO_API_URL\"; curl -s -X POST -H x-demo-reset:1 \"$DEMO_API_URL/demo/reset\" && echo",
+    "demo:reset": "if [ -z \"$DEMO_API_URL\" ]; then echo \"Set DEMO_API_URL to the api you mean to reset\" >&2; exit 1; fi; echo \"Resetting $DEMO_API_URL\"; curl -s -X POST -H \"x-demo-reset: ${DEMO_RESET_TOKEN:-1}\" \"$DEMO_API_URL/demo/reset\" && echo",
     "audit:clickable": "node scripts/clickable-audit.mjs"
   },
   "devDependencies": {
