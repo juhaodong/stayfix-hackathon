@@ -1,6 +1,6 @@
 import { createHash, timingSafeEqual } from "node:crypto";
 import { MikroORM } from "@mikro-orm/postgresql";
-import { ConflictException, Controller, ForbiddenException, Headers, HttpCode, Post } from "@nestjs/common";
+import { Body, ConflictException, Controller, ForbiddenException, Headers, HttpCode, Post } from "@nestjs/common";
 import { EventEmitter2 } from "@nestjs/event-emitter";
 import { CaseWorkflowService } from "../domain/case-workflow.service.js";
 import { CasesService } from "../domain/cases.service.js";
@@ -11,8 +11,13 @@ import { TicketsService } from "../domain/tickets.service.js";
 import { env } from "../env.js";
 import { seedBase } from "./base.js";
 import { seedDemo } from "./demo.js";
+import { seedStory } from "./story.js";
 import { markSeeded } from "./seed-state.js";
 import { Access } from "../http/access.js";
+import { parse } from "../http/zod.js";
+import { z } from "zod";
+
+const ResetBody = z.object({ scene: z.enum(["snapshot", "story"]).default("snapshot") });
 
 /**
  * Puts the demo back to its starting point in a few seconds: base data plus background work,
@@ -46,7 +51,8 @@ export class DemoController {
   @Access.platform("puts the whole demo back, every manager's data")
   @Access.public("`pnpm demo:reset` and the deploy call it without a person: it answers only with the env switch on and `x-demo-reset` matching the reset token")
   @HttpCode(200)
-  async reset(@Headers("x-demo-reset") confirm?: string) {
+  async reset(@Headers("x-demo-reset") confirm?: string, @Body() body?: unknown) {
+    const story = parse(ResetBody, body ?? {}).scene === "story";
     if (!env.demoReset) throw new ForbiddenException("Demo reset is off");
     if (!resetAllowed(confirm, env.demoResetToken)) throw new ForbiddenException(env.demoResetToken ? "Send the reset token in x-demo-reset" : "Send the header x-demo-reset: 1");
     if (this.running) throw new ConflictException("A reset is already running");
@@ -55,12 +61,13 @@ export class DemoController {
       // Reactions run on the app's own event bus; give them a moment between steps.
       const settle = () => new Promise<void>((r) => setTimeout(r, 300));
       const base = await seedBase(this.orm, { restartKeys: false });
-      await seedDemo({ orm: this.orm, conversations: this.conversations, cases: this.cases, tickets: this.tickets, workflow: this.workflow, owners: this.owners, settle });
+      await seedDemo({ orm: this.orm, conversations: this.conversations, cases: this.cases, tickets: this.tickets, workflow: this.workflow, owners: this.owners, settle, story });
+      if (story) await seedStory(this.orm);
       await settle();
       // seedBase removed the marker; only a reset that got this far writes it again.
       await markSeeded(this.orm.em);
       this.emitter.emit(DEMO_RESET);
-      return { ok: true, ...base };
+      return { ok: true, scene: story ? "story" : "snapshot", ...base };
     } finally {
       this.running = false;
     }
