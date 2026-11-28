@@ -12,7 +12,7 @@ import { openCase, StatusStrip } from "@/components/case-status";
 import { FixieMark } from "@stayfix/ui/compound/brand";
 import { PersonAvatar } from "@stayfix/ui/compound/person-avatar";
 import { PinnedVisit, QuickReplies } from "@/components/visit";
-import { NobodyHere } from "@/components/nobody-here";
+import { StayGone } from "@/components/stay-gone";
 import { OnTheWay } from "@/components/on-the-way";
 import { CantReach, StaleLine } from "@/components/unreachable";
 import { useReadFailure } from "@/lib/failing";
@@ -39,7 +39,7 @@ function ChatPage() {
   if (!session && read.failing) return <CantReach onRetry={() => void refetch()} />;
   // Refused (a 4xx other than "nobody here"): a sentence from the dictionary, never the error's text.
   if (error && !session) return <p className="p-6 text-base text-muted-foreground">{t("reach.cantOpen")}</p>;
-  if (session === null) return <NobodyHere />;
+  if (session === null) return <StayGone />;
   if (!session) return <ChatSkeleton />;
   // Keyed by conversation: after a demo reset the new conversation starts with fresh state.
   return <Chat key={session.conversationId} session={session} />;

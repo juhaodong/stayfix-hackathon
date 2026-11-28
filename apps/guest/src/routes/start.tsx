@@ -11,7 +11,7 @@ import { channelOf } from "@/lib/channel";
 import { enterStay } from "@/lib/session";
 
 export const Route = createFileRoute("/start")({
-  validateSearch: (s: Record<string, unknown>): { handoff?: string } => (typeof s.handoff === "string" ? { handoff: s.handoff } : {}),
+  validateSearch: (s: Record<string, unknown>): { handoff?: string; gone?: 1 } => ({ ...(typeof s.handoff === "string" ? { handoff: s.handoff } : {}), ...(s.gone ? { gone: 1 as const } : {}) }),
   component: StartPage,
 });
 
@@ -22,9 +22,9 @@ const CHANNELS: ChannelName[] = ["airbnbOfficial", "bookingcom", "expedia", "dir
  * an empty apartment, or one of the data pack's prepared situations.
  */
 function StartPage() {
-  const { handoff } = Route.useSearch();
+  const { handoff, gone } = Route.useSearch();
   if (handoff) return <Handoff code={handoff} />;
-  return <Choose />;
+  return <Choose gone={!!gone} />;
 }
 
 /** Opened from the desktop's QR code: the one-time code names the stay, which opens here with its own session. */
@@ -55,7 +55,7 @@ function Handoff({ code }: { code: string }) {
   );
 }
 
-function Choose() {
+function Choose({ gone }: { gone: boolean }) {
   const { data: situations, isLoading } = useQuery({
     queryKey: ["guest-situations"],
     queryFn: () => api<GuestSituation[]>("/guest/situations"),
@@ -67,6 +67,11 @@ function Choose() {
       <header className="flex flex-col gap-1">
         <h1 className="font-heading text-2xl font-semibold tracking-tight">Try the guest app</h1>
         <p className="text-sm text-muted-foreground">There is no sign-in: choose who you are. Fixie answers as it would a real guest.</p>
+        {gone && (
+          <p role="status" className="mt-2 rounded-xl bg-muted px-3 py-2 text-sm">
+            The stay you had open is no longer here: the demo was reset. Choose who you are again.
+          </p>
+        )}
       </header>
 
       <NewGuest />
