@@ -344,12 +344,14 @@ const asDataUrl = (file: File) =>
   });
 
 function ReportForm({ busy, canHold, onSend, onCancel }: { busy: boolean; canHold: boolean; onSend: (r: { problem: FieldProblem; text: string; photo?: string; blocks: boolean; act: string }) => void; onCancel: () => void }) {
-  const [act] = useState(newKey);
+  const [act, setAct] = useState(newKey);
   const [problem, setProblem] = useState<FieldProblem | null>(null);
   const [text, setText] = useState("");
   const [photo, setPhoto] = useState<{ name: string; url: string } | null>(null);
   const [blocks, setBlocks] = useState(false);
   const [photoError, setPhotoError] = useState<string | null>(null);
+  // One key per report as written: a changed report after an unconfirmed send is a new one.
+  useEffect(() => setAct(newKey()), [problem, text, photo, blocks]);
   const ok = !!problem && (problem !== "other" || !!text.trim());
   const pick = async (file: File | undefined) => {
     setPhotoError(null);

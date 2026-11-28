@@ -147,7 +147,7 @@ export class PeopleService {
 /**
  * A person's visits on a day are their open jobs on that local date, an hour each: scheduled on it
  * (`scheduledDate`, at `scheduledTime` or the start of their hours), else with a time (`eta`) on it.
- * Blocked jobs read "Nobody in". A partner's person sees only the jobs at their managers' apartments.
+ * Blocked jobs read "Nobody in". A partner's person sees only the jobs whose every apartment is their managers'.
  * Only `PeopleService.day` calls it.
  */
 const VISIT_MINUTES = 60;
@@ -156,8 +156,9 @@ async function jobVisits(em: EntityManager, id: string, date: string, timeZone: 
   const startOf = (t: (typeof open)[number]): Date | null =>
     t.scheduledDate ? (t.scheduledDate === date ? instant(date, hm(t.scheduledTime ?? dayStart), timeZone) : null) : t.eta && local(t.eta, timeZone).date === date ? t.eta : null;
   const dated = open.flatMap((t) => ((at) => (at ? [{ t, at }] : []))(startOf(t))).sort((a, b) => a.at.getTime() - b.at.getTime());
-  const units = new Map((await em.find(UnitSchema, { id: { $in: dated.flatMap(({ t }) => scopeUnitIds(t.scope).slice(0, 1)) } }, { fields: ["id", "idReference", "profile", "manager"] })).map((u) => [u.id, u]));
-  const jobs = partner ? dated.filter(({ t }) => ((u) => !!u && partner.includes(u.manager.id))(units.get(scopeUnitIds(t.scope)[0] ?? ""))) : dated;
+  const units = new Map((await em.find(UnitSchema, { id: { $in: [...new Set(dated.flatMap(({ t }) => scopeUnitIds(t.scope)))] } }, { fields: ["id", "idReference", "profile", "manager"] })).map((u) => [u.id, u]));
+  const theirs = (id: string) => ((u) => !!u && !!partner?.includes(u.manager.id))(units.get(id));
+  const jobs = partner ? dated.filter(({ t }) => scopeUnitIds(t.scope).length > 0 && scopeUnitIds(t.scope).every(theirs)) : dated;
   const cases = jobs.flatMap(({ t }) => (t.case ? [t.case.id] : []));
   const guests = new Map((await em.find(CaseSchema, { id: { $in: cases } }, { fields: ["id", "reservation"] })).flatMap((c) => (c.reservation ? [[c.id, c.reservation.id] as const] : [])));
   const stays = new Map((await em.find(ReservationSchema, { id: { $in: [...guests.values()] } }, { fields: ["id", "guest"] })).map((r) => [r.id, r.guest.fullName.split(" ")[0] ?? null]));
