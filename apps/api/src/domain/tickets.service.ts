@@ -1,3 +1,4 @@
+import { isOff } from "./stays.js";
 import { roomOf } from "./room.js";
 import { MONEY_LEAD_KINDS } from "./people.js";
 import { LockMode } from "@mikro-orm/core";
@@ -5,7 +6,7 @@ import { EntityManager } from "@mikro-orm/postgresql";
 import { BadRequestException, ForbiddenException, Injectable, UnprocessableEntityException } from "@nestjs/common";
 import { OPEN_TICKET_STATUSES, TICKET_TRANSITIONS } from "@stayfix/contracts";
 import type * as C from "@stayfix/contracts";
-import { CaseSchema, ConversationSchema, DecisionSchema, EventSchema, ReservationChargeSchema, ReservationSchema, StaffSchema, TeamMemberSchema, TicketSchema, UnitSchema, type Staff, type Ticket } from "../entities/index.js";
+import { CaseSchema, ConversationSchema, DecisionSchema, EventSchema, ReservationChargeSchema, ReservationSchema, PersonSchema, TeamMemberSchema, TicketSchema, UnitSchema, type Person, type Ticket } from "../entities/index.js";
 import { DocumentSchema } from "../documents/document.entity.js";
 import { answerDecision, askDecision } from "./decisions.js";
 import { FALLBACK_PLAYBOOK_ID } from "@stayfix/playbook";
@@ -131,14 +132,14 @@ export class TicketsService {
       // The conversation is read under a share lock, so a takeover running now finishes first (and
       // then sees this ticket) or waits for it.
       const answering =
-        kase && input.team === "guest_comms" && input.playbookStep !== HANDOVER_STEP
+        kase && input.team === "guest_communication" && input.playbookStep !== HANDOVER_STEP
           ? await em.findOne(ConversationSchema, kase.conversation.id, { lockMode: LockMode.PESSIMISTIC_READ })
           : null;
       const by: C.Actor | null =
         ((r) => (r?.assigneeId ? { type: "staff" as const, staffId: r.assigneeId, name: r.assigneeName ?? r.assigneeId } : null))(answering ? roomOf(answering) : null);
       const [{ n }] = await em.getConnection().execute<{ n: string }[]>("select nextval('ticket_key_seq') as n", [], "all", em.getTransactionContext());
       const t = em.create(TicketSchema, {
-        id: newId("tkt"),
+        id: newId("job"),
         key: `SF-${n}`,
         case: caseId,
         title: input.title,
@@ -160,7 +161,7 @@ export class TicketsService {
       // The person answering takes it, when they may (a colleague of this job's manager).
       if (by?.type === "staff") {
         const pool = await this.poolFor(em, t, by);
-        if (pool.has(by.staffId)) t.assignee = await em.findOneOrFail(StaffSchema, { id: by.staffId });
+        if (pool.has(by.staffId)) t.assignee = await em.findOneOrFail(PersonSchema, { id: by.staffId });
       }
       await em.flush();
       emit(makeEvent("ticket.created", actor, keys(t)));
@@ -212,8 +213,8 @@ export class TicketsService {
   private async mayWaitFor(em: EntityManager, kase: { id: string; status: C.CaseStatus; reservation?: { id: string } | null }, except: string | null): Promise<void> {
     const r = kase.reservation ? await em.findOne(ReservationSchema, kase.reservation.id, { populate: ["unit"] }) : null;
     const c = await em.findOne(CaseSchema, kase.id, { fields: ["unit", "status"] });
-    const first = r?.guest.name.split(" ")[0] ?? "The guest";
-    const left = !r || r.status === "checked_out" || r.status === "cancelled" || r.checkOut <= new Date() || (!!c && r.unit.id !== c.unit.id) || c?.status === "resolved" || c?.status === "closed";
+    const first = r?.guest.fullName.split(" ")[0] ?? "The guest";
+    const left = !r || isOff(r.lifecycleState) || r.checkOutAt <= new Date() || (!!c && r.unit.id !== c.unit.id) || c?.status === "resolved" || c?.status === "closed";
     if (left) throw new BadRequestException(`${first} is no longer in the apartment: nobody waits for this job`);
     const waited = waitedForOf((await em.find(TicketSchema, { case: kase.id, guestFacing: true })).filter((x) => x.id !== except));
     if (waited) throw new BadRequestException(`${first} already waits for “${waited.title}”.`);
@@ -294,7 +295,7 @@ export class TicketsService {
     const t = await em.findOne(TicketSchema, byIdOrKey(id), { populate: ["case", "case.unit"] });
     if (!t?.playbookStep?.startsWith("pay_refund:") || actor.type === "system") return;
     const manager = t.case?.unit.manager.id;
-    const lead = actor.type === "staff" && !!manager && (await em.count(TeamMemberSchema, { team: { manager, kind: { $in: [...MONEY_LEAD_KINDS] } }, staff: actor.staffId, role: "lead" })) > 0;
+    const lead = actor.type === "staff" && !!manager && (await em.count(TeamMemberSchema, { team: { manager, kind: { $in: [...MONEY_LEAD_KINDS] } }, person: actor.staffId, role: "lead" })) > 0;
     if (!lead) throw new ForbiddenException("Only a lead cancels the job to pay a refund");
   }
 
@@ -430,14 +431,14 @@ export class TicketsService {
    * said. Refused with 422 "Who is X? Pick a colleague." when it is nobody this job may go to, or more
    * than one.
    */
-  private async colleagueFor(em: EntityManager, t: Ticket, input: C.AssignTicket, actor: C.Actor): Promise<Staff | null | undefined> {
+  private async colleagueFor(em: EntityManager, t: Ticket, input: C.AssignTicket, actor: C.Actor): Promise<Person | null | undefined> {
     const said = input.assigneeId !== undefined ? input.assigneeId : input.assignee;
     if (said === undefined) return undefined;
     if (said === null) return null;
     const pool = await this.poolFor(em, t, actor);
     const id = input.assigneeId !== undefined ? (pool.has(said) ? said : null) : colleagueNamed(pool, said, actorStaffId(actor), "name" in actor ? actor.name : undefined);
     if (!id) throw new UnprocessableEntityException(`Who is ${said}? Pick a colleague.`);
-    return em.findOneOrFail(StaffSchema, { id });
+    return em.findOneOrFail(PersonSchema, { id });
   }
 
   /**

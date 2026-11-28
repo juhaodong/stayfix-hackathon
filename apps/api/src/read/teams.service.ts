@@ -56,7 +56,7 @@ export class TeamsService {
         if (!isTeamCase(f, team, all, now)) continue;
         const w = work.get(team.id)!;
         const own = teamWorkOf(f, team.id);
-        if (waiting && teamFor(all, "guest_comms", f.city, f.managerId)?.id === team.id) w.guestsWaiting++;
+        if (waiting && teamFor(all, "guest_communication", f.city, f.managerId)?.id === team.id) w.guestsWaiting++;
         else if (own.some((t) => t.status === "blocked")) w.blocked++;
         else if (own.some((t) => t.status === "todo" && !t.assignee)) w.toPickUp++;
         // Its own work under way, or one of its people answering the guest.
@@ -78,7 +78,6 @@ export class TeamsService {
         leadId: t.leadId ?? null,
         onDutyId: t.onDutyId ?? null,
         about: t.about ?? null,
-        buildingWide: t.buildingWide,
         line: teamLine(wordsOf(t), now),
         work: w,
         ...teamWord(w),

@@ -1,6 +1,6 @@
 import { defineEntity, p, type InferEntity } from "@mikro-orm/core";
-import type { Actor, CaseStatus, DecisionKind, DecisionStatus, HandoverKind, PlaybookProgress, Priority, Severity, SuggestedChange, SuggestionStatus, TeamKind, TicketScope, TicketStatus } from "@stayfix/contracts";
-import { StaffSchema } from "./people.js";
+import type { Actor, PlanDepartment, CaseStatus, DecisionKind, DecisionStatus, HandoverKind, PlaybookProgress, Priority, Severity, SuggestedChange, SuggestionStatus, TeamKind, TicketScope, TicketStatus } from "@stayfix/contracts";
+import { PersonSchema } from "./people.js";
 import { UnitSchema } from "./places.js";
 import { ConversationSchema } from "./rooms.js";
 import { ReservationSchema } from "./stays.js";
@@ -65,7 +65,7 @@ export const TicketSchema = defineEntity({
     description: p.text(),
     team: p.string().$type<TeamKind>(),
     /** Who has it. */
-    assignee: () => p.manyToOne(StaffSchema).nullable().eager(),
+    assignee: () => p.manyToOne(PersonSchema).nullable().eager(),
     scope: p.json<TicketScope>(),
     status: p.string().$type<TicketStatus>(),
     priority: p.string().$type<Priority>(),
@@ -81,6 +81,19 @@ export const TicketSchema = defineEntity({
     ownerDecision: () => p.manyToOne(DecisionSchema).nullable().eager().strategy("select-in"),
     /** Only on the "asked for a person" ticket: why the guest needs a person. */
     handoverKind: p.string().$type<HandoverKind>().nullable(),
+    /** The cleaning and repair plan's number for an entry imported from it. */
+    jobId: p.integer().nullable().unique(),
+    department: p.string().$type<PlanDepartment>().default("maintenance"),
+    /** YYYY-MM-DD, local to the apartment. */
+    scheduledDate: p.string().nullable(),
+    /** HH:MM, local to the apartment. */
+    scheduledTime: p.string().nullable(),
+    finishedAt: p.datetime().nullable(),
+    /** What the person who did the work wrote. */
+    notes: p.text().nullable(),
+    /** Who the plan gives it to, by name (a cleaner, a technician company). */
+    assignees: p.json<string[]>().default([]),
+    reservation: () => p.manyToOne(ReservationSchema).nullable(),
     createdBy: p.json<Actor>(),
     createdAt: p.datetime().onCreate(() => new Date()),
     updatedAt: p.datetime().onCreate(() => new Date()).onUpdate(() => new Date()),

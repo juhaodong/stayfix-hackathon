@@ -63,14 +63,14 @@ export function colleagueReason(reason: string, ctx: ReasonContext): string | nu
 /** Team kinds as a colleague says them: as the team, before a noun, and alone. */
 const TEAM_WORDS: { kind: string; team: string; adjective: string; alone: string }[] = [
   { kind: "guest[_ ]comms?", team: "guest communication team", adjective: "guest communication", alone: "guest communication" },
-  { kind: "local_ops", team: "local team", adjective: "local team", alone: "the local team" },
+  { kind: "property_management", team: "Property Management team", adjective: "Property Management", alone: "Property Management" },
 ];
 
 /**
- * Internal words as a colleague reads them: team kinds in plain words ("only guest_comms
- * tickets are open" → "only guest communication tickets are open", "a local_ops job" → "a local team
- * job", "the local_ops team" → "the local team", "give it to local_ops" → "give it to the local
- * team"), and any other snake_case word with spaces ("in_progress" → "in progress"). Pure.
+ * Internal words as a colleague reads them: team kinds in plain words ("only guest_communication
+ * tickets are open" → "only guest communication tickets are open", "a property_management job" → "a Property
+ * Management job", "the property_management team" → "the Property Management team", "give it to property_management"
+ * → "give it to Property Management"), and any other snake_case word with spaces ("in_progress" → "in progress"). Pure.
  */
 export function plainWords(text: string): string {
   let out = text;

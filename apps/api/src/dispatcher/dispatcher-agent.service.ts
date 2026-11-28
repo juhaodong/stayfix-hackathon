@@ -223,7 +223,7 @@ export class DispatcherAgentService implements OnModuleDestroy {
     const playbook = playbookFor(c.playbookId);
     // Nobody to move after a move.
     const free = moved ? [] : await this.relocation.options(caseId);
-    const unit = await this.apartments.detail(ctx.unit.code);
+    const unit = await this.apartments.detail(ctx.unit.idReference);
     const papers = await this.em.fork().find(DocumentSchema, { case: caseId, status: { $ne: "planned" } }, { orderBy: { createdAt: "asc" } });
 
     // Everything in the apartment's local time, so the agent's reasons read right to staff there.
@@ -243,20 +243,20 @@ export class DispatcherAgentService implements OnModuleDestroy {
     };
 
     // The time it is in the apartment's zone, as the brief's "Now:" says it: an aside stating it is dropped.
-    const names: ReasonContext = { tickets: [...own, ...nearby], stayCode: ctx.reservation?.code ?? null, nextArrivalCode: ctx.nextArrival?.code ?? null, clock: { now: new Date(), timeZone: timeZoneOf(ctx.unit.city) } };
+    const names: ReasonContext = { tickets: [...own, ...nearby], stayCode: ctx.reservation?.externalId ?? null, nextArrivalCode: ctx.nextArrival?.externalId ?? null, clock: { now: new Date(), timeZone: timeZoneOf(ctx.unit.city) } };
     const brief = [
       // Plain words, nothing a reason could copy as a clock aside; every time below is the apartment's.
       `Now: ${nowText(ctx.unit.city)}. Every time below is the apartment's. Do not write the current time in a reason.`,
       trigger ? `Latest: ${trigger}` : null,
       ``,
       `Case ${c.id}: ${c.summary} (playbook ${playbook.id}, severity ${c.severity}, status ${c.status})`,
-      `Apartment ${ctx.unit.code} in ${ctx.building.name}, ${ctx.building.city}`,
+      `Apartment ${ctx.unit.idReference} in ${ctx.building.name}, ${ctx.building.city}`,
       ctx.reservation
-        ? `The guest in house: ${ctx.reservation.guest.name}, ${ctx.reservation.guests} guests, checks out ${at(ctx.reservation.checkOut)}`
+        ? `The guest in house: ${ctx.reservation.guest.fullName}, ${ctx.reservation.guest.composition.numberOfGuests} guests, checks out ${at(ctx.reservation.checkOutAt)}`
         : moved
           ? `The guest was moved to another apartment: nobody stays in this one now. The work left here is for the next guests.`
           : `No guest: a team found this problem (team case)`,
-      `Next arrival: ${ctx.nextArrival ? `the next guests check in ${at(ctx.nextArrival.checkIn)}` : "none soon"}`,
+      `Next arrival: ${ctx.nextArrival ? `the next guests check in ${at(ctx.nextArrival.checkInAt)}` : "none soon"}`,
       `Managed by ${unit.manager.name} (${unit.manager.kind === "first_party" ? "Arbio itself" : "a partner property manager with its own teams"})`,
       `Owner: ${unit.owner.name}; repairs above €${unit.owner.approvalLimitEur} need their OK`,
       moved ? null : `Free apartments for this guest for the rest of the stay: ${free.length ? free.map((o) => `${o.code} (${o.bedrooms}-bedroom, ${o.address}${o.sameBuilding ? ", same building" : ""}${o.openIssues ? `, ${o.openIssues} open issue(s)` : ""})`).join("; ") : "none"}`,

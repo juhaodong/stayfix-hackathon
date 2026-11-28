@@ -4,7 +4,7 @@ import type { AttachmentRef, Conversation as ConversationDto, ConversationMode, 
 /** Whose file it is: a message's photo, an apartment file, a floor's tracing underlay or a marker's photo. */
 export type AttachmentOwnerKind = "message" | "apartment_file" | "floor_underlay" | "marker_photo";
 import { ReservationSchema } from "./stays.js";
-import { StaffSchema } from "./people.js";
+import { PersonSchema } from "./people.js";
 
 /** Rooms: conversations, their messages, photos and translations. */
 
@@ -20,6 +20,10 @@ export const ConversationSchema = defineEntity({
     people: () => p.oneToMany(ConversationMemberSchema).mappedBy("conversation").eager(),
     /** The language the guest writes, from their messages. */
     language: p.string().nullable(),
+    /** For a conversation imported from the channel manager: its id there, its source and the channel's type ("airbnb"). */
+    externalId: p.string().nullable(),
+    source: p.string().nullable(),
+    channelType: p.string().nullable(),
     createdAt: p.datetime().onCreate(() => new Date()),
   },
 });
@@ -38,7 +42,7 @@ export const ConversationMemberSchema = defineEntity({
     conversation: () => p.manyToOne(ConversationSchema).deleteRule("cascade"),
     kind: p.string().$type<"guest" | "staff" | "agent">(),
     /** The colleague; their membership goes with their staff row. */
-    staff: () => p.manyToOne(StaffSchema).nullable().eager().deleteRule("cascade"),
+    staff: () => p.manyToOne(PersonSchema).nullable().eager().deleteRule("cascade"),
     /** An agent's id ("fixie"); null for the guest and colleagues. */
     agentId: p.string().nullable(),
     /** Why they are here, when it is said: "answers", "job", "asked"; free for now. */
@@ -72,7 +76,7 @@ export const MessageSchema = defineEntity({
      */
     audience: p.string().$type<MessageAudience>().default("everyone"),
     /** The colleague (a `staff` row) who alone reads it; its id, as the DTO carries it. */
-    privateTo: () => p.manyToOne(StaffSchema).mapToPk().nullable().fieldName("private_to").deleteRule("cascade"),
+    privateTo: () => p.manyToOne(PersonSchema).mapToPk().nullable().fieldName("private_to").deleteRule("cascade"),
     /** Where Fixie's answer came from in the apartment's files: [{ fileId, page }]. */
     sources: p.json<MessageSource[]>().nullable(),
     /** A plan card Fixie sent with it: `{ type: "plan", markerId }`. */
@@ -109,6 +113,13 @@ export const MessageSchema = defineEntity({
     filledValues: p.json<string[]>().nullable(),
     /** The quick reply the guest tapped. */
     chip: p.string().nullable(),
+    /** Who sent it, as the channel manager names them: "Auto-reply", "Arbio (automatic message)" or a colleague. */
+    sentBy: p.string().nullable(),
+    /** Sent by an automation (the automatic replies, the booking confirmation, the check-in message). */
+    isAutomation: p.boolean().default(false),
+    externalId: p.string().nullable(),
+    /** Attachments the channel manager describes without their bytes ("photo: black mould in bathroom ceiling corner"). */
+    attachmentNotes: p.json<{ type: string; description: string | null }[]>().nullable(),
     /** The guest's message this one answers (Fixie's update after a tapped answer answers that message, and only it). */
     answersMessageId: p.string().nullable(),
     createdAt: p.datetime().onCreate(() => new Date()),

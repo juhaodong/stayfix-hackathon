@@ -1,3 +1,4 @@
+import { OFF_STATES } from "../domain/stays.js";
 import { EntityManager } from "@mikro-orm/postgresql";
 import { Injectable, NotFoundException } from "@nestjs/common";
 import type * as C from "@stayfix/contracts";
@@ -136,7 +137,7 @@ export class JobViewService {
     const c = await em.findOne(CaseSchema, { conversation: conversationId, origin: "team" }, { populate: ["unit", "unit.building"], orderBy: { createdAt: "desc" } });
     if (!c) return null;
     const tickets = await em.find(TicketSchema, { case: c.id }, { orderBy: { createdAt: "asc" } });
-    return { caseId: c.id, summary: c.summary, status: c.status, place: c.wholeBuilding ? c.unit.building.name : c.unit.code, tickets: await this.views(em, tickets) };
+    return { caseId: c.id, summary: c.summary, status: c.status, place: c.wholeBuilding ? c.unit.building.name : c.unit.idReference, tickets: await this.views(em, tickets) };
   }
 
   /** Views of these jobs (the jobs' room lines read the same model as everything else). */
@@ -156,9 +157,9 @@ export class JobViewService {
     const [built, teams, units, buildings, locations] = await Promise.all([
       this.build(em, rows, now),
       loadTeams(em),
-      em.find(UnitSchema, {}, { fields: ["id", "code", "building", "manager"] }),
+      em.find(UnitSchema, {}, { fields: ["id", "idReference", "building", "manager"] }),
       em.find(BuildingSchema, {}),
-      em.find(StaffLocationSchema, { staff: { shareLocation: true }, at: { $gte: new Date(now.getTime() - TECHNICIAN_HIDDEN_AFTER_MS) } }, { populate: ["staff"] }),
+      em.find(StaffLocationSchema, { person: { shareLocation: true }, at: { $gte: new Date(now.getTime() - TECHNICIAN_HIDDEN_AFTER_MS) } }, { populate: ["person"] }),
     ]);
     const v = await loadViewer(em, viewer, query, teams);
 
@@ -172,6 +173,7 @@ export class JobViewService {
         id: t.id,
         key: t.key,
         title: t.title,
+        department: t.department,
         status: t.status,
         priority: t.priority,
         dueAt: t.dueAt?.toISOString() ?? null,
@@ -191,7 +193,7 @@ export class JobViewService {
         facts: t.status === "done" ? { ...jv.facts, guestWaitingSince: null } : jv.facts,
       };
       managed.set(job.id, job);
-      if ((!query.city || job.place.city === query.city) && inJobScope(job, query.scope, v)) jobs.push(job);
+      if ((!query.city || job.place.city === query.city) && (!query.department || t.department === query.department) && inJobScope(job, query.scope, v)) jobs.push(job);
     }
 
     const managerBuildings = query.manager ? new Set(units.filter((u) => u.manager.id === query.manager).map((u) => u.building.id)) : null;
@@ -217,8 +219,8 @@ export class JobViewService {
     const out: C.TechnicianOnMap[] = [];
     for (const l of locations) {
       if (l.lat == null || l.lng == null || !l.at) continue;
-      const staffId = l.staff.id;
-      if (!seesTechnician(staffId, viewer, teams, manager) || !onDutyOf(teams, working, staffId, l.staff, now)) continue;
+      const staffId = l.person.id;
+      if (!seesTechnician(staffId, viewer, teams, manager) || !onDutyOf(teams, working, staffId, l.person, now)) continue;
       const name = staffName(teams, staffId);
       if (!name) continue;
       const team = teams.find((t) => t.people.some((p) => p.id === staffId) && (!manager || t.manager.id === manager));
@@ -260,8 +262,8 @@ export class JobViewService {
     const buildingIds = [...new Set([...tickets.flatMap((t) => (t.scope.kind === "building" ? [t.scope.buildingId] : [])), ...units.map((u) => u.building.id)])];
     const buildings = await em.find(BuildingSchema, { id: { $in: buildingIds } });
     const reservations = await em.find(ReservationSchema, { id: { $in: cases.flatMap((c) => (c.reservation ? [c.reservation.id] : [])) } });
-    const arrivals = await em.find(ReservationSchema, { unit: { $in: cases.map((c) => c.unit.id) }, status: "upcoming", checkIn: { $gt: now } }, { orderBy: { checkIn: "asc" } });
-    const nextArrival = (unitId: string) => arrivals.find((r) => r.unit.id === unitId)?.checkIn.toISOString() ?? null;
+    const arrivals = await em.find(ReservationSchema, { unit: { $in: cases.map((c) => c.unit.id) }, lifecycleState: { $nin: OFF_STATES }, checkInAt: { $gt: now } }, { orderBy: { checkInAt: "asc" } });
+    const nextArrival = (unitId: string) => arrivals.find((r) => r.unit.id === unitId)?.checkInAt.toISOString() ?? null;
     const unit = new Map(units.map((u) => [u.id, u]));
     const building = new Map(buildings.map((b) => [b.id, b]));
     const kase = new Map(cases.map((c) => [c.id, c]));
@@ -274,7 +276,7 @@ export class JobViewService {
       const city = us[0]?.city ?? "";
       const buildingId = t.scope.kind === "building" ? t.scope.buildingId : (us[0]?.building.id ?? null);
       const b = buildingId ? building.get(buildingId) : undefined;
-      const label = t.scope.kind === "building" ? `${b?.name ?? "Building"} (${us.length} apts)` : (us[0]?.code ?? "?");
+      const label = t.scope.kind === "building" ? `${b?.name ?? "Building"} (${us.length} apts)` : (us[0]?.idReference ?? "?");
       // A team case's job stays "not from a guest".
       const c = t.case ? kase.get(t.case.id) : undefined;
       const guestCase = c && c.origin !== "team" ? c : undefined;
@@ -285,11 +287,11 @@ export class JobViewService {
       const dto = toTicketDto(t);
       const view: C.JobView = {
         ...dto,
-        place: { label, city: city || b?.city || "", unitCodes: us.map((u) => u.code), buildingId, buildingName: b?.name ?? null },
+        place: { label, city: city || b?.city || "", unitCodes: us.map((u) => u.idReference), buildingId, buildingName: b?.name ?? null },
         case: guestCase
           ? { id: guestCase.id, key: guestCase.key, playbookId: guestCase.playbookId ?? null, summary: guestCase.summary, severity: guestCase.severity, status: guestCase.status, conversationId: guestCase.conversation.id, guestStatus: guestCase.guestStatus ?? null, nextArrivalAt: nextArrival(guestCase.unit.id) }
           : null,
-        guest: r ? { name: r.guest.name, reservationCode: r.code, language: r.guest.language } : null,
+        guest: r ? { name: r.guest.fullName, reservationCode: r.externalId, language: r.guest.preferredLanguage } : null,
         owner: owner ? toTeamDto(owner) : null,
         manager: manager ? { id: manager.id, name: manager.name, kind: manager.kind } : null,
         person: t.assignee ? { id: t.assignee.id, name: t.assignee.name, ...(t.assignee.avatarUrl ? { avatarUrl: t.assignee.avatarUrl } : {}) } : null,

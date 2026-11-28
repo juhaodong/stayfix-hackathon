@@ -1,5 +1,5 @@
 import { Body, Controller, Post, Res } from "@nestjs/common";
-import type { Actor } from "@stayfix/contracts";
+import { TeamKind, type Actor } from "@stayfix/contracts";
 import { pipeUIMessageStreamToResponse, type UIMessage } from "ai";
 import type { Response } from "express";
 import { z } from "zod";
@@ -15,7 +15,7 @@ const AssistantRequest = z
       .object({ path: z.string(), ticketKey: z.string().optional(), conversationId: z.string().optional(), apartmentCode: z.string().optional(), playbookId: z.string().max(80).optional(), playbookStep: z.string().max(80).optional() })
       .optional(),
     /** The caller's board query: Fixie reads and links only what that board can show. */
-    board: z.object({ manager: z.string().optional(), team: z.enum(["guest_comms", "cleaning", "maintenance", "local_ops"]).optional() }).loose().optional(),
+    board: z.object({ manager: z.string().optional(), team: TeamKind.optional() }).loose().optional(),
   })
   .loose();
 

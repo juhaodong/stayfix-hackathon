@@ -77,7 +77,7 @@ export function withdrawalScope(e: C.DomainEvent): WithdrawalScope | null {
  */
 export function moveScoped(change: C.SuggestedChange): boolean {
   if (change.kind === "relocate") return true;
-  return change.kind === "create" && change.scope === "reservation" && change.team !== "guest_comms";
+  return change.kind === "create" && change.scope === "reservation" && change.team !== "guest_communication";
 }
 
 /**
@@ -92,7 +92,7 @@ export function firstTakenAt(events: Pick<C.DomainEvent, "type" | "at">[]): Date
 }
 
 /** The job is the one the guest waits for, and not guest communication's chat side or the hand-over. */
-export const waitedForJob = (t: Pick<Ticket, "guestFacing" | "playbookStep" | "team">) => t.guestFacing && t.playbookStep !== HANDOVER_STEP && t.team !== "guest_comms";
+export const waitedForJob = (t: Pick<Ticket, "guestFacing" | "playbookStep" | "team">) => t.guestFacing && t.playbookStep !== HANDOVER_STEP && t.team !== "guest_communication";
 
 /** The event types staleningCase may answer for: the log is searched by these first. */
 const STALENING_TYPES: C.DomainEvent["type"][] = [
@@ -313,7 +313,7 @@ export class SuggestionsService {
     return rows.map((s) => ({
       ...toSuggestionDto(s),
       caseSummary: s.case.summary,
-      unitCode: s.case.unit.code,
+      unitCode: s.case.unit.idReference,
       managerId: s.case.unit.manager.id,
       ticketKey: s.ticket?.key ?? null,
       ticketTitle: s.ticket?.title ?? null,

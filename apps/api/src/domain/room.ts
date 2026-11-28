@@ -5,7 +5,7 @@
  */
 import type { EntityManager } from "@mikro-orm/postgresql";
 import { FIXIE_MEMBER, type RoomMember } from "@stayfix/contracts";
-import { ConversationMemberSchema, StaffSchema, type Conversation, type ConversationMember } from "../entities/index.js";
+import { ConversationMemberSchema, PersonSchema, type Conversation, type ConversationMember } from "../entities/index.js";
 import { newId } from "./ids.js";
 
 export type Room = { members: RoomMember[]; assigneeId: string | null; assigneeName: string | null };
@@ -41,12 +41,12 @@ export const inRoom = (c: Conversation, id: string): boolean => !!rowOf(c, id);
  */
 export async function joinRoom(em: EntityManager, c: Conversation, member: RoomMember, opts: { role?: string | null; at?: Date } = {}): Promise<boolean> {
   if (inRoom(c, member.id)) return false;
-  const base = { id: newId("cm"), conversation: c, role: opts.role ?? null, answering: false, leftAt: null, ...(opts.at ? { joinedAt: opts.at } : {}) };
+  const base = { id: newId("cmb"), conversation: c, role: opts.role ?? null, answering: false, leftAt: null, ...(opts.at ? { joinedAt: opts.at } : {}) };
   if (member.id === FIXIE_MEMBER.id) {
     c.people.add(em.create(ConversationMemberSchema, { ...base, kind: "agent", staff: null, agentId: member.id }));
     return true;
   }
-  const staff = em.getUnitOfWork().getById(StaffSchema, member.id) ?? (await em.findOne(StaffSchema, { id: member.id }));
+  const staff = em.getUnitOfWork().getById(PersonSchema, member.id) ?? (await em.findOne(PersonSchema, { id: member.id }));
   if (!staff) return false;
   c.people.add(em.create(ConversationMemberSchema, { ...base, kind: "staff", staff, agentId: null }));
   return true;
@@ -54,7 +54,7 @@ export async function joinRoom(em: EntityManager, c: Conversation, member: RoomM
 
 /** The guest's own row, when the room is a guest's (written once, when the conversation starts). */
 export function guestJoins(em: EntityManager, c: Conversation): void {
-  c.people.add(em.create(ConversationMemberSchema, { id: newId("cm"), conversation: c, kind: "guest", staff: null, agentId: null, role: null, answering: false, leftAt: null }));
+  c.people.add(em.create(ConversationMemberSchema, { id: newId("cmb"), conversation: c, kind: "guest", staff: null, agentId: null, role: null, answering: false, leftAt: null }));
 }
 
 /** Take someone out of the room (they stop answering too). Returns whether they were in it. */

@@ -227,8 +227,8 @@ export class AssistantFactsService {
       if (f) refs.push({ kind: "ticket", label: key, caseId: f.id, tab: "fix" });
     }
     if (wanted.apartments.length) {
-      const units = await em.find(UnitSchema, { code: { $in: wanted.apartments } }, { fields: ["code", "manager"] });
-      for (const u of units) if (!asker.managers || asker.managers.includes(u.manager.id)) refs.push({ kind: "apartment", label: u.code, code: u.code });
+      const units = await em.find(UnitSchema, { idReference: { $in: wanted.apartments } }, { fields: ["idReference", "manager"] });
+      for (const u of units) if (!asker.managers || asker.managers.includes(u.manager.id)) refs.push({ kind: "apartment", label: u.idReference, code: u.idReference });
     }
     const byLabel = new Map<string, string[]>();
     for (const [caseId, labels] of wanted.cases) {

@@ -17,6 +17,7 @@ export class PeopleController {
   ) {}
 
   @Get("me")
+  @Access.external("their own")
   @Access.none("the caller themselves")
   async me(@CurrentActor() actor: C.Actor) {
     const id = staffOf(actor);

@@ -3,6 +3,7 @@
  *   pnpm --filter @stayfix/api build && node dist/try-agent.js BER-MIT-101 "There's no hot water"
  * Without ANTHROPIC_API_KEY it only checks the wiring (which tools the agent has).
  */
+import { staysNow } from "./domain/stays.js";
 import "reflect-metadata";
 import { EntityManager } from "@mikro-orm/postgresql";
 import { NestFactory } from "@nestjs/core";
@@ -25,7 +26,8 @@ try {
     console.log("ANTHROPIC_API_KEY not set — wiring check only.");
   } else {
     const em = app.get(EntityManager).fork();
-    const r = await em.findOneOrFail(ReservationSchema, { unit: { code: unitCode }, status: "in_house" });
+    const r = (await em.find(ReservationSchema, { unit: { idReference: unitCode } })).find((x) => staysNow(x, new Date()));
+    if (!r) throw new Error(`Nobody stays in ${unitCode} now`);
     const conv = await app.get(ConversationsService).findOrStart({ reservationId: r.id, channel: "app_chat" });
     await app.get(ConversationsService).post(conv.id, { role: "guest", text, audience: "everyone" }, { type: "guest" });
     const out = await concierge.generate([{ role: "user", content: text }], {

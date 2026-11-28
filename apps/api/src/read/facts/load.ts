@@ -10,7 +10,7 @@ import { FIXIE_MEMBER } from "@stayfix/contracts";
 import { FALLBACK_PLAYBOOK_ID, getPlaybook } from "@stayfix/playbook";
 import { type RefundMark } from "../../domain/refund-ask.js";
 import { timeZoneOf } from "../../domain/time.js";
-import { arrivesLater, staysNow } from "../../domain/stays.js";
+import { arrivesLater, staysNow, OFF_STATES } from "../../domain/stays.js";
 import { toSuggestionDto } from "../../domain/suggestions.service.js";
 import {
 CaseSchema,
@@ -87,8 +87,8 @@ export async function loadFacts(em: EntityManager, cases: Case[], now: Date, doc
   const placeUnits = (c: Case) => (c.wholeBuilding ? buildingUnits.filter((u) => u.building.id === unitById.get(c.unit.id)?.building.id).map((u) => u.id) : [c.unit.id]);
   const stays = await em.find(
     ReservationSchema,
-    { unit: { $in: [...new Set(cases.flatMap(placeUnits))] }, status: { $in: ["upcoming", "in_house"] }, checkOut: { $gt: now } },
-    { orderBy: { checkIn: "asc" } },
+    { unit: { $in: [...new Set(cases.flatMap(placeUnits))] }, lifecycleState: { $nin: OFF_STATES }, checkOutAt: { $gt: now } },
+    { orderBy: { checkInAt: "asc" } },
   );
   // Where moved guests went (usually where their reservation is now, already loaded).
   const relocatedIds = [...new Set(events.flatMap((e) => (e.payload.type === "reservation.relocated" ? [e.payload.toUnitId] : [])))];
@@ -99,7 +99,7 @@ export async function loadFacts(em: EntityManager, cases: Case[], now: Date, doc
     const cur = latestOf.get(x.conversation.id);
     if (!cur || x.createdAt.getTime() > cur.at) latestOf.set(x.conversation.id, { id: x.id, at: x.createdAt.getTime() });
   }
-  const relocatedTo = new Map((relocatedIds.length ? await em.find(UnitSchema, { id: { $in: relocatedIds } }, { fields: ["id", "code"] }) : []).map((u) => [u.id, u.code]));
+  const relocatedTo = new Map((relocatedIds.length ? await em.find(UnitSchema, { id: { $in: relocatedIds } }, { fields: ["id", "idReference"] }) : []).map((u) => [u.id, u.idReference]));
   const conv = new Map(convs.map((c) => [c.id, c]));
   const reservation = new Map(reservations.map((r) => [r.id, r]));
   const owner = new Map(owners.map((o) => [o.id, o]));
@@ -150,14 +150,14 @@ export async function loadFacts(em: EntityManager, cases: Case[], now: Date, doc
       // A document request is a colleague's paper, never solved by Fixie alone.
       solvedByFixie: c.kind !== DOCUMENT_REQUEST && solvedByFixie(c.status, c.origin ?? "guest", upToClosing.map((e) => e.actor)),
       wholeBuilding: c.wholeBuilding ?? false,
-      place: c.wholeBuilding ? u.building.name : u.code,
+      place: c.wholeBuilding ? u.building.name : u.idReference,
       unitId: u.id,
-      unitCode: u.code,
+      unitCode: u.idReference,
       city: u.city,
       timeZone: tz,
       managerId: u.manager.id,
       partnerName: u.manager.kind === "third_party" ? u.manager.name : null,
-      guest: r ? { name: r.guest.name, checkOut: r.checkOut, guests: r.guests, checkIn: r.checkIn, status: r.status } : null,
+      guest: r ? { name: r.guest.fullName, checkOut: r.checkOutAt, guests: r.guest.composition.numberOfGuests, checkIn: r.checkInAt, status: r.lifecycleState } : null,
       conversation: { id: cv.id, mode: cv.mode, ...roomOf(cv) },
       opener: opened && (opened.actor.type === "staff") ? opened.actor.name : null,
       firstGuestMessage: first(reportOf(guestMsgs, c.createdAt)),
@@ -165,7 +165,7 @@ export async function loadFacts(em: EntityManager, cases: Case[], now: Date, doc
       guestMessageTimes: guestMsgs.map((m) => m.createdAt),
       unansweredSince: unansweredSince(msgs),
       afterQuestion: afterQuestion(msgs, c.guestStatus ?? null),
-      closeWithoutAnswer: !!r && !CLOSED.includes(c.status) && own.some((t) => t.guestFacing && t.status === "done") && closeWithoutAnswerAllowed(msgs, c.guestStatus ?? null, r.checkOut, new Date()),
+      closeWithoutAnswer: !!r && !CLOSED.includes(c.status) && own.some((t) => t.guestFacing && t.status === "done") && closeWithoutAnswerAllowed(msgs, c.guestStatus ?? null, r.checkOutAt, new Date()),
       teamNotes: asks.filter((m) => m.conversation.id === cv.id && m.createdAt >= c.createdAt).map((m) => ({ text: m.text, at: m.createdAt })),
       refundMarks,
       tickets: own.map((t) => {
@@ -207,34 +207,34 @@ export async function loadFacts(em: EntityManager, cases: Case[], now: Date, doc
       suggestions: suggestions.filter((s) => s.case.id === c.id).map(toSuggestionDto),
       documents: documents.filter((d) => d.caseId === c.id),
       // Who arrives and who stays is a matter of time, never of the status alone (staysNow).
-      arrivals: atPlace.filter((s) => arrivesLater(s, now)).map((s) => ({ checkIn: s.checkIn, guests: s.guests })),
+      arrivals: atPlace.filter((s) => arrivesLater(s, now)).map((s) => ({ checkIn: s.checkInAt, guests: s.guest.composition.numberOfGuests })),
       movedTo: (() => {
         const moved = closedByMove(evs.filter((e) => e.caseId === c.id), closed);
         const to = moved?.payload.type === "reservation.relocated" ? moved.payload.toUnitId : null;
-        const code = to ? (to === r?.unit.id ? r.unit.code : relocatedTo.get(to)) : undefined;
+        const code = to ? (to === r?.unit.id ? r.unit.idReference : relocatedTo.get(to)) : undefined;
         return moved && code ? { unitCode: code, at: moved.at } : null;
       })(),
-      guestNowIn: r && r.unit.id !== c.unit.id ? r.unit.code : null,
+      guestNowIn: r && r.unit.id !== c.unit.id ? r.unit.idReference : null,
       releasedByMove: closedByMove(evs.filter((e) => e.caseId === c.id), closed) ? releasedByMove(evs, own) : null,
       latestInConversation: (latestOf.get(cv.id)?.id ?? c.id) === c.id,
       pulledIn: pulledInOf(evs, roomOf(cv).members),
-      guestCommsTeamId: teamFor(teams, "guest_comms", u.city, u.manager.id)?.id ?? null,
-      guestCommsPeople: (teamFor(teams, "guest_comms", u.city, u.manager.id)?.people ?? []).map((p) => ({ id: p.id, name: p.name })),
+      guestCommsTeamId: teamFor(teams, "guest_communication", u.city, u.manager.id)?.id ?? null,
+      guestCommsPeople: (teamFor(teams, "guest_communication", u.city, u.manager.id)?.people ?? []).map((p) => ({ id: p.id, name: p.name })),
       guestCommsOnDuty: (() => {
-        const gc = teamFor(teams, "guest_comms", u.city, u.manager.id);
+        const gc = teamFor(teams, "guest_communication", u.city, u.manager.id);
         const p = gc?.onDutyId ? (gc.people ?? []).find((x) => x.id === gc.onDutyId) : undefined;
         return p ? { id: p.id, name: p.name } : null;
       })(),
       urgentDetail: urgentDetailOf(
         fixieNotes.filter((m) => m.conversation.id === cv.id && m.createdAt >= c.createdAt && (!until || m.createdAt <= until)).map((m) => m.text),
         guestMsgs.filter((m) => m.createdAt >= c.createdAt).map((m) => m.text),
-        r?.guest.name ?? null,
+        r?.guest.fullName ?? null,
       ),
       // Other guests staying at the place now (the next ones, once checked in after a move).
       placeGuest: (() => {
         if (c.wholeBuilding) return null;
         const s = atPlace.find((x) => staysNow(x, now));
-        return s ? { name: s.guest.name, checkOut: s.checkOut } : null;
+        return s ? { name: s.guest.fullName, checkOut: s.checkOutAt } : null;
       })(),
       holdsAccepted: evs.flatMap((e) =>
         e.caseId === c.id && e.payload.type === "case.hold_accepted" ? [{ ticketId: e.payload.ticketId, eta: new Date(e.payload.eta), at: e.at }] : [],
@@ -242,9 +242,9 @@ export async function loadFacts(em: EntityManager, cases: Case[], now: Date, doc
       staying: (() => {
         if (c.wholeBuilding) return null;
         // A guest moved out is no longer staying here.
-        if (r && r.unit.id === c.unit.id && staysNow(r, now)) return { name: r.guest.name, checkOut: r.checkOut };
+        if (r && r.unit.id === c.unit.id && staysNow(r, now)) return { name: r.guest.fullName, checkOut: r.checkOutAt };
         const s = atPlace.find((x) => staysNow(x, now));
-        return s ? { name: s.guest.name, checkOut: s.checkOut } : null;
+        return s ? { name: s.guest.fullName, checkOut: s.checkOutAt } : null;
       })(),
     };
   });

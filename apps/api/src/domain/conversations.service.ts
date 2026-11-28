@@ -79,7 +79,7 @@ export class ConversationsService {
       const existing = await em.findOne(ConversationSchema, { reservation: input.reservationId, channel: input.channel }, { orderBy: { createdAt: "desc" } });
       if (existing) return toConversationDto(existing);
       const c = em.create(ConversationSchema, {
-        id: newId("conv"),
+        id: newId("cnv"),
         reservation: input.reservationId,
         channel: input.channel,
         mode: "agent",
@@ -277,7 +277,7 @@ export class ConversationsService {
    */
   async languageOf(conversationId: string, uow?: Uow): Promise<string> {
     const c = await (uow?.em ?? this.em.fork()).findOne(ConversationSchema, conversationId, { populate: ["reservation"] });
-    return c?.language ?? c?.reservation?.guest.language ?? "en";
+    return c?.language ?? c?.reservation?.guest.preferredLanguage ?? "en";
   }
 
   /** What the guest is shown for a rule line, fixed when it is posted. Colleagues keep `text`. */

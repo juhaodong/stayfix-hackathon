@@ -1,6 +1,7 @@
 import type { EntityManager } from "@mikro-orm/postgresql";
 import type { AccessLogKind, AccessSecretKind } from "@stayfix/contracts";
-import { AccessCodeSchema, AccessLogSchema } from "../entities/index.js";
+import { AccessCodeSchema, AccessLogSchema, LockAccessCodeSchema, ReservationSchema } from "../entities/index.js";
+import { randomInt } from "node:crypto";
 import { newId } from "./ids.js";
 import { open, seal } from "./secret-box.js";
 
@@ -48,12 +49,52 @@ export async function currentSecrets(em: EntityManager, unitIds: string[], now =
 export async function everySecretOf(em: EntityManager, unitIds: string[]): Promise<string[]> {
   if (!unitIds.length) return [];
   const rows = await em.find(AccessCodeSchema, { unit: { $in: unitIds } }, { fields: ["cipher", "which", "unit"] });
-  return rows.map((r) => open(r.cipher, bound(r.unit.id, r.which))).filter((s): s is string => !!s);
+  const stays = await em.find(ReservationSchema, { unit: { $in: unitIds } }, { fields: ["id"] });
+  return [...rows.map((r) => open(r.cipher, bound(r.unit.id, r.which))), ...(await lockCodesOf(em, stays.map((r) => r.id)))].filter((s): s is string => !!s);
 }
 
 export async function allSecrets(em: EntityManager): Promise<string[]> {
   const rows = await em.find(AccessCodeSchema, {}, { fields: ["cipher", "which", "unit"] });
-  return rows.map((r) => open(r.cipher, bound(r.unit.id, r.which))).filter((s): s is string => !!s);
+  const locks = await em.find(LockAccessCodeSchema, {}, { fields: ["cipher", "reservationId", "lock"] });
+  return [...rows.map((r) => open(r.cipher, bound(r.unit.id, r.which))), ...locks.map((l) => open(l.cipher, lockBound(l.lock.id, l.reservationId)))].filter((s): s is string => !!s);
+}
+
+const lockBound = (lockId: string, reservationId: string) => `${lockId}:${reservationId}`;
+
+async function lockCodesOf(em: EntityManager, reservationIds: string[]): Promise<(string | null)[]> {
+  if (!reservationIds.length) return [];
+  const rows = await em.find(LockAccessCodeSchema, { reservationId: { $in: reservationIds } }, { fields: ["cipher", "reservationId", "lock"] });
+  return rows.map((l) => open(l.cipher, lockBound(l.lock.id, l.reservationId)));
+}
+
+/** A reservation's code on one lock (`smart_locks.json` accessCodes): sealed, persisted without flushing. */
+export function setLockCode(
+  em: EntityManager,
+  input: { id: string; lockId: string; reservationId: string; code: string; validFrom: Date; validUntil: Date; status: string },
+): void {
+  em.create(LockAccessCodeSchema, {
+    id: input.id,
+    lock: input.lockId,
+    reservationId: input.reservationId,
+    cipher: seal(input.code, lockBound(input.lockId, input.reservationId)),
+    validFrom: input.validFrom,
+    validUntil: input.validUntil,
+    status: input.status,
+  });
+}
+
+/**
+ * The code a guest types at the doors at `at`: their personal code on the apartment's locks while it is
+ * valid, else the apartment's own door code (a building keypad's). Null when there is none.
+ */
+export async function guestDoorCode(em: EntityManager, r: { id: string; unitId: string }, at = new Date()): Promise<string | null> {
+  const [lock] = await em.find(
+    LockAccessCodeSchema,
+    { reservationId: r.id, validFrom: { $lte: at }, validUntil: { $gt: at }, status: { $ne: "revoked" } },
+    { orderBy: { validFrom: "desc" }, limit: 1 },
+  );
+  if (lock) return open(lock.cipher, lockBound(lock.lock.id, lock.reservationId));
+  return currentSecret(em, r.unitId, "door", at);
 }
 
 /**
@@ -85,7 +126,7 @@ export function logAccess(
   row: { unitId: string; which: AccessSecretKind | "steps"; kind: AccessLogKind; staffId?: string | null; detail?: string | null; reservationId?: string | null; at?: Date },
 ): void {
   em.create(AccessLogSchema, {
-    id: newId("alog"),
+    id: newId("alg"),
     unit: row.unitId,
     staff: row.staffId ?? null,
     which: row.which,
@@ -117,4 +158,15 @@ export async function noteGivenToStay(
     detail: `The ${SECRET_WORD[input.which]} was ${how} (${input.reservationCode}).`,
     at: input.at,
   });
+}
+
+/**
+ * Gives a reservation a new personal code on these locks from `from` to `until` (a guest moved into an
+ * apartment with smart locks). Returns the code, or null when there are no locks. Persists without flushing.
+ */
+export async function issueGuestCode(em: EntityManager, input: { reservationId: string; locks: string[]; from: Date; until: Date }): Promise<string | null> {
+  if (!input.locks.length) return null;
+  const code = String(randomInt(100_000, 1_000_000));
+  for (const lockId of input.locks) setLockCode(em, { id: newId("slc"), lockId, reservationId: input.reservationId, code, validFrom: input.from, validUntil: input.until, status: "active" });
+  return code;
 }

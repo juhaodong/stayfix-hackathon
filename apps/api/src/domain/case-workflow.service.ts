@@ -19,8 +19,9 @@ import { ConversationsService } from "./conversations.service.js";
 import { problemSince } from "./problem-words.js";
 import { EventBus, makeEvent, type Uow } from "./event-bus.js";
 import { toReservationDto, toUnitDto } from "./mappers.js";
-import { currentSecret, logAccess, noteGivenToStay } from "./access-codes.js";
-import { staysNow, doorCodeWindowOpen } from "./stays.js";
+import { currentSecret, guestDoorCode, logAccess, noteGivenToStay } from "./access-codes.js";
+import { staysNow, doorCodeWindowOpen, NO_NIGHTS, OFF_STATES, partyOf } from "./stays.js";
+import { appliancesOfUnit, buildingViewOf, guestUnitOf, PLACE_POPULATE, UNIT_PLACE, unitTimeZone } from "./places.js";
 import { withoutClockAsides } from "../dispatcher/reason.js";
 import { clockTime, localTimeLabel, timeZoneOf } from "./time.js";
 import { etaMissed, HANDOVER_STEP, TicketsService, waitedForOf } from "./tickets.service.js";
@@ -68,22 +69,17 @@ export interface DangerReply {
   /** Handled with nothing to say: the concierge does not run on this message either. */
   silent?: boolean;
 }
-const CASE_POPULATE = ["reservation", "unit", "unit.building"] as const;
+const CASE_POPULATE = ["reservation", ...PLACE_POPULATE.map((p) => `unit.${p}` as const)] as const;
 export { HANDOVER_STEP } from "./tickets.service.js";
 
 /** Who does the work, as the guest may hear it: a role, never a team or a name. */
-const ROLE: Record<C.TeamKind, string> = { maintenance: "A technician", cleaning: "A cleaner", local_ops: "A colleague", guest_comms: "A colleague" };
+const ROLE: Record<C.TeamKind, string> = { property_management: "A technician", cleaning: "A cleaner", guest_communication: "A colleague", guest_experience: "A colleague", central_ops: "A colleague", finops: "A colleague" };
 /**
  * The guest said it is not fixed and the job went back to the one who did it, by the job's
- * kind: on-site work ("It is back with the technician who worked on it. …"), work the local team does,
- * possibly from the office (a lock reset: no "on the way"), work done in the chat.
+ * kind: on-site work ("It is back with the technician who worked on it. …"), work done in the chat.
  */
 const notFixedBackLine = (job: Pick<Ticket, "team"> | Pick<C.Ticket, "team">): string =>
-  doneInChat(job)
-    ? genericGuestComms.notFixedBackInChat
-    : job.team === "local_ops"
-      ? genericGuestComms.notFixedBackLocal
-      : fill(genericGuestComms.notFixedBackOnSite, { role: ROLE[job.team].replace(/^An? /, "").toLowerCase() });
+  doneInChat(job) ? genericGuestComms.notFixedBackInChat : fill(genericGuestComms.notFixedBackOnSite, { role: ROLE[job.team].replace(/^An? /, "").toLowerCase() });
 export type ConfirmOutcome = "confirmed" | "reopened" | "person_called";
 
 /** The guest's messages after Fixie's "is it fixed?" (the rule line that is the status line now). */
@@ -118,7 +114,7 @@ const FIXIE_UPDATE: C.Actor = { type: "agent", agentId: "concierge" };
 const COLLEAGUE_SAID_MS = 5 * 60_000;
 
 /** Who comes, as the start of a sentence the guest reads: a role, never a team or a name. */
-const THE_ROLE: Record<C.TeamKind, string> = { maintenance: "The technician", cleaning: "The cleaner", local_ops: "Our colleague", guest_comms: "Our colleague" };
+const THE_ROLE: Record<C.TeamKind, string> = { property_management: "The technician", cleaning: "The cleaner", guest_communication: "Our colleague", guest_experience: "Our colleague", central_ops: "Our colleague", finops: "Our colleague" };
 
 /**
  * The guest's line while the time given has passed and the work has not started: the
@@ -212,7 +208,7 @@ export function fixedGuestLines(): string[] {
   for (const team of teams) {
     const roles = { role: ROLE[team], theRole: THE_ROLE[team], aRole: ROLE[team].replace(/^A/, "a") };
     for (const t of [g.escalatedByRole, g.ticketAcknowledgedByRole, g.etaSetByRole, g.resolvedCheckByRole, g.etaMissed, g.inProgress]) add(t, roles);
-    if (team !== "guest_comms" && team !== "local_ops") add(g.notFixedBackOnSite, { role: ROLE[team].replace(/^An? /, "").toLowerCase() });
+    if (team !== "guest_communication") add(g.notFixedBackOnSite, { role: ROLE[team].replace(/^An? /, "").toLowerCase() });
   }
   for (const t of [g.resolvedConfirmed, g.resolvedByStaff, g.timeWithdrawn, g.etaMissedNoRole, g.inProgressInChat, g.escalatedInChat, g.ticketAcknowledgedInChat, g.etaSetInChat, g.resolvedCheckInChat]) add(t);
   // the chat job's line, the hold in its parts, "not fixed", the approval, the answers to a tap, a close without the answer.
@@ -297,18 +293,17 @@ export class CaseWorkflowService {
   /** Full context for staff and staff-side agents. */
   async reservationContext(reservationId: string, now = new Date()): Promise<C.ReservationContext> {
     const em = this.em.fork();
-    const r = await em.findOneOrFail(ReservationSchema, reservationId, { populate: ["unit", "unit.building"] });
-    const next = await this.nextArrival(em, r.unit.id, r.id, r.checkIn);
-    const b = r.unit.building;
+    const r = await em.findOneOrFail(ReservationSchema, reservationId, { populate: UNIT_PLACE });
+    const next = await this.nextArrival(em, r.unit.id, r.id, r.checkInAt);
     return {
       reservation: toReservationDto(r),
       // Staff-side agents: never the door code; the Wi-Fi password only while this guest stays,
       // and every such reveal is logged.
       unit: toUnitDto(r.unit, { wifi: await this.wifiForStaffAgent(em, r, now) }),
-      building: { id: b.id, name: b.name, city: b.city, address: b.address },
+      building: buildingViewOf(r.unit.building),
       nextArrival: next ? toReservationDto(next) : null,
       openTickets: await this.tickets.list({ unitId: r.unit.id, status: "open" }),
-      localTime: localTimeLabel(now, timeZoneOf(r.unit.city)),
+      localTime: localTimeLabel(now, unitTimeZone(r.unit)),
     };
   }
 
@@ -317,7 +312,7 @@ export class CaseWorkflowService {
     if (!staysNow(r, now)) return null;
     const wifi = await currentSecret(em, r.unit.id, "wifi", now);
     if (!wifi) return null;
-    logAccess(em, { unitId: r.unit.id, which: "wifi", kind: "shown", reservationId: r.id, detail: `The Wi-Fi password was given to a staff-side assistant for ${r.code}.`, at: now });
+    logAccess(em, { unitId: r.unit.id, which: "wifi", kind: "shown", reservationId: r.id, detail: `The Wi-Fi password was given to a staff-side assistant for ${r.externalId}.`, at: now });
     await em.flush();
     return wifi;
   }
@@ -325,17 +320,16 @@ export class CaseWorkflowService {
   /** The same for a case without a guest (a team case): the apartment, its building and what is open there. */
   async unitContext(unitId: string, now = new Date()): Promise<Omit<C.ReservationContext, "reservation"> & { reservation: null }> {
     const em = this.em.fork();
-    const u = await em.findOneOrFail(UnitSchema, unitId, { populate: ["building"] });
-    const next = await em.findOne(ReservationSchema, { unit: u.id, checkIn: { $gte: now }, status: { $ne: "cancelled" } }, { orderBy: { checkIn: "asc" } });
-    const b = u.building;
+    const u = await em.findOneOrFail(UnitSchema, unitId, { populate: PLACE_POPULATE });
+    const next = await em.findOne(ReservationSchema, { unit: u.id, checkInAt: { $gte: now }, lifecycleState: { $nin: OFF_STATES } }, { orderBy: { checkInAt: "asc" } });
     return {
       reservation: null,
       // No guest: no secret at all.
       unit: toUnitDto(u),
-      building: { id: b.id, name: b.name, city: b.city, address: b.address },
+      building: buildingViewOf(u.building),
       nextArrival: next ? toReservationDto(next) : null,
       openTickets: await this.tickets.list({ unitId: u.id, status: "open" }),
-      localTime: localTimeLabel(now, timeZoneOf(u.city)),
+      localTime: localTimeLabel(now, unitTimeZone(u)),
     };
   }
 
@@ -397,7 +391,7 @@ export class CaseWorkflowService {
     if (!target) {
       if (!danger) throw new NotFoundException("No open case in this conversation. Call open_case first.");
       const said = (await this.lastGuestText(conversationId)) ?? "";
-      const first = danger.reservation?.guest.name.split(" ")[0] ?? "The guest";
+      const first = danger.reservation?.guest.fullName.split(" ")[0] ?? "The guest";
       await this.bus.run(async (uow) =>
         this.fixieNote(
           await uow.em.findOneOrFail(CaseSchema, danger.id, { populate: CASE_POPULATE }),
@@ -426,10 +420,10 @@ export class CaseWorkflowService {
   /** What the guest-facing agent may know (see GuestSafeContext). */
   async guestContext(scope: ConversationScope, now = new Date()): Promise<C.GuestSafeContext> {
     const em = this.em.fork();
-    const r = await em.findOneOrFail(ReservationSchema, scope.reservationId, { populate: ["unit", "unit.building"] });
-    const tz = timeZoneOf(r.unit.city);
+    const r = await em.findOneOrFail(ReservationSchema, scope.reservationId, { populate: UNIT_PLACE });
+    const tz = unitTimeZone(r.unit);
     const day = (d: Date) => new Intl.DateTimeFormat("en-CA", { timeZone: tz }).format(d); // YYYY-MM-DD
-    const next = await this.nextArrival(em, r.unit.id, r.id, r.checkIn);
+    const next = await this.nextArrival(em, r.unit.id, r.id, r.checkInAt);
     const open = await this.answeringCaseOf(scope.conversationId, em);
     // the move and the last case's outcome are facts, so the concierge never reads the stay
     // in the new apartment as if it had always been there, or "no open case" as "nothing was done".
@@ -442,34 +436,24 @@ export class CaseWorkflowService {
     // and the code valid for that stay: before check-in time, the one valid at check-in (a code changing at
     // the turnover is the new guest's), never one set for after they leave.
     const doorOpen = doorCodeWindowOpen(r, now, tz);
-    const door = doorOpen ? await currentSecret(em, r.unit.id, "door", now.getTime() < r.checkIn.getTime() ? r.checkIn : now) : null;
+    const door = doorOpen ? await guestDoorCode(em, { id: r.id, unitId: r.unit.id }, now.getTime() < r.checkInAt.getTime() ? r.checkInAt : now) : null;
     const wifi = staysNow(r, now) ? await currentSecret(em, r.unit.id, "wifi", now) : null;
-    const given = { unitId: r.unit.id, reservationId: r.id, reservationCode: r.code, how: "stay" as const, at: now };
+    const given = { unitId: r.unit.id, reservationId: r.id, reservationCode: r.externalId, how: "stay" as const, at: now };
     if (door) await noteGivenToStay(em, { ...given, which: "door" });
     if (wifi) await noteGivenToStay(em, { ...given, which: "wifi" });
     if (door || wifi) await em.flush();
     return {
       reservation: {
-        code: r.code,
-        guestName: r.guest.name,
-        language: r.guest.language,
-        checkIn: r.checkIn.toISOString(),
-        checkOut: r.checkOut.toISOString(),
-        guests: r.guests,
+        code: r.externalId,
+        guestName: r.guest.fullName,
+        language: r.guest.preferredLanguage,
+        checkIn: r.checkInAt.toISOString(),
+        checkOut: r.checkOutAt.toISOString(),
+        guests: partyOf(r),
+        composition: r.guest.composition,
       },
-      unit: {
-        code: r.unit.code,
-        name: r.unit.name,
-        city: r.unit.city,
-        timeZone: tz,
-        floor: r.unit.floor,
-        address: r.unit.building.address,
-        wifi: { ssid: r.unit.wifi.ssid, password: wifi },
-        access: { type: r.unit.access.type, instructions: r.unit.access.instructions, code: door },
-        appliances: r.unit.appliances.map(({ kind, model, location, selfHelpSteps }) => ({ kind, model, location, selfHelpSteps })),
-        houseRules: r.unit.houseRules,
-      },
-      nextArrivalAt: next?.checkIn.toISOString() ?? null,
+      unit: guestUnitOf(r.unit, { wifi, door }),
+      nextArrivalAt: next?.checkInAt.toISOString() ?? null,
       activeCase: open ? await this.guestCaseView(open.id) : null,
       localTime: localTimeLabel(now, tz),
       ...(move ? { movedFrom: { apartment: move.from, at: move.at.toISOString(), because: move.because } } : {}),
@@ -571,7 +555,7 @@ export class CaseWorkflowService {
       visit,
       // A danger's answers are the playbook's own in the guest's language.
       playbook: (await this.linesOf(c)).playbook,
-      appliances: c.unit.appliances,
+      appliances: appliancesOfUnit(c.unit),
       onDutyPhone: c.unit.manager.onDutyPhone,
       missed: !!visit && etaMissed(visit),
       // Approved with no time yet: the line is the approval's news, the headline not "Delayed".
@@ -945,11 +929,11 @@ export class CaseWorkflowService {
    */
   private async ensureHandover(c: LoadedCase, handover: C.EscalateCase["handover"], note: string | undefined, actor: C.Actor, uow: Uow, titled?: string): Promise<C.Ticket | null> {
     if (!c.reservation) return null; // a team case has no guest to answer
-    const first = c.reservation.guest.name.split(" ")[0]!;
+    const first = c.reservation.guest.fullName.split(" ")[0]!;
     const kind: C.HandoverKind = handover?.kind ?? "asked_for_person";
     const reason = asSentence(handover?.reason) ?? `${handoverTitle(kind, first)}.`;
     // A danger's own words for it: "Anna reports a smell of gas", not "says it is urgent".
-    const title = `${titled ?? handoverTitle(kind, first)} (${c.unit.code})`;
+    const title = `${titled ?? handoverTitle(kind, first)} (${c.unit.idReference})`;
     // Who is on duty is the guest communication team's (teams carry their people).
     const onDuty = await this.onDutyFor(uow.em, c);
     const added = onDuty ? await this.pullIn(c, onDuty, reason.replace(/[.!?]+$/, ""), actor, uow) : false;
@@ -968,7 +952,7 @@ export class CaseWorkflowService {
         caseId: c.id,
         title,
         description: `Take over the chat and answer the guest yourself.\n\nWhy: ${reason}${note ? `\n\nAgent's note: ${note}` : ""}`,
-        team: "guest_comms",
+        team: "guest_communication",
         scope: { kind: "reservation", reservationId: c.reservation.id, unitId: c.unit.id },
         priority: "p2",
         slaMinutes: HANDOVER_SLA_MINUTES,
@@ -1035,7 +1019,7 @@ export class CaseWorkflowService {
     const em = this.em.fork();
     const p = playbookFor(d.playbookId);
     const t = p.danger!.texts[lang];
-    const first = d.reservation?.guest.name.split(" ")[0] ?? "The guest";
+    const first = d.reservation?.guest.fullName.split(" ")[0] ?? "The guest";
     const quote = `“${text.trim().slice(0, 200)}”`;
     const colleague = conv.mode !== "agent";
     const view = await this.guestCaseView(d.id, em);
@@ -1174,7 +1158,7 @@ export class CaseWorkflowService {
 
   /** The safety message for this apartment: its country's numbers, where its stop valve is, in this language. */
   private safetyText(c: LoadedCase, p: Playbook, lang: DangerLang): string {
-    return safetyMessage(p.danger!.texts[lang], this.dangerFacts(p, c.unit.building, c.unit.appliances, lang));
+    return safetyMessage(p.danger!.texts[lang], this.dangerFacts(p, c.unit.building, appliancesOfUnit(c.unit), lang));
   }
 
   private dangerFacts(p: Playbook, building: { id: string; country?: string | null; gasEmergencyLine?: string | null }, appliances: C.Appliance[], lang: DangerLang): DangerFacts {
@@ -1200,7 +1184,7 @@ export class CaseWorkflowService {
       const p = playbookFor(playbookId);
       const t = p.danger!.texts[lang];
       const unit = conv.reservation!.unit;
-      const safety = safetyMessage(t, this.dangerFacts(p, unit.building, unit.appliances, lang));
+      const safety = safetyMessage(t, this.dangerFacts(p, unit.building, appliancesOfUnit(unit), lang));
       const texts = kind === "raise" ? [safety, nextMessage(t, null)] : [`${t.repeat}\n\n${safety}`];
       const messages: DangerReply["messages"] = [];
       for (const text of texts) {
@@ -1278,7 +1262,7 @@ export class CaseWorkflowService {
     const conv = await (uow?.em ?? this.em.fork()).findOne(ConversationSchema, conversationId, { populate: ["reservation"] });
     if (conv?.language) return dangerLangOf(conv.language);
     // Not known yet (a first message too short to tell): English or German by its words, else the profile.
-    return dangerWordsLang(latest) ?? dangerLangOf(conv?.reservation?.guest.language);
+    return dangerWordsLang(latest) ?? dangerLangOf(conv?.reservation?.guest.preferredLanguage);
   }
 
   /** What the guest hears when a person is pulled in: who answers, or that the team was told. */
@@ -1390,8 +1374,8 @@ export class CaseWorkflowService {
 
   /** The colleague on duty in the guest communication team that answers this apartment's guests. */
   private async onDutyFor(em: EntityManager, c: LoadedCase): Promise<C.RoomMember | null> {
-    const teams = await loadTeams(em, { kind: "guest_comms" });
-    const team = teamFor(teams, "guest_comms", c.unit.city, c.unit.manager.id);
+    const teams = await loadTeams(em, { kind: "guest_communication" });
+    const team = teamFor(teams, "guest_communication", c.unit.city, c.unit.manager.id);
     const p = team?.people?.find((x) => x.id === team.onDutyId);
     return p ? { id: p.id, name: p.name } : null;
   }
@@ -1428,7 +1412,7 @@ export class CaseWorkflowService {
       const conv = await this.conversations.setMode(conversationId, input, actor, uow);
       const c = await uow.em.findOne(CaseSchema, { conversation: conversationId, status: { $nin: ["resolved", "closed"] }, ...PROBLEM_CASES }, { orderBy: { createdAt: "desc" } });
       if (!c) return conv;
-      const open = (await uow.em.find(TicketSchema, { case: c.id, team: "guest_comms", status: { $in: [...OPEN_TICKET_STATUSES] } }, { orderBy: { createdAt: "asc" } })).filter(
+      const open = (await uow.em.find(TicketSchema, { case: c.id, team: "guest_communication", status: { $in: [...OPEN_TICKET_STATUSES] } }, { orderBy: { createdAt: "asc" } })).filter(
         (t) => t.playbookStep !== HANDOVER_STEP,
       );
       // Handing back (or handing to someone else): release what the one answering took this way and has not started.
@@ -1453,7 +1437,7 @@ export class CaseWorkflowService {
     const em = this.em.fork();
     const c = await em.findOne(CaseSchema, { conversation: conversationId, status: { $nin: ["resolved", "closed"] }, ...PROBLEM_CASES }, { orderBy: { createdAt: "desc" } });
     if (!c) return false;
-    const jobs = await em.find(TicketSchema, { case: c.id, assignee: actorStaffId(actor) ?? "", team: { $ne: "guest_comms" }, status: { $ne: "cancelled" } }, { fields: ["id", "playbookStep"] });
+    const jobs = await em.find(TicketSchema, { case: c.id, assignee: actorStaffId(actor) ?? "", team: { $ne: "guest_communication" }, status: { $ne: "cancelled" } }, { fields: ["id", "playbookStep"] });
     return jobs.some((t) => t.playbookStep !== HANDOVER_STEP);
   }
 
@@ -1604,7 +1588,7 @@ export class CaseWorkflowService {
       if (!opposite || !latest) return;
       const tap = await uow.em.findOne(MessageSchema, messageId, { fields: ["text"] });
       const c = await uow.em.findOneOrFail(CaseSchema, latest.id, { populate: ["reservation"] });
-      const who = c.reservation ? c.reservation.guest.name.split(" ")[0] : "The guest";
+      const who = c.reservation ? c.reservation.guest.fullName.split(" ")[0] : "The guest";
       const note =
         opposite === "closed"
           ? `${who} tapped “${tap?.text ?? "No"}” after the case was closed. Fixie asked ${who} to write what is still not right.`
@@ -1648,9 +1632,9 @@ export class CaseWorkflowService {
       const asked = await this.visitOf(em, c.id);
       if (asked?.status !== "done") return null;
       const said = await em.find(MessageSchema, { conversation: c.conversation.id, audience: "everyone" }, { orderBy: MESSAGE_ORDER });
-      if (!closeWithoutAnswerAllowed(said, c.guestStatus ?? null, c.reservation.checkOut, now)) return null;
+      if (!closeWithoutAnswerAllowed(said, c.guestStatus ?? null, c.reservation.checkOutAt, now)) return null;
       const who = actor.type === "staff" ? actor.name.split(" ")[0] : "A colleague";
-      const first = c.reservation.guest.name.split(" ")[0];
+      const first = c.reservation.guest.fullName.split(" ")[0];
       // After check-out a guest may have written something other than yes or no since the question:
       // that is not "without an answer", it is a close after they left.
       const wrote = afterQuestionMessages(said, c.guestStatus ?? null).length > 0;
@@ -1671,7 +1655,7 @@ export class CaseWorkflowService {
    */
   private async notFixedIn(c: LoadedCase, asked: Ticket, actor: C.Actor, uow: Uow, opts: { quote?: string } = {}): Promise<{ ticket: C.Ticket | null; line: string }> {
     const playbook = playbookFor(c.playbookId);
-    const first = c.reservation?.guest.name.split(" ")[0] ?? "The guest";
+    const first = c.reservation?.guest.fullName.split(" ")[0] ?? "The guest";
     const template = playbook.tickets.find((t) => t.id === asked.playbookStep);
     const now = new Date();
     const facts = template ? await this.facts(uow.em, c, { caseId: c.id, selfServeFailed: true, selfServeRounds: 1, guestRequestedHuman: false }, now) : null;
@@ -1730,7 +1714,7 @@ export class CaseWorkflowService {
   /** Values for {placeholders} in playbook texts. */
   vars(c: LoadedCase, playbook: Playbook, extra: Record<string, unknown> = {}, lang: DangerLang = "en"): Record<string, unknown> {
     const kind = playbook.selfServe?.appliance ?? playbook.danger?.appliance;
-    const appliance = kind ? c.unit.appliances.find((a) => a.kind === kind) : undefined;
+    const appliance = kind ? appliancesOfUnit(c.unit).find((a) => a.kind === kind) : undefined;
     // A danger's emergency numbers for the building's country (none guessed), and where to act, in the guest's language.
     const numbers = playbook.danger ? emergencyFor(playbook, c.unit.building) : null;
     // A number that cannot be read: the EU's 112 in its place, never a placeholder, and the error logged.
@@ -1738,9 +1722,9 @@ export class CaseWorkflowService {
     const texts = playbook.danger?.texts[lang];
     const where = (lang === "en" ? appliance?.location : appliance?.locations?.[lang]) ?? texts?.whereUnknown ?? "";
     return {
-      unit: { code: c.unit.code, name: c.unit.name },
-      reservation: { code: c.reservation?.code ?? "" },
-      guest: { name: c.reservation?.guest.name ?? "the team", first: c.reservation?.guest.name.split(" ")[0] ?? "The guest" },
+      unit: { code: c.unit.name, name: c.unit.name },
+      reservation: { code: c.reservation?.externalId ?? "" },
+      guest: { name: c.reservation?.guest.fullName ?? "the team", first: c.reservation?.guest.fullName.split(" ")[0] ?? "The guest" },
       case: { summary: c.summary },
       appliance: { model: appliance?.model ?? "unknown model", where },
       ...(playbook.danger ? { emergency: { fire: numbers?.fire ?? EU_EMERGENCY, gas: numbers?.gas ?? "" } } : {}),
@@ -1752,7 +1736,7 @@ export class CaseWorkflowService {
     // This problem's words only: an F28 in a case closed days ago does not escalate this one.
     const since = await problemSince(em, c.conversation.id, c.id, c.reservation ? (await this.lastMove({ conversationId: c.conversation.id, reservationId: c.reservation.id }, em))?.at : null);
     const guestMessages = await em.find(MessageSchema, { conversation: c.conversation.id, role: "guest", ...(since ? { createdAt: { $gt: new Date(since) } } : {}) }, { orderBy: MESSAGE_ORDER });
-    const next = await this.nextArrival(em, c.unit.id, c.reservation?.id ?? "", c.reservation?.checkIn ?? now);
+    const next = await this.nextArrival(em, c.unit.id, c.reservation?.id ?? "", c.reservation?.checkInAt ?? now);
     const earlier = await em.find(CaseSchema, { unit: c.unit.id, playbookId: c.playbookId, id: { $ne: c.id } }, { fields: ["createdAt"] });
     return {
       now,
@@ -1762,7 +1746,7 @@ export class CaseWorkflowService {
       selfServeRounds: input.selfServeRounds,
       guestRequestedHuman: input.guestRequestedHuman,
       guestText: guestMessages.map((m) => m.text).join("\n"),
-      nextCheckIn: next?.checkIn ?? null,
+      nextCheckIn: next?.checkInAt ?? null,
       previousSameTypeCases: earlier.map((e) => e.createdAt),
     };
   }
@@ -1770,8 +1754,8 @@ export class CaseWorkflowService {
   private nextArrival(em: EntityManager, unitId: string, reservationId: string, after: Date) {
     return em.findOne(
       ReservationSchema,
-      { unit: unitId, id: { $ne: reservationId }, checkIn: { $gte: after }, status: { $ne: "cancelled" } },
-      { orderBy: { checkIn: "asc" } },
+      { unit: unitId, id: { $ne: reservationId }, checkInAt: { $gte: after }, lifecycleState: { $nin: NO_NIGHTS } },
+      { orderBy: { checkInAt: "asc" } },
     );
   }
 }

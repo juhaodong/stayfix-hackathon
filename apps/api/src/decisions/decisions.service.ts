@@ -90,9 +90,9 @@ export class DecisionsService {
     const tickets = new Map((await em.find(TicketSchema, { id: { $in: rows.flatMap((d) => (d.ticketId ? [d.ticketId] : [])) } }, { fields: ["id", "title", "scope"] })).map((t) => [t.id, t]));
     const papers = new Map((await em.find(DocumentSchema, { id: { $in: rows.flatMap((d) => (d.documentId ? [d.documentId] : [])) } }, { fields: ["id", "title"] })).map((p) => [p.id, p]));
     const unitIds = [...new Set([...[...cases.values()].map((c) => c.unit.id), ...[...tickets.values()].flatMap((t) => scopeUnitIds(t.scope).slice(0, 1))])];
-    const units = new Map((await em.find(UnitSchema, { id: { $in: unitIds } }, { fields: ["id", "code"] })).map((u) => [u.id, u.code]));
+    const units = new Map((await em.find(UnitSchema, { id: { $in: unitIds } }, { fields: ["id", "idReference"] })).map((u) => [u.id, u.idReference]));
     const guests = forOwner
-      ? (await em.find(ReservationSchema, { id: { $in: [...cases.values()].flatMap((c) => (c.reservation ? [c.reservation.id] : [])) } }, { fields: ["id", "guest"] })).map((r) => r.guest.name)
+      ? (await em.find(ReservationSchema, { id: { $in: [...cases.values()].flatMap((c) => (c.reservation ? [c.reservation.id] : [])) } }, { fields: ["id", "guest"] })).map((r) => r.guest.fullName)
       : [];
     return rows.map((d) => {
       const c = d.case ? cases.get(d.case.id) : undefined;

@@ -25,7 +25,7 @@ export function workProgress(visit: Visit | null, missed = false, opts: { withdr
   if (visit.status === "blocked") return "on_hold";
   // A job passed to someone who has not accepted it is to do again (TicketsService.assign).
   const accepted = visit.status === "acknowledged";
-  if (visit.status === "in_progress" || (accepted && visit.team === "guest_comms")) return "started";
+  if (visit.status === "in_progress" || (accepted && visit.team === "guest_communication")) return "started";
   // A time that passed, or a time the guest was told that no longer holds: "Delayed".
   if (missed || opts.withdrawn) return "late";
   if (visit.eta || accepted) return "coming";

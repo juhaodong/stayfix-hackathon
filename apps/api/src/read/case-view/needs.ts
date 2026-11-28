@@ -274,7 +274,7 @@ export function needsOf(f: CaseFacts, viewer: Viewer, now: Date): NeedsYou[] {
   // Guest communication sees what touches the guest in house first when it ranks with the owner's
   // answer: the move before the warranty; everyone else the owner's answer first.
   const order = compareNeeds(main);
-  const guestFirst = (n: NeedsYou) => (viewer.team === "guest_comms" && n.rank === 5 && n.reason === "decision" ? 0 : 1);
+  const guestFirst = (n: NeedsYou) => (viewer.team === "guest_communication" && n.rank === 5 && n.reason === "decision" ? 0 : 1);
   return all.sort((a, b) => (a.rank ?? 9) - (b.rank ?? 9) || guestFirst(a) - guestFirst(b) || order(a, b));
 }
 
@@ -329,10 +329,10 @@ export function waitsForOf(f: CaseFacts, need: NeedsYou, now: Date): WaitsFor {
     case "guest_waiting": {
       const overdue = now.getTime() - need.since.getTime() >= LEAD_GUEST_WAIT_MS;
       const a = answererOf(f);
-      if (a) return { kind: "people", people: [{ id: a.id, name: a.name }], teamId: gc, teamKind: "guest_comms", overdue, overdueFor: "team" };
+      if (a) return { kind: "people", people: [{ id: a.id, name: a.name }], teamId: gc, teamKind: "guest_communication", overdue, overdueFor: "team" };
       const asked = f.pulledIn ?? [];
-      if (asked.length) return { kind: "people", people: asked.map((p) => ({ id: p.id, name: p.name })), teamId: gc, teamKind: "guest_comms", overdue, overdueFor: "team" };
-      return { kind: "team", teamId: gc, teamKind: "guest_comms", teamName: "Guest communication" };
+      if (asked.length) return { kind: "people", people: asked.map((p) => ({ id: p.id, name: p.name })), teamId: gc, teamKind: "guest_communication", overdue, overdueFor: "team" };
+      return { kind: "team", teamId: gc, teamKind: "guest_communication", teamName: "Guest communication" };
     }
     case "unassigned":
       return t ? { kind: "team", teamId: t.teamId, teamKind: t.team, teamName: t.teamName, urgent: need.rank === 0 } : deciders();
@@ -350,8 +350,8 @@ export function waitsForOf(f: CaseFacts, need: NeedsYou, now: Date): WaitsFor {
       if (need.guestDecision) {
         const who = need.decider ?? guestDeciderFor(f, now);
         return who.kind === "person"
-          ? { kind: "people", people: [{ id: who.id, name: who.name }], teamId: gc, teamKind: "guest_comms", overdue: now.getTime() - need.since.getTime() >= OWNER_REPLY_MS, overdueFor: "lead" }
-          : { kind: "team", teamId: gc, teamKind: "guest_comms", teamName: "Guest communication" };
+          ? { kind: "people", people: [{ id: who.id, name: who.name }], teamId: gc, teamKind: "guest_communication", overdue: now.getTime() - need.since.getTime() >= OWNER_REPLY_MS, overdueFor: "lead" }
+          : { kind: "team", teamId: gc, teamKind: "guest_communication", teamName: "Guest communication" };
       }
       const a = t?.ownerApproval;
       if (a?.status === "pending") return { kind: "owner", name: t!.ownerName ?? "The owner", overdue: now.getTime() - Date.parse(a.requestedAt) >= OWNER_REPLY_MS };
@@ -402,7 +402,7 @@ export function nextMoveOf(f: CaseFacts, need: NeedsYou, viewer: Viewer, now: Da
   const inRoom = !movedOut(f) && (f.conversation.members.some((m) => me(m.id) || me(m.name)) || me(f.conversation.assigneeId));
   const inCase = inRoom || openWorkOf(f).some((t) => isMine(t, viewer));
   const decides = (ids: string[], kinds: C.TeamKind[], guestSide: boolean) =>
-    leads(null, null) || inCase || ids.some((id) => viewer.teamIds?.includes(id)) || (!viewer.teamIds && !!viewer.team && kinds.includes(viewer.team)) || (guestSide && viewer.team === "guest_comms");
+    leads(null, null) || inCase || ids.some((id) => viewer.teamIds?.includes(id)) || (!viewer.teamIds && !!viewer.team && kinds.includes(viewer.team)) || (guestSide && viewer.team === "guest_communication");
   // The repair after the check is the lead's to know: the leads of the check's team and the
   // people who lead everything; nobody else's move.
   if (need.reason === "check_before_repair" && waits.kind === "team") return out(leads(waits.teamId, waits.teamKind) ? "you" : "none");
@@ -490,7 +490,7 @@ export function byUrgency(a: { need: NeedsYou; affected?: boolean; id?: string }
 export function inScope(f: CaseFacts, scope: C.BoardScope, viewer: Viewer, now = new Date()): boolean {
   if (scope === "all") return true;
   // A waiting guest is guest communication's, whatever tickets the case has.
-  if (scope === "team") return !viewer.team || f.tickets.some((t) => t.team === viewer.team) || (viewer.team === "guest_comms" && !!guestWaitingSince(f, now));
+  if (scope === "team") return !viewer.team || f.tickets.some((t) => t.team === viewer.team) || (viewer.team === "guest_communication" && !!guestWaitingSince(f, now));
   const me = (s: string | null | undefined) => !!s && (s === viewer.staffId || s === viewer.name);
   return (
     f.conversation.members.some((m) => me(m.id) || me(m.name)) ||
@@ -507,7 +507,7 @@ export function inScope(f: CaseFacts, scope: C.BoardScope, viewer: Viewer, now =
  */
 export function isTeamCase(f: CaseFacts, team: Pick<Team, "id" | "people">, teams: Team[], now: Date): boolean {
   if (teamWorkOf(f, team.id).length) return true;
-  if (teamFor(teams, "guest_comms", f.city, f.managerId)?.id !== team.id) return false;
+  if (teamFor(teams, "guest_communication", f.city, f.managerId)?.id !== team.id) return false;
   if (guestIsWaiting(f, now)) return true;
   const a = f.conversation.assigneeId;
   return !f.closedAt && !!a && (team.people ?? []).some((p) => p.id === a || p.name === a || p.name === f.conversation.assigneeName);

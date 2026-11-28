@@ -36,7 +36,7 @@ export function rulesSuggestion(
 
   const c = view.case;
   const playbook = c ? playbookFor(c.playbookId) : null;
-  const vars = { unit: { code: ctx.unit.code, name: ctx.unit.name }, guest: { name: first }, case: { summary: c?.summary ?? "" } };
+  const vars = { unit: { code: ctx.unit.idReference, name: ctx.unit.name }, guest: { name: first }, case: { summary: c?.summary ?? "" } };
   // The job the guest waits for (one definition, `waitedForOf`), while it is open.
   const waited = waitedForOf(d.tickets);
   const visit: JobView | undefined = waited && !["done", "cancelled"].includes(waited.status) ? waited : undefined;
@@ -108,7 +108,7 @@ export function rulesSuggestion(
   }
 
   // The fix won't come in time (blocked, waiting for the owner, or after checkout): offer a move.
-  const checkOut = Date.parse(ctx.reservation.checkOut);
+  const checkOut = Date.parse(ctx.reservation.checkOutAt);
   const stuck = visit && (visit.status === "blocked" || visit.ownerApproval?.status === "pending" || (visit.eta && Date.parse(visit.eta) > checkOut));
   const best = relocation.find((o) => o.openIssues === 0);
   if (c && stuck && best && c.status !== "resolved" && c.status !== "closed") {
@@ -123,8 +123,8 @@ export function rulesSuggestion(
     if (min >= 3) watchOuts.push(`${first} has been waiting ${min} min for an answer.`);
   }
   if (ctx.nextArrival) {
-    const inH = (Date.parse(ctx.nextArrival.checkIn) - now.getTime()) / HOUR;
-    if (inH > 0 && inH <= 48) watchOuts.push(`Next guest arrives in ${Math.round(inH)} h (${ctx.nextArrival.code}). It has to be fixed before then.`);
+    const inH = (Date.parse(ctx.nextArrival.checkInAt) - now.getTime()) / HOUR;
+    if (inH > 0 && inH <= 48) watchOuts.push(`Next guest arrives in ${Math.round(inH)} h (${ctx.nextArrival.externalId}). It has to be fixed before then.`);
   }
   const caseTicketIds = new Set(d.tickets.map((t) => t.id));
   for (const t of ctx.openTickets.filter((t) => !caseTicketIds.has(t.id)).slice(0, 2)) watchOuts.push(`Also open here: ${t.key} ${t.title}.`);
@@ -143,7 +143,7 @@ export function rulesSuggestion(
 }
 
 /** Who does the work, for a guest: a role. */
-export const ROLE: Record<string, string> = { maintenance: "a technician", cleaning: "a cleaner", local_ops: "a colleague", guest_comms: "a colleague" };
+export const ROLE: Record<string, string> = { property_management: "a technician", cleaning: "a cleaner", guest_communication: "a colleague", guest_experience: "a colleague", central_ops: "a colleague", finops: "a colleague" };
 
 /** What a guest would call an appliance kind. */
 const APPLIANCE_WORDS: Record<string, string> = {

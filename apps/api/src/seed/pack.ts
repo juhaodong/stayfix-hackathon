@@ -1,0 +1,82 @@
+import { readFileSync } from "node:fs";
+import { z } from "zod";
+import {
+  CityRecord,
+  EmailRecord,
+  KnowledgeRecord,
+  PackConversation,
+  PackMeta,
+  PersonRecord,
+  PlaceRecord,
+  PlanJobRecord,
+  PropertyRecord,
+  BuildingRecord,
+  ReservationRecord,
+  SmartLocksFile,
+  UnitRecord,
+  TeamKind,
+  type CheckInStep,
+} from "@stayfix/contracts";
+
+/**
+ * The data pack (`data/*.json`, unchanged) and our own additions to it (`data/stayfix/`): what the
+ * pack has no field for, such as a team's kind and lead, structured shifts and owners' terms.
+ */
+
+const file = (path: string): unknown => JSON.parse(readFileSync(new URL(`../../../../data/${path}`, import.meta.url), "utf8"));
+
+const ShiftJson = z.object({ days: z.array(z.number().int().min(0).max(6)), from: z.string(), to: z.string(), timeZone: z.string(), kind: z.enum(["shift", "on_call"]) });
+
+export const Overlay = z.object({
+  organisation: z.object({ name: z.string(), refundLimitEur: z.number().int(), onDutyPhone: z.string() }),
+  teams: z.record(
+    z.string(),
+    z.object({ kind: TeamKind, name: z.string(), city: z.string().nullable(), leadId: z.string().nullable(), onDutyId: z.string().nullable(), about: z.string(), members: z.array(z.string()).default([]) }),
+  ),
+  shifts: z.record(z.string(), z.array(ShiftJson)),
+  owners: z.record(z.string(), z.object({ approvalLimitEur: z.number().int(), emergencyRule: z.string().optional(), whoPays: z.string().optional(), contractEndsOn: z.iso.date().optional(), insurer: z.string().optional(), policyNumber: z.string().optional() })),
+  buildings: z.record(z.string(), z.object({ name: z.string(), district: z.string().nullable(), entrance: z.string().nullable() })),
+  unitCodes: z.record(z.string(), z.object({ keybox: z.string().optional() })),
+  positions: z.record(z.string(), z.object({ lat: z.number(), lng: z.number() })),
+});
+export type Overlay = z.infer<typeof Overlay>;
+
+export function readPack() {
+  const places = z.array(PlaceRecord).parse(file("properties.json"));
+  return {
+    meta: PackMeta.parse(file("_meta.json")),
+    cities: places.filter((p): p is CityRecord => p.layer === "city"),
+    properties: places.filter((p): p is PropertyRecord => p.layer === "property"),
+    buildings: places.filter((p): p is BuildingRecord => p.layer === "building"),
+    units: z.array(UnitRecord).parse(file("units.json")),
+    reservations: z.array(ReservationRecord).parse(file("reservations.json")),
+    conversations: z.array(PackConversation).parse(file("conversations.json")),
+    knowledge: z.array(KnowledgeRecord).parse(file("knowledge.json")),
+    people: z.array(PersonRecord).parse(file("people.json")),
+    jobs: z.array(PlanJobRecord).parse(file("cleaning_and_repairs.json")),
+    locks: SmartLocksFile.parse(file("smart_locks.json")),
+    emails: z.array(EmailRecord).parse(file("emails.json")),
+    overlay: Overlay.parse(file("stayfix/overlay.json")),
+  };
+}
+export type Pack = ReturnType<typeof readPack>;
+
+export const readStayfix = (name: string): unknown => file(`stayfix/${name}`);
+
+/** The IANA zone of a pack country. */
+export const ZONE_OF_COUNTRY: Record<string, string> = { DE: "Europe/Berlin", AT: "Europe/Vienna" };
+
+/**
+ * How far to move every time in the pack: a whole number of weeks, so the snapshot lands in the current
+ * week on the same weekday and time (the situations happen on a Saturday).
+ */
+export function weeksShift(snapshotAt: string, now = new Date()): number {
+  const week = 7 * 86_400_000;
+  return Math.round((now.getTime() - Date.parse(snapshotAt)) / week) * week;
+}
+
+/** A local date moved by the shift (whole days). */
+export const shiftDay = (ymd: string, shift: number): string => new Date(Date.parse(`${ymd}T12:00:00Z`) + shift).toISOString().slice(0, 10);
+
+/** The pack's check-in steps with every device code taken out: the codes live encrypted in `access_code`. */
+export const withoutCodes = (steps: CheckInStep[]): CheckInStep[] => steps.map((s) => ({ ...s, lock: { ...s.lock, defaultCode: null } }));

@@ -1,3 +1,5 @@
+import { purposeOf } from "../domain/stays.js";
+import { accessStepsOf, resolvedOf } from "../domain/places.js";
 import type * as C from "@stayfix/contracts";
 import { approvalOf } from "../domain/decisions.js";
 import { WHEN_WORK_DONE } from "@stayfix/contracts";
@@ -162,7 +164,7 @@ const repairOrder: CaseKind = {
   audience: "team",
   lineFollowsRecord: true,
   rule: (rec) => {
-    const t = repairTicket(rec) ?? rec.tickets.filter((x) => x.team !== "guest_comms").at(-1);
+    const t = repairTicket(rec) ?? rec.tickets.filter((x) => x.team !== "guest_communication").at(-1);
     if (!t) return null;
     if (t.status === "cancelled") return { ref: t.id, status: "dismissed", dismissLine: "The work was cancelled." };
     // Sent once someone has the work, or did it.
@@ -194,9 +196,9 @@ const repairOrder: CaseKind = {
         // Whoever stays there at the time of writing, by the clock: after a move, the next guests.
         guest: (() => {
           const here = stayingIn(rec, s.writtenAt);
-          return here ? { name: here.guest.name, guests: here.guests } : null;
+          return here ? { name: here.guest.fullName, guests: here.guest.composition.numberOfGuests } : null;
         })(),
-        access: rec.unit.access.instructions,
+        access: accessStepsOf(resolvedOf(rec.unit)).map((x) => `${x.title}: ${x.text}`).join(" "),
         approvalLimitEur: rec.owner.approvalLimitEur,
         emergencyRule: rec.owner.emergencyRule ?? null,
         whenDone: null,
@@ -281,7 +283,7 @@ const costApproval: CaseKind = {
         requestedAt: a.requestedAt,
         requestedBy: null, // no colleague's name on a paper for the owner
         checkedBy: null,
-        arrivals: { count: arrivals.length, firstAt: arrivals[0]?.checkIn.toISOString() ?? null },
+        arrivals: { count: arrivals.length, firstAt: arrivals[0]?.checkInAt.toISOString() ?? null },
         staying,
         blocked: t.status === "blocked",
         decision: a.status === "pending" || !a.decidedAt ? null : { approved: a.status === "approved", at: a.decidedAt, note: a.note },
@@ -291,16 +293,16 @@ const costApproval: CaseKind = {
 };
 
 /**
- * Who supplies the work: for a job on the building (the lift), the building's company for the case's
- * playbook; for an appliance, whoever services it. Null when nobody is on file.
+ * Who supplies the work: for a job on the building (the house door, the central heating), the building's
+ * management; for an appliance, whoever services it. Null when nobody is on file.
  */
 export function supplierOf(rec: CaseRecord, t?: Ticket | null) {
   const aboutBuilding = t?.scope.kind === "building" || rec.c.wholeBuilding;
-  const company = (rec.building.serviceCompanies ?? []).find((x) => x.playbook === rec.playbook.id);
-  if (aboutBuilding && company) return { name: company.name, line: company.line };
+  const m = rec.building.management;
+  if (aboutBuilding && m) return { name: m.name, line: `Building management${m.emergencyLine ? `, emergency line ${m.emergencyLine}` : m.phone ? `, ${m.phone}` : ""}` };
   const app = applianceOf(rec);
   if (app?.servicedBy) return { name: app.servicedBy, line: `Service partner for the ${applianceName(app)}` };
-  return company ? { name: company.name, line: company.line } : null;
+  return null;
 }
 
 /**
@@ -405,7 +407,7 @@ const supplierOrder: CaseKind = {
 function claimTicket(rec: CaseRecord): Ticket | null {
   // The job the guest waits or waited for (the newest guest-facing one, cancelled too: a claim for a
   // cancelled repair is withdrawn), else the first piece of on-site work.
-  const work = rec.tickets.filter((t) => t.team !== "guest_comms" && t.playbookStep !== HANDOVER_STEP);
+  const work = rec.tickets.filter((t) => t.team !== "guest_communication" && t.playbookStep !== HANDOVER_STEP);
   return [...work].filter((t) => t.guestFacing).sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime())[0] ?? work[0] ?? null;
 }
 
@@ -485,7 +487,7 @@ function insuredTicket(rec: CaseRecord) {
 }
 
 /** Work a notice can be about: a team's job, not only "the guest asked for a person". */
-const realWork = (rec: CaseRecord) => rec.tickets.find((t) => ACTIVE(t) && t.team !== "guest_comms" && t.playbookStep !== HANDOVER_STEP) ?? null;
+const realWork = (rec: CaseRecord) => rec.tickets.find((t) => ACTIVE(t) && t.team !== "guest_communication" && t.playbookStep !== HANDOVER_STEP) ?? null;
 
 const insurerOf = (rec: StayRecord) => (rec.owner.insurer && rec.owner.policyNumber ? { name: rec.owner.insurer, policyNumber: rec.owner.policyNumber } : null);
 
@@ -499,7 +501,7 @@ const insuranceNotice: CaseKind = {
     return hit.t.status === "cancelled" ? { ref: hit.t.id, status: "dismissed", dismissLine: "The work was cancelled." } : { ref: hit.t.id, status: "needs_ok" };
   },
   blocker: (rec) =>
-    !rec.owner.insurer ? `The insurer of ${rec.unit.code} is not on file. Add it to the owner's terms first.` : !rec.owner.policyNumber ? `The policy number for ${rec.unit.code} is not on file. Add it to the owner's terms first.` : null,
+    !rec.owner.insurer ? `The insurer of ${rec.unit.idReference} is not on file. Add it to the owner's terms first.` : !rec.owner.policyNumber ? `The policy number for ${rec.unit.idReference} is not on file. Add it to the owner's terms first.` : null,
   stillApplies: (rec) => {
     const hit = insuredTicket(rec);
     if (hit) return hit.t.status === "cancelled" ? "The work it is about was cancelled." : null;
@@ -616,17 +618,17 @@ const apartmentChange: CaseKind = {
       title: "Change of apartment",
       line:
         s.status === "sent"
-          ? sentLine(rec, firstName(r.guest.name), s)
-          : `${firstName(r.guest.name)} moved to ${to.code} at ${hh(rec, e.at)}. Same dates, same price. Send it to ${firstName(r.guest.name)} when you want.`,
+          ? sentLine(rec, firstName(r.guest.fullName), s)
+          : `${firstName(r.guest.fullName)} moved to ${to.idReference} at ${hh(rec, e.at)}. Same dates, same price. Send it to ${firstName(r.guest.fullName)} when you want.`,
       body: D.apartmentChange({
         ...paper(rec, s),
-        guest: { name: r.guest.name, bookingCode: r.code, guests: r.guests },
-        fromUnitCode: rec.unit.code,
-        to: { unitCode: to.code, address: to.building.address, floor: to.floor, bedrooms: to.bedrooms },
+        guest: { name: r.guest.fullName, bookingCode: r.externalId, guests: r.guest.composition.numberOfGuests },
+        fromUnitCode: rec.unit.idReference,
+        to: { unitCode: to.idReference, address: to.building.address, floor: to.floor ?? 0, bedrooms: to.bedrooms },
         sameBuilding: to.building.id === rec.building.id,
         reason: rec.playbook.id !== "other" ? `${problemNameForGuest(rec)} in your apartment` : "A problem in your apartment",
-        checkIn: iso(r.checkIn),
-        checkOut: iso(r.checkOut),
+        checkIn: iso(r.checkInAt),
+        checkOut: iso(r.checkOutAt),
         movedAt: e.at,
         movedBy: e.actor.type === "staff" ? colleague(e.actor.name) : null,
         acceptedAt: null,
@@ -669,7 +671,7 @@ function costOf(rec: CaseRecord, ownerId: string, isOwner: boolean): D.IncidentR
 /** Open follow-up work, said by its playbook title (never a title that could carry the guest's words). */
 function followUpsOf(rec: CaseRecord, main: ReturnType<typeof mainTicket>) {
   return rec.tickets
-    .filter((t) => t !== main && isOpen(t) && t.team !== "guest_comms")
+    .filter((t) => t !== main && isOpen(t) && t.team !== "guest_communication")
     .map((t) => {
       const template = rec.playbook.tickets.find((x) => x.id === t.playbookStep);
       return template && !template.title.includes("{case") ? `Still to do: ${D.lowerFirst(t.title)}.` : "Still to do: a follow-up job.";
@@ -767,7 +769,7 @@ const caseFile: CaseKind = {
         ...paper(rec, s),
         problemTitle: rec.c.summary,
         place: placeOf(rec, main),
-        guest: r ? { name: r.guest.name, bookingCode: r.code } : null,
+        guest: r ? { name: r.guest.fullName, bookingCode: r.externalId } : null,
         closedAt: over?.at ?? null,
         counts: {
           timeline: rec.events.length,
@@ -778,7 +780,7 @@ const caseFile: CaseKind = {
         documents: others,
         photos: photosOf(rec),
         fixedBy: done ? { name: nameOf(done.actor) ?? main?.assignee?.name ?? "The team", at: done.at } : null,
-        confirmedByGuest: confirmed && r && close ? { name: r.guest.name, at: close.at, quote: lastWord ? clip(lastWord.text) : null } : null,
+        confirmedByGuest: confirmed && r && close ? { name: r.guest.fullName, at: close.at, quote: lastWord ? clip(lastWord.text) : null } : null,
       }),
     };
   },
@@ -849,7 +851,7 @@ export function refundFacts(rec: CaseRecord, now: Date): string {
   const r = rec.reservation;
   // The booking has no price on file: the night is the list price for its size, and the sentence says so.
   const night = `About ${euroWhole(nightPriceEur(rec.unit.bedrooms))} a night by the list price for ${rec.unit.bedrooms} ${rec.unit.bedrooms === 1 ? "bedroom" : "bedrooms"}.`;
-  const stayNights = r ? D.nights(iso(r.checkIn), iso(r.checkOut)) : null;
+  const stayNights = r ? D.nights(iso(r.checkInAt), iso(r.checkOutAt)) : null;
   const stay = stayNights ? `Stay of ${stayNights === 1 ? "1 night" : `${stayNights} nights`}; ` : "";
   const suggested = `Fixie suggested ${euroWhole(suggestedRefundEur(rec.unit.bedrooms))}: ${SUGGESTED_REFUND_PERCENT} percent of one night.`;
   // A refund request of its own has no problem to count nights by: it says when it was asked.
@@ -862,11 +864,11 @@ export function refundFacts(rec: CaseRecord, now: Date): string {
   const fix = fixedAt(rec);
   const moved = rec.movedAt ? iso(rec.movedAt) : null;
   const endIso = [fix, moved].filter((x): x is string => !!x).sort()[0] ?? iso(now);
-  const startMs = Math.max(rec.c.createdAt.getTime(), r ? r.checkIn.getTime() : 0);
-  const endMs = Math.min(Date.parse(endIso), r ? r.checkOut.getTime() : Infinity);
+  const startMs = Math.max(rec.c.createdAt.getTime(), r ? r.checkInAt.getTime() : 0);
+  const endMs = Math.min(Date.parse(endIso), r ? r.checkOutAt.getTime() : Infinity);
   // Still open: tonight counts too (the guest sleeps with it), within the stay.
   const open = !fix && !moved;
-  const n = open ? Math.min(nightsAffected(startMs, endMs, rec.tz) + 1, r ? nightsAffected(startMs, r.checkOut.getTime(), rec.tz) : Infinity) : nightsAffected(startMs, endMs, rec.tz);
+  const n = open ? Math.min(nightsAffected(startMs, endMs, rec.tz) + 1, r ? nightsAffected(startMs, r.checkOutAt.getTime(), rec.tz) : Infinity) : nightsAffected(startMs, endMs, rec.tz);
   const nights = n === 0 ? "no night" : n === 1 ? "1 night" : `${n} nights`;
   const until = fix && endIso === fix ? `until the fix on ${D.dayMonth(fix, rec.tz)}` : moved && endIso === moved ? `until the move on ${D.dayMonth(moved, rec.tz)}` : "so far";
   return `${night} ${stay}${nights} affected from ${D.dayMonth(new Date(startMs).toISOString(), rec.tz)} ${until}. ${suggested}`;
@@ -881,7 +883,7 @@ const compensation: CaseKind = {
   render: (rec, s) => {
     const r = need(rec.reservation, "guest");
     const fixed = fixedAt(rec);
-    const first = firstName(r.guest.name);
+    const first = firstName(r.guest.fullName);
     const sent = s.status === "sent";
     // A sent refund is a job to pay: the line says whether that job is done, was cancelled, or
     // (a refund sent before there were pay jobs) there is none.
@@ -913,8 +915,8 @@ const compensation: CaseKind = {
             : `Fixie suggests ${suggestedRefund(rec.unit.bedrooms)}. You set the amount.${earlierRefunds(rec, s)}`,
       body: D.compensation({
         ...paper(rec, s),
-        guest: { name: r.guest.name, bookingCode: r.code },
-        unitCode: rec.unit.code,
+        guest: { name: r.guest.fullName, bookingCode: r.externalId },
+        unitCode: rec.unit.idReference,
         problemTitle: problemNameForGuest(rec),
         statement: rec.playbook.id === FALLBACK_PLAYBOOK_ID ? null : rec.playbook.guestComms.paperStatement,
         from: iso(rec.c.createdAt),
@@ -951,7 +953,7 @@ const stayConfirmation: StayKind = {
   audience: "guest",
   render: (rec, s) => {
     const r = need(rec.reservation, "guest booking");
-    const first = firstName(r.guest.name);
+    const first = firstName(r.guest.fullName);
     const who = askedBy(s.createdBy);
     return {
       title: `Stay confirmation for ${first}`,
@@ -961,16 +963,16 @@ const stayConfirmation: StayKind = {
         timeZone: rec.tz,
         now: iso(s.writtenAt),
         serial: s.serial,
-        guest: { name: r.guest.name, guests: r.guests },
-        bookingCode: r.code,
-        purpose: r.purpose,
-        unit: { code: rec.unit.code, city: rec.unit.city, address: rec.building.address },
-        checkIn: iso(r.checkIn),
-        checkOut: iso(r.checkOut),
-        channel: r.channel,
+        guest: { name: r.guest.fullName, guests: r.guest.composition.numberOfGuests },
+        bookingCode: r.externalId,
+        purpose: purposeOf(r),
+        unit: { code: rec.unit.idReference, city: rec.unit.city, address: rec.building.address },
+        checkIn: iso(r.checkInAt),
+        checkOut: iso(r.checkOutAt),
+        channel: r.channelName,
         askedBy: askedOnPaper(s.createdBy),
         signedBy: signer(s),
-        earlier: rec.earlier ? { address: rec.earlier.building.address, unitCode: rec.earlier.unit.code, until: iso(rec.earlier.until) } : null,
+        earlier: rec.earlier ? { address: rec.earlier.building.address, unitCode: rec.earlier.unit.idReference, until: iso(rec.earlier.until) } : null,
       }),
     };
   },
@@ -981,7 +983,7 @@ const landlordConfirmation: StayKind = {
   audience: "guest",
   render: (rec, s) => {
     const r = need(rec.reservation, "guest booking");
-    const first = firstName(r.guest.name);
+    const first = firstName(r.guest.fullName);
     const who = askedBy(s.createdBy);
     return {
       title: `Landlord confirmation for ${first}`,
@@ -991,11 +993,11 @@ const landlordConfirmation: StayKind = {
         timeZone: rec.tz,
         now: iso(s.writtenAt),
         serial: s.serial,
-        guest: { name: r.guest.name, guests: r.guests },
-        bookingCode: r.code,
-        unit: { code: rec.unit.code, city: rec.unit.city, address: rec.building.address },
+        guest: { name: r.guest.fullName, guests: r.guest.composition.numberOfGuests },
+        bookingCode: r.externalId,
+        unit: { code: rec.unit.idReference, city: rec.unit.city, address: rec.building.address },
         // Moved in here: on arrival, or on the day of the move.
-        checkIn: iso(rec.earlier?.until ?? r.checkIn),
+        checkIn: iso(rec.earlier?.until ?? r.checkInAt),
         ownerName: rec.owner.name,
         managerName: rec.manager.name,
         signedBy: signer(s),

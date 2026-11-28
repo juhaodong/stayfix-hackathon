@@ -1,15 +1,47 @@
 import { defineEntity, p, type InferEntity } from "@mikro-orm/core";
-import type { AccessInfo, AccessLogKind, AccessSecretKind, Actor, Appliance, ApplianceKind, ApartmentFileKind, Building as BuildingDto, FloorShapes, MarkerAnchor, MarkerKind, MarkerVisibility, PlanUnderlay } from "@stayfix/contracts";
-import { StaffSchema } from "./people.js";
+import type {
+  AccessInfoLayer,
+  AccessLogKind,
+  AccessSecretKind,
+  Actor,
+  ApplianceKind,
+  ApartmentFileKind,
+  BuildingProfile,
+  Equipment,
+  FloorShapes,
+  HouseRules,
+  MarkerAnchor,
+  MarkerKind,
+  MarkerVisibility,
+  Nearby,
+  OperationalInfo,
+  PlanUnderlay,
+  PointOfContact,
+  PropertyProfile,
+  UnitProfile,
+} from "@stayfix/contracts";
+import { PersonSchema } from "./people.js";
 import { ManagerSchema, OwnerSchema } from "./stays.js";
 
-/** Places: cities, buildings and apartments (units), their secrets and the days they cannot be used. */
+/** Places: the pack's layers (city, property, building, unit), their locks and secrets, and the days they cannot be used. */
 
-/** A city with apartments: the city picker, a map's centre, the time zone. */
+const layer = {
+  /** The pack's `pmsId`: the place's path ("7001.7101.7201"). */
+  pmsId: p.string().unique(),
+  idReference: p.string(),
+  /** The parent layer's `pmsId`. */
+  parent: p.string().nullable(),
+  nearby: p.json<Nearby[]>().default([]),
+  operationalInfo: p.json<OperationalInfo>().nullable(),
+};
+
+/** A city: the top layer, the city picker, a map's centre, the time zone. */
 export const CitySchema = defineEntity({
   name: "City",
   properties: {
+    /** The pack's `resourceId` (`cty-…`). */
     id: p.string().primary(),
+    ...layer,
     name: p.string().unique(),
     /** ISO 3166 alpha-2. */
     country: p.string(),
@@ -22,58 +54,158 @@ export const CitySchema = defineEntity({
 });
 export type City = InferEntity<typeof CitySchema>;
 
-export const BuildingSchema = defineEntity({
-  name: "Building",
+/** A property: one address with one or more buildings around it (a courtyard house, a new build). */
+export const PropertySchema = defineEntity({
+  name: "Property",
+  properties: {
+    /** The pack's `resourceId` (`prp-…`). */
+    id: p.string().primary(),
+    ...layer,
+    city: () => p.manyToOne(CitySchema).eager(),
+    sku: p.string(),
+    profile: p.json<PropertyProfile>(),
+    accessInfo: p.json<AccessInfoLayer>(),
+    houseRules: p.json<HouseRules>().nullable(),
+    pointOfContacts: p.json<PointOfContact[]>().default([]),
+    customFieldValues: p.json<Record<string, unknown>>(),
+  },
+});
+export type Property = InferEntity<typeof PropertySchema>;
+
+/**
+ * Who runs a building's common parts (Hausverwaltung): heating for the whole house, the house door,
+ * the garage. Not Arbio and not the owner; Property Management contacts them.
+ */
+export const BuildingManagementSchema = defineEntity({
+  name: "BuildingManagement",
   properties: {
     id: p.string().primary(),
     name: p.string(),
+    contactName: p.string().nullable(),
+    email: p.string().nullable(),
+    phone: p.string().nullable(),
+    emergencyLine: p.string().nullable(),
+  },
+});
+export type BuildingManagement = InferEntity<typeof BuildingManagementSchema>;
+
+export const BuildingSchema = defineEntity({
+  name: "Building",
+  properties: {
+    /** The pack's `resourceId` (`bld-…`). */
+    id: p.string().primary(),
+    ...layer,
+    property: () => p.manyToOne(PropertySchema).eager(),
+    /** What people call it: the property's name and the building's own ("Lindenhof, back building"). */
+    name: p.string(),
+    /** The city's name. */
     city: p.string(),
+    /** The property's full address. */
     address: p.string(),
-    /** Who services the building itself, by playbook (a lift company). */
-    serviceCompanies: p.json<NonNullable<BuildingDto["serviceCompanies"]>>().nullable(),
-    /** The country it is in (ISO 3166 alpha-2): a danger's emergency numbers. Required: no country is guessed. */
+    /** ISO 3166 alpha-2: a danger's emergency numbers. */
     country: p.string(),
     /** The gas network's emergency line for this building, when known. */
     gasEmergencyLine: p.string().nullable(),
-    /** Where it is, for the Board's map. Written once in the data, never looked up at run time. */
     lat: p.double().$type<number>().nullable(),
     lng: p.double().$type<number>().nullable(),
-    /**
-     * Its city. Nullable only so the migration runs on a database that holds old rows (no data
-     * migration: the seed sets it on every building). `city` keeps the city's name for the readers.
-     */
-    cityRef: () => p.manyToOne(CitySchema).fieldName("city_id").nullable(),
+    cityRef: () => p.manyToOne(CitySchema).fieldName("city_id"),
     /** How to find the way in from the street. */
     entrance: p.text().nullable(),
-    /** The district the apartments list names after the postcode ("10999 Kreuzberg"). */
+    /** The district after the postcode ("12047 Neukölln"). */
     district: p.string().nullable(),
+    management: () => p.manyToOne(BuildingManagementSchema).nullable().eager(),
+    profile: p.json<BuildingProfile>(),
+    accessInfo: p.json<AccessInfoLayer>(),
+    otherDetails: p.json<Record<string, unknown>>().nullable(),
   },
 });
 export type Building = InferEntity<typeof BuildingSchema>;
 
+/**
+ * An apartment as the pack stores its own layer. What it inherits from its building, property and city
+ * is resolved on read (`domain/places.ts`, `resolveUnit`). Codes and the Wi-Fi password are not in its
+ * json: they live encrypted in `access_code` and `lock_access_code`.
+ */
 export const UnitSchema = defineEntity({
   name: "Unit",
   properties: {
+    /** The pack's `resourceId` (`unt-…`). */
     id: p.string().primary(),
-    code: p.string().unique(),
+    ...layer,
+    /** The listing's reference (`LST-7304`): what the console's links and the plan use. */
+    idReference: p.string().unique(),
+    sku: p.string(),
+    /** `profile.name`. */
     name: p.string(),
     building: () => p.manyToOne(BuildingSchema),
     owner: () => p.manyToOne(OwnerSchema),
     manager: () => p.manyToOne(ManagerSchema),
+    /** The city's name. */
     city: p.string(),
-    floor: p.integer(),
+    floor: p.integer().nullable(),
+    category: p.string().nullable(),
+    listingType: p.string(),
+    maxOccupancy: p.integer(),
     bedrooms: p.integer(),
-    maxGuests: p.integer(),
-    /** How to get in, without the codes: those live encrypted in `access_code`. */
-    access: p.json<Omit<AccessInfo, "code">>(),
-    /** The network's name; the password lives encrypted in `access_code`. */
-    wifi: p.json<{ ssid: string }>(),
-    appliances: p.json<Appliance[]>(),
-    houseRules: p.json<string[]>(),
-    notes: p.text().nullable(),
+    bathrooms: p.integer(),
+    balconies: p.integer(),
+    avgRating: p.double().$type<number>().nullable(),
+    minNights: p.integer(),
+    maxNights: p.integer(),
+    maxChildrenAllowed: p.integer(),
+    maxInfantsAllowed: p.integer(),
+    maxPetsAllowed: p.integer(),
+    profile: p.json<UnitProfile>(),
+    accessInfo: p.json<AccessInfoLayer>(),
+    houseRules: p.json<HouseRules>().nullable(),
+    pointOfContacts: p.json<PointOfContact[]>().default([]),
+    otherDetails: p.json<Record<string, unknown>>().nullable(),
+    equipmentAndAmenities: p.json<Equipment[]>().default([]),
+    links: p.json<unknown[]>().default([]),
+    customFieldValues: p.json<Record<string, unknown>>(),
+    createdAt: p.datetime(),
+    updatedAt: p.datetime(),
   },
 });
 export type Unit = InferEntity<typeof UnitSchema>;
+
+/** A lock device at a gate, a house door or an apartment door (`smart_locks.json`). */
+export const SmartLockSchema = defineEntity({
+  name: "SmartLock",
+  properties: {
+    /** The pack's `resourceId` (`sml-…`). */
+    id: p.string().primary(),
+    provider: p.string(),
+    externalId: p.string(),
+    name: p.string(),
+    type: p.string(),
+    deviceKind: p.string(),
+    hasKeypad: p.boolean(),
+    status: p.string(),
+    batteryLevel: p.integer().nullable(),
+    lockState: p.string().nullable(),
+    lastSeenAt: p.datetime().nullable(),
+  },
+});
+export type SmartLock = InferEntity<typeof SmartLockSchema>;
+
+/**
+ * A reservation's code on one lock (`slc-…`), encrypted like every code (`domain/secret-box.ts`), read and
+ * written only by `domain/access-codes.ts`.
+ */
+export const LockAccessCodeSchema = defineEntity({
+  name: "LockAccessCode",
+  properties: {
+    id: p.string().primary(),
+    lock: () => p.manyToOne(SmartLockSchema),
+    reservationId: p.string().index(),
+    cipher: p.text(),
+    validFrom: p.datetime(),
+    validUntil: p.datetime(),
+    status: p.string(),
+  },
+});
+export type LockAccessCode = InferEntity<typeof LockAccessCodeSchema>;
 
 /**
  * One secret of an apartment: a door or keybox code, the Wi-Fi password. Encrypted (AES-256-GCM,
@@ -109,7 +241,7 @@ export const AccessLogSchema = defineEntity({
     id: p.string().primary(),
     unit: () => p.manyToOne(UnitSchema),
     /** The colleague who did it; none for the system, a guest's stay or an assistant. */
-    staff: () => p.manyToOne(StaffSchema).nullable(),
+    staff: () => p.manyToOne(PersonSchema).nullable(),
     which: p.string().$type<AccessSecretKind | "steps">(),
     kind: p.string().$type<AccessLogKind>(),
     detail: p.text().nullable(),

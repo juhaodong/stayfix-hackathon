@@ -44,7 +44,7 @@ export class PlaybookWriter {
       `Cases (${cases.length}):`,
       ...cases.map(
         (c) =>
-          `- guest: ${redact(c.guestText, names).replace(/\s+/g, " ").slice(0, 300)} | answer: ${redact(c.staffText, names).replace(/\s+/g, " ").slice(0, 300)} | ${c.teams.some((t) => t !== "guest_comms") ? "needed a visit" : "solved in the chat"}`,
+          `- guest: ${redact(c.guestText, names).replace(/\s+/g, " ").slice(0, 300)} | answer: ${redact(c.staffText, names).replace(/\s+/g, " ").slice(0, 300)} | ${c.teams.some((t) => t !== "guest_communication") ? "needed a visit" : "solved in the chat"}`,
       ),
     ].join("\n");
     const out = await this.agent.generate([{ role: "user", content: brief }], { structuredOutput: { schema: Body }, abortSignal: AbortSignal.timeout(60_000) });

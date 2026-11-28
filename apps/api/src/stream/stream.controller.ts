@@ -27,14 +27,16 @@ export class StreamController {
 
   /** Every domain event, for the ops console (board, cases, timelines). */
   @Sse("ops")
-  @Access.handler("each event goes out only when it is about the caller's manager (or the platform's playbooks)")
+  @Access.handler("each event goes out only when it is about the caller's manager (or the platform's playbooks); an external partner's only about their jobs")
+  @Access.external("only events about the partner's own jobs, their cases and rooms")
   async ops(@Req() req: Request): Promise<Observable<MessageEvent>> {
     // A partner's person hears only about their manager's apartments. An EventSource sends no headers: `?staff=`.
     const partner = await this.access.partnerOf(staffIdOf(req));
+    const external = (await this.access.isExternal(staffIdOf(req))) ? staffIdOf(req)! : undefined;
     const seen = new Seen();
-    const events$ = partner
+    const events$ = partner || external
       ? this.streams.events$().pipe(
-          concatMap((e) => from(this.access.eventVisible(partner, e, seen).catch(() => false)).pipe(map((ok) => (ok ? e : null)))),
+          concatMap((e) => from(this.access.eventVisible(partner, e, seen, external).catch(() => false)).pipe(map((ok) => (ok ? e : null)))),
           filter((e) => e !== null),
         )
       : this.streams.events$();
@@ -44,7 +46,7 @@ export class StreamController {
     const fixie$ = this.streams.fixieActivity$().pipe(
       // A private question: only the colleague who asked is told Fixie is working on it.
       filter((a) => !a.privateTo || a.privateTo === me),
-      concatMap((a) => from(partner ? this.access.visible(partner, "conversation", a.conversationId).catch(() => false) : Promise.resolve(true)).pipe(map((ok) => (ok ? a : null)))),
+      concatMap((a) => from(external ? this.access.externalVisible(external, "conversation", a.conversationId).catch(() => false) : partner ? this.access.visible(partner, "conversation", a.conversationId).catch(() => false) : Promise.resolve(true)).pipe(map((ok) => (ok ? a : null)))),
       filter((a) => a !== null),
       map((data): MessageEvent => ({ type: FIXIE_ACTIVITY_EVENT, data })),
     );

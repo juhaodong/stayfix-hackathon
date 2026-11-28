@@ -10,7 +10,7 @@ import { CaseWorkflowService } from "../domain/case-workflow.service.js";
 import { CasesService } from "../domain/cases.service.js";
 import { ConversationsService } from "../domain/conversations.service.js";
 import { RelocationService } from "../domain/relocation.service.js";
-import { CaseSchema, ReservationSchema, StaffSchema } from "../entities/index.js";
+import { CaseSchema, ReservationSchema, PersonSchema } from "../entities/index.js";
 import { CaseViewService, caseVersion, CHANGED_SINCE_READ } from "../read/case-view/service.js";
 import { EventBus, type Uow } from "../domain/event-bus.js";
 import type { Viewer } from "../read/facts.js";
@@ -69,6 +69,7 @@ export class CaseViewController {
 
   @Get(":id")
   @Access.owns("case")
+  @Access.external("the case of a job given to them")
   @Access.manager()
   view(@Param("id") id: string, @Query() query: unknown, @CurrentActor() actor: C.Actor): Promise<C.CaseView> {
     return this.views.view(id, viewerOf(actor), parse(C.BoardQuery, query));
@@ -76,6 +77,7 @@ export class CaseViewController {
 
   @Get(":id/work")
   @Access.owns("case")
+  @Access.external("the case of a job given to them")
   @Access.manager()
   work(@Param("id") id: string, @Query() query: unknown, @CurrentActor() actor: C.Actor): Promise<C.CaseWork> {
     return this.views.work(id, viewerOf(actor), parse(C.BoardQuery, query));
@@ -83,6 +85,7 @@ export class CaseViewController {
 
   @Get(":id/messages")
   @Access.owns("case")
+  @Access.external("the case of a job given to them")
   messages(@Param("id") id: string, @CurrentActor() actor: C.Actor): Promise<C.CaseMessage[]> {
     return this.views.messages(id, viewerOf(actor));
   }
@@ -167,6 +170,7 @@ export class CaseViewController {
   /** A message in the case's group (`PostStaffMessage`: everyone or private). */
   @Post(":id/messages")
   @Access.owns("case")
+  @Access.external("the case of a job given to them")
   async post(@Param("id") id: string, @Body() body: unknown, @CurrentActor() actor: C.Actor) {
     return this.room.post(await this.conversationOf(id), withoutHint(body), actor);
   }
@@ -185,7 +189,7 @@ export class CaseViewController {
     const conv = await this.conversationOf(id);
     if (body && typeof body === "object" && "staffId" in body) {
       const { staffId } = parse(AddMember, withoutHint(body));
-      const staff = await this.em.fork().findOne(StaffSchema, staffId);
+      const staff = await this.em.fork().findOne(PersonSchema, staffId);
       if (!staff) throw new NotFoundException(`Who is ${staffId}? Pick a colleague.`);
       return this.conversations.setMember(conv, { id: staff.id, name: staff.name }, true, actor);
     }

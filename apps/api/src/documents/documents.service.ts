@@ -1,3 +1,4 @@
+import { staysNow } from "../domain/stays.js";
 import { LockMode, UniqueConstraintViolationException } from "@mikro-orm/core";
 import { EntityManager } from "@mikro-orm/postgresql";
 import { BadRequestException, ConflictException, ForbiddenException, Injectable, Logger, NotFoundException, Optional, UnprocessableEntityException } from "@nestjs/common";
@@ -407,7 +408,7 @@ export class DocumentsService {
       if (input.decision === "resend") {
         if (d.status !== "sent" || !d.undelivered) throw new ConflictException("Only a sent paper that did not reach the guest can be sent again");
         const r = await this.deliver(d.kind, d.body, rec, actor, now);
-        if (r.failed) throw new ConflictException(`It did not reach ${rec.reservation ? firstName(rec.reservation.guest.name) : "the guest"} again. Nothing else was repeated.`);
+        if (r.failed) throw new ConflictException(`It did not reach ${rec.reservation ? firstName(rec.reservation.guest.fullName) : "the guest"} again. Nothing else was repeated.`);
         Object.assign(d, { undelivered: null, waitingFor: null, waitingSince: null });
         d.line = (await this.render(em, KINDS[d.kind], rec, this.stateOf(d))).line;
         await em.flush();
@@ -427,7 +428,7 @@ export class DocumentsService {
         });
         Object.assign(d, dismissed, { decision: null });
         if (leadsAsked.length && rec.reservation)
-          await this.conversations.post(rec.c.conversation.id, { role: "system", text: `${firstName(actor.name)} said the refund of ${euroInText(d.amountCents ?? 0)} for ${firstName(rec.reservation.guest.name)} is not needed. It no longer waits for ${leadsAsked.map((l) => firstName(l.name)).join(" or ")}.`, audience: "team" }, actor);
+          await this.conversations.post(rec.c.conversation.id, { role: "system", text: `${firstName(actor.name)} said the refund of ${euroInText(d.amountCents ?? 0)} for ${firstName(rec.reservation.guest.fullName)} is not needed. It no longer waits for ${leadsAsked.map((l) => firstName(l.name)).join(" or ")}.`, audience: "team" }, actor);
         this.announce(d, actor);
         await this.refreshLeadCards(d, actor);
         await this.closeRequestCase(rec.c.id);
@@ -443,7 +444,7 @@ export class DocumentsService {
         if (this.deciders && !(await this.deciders.isLead(actor, rec.manager.id))) throw new ForbiddenException(`Only a lead of ${managerName} decides a refund above the limit`);
         if (input.decision === "decline") {
           if (!input.note) throw new BadRequestException("Say in one sentence why (note): the person who asked reads it");
-          const first = rec.reservation ? firstName(rec.reservation.guest.name) : "the guest";
+          const first = rec.reservation ? firstName(rec.reservation.guest.fullName) : "the guest";
           const asked = d.amountCents ?? 0;
           const note = input.note;
           const declined = await this.onLocked(em, d, async (tx, row, emit) => {
@@ -845,14 +846,14 @@ export class DocumentsService {
   private async openPayJob(rec: CaseRecord, serial: number, cents: number, actor: C.Actor, now: Date, uow: Uow): Promise<void> {
     if (!this.tickets || !rec.reservation) return;
     const due = addWorkingDays(now, REFUND_WORKING_DAYS);
-    const first = firstName(rec.reservation.guest.name);
+    const first = firstName(rec.reservation.guest.fullName);
     await this.tickets.create(
       {
         caseId: rec.c.id,
         // Named like the hand-over: first name and the apartment.
-        title: `Pay refund ${euroInText(cents)} to ${first} (${rec.unit.code})`,
-        description: `${rec.number} · CR-${serial}: to ${REFUND_TERMS.paidTo(first)} (booking ${rec.reservation.code}), within ${REFUND_WORKING_DAYS} working days of ${dateLong(now.toISOString(), rec.tz)}.`,
-        team: "guest_comms",
+        title: `Pay refund ${euroInText(cents)} to ${first} (${rec.unit.name})`,
+        description: `${rec.number} · CR-${serial}: to ${REFUND_TERMS.paidTo(first)} (booking ${rec.reservation.externalId}), within ${REFUND_WORKING_DAYS} working days of ${dateLong(now.toISOString(), rec.tz)}.`,
+        team: "guest_communication",
         scope: { kind: "reservation", reservationId: rec.reservation.id, unitId: rec.reservation.unit.id },
         priority: "p3",
         slaMinutes: Math.max(1, Math.round((due.getTime() - now.getTime()) / 60_000)),
@@ -937,7 +938,7 @@ export class DocumentsService {
     if (!latest) return null;
     if (await this.refundUndecided(latest.id)) return latest.id;
     const c = await this.em.fork().findOne(CaseSchema, latest.id, { populate: ["reservation"] });
-    return c?.reservation?.status === "in_house" ? latest.id : null;
+    return !!c?.reservation && staysNow(c.reservation, new Date()) ? latest.id : null;
   }
 
   /**
@@ -948,7 +949,7 @@ export class DocumentsService {
     const em = this.em.fork();
     const c = await em.findOne(CaseSchema, caseId, { populate: ["reservation"] });
     if (!c?.reservation) return null;
-    const first = firstName(c.reservation.guest.name);
+    const first = firstName(c.reservation.guest.fullName);
     const docs = await em.find(DocumentSchema, { case: caseId, kind: "compensation" });
     const sentence = `${first}'s refund is not decided yet.`;
     if (docs.some((d) => d.status === "waiting_lead")) return sentence;
@@ -1150,7 +1151,7 @@ export class DocumentsService {
         await this.conversations.post(conv.id, { role: "system", text, audience: "everyone", author: FIXIE_MEMBER }, actor);
         units.set(r.unit.id, true);
       } catch (err) {
-        this.log.warn(`building notice for ${r.code} not delivered: ${(err as Error).message}`);
+        this.log.warn(`building notice for ${r.externalId} not delivered: ${(err as Error).message}`);
         if (!units.has(r.unit.id)) units.set(r.unit.id, false);
       }
     }
@@ -1215,7 +1216,7 @@ const D_plural = (n: number) => (n === 1 ? "The guests of 1 apartment" : `The gu
 export function paperPrivacyProblems(body: C.DocumentBody, rec: CaseRecord): string[] {
   // The owners' own insurance policy numbers are on file for the insurer, not a guest's number.
   const policies = [rec.owner.policyNumber, ...rec.owners.map((o) => o.policyNumber)].filter((x): x is string => !!x);
-  const safe = [rec.building.address, ...rec.building.address.split(","), rec.unit.code, rec.unit.city, rec.owner.name, rec.manager.name, ...rec.owners.map((o) => o.name), ...rec.teams.map((t) => t.name), ...policies]
+  const safe = [rec.building.address, ...rec.building.address.split(","), rec.unit.idReference, rec.unit.city, rec.owner.name, rec.manager.name, ...rec.owners.map((o) => o.name), ...rec.teams.map((t) => t.name), ...policies]
     .map((x) => x.trim())
     .filter((x) => x.length > 2)
     .sort((a, b) => b.length - a.length)

@@ -42,7 +42,7 @@ export async function loadGuestGroupFacts(em: EntityManager, caseId: string): Pr
   const closing = events.filter((e) => e.payload.type === "case.status_changed" && (e.payload.to === "resolved" || e.payload.to === "closed")).at(-1);
   return {
     name: `${c.unit.building.address.split(",")[0]!.trim()} · ${c.key}`,
-    guest: c.reservation ? { name: c.reservation.guest.name, checkOut: c.reservation.checkOut } : null,
+    guest: c.reservation ? { name: c.reservation.guest.fullName, checkOut: c.reservation.checkOutAt } : null,
     timeZone: timeZoneOf(c.unit.city),
     closedAt: closed ? (closing?.at ?? c.updatedAt) : null,
     closedBy: closed ? (closing?.actor ?? null) : null,
@@ -61,7 +61,7 @@ export async function loadGuestGroupFacts(em: EntityManager, caseId: string): Pr
 }
 
 /** A kind of job as the guest names its person (`GuestRole`). */
-const GUEST_ROLE: Record<C.TeamKind, C.GuestRole> = { guest_comms: "support", maintenance: "technician", cleaning: "cleaner", local_ops: "local_team" };
+const GUEST_ROLE: Record<C.TeamKind, C.GuestRole> = { guest_communication: "support", property_management: "technician", guest_experience: "support", central_ops: "support", finops: "support", cleaning: "cleaner" };
 
 /**
  * The group as the guest sees it. Members by first name and role: the guest, Fixie, the

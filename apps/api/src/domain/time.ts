@@ -1,17 +1,9 @@
-/** Apartment cities → IANA time zones. Extend when Arbio's data has more cities. */
-const CITY_TZ: Record<string, string> = {
-  Berlin: "Europe/Berlin",
-  Munich: "Europe/Berlin",
-  Vienna: "Europe/Vienna",
-  // The other cities with apartments; `city.tz` holds the same.
-  Cologne: "Europe/Berlin",
-  Frankfurt: "Europe/Berlin",
-  Hamburg: "Europe/Berlin",
-  Leipzig: "Europe/Berlin",
-  Salzburg: "Europe/Vienna",
-};
+/** Apartment cities (the pack's names) → IANA time zones; `city.tz` holds the same. */
+const CITY_TZ: Record<string, string> = { Berlin: "Europe/Berlin", Wien: "Europe/Vienna", Vienna: "Europe/Vienna" };
 
 export const timeZoneOf = (city: string) => CITY_TZ[city] ?? "Europe/Berlin";
+/** The zone of a city the code knows by name, else undefined. */
+export const knownTimeZoneOf = (city: string): string | undefined => CITY_TZ[city];
 
 const CLOCK = new Map<string, Intl.DateTimeFormat>();
 

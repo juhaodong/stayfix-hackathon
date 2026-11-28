@@ -1,6 +1,6 @@
 import type { EntityManager } from "@mikro-orm/postgresql";
-import type { TeamKind, TeamPerson } from "@stayfix/contracts";
-import { StaffSchema, TeamMemberSchema, TeamSchema, type Manager, type Staff, type StaffHours, type TeamRow } from "../entities/index.js";
+import { ORGANISATION_ID, type TeamKind, type TeamPerson } from "@stayfix/contracts";
+import { PersonSchema, TeamMemberSchema, TeamSchema, type Manager, type Person, type Shift, type TeamRow } from "../entities/index.js";
 
 /**
  * A team as the read side and the rules use it: its row, and its people from `team_member`
@@ -11,13 +11,13 @@ export type TeamView = Omit<TeamRow, "members" | "manager"> & { manager: Manager
 
 /** The teams (all, or those `where` picks) with their people, ordered as `orderBy` says. */
 export async function loadTeams(em: EntityManager, where: Record<string, unknown> = {}, orderBy?: Record<string, "asc" | "desc">): Promise<TeamView[]> {
-  const rows = await em.find(TeamSchema, where, { populate: ["manager", "members", "members.staff"], ...(orderBy ? { orderBy } : {}) });
+  const rows = await em.find(TeamSchema, where, { populate: ["manager", "members", "members.person"], ...(orderBy ? { orderBy } : {}) });
   return rows.map(teamView);
 }
 
 export function teamView(t: TeamRow): TeamView {
   const members = t.members.isInitialized() ? t.members.getItems() : [];
-  const people = members.map((m) => personOf(m.staff));
+  const people = members.map((m) => personOf(m.person));
   return {
     id: t.id,
     kind: t.kind,
@@ -25,14 +25,13 @@ export function teamView(t: TeamRow): TeamView {
     city: t.city,
     manager: t.manager as Manager,
     about: t.about,
-    buildingWide: t.buildingWide,
     people,
-    leadId: members.find((m) => m.role === "lead")?.staff.id ?? null,
-    onDutyId: members.find((m) => m.onDuty)?.staff.id ?? null,
+    leadId: members.find((m) => m.role === "lead")?.person.id ?? null,
+    onDutyId: members.find((m) => m.onDuty)?.person.id ?? null,
   } as TeamView;
 }
 
-const personOf = (s: Staff): TeamPerson => ({ id: s.id, name: s.name });
+const personOf = (s: Person): TeamPerson => ({ id: s.id, name: s.name });
 
 export type NewTeam = {
   id: string;
@@ -41,24 +40,37 @@ export type NewTeam = {
   city: string | null;
   manager: string;
   about?: string | null;
-  buildingWide?: boolean;
-  people?: (TeamPerson & { avatarUrl?: string | null; hours?: StaffHours | null; shareLocation?: boolean })[] | null;
+  people?: (TeamPerson & { type?: Person["type"]; avatarUrl?: string | null; shifts?: Shift[]; shareLocation?: boolean })[] | null;
   leadId?: string | null;
   onDutyId?: string | null;
 };
 
 /**
- * Writes a team, its people and their membership: the seed, the demo and the tests. A colleague is
- * written once: one already in this unit of work or in the database is reused (on more than one team).
- * The team and its members are written at the next flush; new colleagues at once.
+ * Writes a team, its people and their membership: the seed's overlay, the demo and the tests. A person
+ * is written once: one already in this unit of work or in the database is reused (on more than one team).
+ * A team is a person of type Team too; it is written when it is not there yet.
  */
 export async function createTeam(em: EntityManager, t: NewTeam): Promise<void> {
-  em.create(TeamSchema, { id: t.id, kind: t.kind, name: t.name, city: t.city, manager: t.manager, about: t.about ?? null, buildingWide: t.buildingWide ?? false });
+  const find = async (id: string) => em.getUnitOfWork().getById(PersonSchema, id) ?? (await em.findOne(PersonSchema, { id }));
+  if (!(await find(t.id)))
+    em.create(PersonSchema, { id: t.id, type: "Team", name: t.name, description: t.about ?? null, parent: null, attributes: {}, contacts: [], status: "active", avatarUrl: null, shifts: [] });
+  em.create(TeamSchema, { id: t.id, kind: t.kind, name: t.name, city: t.city, manager: t.manager, about: t.about ?? null });
   for (const p of t.people ?? []) {
-    const known = em.getUnitOfWork().getById(StaffSchema, p.id) ?? (await em.findOne(StaffSchema, { id: p.id }));
-    if (!known)
-      em.create(StaffSchema, { id: p.id, name: p.name, avatarUrl: p.avatarUrl ?? null, hours: p.hours ?? null, shareLocation: p.shareLocation ?? false });
-    em.create(TeamMemberSchema, { team: t.id, staff: p.id, role: p.id === t.leadId ? "lead" : "member", onDuty: p.id === t.onDutyId });
+    if (!(await find(p.id)))
+      em.create(PersonSchema, {
+        id: p.id,
+        type: p.type ?? "Employee",
+        name: p.name,
+        description: null,
+        parent: t.id,
+        attributes: {},
+        contacts: [],
+        status: "active",
+        avatarUrl: p.avatarUrl ?? null,
+        shifts: p.shifts ?? [],
+        shareLocation: p.shareLocation ?? false,
+      });
+    em.create(TeamMemberSchema, { team: t.id, person: p.id, role: p.id === t.leadId ? "lead" : "member", onDuty: p.id === t.onDutyId });
   }
 }
 
@@ -68,29 +80,38 @@ export function staffName(teams: Pick<TeamView, "people">[], staffId: string): s
   return null;
 }
 
-/** Inside their working hours at `now` (in their zone). */
-export function withinHours(hours: StaffHours | null | undefined, now: Date): boolean {
-  if (!hours) return false;
-  const parts = Object.fromEntries(new Intl.DateTimeFormat("en-GB", { timeZone: hours.timeZone, weekday: "short", hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).formatToParts(now).map((p) => [p.type, p.value]));
-  const day = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"].indexOf(parts.weekday ?? "");
-  const hm = `${parts.hour}:${parts.minute}`;
-  return hours.days.includes(day) && hm >= hours.from && hm < hours.to;
+const WEEKDAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+
+/** The shift (or on-call stretch) that holds `now`, in its zone; null when none does. A shift past midnight counts for the day it starts. */
+export function shiftAt(shifts: readonly Shift[] | null | undefined, now: Date, kinds: readonly Shift["kind"][] = ["shift", "on_call"]): Shift | null {
+  for (const s of shifts ?? []) {
+    if (!kinds.includes(s.kind)) continue;
+    const parts = Object.fromEntries(new Intl.DateTimeFormat("en-GB", { timeZone: s.timeZone, weekday: "short", hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).formatToParts(now).map((p) => [p.type, p.value]));
+    const day = WEEKDAYS.indexOf(parts.weekday ?? "");
+    const hm = `${parts.hour}:${parts.minute}`;
+    const overnight = s.to <= s.from;
+    if (!overnight && s.days.includes(day) && hm >= s.from && hm < s.to) return s;
+    if (overnight && ((s.days.includes(day) && hm >= s.from) || (s.days.includes((day + 6) % 7) && hm < s.to))) return s;
+  }
+  return null;
 }
 
+/** Inside one of their shifts or on-call stretches at `now`. */
+export const withinHours = (shifts: readonly Shift[] | null | undefined, now: Date): boolean => shiftAt(shifts, now) !== null;
+
 /**
- * Whose leads decide money: refunds above the limit and cancelling the job that pays one.
- * Guest communication and maintenance (the ops lead: Jonas for Arbio, Katrin for Isar Homes). A local
- * team's or a cleaning team's lead leads their team on the Teams and apartment pages, and decides no money.
+ * Whose leads decide money above Guest Communication's limit: refunds and cancelling the job that pays one.
+ * Guest Experience, and FinOps. Other leads lead their team on the Teams and apartment pages and decide no money.
  */
-export const MONEY_LEAD_KINDS: readonly TeamKind[] = ["guest_comms", "maintenance"];
+export const MONEY_LEAD_KINDS: readonly TeamKind[] = ["guest_experience", "finops"];
 
 /** The colleague an actor is (the console's staff id), or null (the system, a guest, an agent). */
 export function actorStaffId(actor: { type: string; staffId?: string }): string | null {
   return actor.type === "staff" ? (actor.staffId ?? null) : null;
 }
 
-/** The platform's own manager (routing falls back to its teams too). */
-export const PLATFORM_MANAGER = "m_arbio";
+/** The platform's own manager, the pack's `organisationId` (routing falls back to its teams too). */
+export const PLATFORM_MANAGER = ORGANISATION_ID;
 
 /**
  * Who a job may be given to: the colleagues on the teams of the actor's manager

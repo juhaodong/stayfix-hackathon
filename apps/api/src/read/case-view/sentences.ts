@@ -821,7 +821,7 @@ export function nothingNeeded(f: CaseFacts, stage: C.CaseStage, main: TicketFact
     // Fixie asks "is it fixed?" in the chat whoever answers, and the guest's tapped answer counts.
     if (stage === "fixed") return main.doneAt ? `Fixie asked ${g} at ${clock(main.doneAt, f.timeZone)} whether it works. Waiting for the answer.` : `Fixie asked ${g} whether it works. Waiting for the answer.`;
     // The work is the conversation itself: nobody "arrives".
-    if (main.team === "guest_comms") {
+    if (main.team === "guest_communication") {
       if (person) return `${talkingTo(f, g)} Close the case once ${g} confirms.`;
       return `Fixie keeps ${g} posted while ${workerOf(main)} works on it, and asks ${g} to confirm once it is fixed.`;
     }
@@ -1074,7 +1074,7 @@ export function firstSentenceOf(text: string): string {
 }
 
 /** The work the guest waits for, as one word: "the repair" (maintenance), else "the job". */
-const workWord = (t: Pick<TicketFacts, "team">) => (t.team === "maintenance" ? "the repair" : "the job");
+const workWord = (t: Pick<TicketFacts, "team">) => (t.team === "property_management" ? "the repair" : "the job");
 
 /**
  * The one sentence under a suggestion that touches the guest, for guest communication: what

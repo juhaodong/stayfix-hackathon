@@ -1,6 +1,7 @@
 import type * as C from "@stayfix/contracts";
 import { roomOf } from "./room.js";
 import { approvalOf } from "./decisions.js";
+import { unitViewOf } from "./places.js";
 import type { Case, Conversation, DomainEventRow, Message, Reservation, Team, Ticket, Unit } from "../entities/index.js";
 
 /** Entity → contract DTO. The only place that knows both shapes. */
@@ -8,39 +9,38 @@ import type { Case, Conversation, DomainEventRow, Message, Reservation, Team, Ti
 const iso = (d: Date) => d.toISOString();
 const isoOrNull = (d: Date | null | undefined) => (d ? d.toISOString() : null);
 
-/**
- * `secrets`: the apartment's current codes, read by the caller from `domain/access-codes.ts`.
- * Without them the DTO carries no code and an empty Wi-Fi password: the json columns hold none.
- */
-export const toUnitDto = (u: Unit, secrets: { door?: string | null; wifi?: string | null } = {}): C.Unit => ({
-  id: u.id,
-  code: u.code,
-  name: u.name,
-  buildingId: u.building.id,
-  ownerId: u.owner.id,
-  managerId: u.manager.id,
-  city: u.city,
-  floor: u.floor,
-  bedrooms: u.bedrooms,
-  maxGuests: u.maxGuests,
-  access: { ...u.access, ...(secrets.door ? { code: secrets.door } : {}) },
-  wifi: { ssid: u.wifi.ssid, password: secrets.wifi ?? "" },
-  appliances: u.appliances,
-  houseRules: u.houseRules,
-  notes: u.notes ?? undefined,
-});
+/** `wifiPassword`: read by the caller from `domain/access-codes.ts` when this reader may have it; the json columns hold none. */
+export const toUnitDto = (u: Unit, secrets: { wifi?: string | null } = {}): C.UnitView => ({ ...unitViewOf(u), wifiPassword: secrets.wifi ?? null });
 
 export const toReservationDto = (r: Reservation): C.Reservation => ({
   id: r.id,
-  code: r.code,
+  externalId: r.externalId,
+  isCurrent: r.isCurrent,
   unitId: r.unit.id,
+  organisationId: r.organisationId,
+  userResourceId: r.userResourceId ?? null,
+  sourcePms: r.sourcePms,
+  sourceConnectionId: r.sourceConnectionId ?? null,
+  channelName: r.channelName,
+  channelId: r.channelId ?? null,
+  channelReservationId: r.channelReservationId ?? null,
+  listingName: r.listingName,
+  lifecycleState: r.lifecycleState,
+  paymentState: r.paymentState,
+  reservationCreatedAt: iso(r.reservationCreatedAt),
+  cancelledAt: isoOrNull(r.cancelledAt),
+  arrivalDate: r.arrivalDate,
+  departureDate: r.departureDate,
+  checkInTime: r.checkInTime,
+  checkOutTime: r.checkOutTime,
+  checkInAt: iso(r.checkInAt),
+  checkOutAt: iso(r.checkOutAt),
+  totalPrice: Number(r.totalPrice),
+  totalPaid: Number(r.totalPaid),
   guest: r.guest,
-  checkIn: iso(r.checkIn),
-  checkOut: iso(r.checkOut),
-  guests: r.guests,
-  channel: r.channel,
-  status: r.status,
-  purpose: r.purpose,
+  pricing: r.pricing,
+  operationalData: r.operationalData,
+  cancellationPolicy: r.cancellationPolicy ?? null,
 });
 
 export const toTeamDto = (t: Team): C.Team => ({
@@ -75,6 +75,9 @@ export const toMessageDto = (m: Message): C.Message => ({
   author: m.author ?? null,
   attachments: m.attachments ?? [],
   ...(m.kind ? { kind: m.kind } : {}),
+  ...(m.sentBy ? { sentBy: m.sentBy } : {}),
+  ...(m.isAutomation ? { isAutomation: true } : {}),
+  ...(m.attachmentNotes?.length ? { attachmentNotes: m.attachmentNotes } : {}),
   ...(m.cause ? { cause: m.cause } : {}),
   ...(m.round ? { round: m.round } : {}),
   ...(m.roundAt != null ? { roundAt: Number(m.roundAt) } : {}),

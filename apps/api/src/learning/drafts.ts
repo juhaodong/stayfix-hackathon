@@ -74,7 +74,7 @@ const KNOWN: { keyword: string; fix: string; draft: (p: NewPattern) => Draft }[]
           tickets: [
             {
               id: "fix_hob",
-              team: "maintenance",
+              team: "property_management",
               title: "Hob will not turn on at {unit.code}",
               description: "The child lock was not the cause. Check the hob and its fuse; it may need an electrician.",
               priority: "p2",
@@ -116,7 +116,7 @@ export function draftNew(p: NewPattern): Draft {
   const team = p.visitTeam;
   const ticket: TicketTemplate = team
     ? { id: `fix_${slug(p.keyword)}`, team, title: `${title} at {unit.code}`, description: "Learned from earlier cases. Read the conversation first.", priority: "p2", slaMinutes: 240, scope: "reservation", guestFacing: true }
-    : { id: "human_review", team: "guest_comms", title: `${title} at {unit.code}`, description: "Learned from earlier cases. Read the conversation and answer the guest.", priority: "p2", slaMinutes: 30, scope: "reservation" };
+    : { id: "human_review", team: "guest_communication", title: `${title} at {unit.code}`, description: "Learned from earlier cases. Read the conversation and answer the guest.", priority: "p2", slaMinutes: 30, scope: "reservation" };
   return {
     playbookId: id,
     playbookTitle: title,
