@@ -13,6 +13,7 @@ import { CallButton, CallRecord, CallScreen, callsIn } from "@/components/call-s
 import { CaseStatus } from "@/components/case-status";
 import { PinnedVisit, QuickReplies } from "@/components/visit";
 import { NobodyHere } from "@/components/nobody-here";
+import { OnTheWay } from "@/components/on-the-way";
 import { CantReach, StaleLine } from "@/components/unreachable";
 import { useReadFailure } from "@/lib/failing";
 import { Thread, type ThreadHandle } from "@/components/thread";
@@ -329,6 +330,7 @@ function Chat({ session }: { session: GuestSession }) {
           onChange={c.busy ? undefined : () => submit(t("visit.askChange"), undefined, "change")}
         />
       )}
+      {c.caseView?.onTheWay && <OnTheWay way={c.caseView.onTheWay} etaLocal={c.caseView.etaLocal} />}
 
       <Thread
         ref={threadBox}

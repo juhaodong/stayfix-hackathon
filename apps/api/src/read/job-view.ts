@@ -8,15 +8,17 @@ import { ConversationsService } from "../domain/conversations.service.js";
 import { toEventDto, toTeamDto, toTicketDto } from "../domain/mappers.js";
 import { loadTeams } from "../domain/people.js";
 import { routedScope, teamFor } from "../domain/routing.js";
-import { assignedTo, onDutyOf, staffName } from "../domain/staff-location.service.js";
-import { scopeUnitIds } from "../domain/tickets.service.js";
+import { assignedTo, onDutyOf, staffName, stillOnTheWay } from "../domain/staff-location.service.js";
+import { byIdOrKey, scopeUnitIds } from "../domain/tickets.service.js";
+import { accessStepsOf, addressOf, PLACE_POPULATE, resolvedOf } from "../domain/places.js";
+import { SECRET_LABEL } from "./apartment-view/sentences.js";
 import { BuildingSchema, CaseSchema, EventSchema, ReservationSchema, StaffLocationSchema, TicketSchema, UnitSchema, type Building, type StaffLocation, type Team, type Ticket } from "../entities/index.js";
 import { loadFactsOf, loadViewer, workFactsOf, type CaseFacts, type TicketFacts, type Viewer } from "./facts.js";
 import { noDocuments } from "./case-view/service.js";
 
 const DAY = 86_400_000;
 
-export function phaseOfTicket(t: Ticket, timeZone: string, now: Date, ownerPending = false): C.JobPhaseView {
+export function phaseOfTicket(t: Ticket, timeZone: string, now: Date, ownerPending = false, onTheWay = false): C.JobPhaseView {
   return jobPhase(
     {
       status: t.status,
@@ -27,7 +29,9 @@ export function phaseOfTicket(t: Ticket, timeZone: string, now: Date, ownerPendi
       scheduledTime: t.scheduledTime ?? null,
       hold: t.hold ?? null,
       ownerPending,
-      visitEndedAt: t.visitEndedAt?.toISOString() ?? null,
+      // A new "On my way" after a visit ended is the way back.
+      visitEndedAt: onTheWay ? null : (t.visitEndedAt?.toISOString() ?? null),
+      onTheWay,
     },
     now,
     timeZone,
@@ -135,6 +139,27 @@ export class JobViewService {
     return { ...view!, timeline, conversation, related: await this.views(em, others) };
   }
 
+  /** `GET /jobs/:key/place`: the job's first apartment, where it is and how to get in; never its owner, guests or codes. */
+  async place(idOrKey: string): Promise<C.JobPlace> {
+    const em = this.em.fork();
+    const t = await em.findOne(TicketSchema, byIdOrKey(idOrKey));
+    const unitId = t ? scopeUnitIds(t.scope)[0] : undefined;
+    const u = unitId ? await em.findOne(UnitSchema, { id: unitId }, { populate: PLACE_POPULATE }) : null;
+    if (!t || !u) throw new NotFoundException(`No apartment for job ${idOrKey}`);
+    const r = resolvedOf(u);
+    const b = u.building as Building;
+    return {
+      unitId: u.id,
+      unitCode: u.idReference,
+      name: u.profile.name,
+      address: addressOf(u),
+      entrance: b.entrance ?? null,
+      whereInBuilding: r.profile.locationInBuilding ?? null,
+      point: b.lat != null && b.lng != null ? { lat: b.lat, lng: b.lng } : null,
+      steps: accessStepsOf(r).map((s) => ({ title: s.title, text: s.text, code: s.code ? { which: s.code, label: SECRET_LABEL[s.code] } : null })),
+    };
+  }
+
   /** `GET /jobs/:key/timeline`: the job's events in order. */
   async timeline(idOrKey: string): Promise<C.DomainEvent[]> {
     const em = this.em.fork();
@@ -181,6 +206,8 @@ export class JobViewService {
       em.find(StaffLocationSchema, { person: { shareLocation: true }, at: { $gte: new Date(now.getTime() - TECHNICIAN_HIDDEN_AFTER_MS) } }, { populate: ["person"] }),
     ]);
     const v = await loadViewer(em, viewer, query, teams);
+    const marks = await em.find(StaffLocationSchema, { onTheWayTo: { $in: rows.map((r) => r.id) } }, { fields: ["person", "onTheWayTo", "onTheWayUntil"] });
+    const onTheWay = (t: Ticket) => marks.some((m) => m.onTheWayTo === t.id && stillOnTheWay(t, m.person.id, m, now));
 
     const jobs: C.JobCard[] = [];
     // Every job of the viewer's manager, whatever the scope: a technician's job on the map comes only from these.
@@ -193,6 +220,8 @@ export class JobViewService {
         key: t.key,
         title: t.title,
         department: t.department,
+        scheduledDate: t.scheduledDate ?? null,
+        scheduledTime: t.scheduledTime ?? null,
         status: t.status,
         priority: t.priority,
         dueAt: t.dueAt?.toISOString() ?? null,
@@ -206,7 +235,7 @@ export class JobViewService {
         case: known ? { id: known.f.id, key: known.f.key, conversationId: known.f.conversation.id, title: known.f.title } : null,
         guestWaitingSince: t.status !== "done" ? jv.facts.guestWaitingSince : null,
         holdReason: t.status === "blocked" ? (jv.facts.onHold?.reason ?? (t.hold ? holdText(t.hold) : null)) : null,
-        phase: phaseOfTicket(t, timeZoneOf(jv.place.city), now, !!jv.facts.waitsForOwner),
+        phase: phaseOfTicket(t, timeZoneOf(jv.place.city), now, !!jv.facts.waitsForOwner, onTheWay(t)),
         doneAt: t.status === "done" ? (known?.t.doneAt ?? t.updatedAt).toISOString() : null,
         manager: jv.manager ? { id: jv.manager.id, name: jv.manager.name } : null,
         // The facts are the case's: a done job no longer keeps the guest waiting, whatever its case still waits for.

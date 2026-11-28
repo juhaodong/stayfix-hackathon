@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { GuestMessage } from "./conversation.js";
 import { DomainEvent } from "./events.js";
-import { GuestCaseView } from "./workflow.js";
+import { GuestCaseView, GuestOnTheWay } from "./workflow.js";
 
 /**
  * What the guest app receives on its conversation stream. Deliberately small: no team names,
@@ -19,6 +19,8 @@ export const GuestStreamEvent = z.discriminatedUnion("type", [
   z.object({ type: z.literal("stay") }),
   /** The language the guest writes changed: the app's own words follow it. */
   z.object({ type: z.literal("language"), language: z.string() }),
+  /** The person coming reported a new position, or is no longer on the way: replaces `case.onTheWay`. */
+  z.object({ type: z.literal("on_the_way"), caseId: z.string(), onTheWay: GuestOnTheWay.nullable() }),
 ]);
 export type GuestStreamEvent = z.infer<typeof GuestStreamEvent>;
 
