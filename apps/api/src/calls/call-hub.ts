@@ -6,9 +6,11 @@ import { BARGE_IN_WORDS, Phrases, Turns } from "./turns.js";
 
 export const AGENT_NAME = "Fixie";
 export const GREETING = "Hi, this is Fixie, Arbio's digital assistant. This call is transcribed so our team can help you, and it isn't recorded. How can I help?";
-export const FILLER = "One moment, let me check.";
-/** Silence after the guest's turn before Fixie says the filler. */
-export const FILLER_AFTER_MS = 1200;
+/** What Fixie says while it looks something up, in turn so it never sounds like a loop. */
+export const FILLERS = ["Let me look.", "Just a second.", "Okay, checking.", "One moment."];
+export const FILLER = FILLERS[0]!;
+/** Silence after the guest's turn before Fixie says a filler without having started a lookup. */
+export const FILLER_AFTER_MS = 3500;
 export const CALL_BACK = "I'm sorry, the line to my colleague dropped. A colleague will call you back shortly. Goodbye.";
 export const handoverLine = (name: string) => `I'm handing you over to my colleague ${name.split(" ")[0]}. One moment.`;
 
@@ -90,6 +92,9 @@ class Call {
   round: AbortController | null = null;
   /** Fixie's answers, spoken one after another in the order the guest's turns ended. */
   speaking: Promise<void> = Promise.resolve();
+  /** Fillers said so far (the next one is the following line), and whether the last round had one. */
+  fillers = 0;
+  filledLastRound = false;
   /** Waiting for the current reply to be sent completely. */
   idle: (() => void)[] = [];
   /** When the guest's player runs out of Fixie's audio sent so far (ms since epoch). */
@@ -355,20 +360,26 @@ export class CallHub {
       spoken.reply ??= this.begin(call, "listen", true);
       this.say(spoken.reply, this.deps.concierge.unsaid?.(text) ?? text);
     };
-    const filler = setTimeout(() => {
-      if (!spoken.reply && !round.signal.aborted && !call.closed) out(FILLER);
-    }, FILLER_AFTER_MS);
+    // A filler only while Fixie looks something up or keeps the guest waiting: once a round, never two rounds running.
+    let filled = false;
+    const fill = () => {
+      if (filled || call.filledLastRound || spoken.reply || round.signal.aborted || call.closed) return;
+      filled = true;
+      out(FILLERS[call.fillers++ % FILLERS.length]!);
+    };
+    const filler = setTimeout(fill, FILLER_AFTER_MS);
     try {
       for await (const piece of pieces) {
         if (round.signal.aborted || call.closed) return;
         if ("busy" in piece) {
-          if (!spoken.reply) out(FILLER);
+          fill();
           continue;
         }
         for (const phrase of phrases.push(piece.text)) out(phrase);
       }
     } finally {
       clearTimeout(filler);
+      call.filledLastRound = filled;
     }
     if (round.signal.aborted || call.closed) return;
     const rest = phrases.end();
