@@ -35,6 +35,10 @@ For an edit made by hand, `node demo/video/assets.mjs [title closing labels test
 the closing card with the apps' QR codes, shot labels (ProRes 4444 with alpha, plus PNG) and the
 parallel-tests clip (`VIDEO_GRID` and `VIDEO_GRID_SUMMARY` from a simulator run) into `out/assets/`.
 
+Raw footage of the hero story, one continuous take per app (guest and field app at 390×844 ×2, the
+console at 1920×1080, all on one clock): `node demo/video/rec/record.mjs raw`, then
+`node demo/video/rec/raw.mjs` → `out/raw/{guest,ops,field}.mp4`, `side-by-side.mp4` and a sped-up preview.
+
 Generated files stay in `.work/` and `out/`, which git ignores.
 
 Remotion is free for individuals and teams of up to three; larger companies need a Remotion company licence.
