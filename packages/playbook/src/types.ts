@@ -97,10 +97,8 @@ export interface Playbook {
   /**
    * Fixie answers it from the apartment's own data and opens no case: open_case refuses it with `how`.
    * `fault`: when it is a fault after all (the listing has it and it is missing or broken).
-   * `rulesReply`: what the rules concierge says when the listing does not have it. `items`: the
-   * things asked for, each with the words for it, which the rules concierge looks up in the listing.
    */
-  answerOnly?: { how: string; fault: string; rulesReply: string; items: string[][] };
+  answerOnly?: { how: string; fault: string };
   /** It hands over to another playbook when this holds (Getting in → Locked out). */
   goesTo?: { when: Condition; playbookId: string; why: string; title?: string }[];
   /** How it can end, in the order the page lists them. */
