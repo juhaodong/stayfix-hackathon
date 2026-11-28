@@ -87,6 +87,7 @@ export const commands = {
   move: (key: string, to: TicketStatus, reason?: string) => api<JobView>(`/jobs/${enc(key)}/move`, send("POST", { to, ...(reason ? { reason } : {}) })),
   eta: (key: string, at: Date) => api<JobView>(`/jobs/${enc(key)}/set-eta`, send("POST", { eta: at.toISOString() })),
   estimate: (key: string, amountEur: number, note?: string) => api<JobView>(`/jobs/${enc(key)}/estimate`, send("POST", { amountEur, ...(note ? { note } : {}) })),
+  endVisit: (key: string) => api<JobView>(`/jobs/${enc(key)}/visit-ended`, send("POST", {})),
   onMyWay: (key: string) => api<MyLocation>(`/jobs/${enc(key)}/on-my-way`, send("POST", {})),
   sharing: (on: boolean) => api<MyLocation>("/me/location/sharing", send("PUT", { on })),
   report: (p: { lat: number; lng: number; accuracy?: number }) => api<MyLocation>("/me/location", send("POST", p)),

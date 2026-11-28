@@ -38,7 +38,8 @@ function JobPage() {
 function Job({ job }: { job: JobDetail }) {
   const { data: place } = useQuery(placeQuery(job.key));
   const { data: list } = useQuery(jobsQuery());
-  const department = list?.jobs.find((j) => j.id === job.id)?.department;
+  const card = list?.jobs.find((j) => j.id === job.id);
+  const department = card?.department;
   const destination = place?.point ? `${place.point.lat},${place.point.lng}` : place ? place.address : job.place.buildingName ? `${job.place.buildingName}, ${job.place.city}` : null;
   const line = waitLine(job);
   const photos = job.conversation.filter((m) => m.role === "guest").flatMap((m) => m.attachments).reverse();
@@ -50,9 +51,9 @@ function Job({ job }: { job: JobDetail }) {
         </span>
         <h1 className="text-lg font-semibold">{job.title}</h1>
         <span className="flex flex-wrap items-center gap-2">
-          <JobStatus status={job.status} late={job.facts.late} />
+          <JobStatus status={job.status} late={job.facts.late} phase={card?.phase} />
           {job.facts.guestWaitingSince && <Status tone="attention">Guest waiting</Status>}
-          {line && <span className="text-sm text-muted-foreground">{line}</span>}
+          {line && !card?.phase && <span className="text-sm text-muted-foreground">{line}</span>}
         </span>
       </header>
 
@@ -154,6 +155,11 @@ function Actions({ job }: { job: JobDetail }) {
         {(job.status === "in_progress" || job.status === "acknowledged") && <QuietButton disabled={busy} onClick={() => setForm("hold")}>On hold</QuietButton>}
         {job.status === "in_progress" && !isExternal(who) && <QuietButton disabled={busy} onClick={() => setForm("estimate")}>Needs a cost OK</QuietButton>}
         {open && form !== "report" && <QuietButton disabled={busy} onClick={() => setForm("report")}>Report a problem</QuietButton>}
+        {form === null && (job.status === "in_progress" || job.status === "blocked") && (
+          <QuietButton disabled={busy} onClick={() => run(() => commands.endVisit(job.key))}>
+            Leave for now
+          </QuietButton>
+        )}
       </div>
       {onMyWay && guest && <p className="text-sm text-muted-foreground">{`${guest} sees where you are until you start the work.`}</p>}
       {form === "way" && (

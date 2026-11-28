@@ -71,10 +71,10 @@ function JobRow({ job }: { job: JobCard }) {
         </span>
         <span className="text-base font-medium">{job.title}</span>
         <span className="flex flex-wrap items-center gap-2">
-          <JobStatus status={job.status} late={job.facts.late} />
+          <JobStatus status={job.status} late={job.facts.late} phase={job.phase} />
           {job.facts.guestWaitingSince && <Status tone="attention">Guest waiting</Status>}
           {when && <span className="text-sm text-muted-foreground">{when}</span>}
-          {line && <span className="text-sm text-muted-foreground">{line}</span>}
+          {line && !job.phase && <span className="text-sm text-muted-foreground">{line}</span>}
         </span>
       </div>
       <ChevronRightIcon className="shrink-0 text-muted-foreground" />

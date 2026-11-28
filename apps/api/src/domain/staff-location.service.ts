@@ -87,7 +87,7 @@ export class StaffLocationService {
     @Optional() private readonly emitter?: EventEmitter2,
   ) {
     this.emitter?.on(DOMAIN_EVENT, (e: DomainEvent) => {
-      if ("ticketId" in e && e.ticketId) void this.endOnTheWayUnlessHeld(e.ticketId).catch(() => undefined);
+      if ("ticketId" in e && e.ticketId) void this.endOnTheWayUnlessHeld(e.ticketId, new Date(), e.type === "ticket.visit_ended").catch(() => undefined);
     });
   }
 
@@ -151,13 +151,16 @@ export class StaffLocationService {
     return this.mine(staffId, now);
   }
 
-  /** A job changed: anyone on the way to it whose "On my way" no longer holds stops being shown to its guest. */
-  async endOnTheWayUnlessHeld(ticketId: string, now = new Date()): Promise<void> {
+  /**
+   * A job changed: anyone on the way to it whose "On my way" no longer holds stops being shown to its guest.
+   * A visit that ended ends it too: coming back needs a new tap.
+   */
+  async endOnTheWayUnlessHeld(ticketId: string, now = new Date(), visitEnded = false): Promise<void> {
     const em = this.em.fork();
     const marks = await em.find(StaffLocationSchema, { onTheWayTo: ticketId });
     if (!marks.length) return;
     const job = await em.findOne(TicketSchema, ticketId);
-    for (const m of marks) if (!(job && stillOnTheWay(job, m.person.id, m, now)) && (await clearMark(em, m))) this.moved(m.person.id);
+    for (const m of marks) if ((visitEnded || !(job && stillOnTheWay(job, m.person.id, m, now))) && (await clearMark(em, m))) this.moved(m.person.id);
   }
 
   /** About once a minute: the positions of people no longer sharing or no longer on duty are dropped (returns how many), and an "On my way" whose time ran out ends, so a later time on the job never starts it again. */

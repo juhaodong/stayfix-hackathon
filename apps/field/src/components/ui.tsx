@@ -1,4 +1,4 @@
-import type { TicketStatus } from "@stayfix/contracts";
+import type { TicketStatus, JobPhaseView } from "@stayfix/contracts";
 import { CheckIcon } from "@stayfix/ui/compound/icon";
 import { cn } from "@stayfix/ui/lib/utils";
 import type { ComponentProps, ReactNode } from "react";
@@ -46,7 +46,15 @@ export function Status({ tone = "open", children }: { tone?: Tone; children: Rea
 
 const STATUS_TONE: Record<TicketStatus, Tone> = { todo: "open", acknowledged: "open", in_progress: "open", blocked: "hold", done: "done", cancelled: "done" };
 
-export function JobStatus({ status, late }: { status: TicketStatus; late?: boolean }) {
+/** The job's phase as every surface names it (`jobPhase`), else its status. */
+export function JobStatus({ status, late, phase }: { status: TicketStatus; late?: boolean; phase?: JobPhaseView }) {
+  if (phase)
+    return (
+      <span className="flex gap-2">
+        <Status tone={phase.tone}>{phase.label}</Status>
+        {late && phase.phase !== "on_hold" && <Status tone="hold">Late</Status>}
+      </span>
+    );
   return (
     <span className="flex gap-2">
       <Status tone={STATUS_TONE[status]}>{STATUS_WORD[status]}</Status>
