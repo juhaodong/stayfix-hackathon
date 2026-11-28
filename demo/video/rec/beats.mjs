@@ -111,10 +111,10 @@ export const BEATS = [
       await sleep(1500);
       await openGroup(t, o);
       await sleep(2500);
-      await t.click(o, o.page.getByRole("button", { name: /^No hot water at Lindenhof Loft 31 SF-/ }).last(), "the job");
-      await sleep(2000);
-      const row = o.page.getByText("Haustechnik Kowalczyk", { exact: true }).locator("xpath=ancestor::*[.//button[normalize-space()='Assign']][1]");
-      await t.click(o, row.getByRole("button", { name: "Assign" }).first(), "assign kowalczyk");
+      // The job waits in Work's to-do; Assign lists who can take it.
+      await t.click(o, o.page.getByRole("tabpanel").getByRole("button", { name: "Assign", exact: true }).first(), "assign");
+      await sleep(1200);
+      await t.click(o, o.page.getByRole("menuitem", { name: /^Haustechnik Kowalczyk/ }), "kowalczyk");
       await sleep(4500);
     },
   },
@@ -178,13 +178,17 @@ export const BEATS = [
       await t.type(o, o.page.getByPlaceholder(/^(Ask Fixie|Write to everyone)/).first(), "@Fixie Anna has no hot water until the part comes on Monday. Please decide a refund for her stay.", { delay: pace.type, label: "ask fixie" });
       await sleep(800);
       await t.click(o, o.page.getByRole("button", { name: /Ask Fixie privately|Send/ }).last(), "ask fixie");
-      // Fixie's proposal waits for a person's OK: on a card with Approve, or as a line in Work that opens it.
-      const approve = o.page.getByRole("button", { name: /^Approve/ }).first();
-      const line = o.page.getByRole("tabpanel").getByRole("button", { name: /refund/i }).first();
-      await until(async () => (await approve.isVisible()) || (await line.isVisible()), { timeout: 150_000, what: "a card to approve Fixie's refund" });
+      // Fixie's proposal waits for a person's OK: Approve on its card (in Work, or in Stay's refunds).
+      await o.page.getByText(/proposed a €?\d+/i).first().waitFor({ timeout: 150_000 });
       await read();
-      if (!(await approve.isVisible())) await t.click(o, line, "the refund");
+      const approve = o.page.getByRole("button", { name: /^Approve/ }).first();
+      if (!(await approve.isVisible())) {
+        const line = o.page.getByRole("tabpanel").getByRole("button", { name: /refund/i }).first();
+        if (await line.isVisible()) await t.click(o, line, "the refund");
+        else await t.click(o, o.page.getByRole("tab", { name: "Stay" }), "stay");
+      }
       await approve.waitFor({ timeout: 15_000 });
+      await approve.scrollIntoViewIfNeeded();
       await sleep(2000);
       const told = g.page.getByText(/refund/i);
       const before = await told.count();
@@ -203,7 +207,7 @@ async function record(beat, mic) {
     const o = await t.screen("ops", { url: `${URLS.ops}/cases`, storage: LENA, screencast: true });
     const g = await t.screen("guest", { ...PHONE2X, url: beat.guest ?? CHAT_URL, css: NO_DEMO_BAR });
     const f = await t.screen("field", { ...PHONE2X, url: FIELD_URL, geolocation: LOFT });
-    await o.page.getByRole("button", { name: / · C-\d+/ }).first().waitFor({ timeout: 30_000 });
+    await o.page.getByPlaceholder(/Search/).or(o.page.getByText("No cases yet")).first().waitFor({ timeout: 30_000 });
     await g.page.waitForLoadState("networkidle").catch(() => {});
     await sleep(1500);
     await beat.prepare?.({ t, g, o, f });
