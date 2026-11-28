@@ -85,6 +85,8 @@ export function groupJobsOf(f: Pick<CaseFacts, "tickets" | "timeZone">, now: Dat
     hold: t.hold ?? null,
     heldFrom: t.status === "blocked" ? t.blockedFrom : null,
     phase: phaseOf(t, f.timeZone, now),
+    parentId: t.parentId ?? null,
+    blocksParent: !!t.blocksParent,
   }));
 }
 

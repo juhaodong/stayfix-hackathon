@@ -26,6 +26,8 @@ app.use((req: Request, res: Response, next: NextFunction) => {
   next();
 });
 app.enableCors(corsOptions(env.corsOrigins));
+// Behind one proxy (Cloud Run's front end): req.ip is the caller's address, not the proxy's.
+app.set("trust proxy", 1);
 
 // SIGTERM / SIGINT: the hooks run (sweepers and timers stop, connections close, the
 // database pool closes), then the process exits with 0. Whatever hangs, it is gone within 5 s.

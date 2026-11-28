@@ -1,11 +1,14 @@
 import { EntityManager } from "@mikro-orm/postgresql";
-import { Body, Controller, NotFoundException, Optional, Post } from "@nestjs/common";
+import { Body, Controller, ForbiddenException, NotFoundException, Optional, Post, Req, UnprocessableEntityException } from "@nestjs/common";
+import type { Request } from "express";
 import * as C from "@stayfix/contracts";
 import { CaseWorkflowService } from "../domain/case-workflow.service.js";
 import { ConversationsService } from "../domain/conversations.service.js";
 import { ReservationSchema } from "../entities/index.js";
 import { guestBooking } from "../domain/guest-booking.js";
 import { signGuestToken } from "../domain/guest-token.js";
+import { NewStayService } from "../domain/new-stay.js";
+import { env } from "../env.js";
 import { GuestDelivery } from "../translate/guest-delivery.js";
 import { parse } from "./zod.js";
 import { Access } from "./access.js";
@@ -14,12 +17,20 @@ import { Access } from "./access.js";
  * Entry for the guest app. No guest login at the hackathon: the demo picks a stay by its
  * reservation id and gets a signed token for that stay's conversation.
  */
+/** New stays one caller may create per window, and all callers together. */
+const NEW_STAYS_PER_CALLER = 5;
+const NEW_STAYS_IN_ALL = 60;
+const NEW_STAY_WINDOW_MS = 10 * 60_000;
+
 @Controller("guest")
 export class GuestController {
+  private readonly made: { at: number; by: string }[] = [];
+
   constructor(
     private readonly em: EntityManager,
     private readonly conversations: ConversationsService,
     private readonly workflow: CaseWorkflowService,
+    private readonly newStays: NewStayService,
     @Optional() private readonly delivery?: GuestDelivery,
   ) {}
 
@@ -42,5 +53,25 @@ export class GuestController {
     const session = signGuestToken(claims, "session");
     const url = signGuestToken(claims, "url");
     return { conversationId: conv.id, reservationId: r.id, stay: { ...stay, activeCase }, language, booking, token: session.token, tokenExpiresAt: session.expiresAt, urlToken: url.token };
+  }
+
+  @Post("new-stay")
+  @Access.public("the demo's \"new guest\": only with DEMO_RESET on, a few per caller and in all per ten minutes; a reset wipes what it made")
+  async newStay(@Body() body: unknown, @Req() req: Request): Promise<{ reservationId: string }> {
+    if (!env.demoReset) throw new ForbiddenException("New guests are a demo feature: it is off here");
+    const input = parse(C.NewGuestStay, body ?? {});
+    const now = Date.now();
+    while (this.made.length && now - this.made[0]!.at > NEW_STAY_WINDOW_MS) this.made.shift();
+    const by = req.ip ?? "unknown";
+    if (this.made.length >= NEW_STAYS_IN_ALL || this.made.filter((m) => m.by === by).length >= NEW_STAYS_PER_CALLER) throw new UnprocessableEntityException("Too many new guests just now: try again in a few minutes");
+    // Counted before the work starts, so requests at the same moment cannot all pass; given back if it fails.
+    const slot = { at: now, by };
+    this.made.push(slot);
+    const made = await this.newStays.create(input).catch(() => null);
+    if (!made) {
+      this.made.splice(this.made.indexOf(slot), 1);
+      throw new UnprocessableEntityException("No new guest could be made just now: try again in a moment");
+    }
+    return made;
   }
 }

@@ -80,6 +80,8 @@ export const CaseGroup = z.object({
         /** On hold: the status it had before, where "Back on" returns it. */
         heldFrom: TicketStatus.nullable().optional(),
         phase: JobPhaseView.optional(),
+        parentId: z.string().nullable().optional(),
+        blocksParent: z.boolean().optional(),
       }),
     )
     .optional(),

@@ -228,6 +228,10 @@ export type GuestSafeProgress = z.infer<typeof GuestSafeProgress>;
 export const StartGuestSession = z.object({ reservationId: z.string().regex(/^rsv-[0-9a-f]{12}$/) });
 export type StartGuestSession = z.infer<typeof StartGuestSession>;
 
+/** The demo's "new guest" (`POST /guest/new-stay`): a name to use and a booking channel, else invented. */
+export const NewGuestStay = z.object({ name: z.string().trim().min(1).max(60).optional(), channel: ChannelName.optional() });
+export type NewGuestStay = z.infer<typeof NewGuestStay>;
+
 /** A local time ("13:30") an extra is possible from or until, or null with the cleaning time that rules it out. */
 export const GuestExtraOffer = z.object({ at: z.string().nullable(), cleaningAt: z.string().nullable() });
 export type GuestExtraOffer = z.infer<typeof GuestExtraOffer>;

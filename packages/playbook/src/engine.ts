@@ -190,5 +190,7 @@ export function instantiateTicket(template: TicketTemplate, ctx: TicketContext):
     slaMinutes: template.slaMinutes,
     playbookStep: template.id,
     guestFacing: template.guestFacing ?? false,
+    parentId: null,
+    blocksParent: false,
   };
 }
