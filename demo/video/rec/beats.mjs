@@ -164,24 +164,34 @@ export const BEATS = [
   },
   {
     id: "08-refund",
-    async prepare({ t, o }) {
+    async prepare({ t, o, f }) {
       await openGroup(t, o);
+      await f.page.getByText("No hot water at Lindenhof Loft 31").first().click();
+      await f.page.getByRole("button", { name: "Leave for now" }).waitFor();
     },
-    async run({ t, g, o }) {
+    async run({ t, g, o, f }) {
       await sleep(1500);
-      await send(t, g, "Thanks. Can we get some money back for the nights without hot water?");
-      await waitReply(g.page);
+      // The technician leaves; the part comes on Monday.
+      await t.click(f, f.page.getByRole("button", { name: "Leave for now" }), "leave for now");
+      await sleep(3000);
+      // Lena asks Fixie in the group, only between her and Fixie, to decide a refund.
+      await t.click(o, o.page.getByRole("button", { name: "Everyone", exact: true }), "audience");
+      await sleep(600);
+      await t.click(o, o.page.getByRole("menuitemradio", { name: /Only you/ }), "only you and fixie");
+      await sleep(600);
+      await t.type(o, o.page.getByPlaceholder(/^(Ask Fixie|Write to everyone)/).first(), "@Fixie Anna has no hot water until the part comes on Monday. Please decide a refund for her stay.", { delay: pace.type, label: "ask fixie" });
+      await sleep(800);
+      await t.click(o, o.page.getByRole("button", { name: /Ask Fixie privately|Send/ }).last(), "ask fixie");
+      // Fixie's proposal waits for a person's OK: on a card with Approve, or as a line in Work that opens it.
+      const approve = o.page.getByRole("button", { name: /^Approve/ }).first();
+      const line = o.page.getByRole("tabpanel").getByRole("button", { name: /refund/i }).first();
+      await until(async () => (await approve.isVisible()) || (await line.isVisible()), { timeout: 150_000, what: "a card to approve Fixie's refund" });
       await read();
-      const suggest = o.page.getByRole("button", { name: "Suggest an amount" });
-      if (!(await suggest.isVisible().catch(() => false))) await t.click(o, o.page.getByRole("button", { name: "Jobs", exact: true }), "work overview").catch(() => {});
-      await suggest.waitFor({ timeout: 60_000 });
-      await sleep(1500);
-      await t.click(o, suggest, "suggest an amount");
-      const approve = o.page.getByRole("button", { name: /^Approve/ });
-      await approve.waitFor({ timeout: 120_000 });
-      await sleep(3500);
+      if (!(await approve.isVisible())) await t.click(o, line, "the refund");
+      await approve.waitFor({ timeout: 15_000 });
+      await sleep(2000);
       await t.click(o, approve, "approve");
-      await until(async () => (await g.page.getByText("Your refund").count()) > 0, { timeout: 60_000, what: "the refund paper in the guest's chat" });
+      await waitReply(g.page);
       await read();
       await sleep(3000);
     },

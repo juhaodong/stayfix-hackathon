@@ -89,6 +89,12 @@ one instance with CPU always on (the event channel, SSE and the sweepers live in
 GCP_PROJECT=<project-id> deploy/gcp-deploy.sh   # GCP_REGION defaults to europe-west3
 ```
 
+Every push to `main` that touches the api deploys by itself: the Cloud Build trigger
+`stayfix-api-main` (global, connected through the Cloud Build GitHub App) runs
+`deploy/cloudbuild-deploy.yaml` as the Compute Engine default service account. It builds the image,
+runs `deploy/gcp-deploy.sh --no-build`, and fails unless `/health` reports the commit. Deploys run
+one at a time in push order. Its build log is in Cloud Build → History.
+
 It expects, in that project and region:
 
 - an Artifact Registry Docker repository `stayfix`;
