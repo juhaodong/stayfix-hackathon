@@ -47,6 +47,7 @@ export async function nextGuestTurn(
   turn: number,
   maxTurns: number,
   usage: Usage,
+  forceBeat = false,
 ): Promise<PersonaTurn> {
   const transcript = thread.length
     ? thread.map((l) => `${l.who === "guest" ? "You" : l.who === "fixie" ? "Fixie" : (l.name ?? l.who)}: ${l.text}`).join("\n")
@@ -63,6 +64,7 @@ export async function nextGuestTurn(
     `Chat so far:\n${transcript}`,
     ``,
     beatLine,
+    forceBeat && beat && !opening ? `Bring the next thing in now, in this message (or set skipBeat if it cannot happen).` : "",
     turn >= maxTurns - 1 ? `This is your last message: wrap up.` : "",
     ``,
     `Reply as JSON: {"message": "<your next chat message, or null to stop without writing>", "usedBeat": <true if your message brings in the next thing that happens>, "skipBeat": <true if the next thing cannot happen as the chat went>, "done": <true if this is your last message>}`,

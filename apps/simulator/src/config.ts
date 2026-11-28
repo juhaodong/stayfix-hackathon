@@ -74,6 +74,7 @@ export function parseOptions(argv: string[]): Options {
     reset: false,
     keepColleague: false,
   };
+  let guestGiven = !!process.env.SIM_GUEST_URL;
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i]!;
     const next = () => {
@@ -87,7 +88,10 @@ export function parseOptions(argv: string[]): Options {
     } else if (a === "--") continue;
     else if (a === "--api") o.apiUrl = next();
     else if (a === "--remote") o.remote = true;
-    else if (a === "--guest") o.guestUrl = next();
+    else if (a === "--guest") {
+      o.guestUrl = next();
+      guestGiven = true;
+    }
     else if (a === "--parallel") o.parallel = Number(next());
     else if (a === "--max-turns") o.maxTurns = Number(next());
     else if (a === "--driver") {
@@ -111,6 +115,7 @@ export function parseOptions(argv: string[]): Options {
   o.apiUrl = o.apiUrl.replace(/\/$/, "");
   const host = new URL(o.apiUrl).hostname;
   if (!o.remote && !["localhost", "127.0.0.1", "[::1]"].includes(host)) throw new Error(`${o.apiUrl} is not on this machine: pass --remote to play guests against it`);
+  if (o.remote && o.driver === "ui" && !guestGiven) throw new Error("a remote api with the guest app needs --guest: a guest app built against that same api");
   o.guestUrl = o.guestUrl.replace(/\/$/, "");
   return o;
 }
