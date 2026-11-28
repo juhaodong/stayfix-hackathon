@@ -1,7 +1,9 @@
 import { useQuery, type QueryClient } from "@tanstack/react-query";
 import { useEffect } from "react";
 import { createRootRouteWithContext, Link, Outlet, useRouterState } from "@tanstack/react-router";
-import { ChatIcon, HomeIcon, UserIcon } from "@stayfix/ui/compound/icon";
+import { CalendarIcon, ChatIcon } from "@stayfix/ui/compound/icon";
+
+import { DemoBar } from "@/components/demo-bar";
 
 import { setLanguage, useT } from "@/lib/i18n";
 import { useOutboxRunner } from "@/lib/outbox";
@@ -41,15 +43,15 @@ function RootLayout() {
   return (
     <>
       <OutboxRunner />
-      <div className="min-h-dvh bg-muted/40 flex items-center justify-center">
-        <div className="relative flex h-dvh w-full max-w-[420px] flex-col overflow-hidden bg-background sm:h-[min(860px,calc(100dvh-2rem))] sm:rounded-4xl sm:border">
+      <div className="flex min-h-dvh flex-col items-center justify-center bg-muted/40">
+        <DemoBar />
+        <div className="relative flex h-[calc(100dvh-4rem)] w-full max-w-[420px] flex-col overflow-hidden bg-background sm:h-[min(860px,calc(100dvh-6rem))] sm:rounded-4xl sm:border">
           <main className="flex-1 overflow-y-auto">
             <Outlet />
           </main>
-          <nav className="grid grid-cols-3 border-t bg-background pt-2 pb-3 text-sm">
-            <Tab to="/" icon={<HomeIcon />} label={t("tab.stay")} />
-            <Tab to="/chat" icon={<ChatIcon />} label={t("tab.help")} />
-            <Tab to="/profile" icon={<UserIcon />} label={t("tab.profile")} />
+          <nav className="grid grid-cols-2 border-t bg-background pt-2 pb-3 text-sm">
+            <Tab to="/" icon={<CalendarIcon />} label={t("tab.reservation")} />
+            <Tab to="/chat" icon={<ChatIcon />} label={t("tab.messages")} />
           </nav>
         </div>
       </div>

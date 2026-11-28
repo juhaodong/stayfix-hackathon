@@ -4,7 +4,7 @@ import { GuestGroup } from "./group.js";
 import { GuestVisit } from "./visit.js";
 import { Case } from "./case.js";
 import { BuildingView, Reservation, UnitView } from "./property.js";
-import { EquipmentStatus, GuestComposition } from "./world.js";
+import { ChannelName, EquipmentStatus, GuestComposition } from "./world.js";
 import { HandoverKind, Ticket } from "./ticket.js";
 
 /** Everything an agent or a person needs to know about a stay, in one read. */
@@ -209,10 +209,31 @@ export const StartGuestSession = z.object({
 });
 export type StartGuestSession = z.infer<typeof StartGuestSession>;
 
+/** A local time ("13:30") an extra is possible from or until, or null with the cleaning time that rules it out. */
+export const GuestExtraOffer = z.object({ at: z.string().nullable(), cleaningAt: z.string().nullable() });
+export type GuestExtraOffer = z.infer<typeof GuestExtraOffer>;
+
+/** The booking as the guest's reservation page shows it. Times are local to the apartment. */
+export const GuestBooking = z.object({
+  channel: ChannelName,
+  arrivalDate: z.string(),
+  departureDate: z.string(),
+  checkInTime: z.string(),
+  checkOutTime: z.string(),
+  nights: z.number().int(),
+  total: z.object({ amount: z.number(), currency: z.string() }),
+  extras: z.array(z.object({ name: z.string(), amount: z.number(), currency: z.string() })),
+  /** Checked against the cleaning plan and the stays before and after; null once it no longer applies. */
+  earlyCheckIn: GuestExtraOffer.nullable(),
+  lateCheckOut: GuestExtraOffer.nullable(),
+});
+export type GuestBooking = z.infer<typeof GuestBooking>;
+
 export const GuestSession = z.object({
   conversationId: z.string(),
   reservationId: z.string(),
   stay: GuestSafeContext,
+  booking: GuestBooking.optional(),
   /** The conversation's language: the guest's, else their profile's. Absent from older servers. */
   language: z.string().optional(),
 });

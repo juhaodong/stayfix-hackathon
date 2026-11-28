@@ -3,8 +3,7 @@ import { PersonAvatar } from "@stayfix/ui/compound/person-avatar";
 import { Button } from "@stayfix/ui/core/components/ui/button";
 import { Skeleton } from "@stayfix/ui/core/components/ui/skeleton";
 import { useQuery } from "@tanstack/react-query";
-import { createFileRoute } from "@tanstack/react-router";
-import { StayFixMark } from "@stayfix/ui/compound/brand";
+import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { ArrowUpIcon, CameraIcon, CloseIcon } from "@stayfix/ui/compound/icon";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 
@@ -17,6 +16,7 @@ import { CantReach, StaleLine } from "@/components/unreachable";
 import { useReadFailure } from "@/lib/failing";
 import { Thread, type ThreadHandle } from "@/components/thread";
 import { shrinkPhoto, type PendingPhoto } from "@/lib/photo";
+import { threadChannel } from "@/lib/channel";
 import { sessionQuery } from "@/lib/session";
 import type { ThreadItem } from "@/lib/thread-news";
 import { answersRound, outbox, useOutbox } from "@/lib/outbox";
@@ -25,7 +25,10 @@ import { callsQuery, useCall } from "@/lib/use-call";
 import { useGuestConversation } from "@/lib/use-guest-conversation";
 import { useHoldToTalk } from "@/lib/use-hold-to-talk";
 
-export const Route = createFileRoute("/chat")({ component: ChatPage });
+export const Route = createFileRoute("/chat")({
+  validateSearch: (s: Record<string, unknown>): { call?: 1 } => (s.call ? { call: 1 } : {}),
+  component: ChatPage,
+});
 
 function ChatPage() {
   const { data: session, error, failureCount, failureReason, dataUpdatedAt, refetch } = useQuery(sessionQuery);
@@ -86,6 +89,15 @@ function Chat({ session }: { session: GuestSession }) {
   const c = useGuestConversation(session.conversationId);
   const phone = useCall(session.conversationId);
   const { data: callsOn } = useQuery(callsQuery);
+  // "Call" on the reservation page lands here with `?call=1`: the call starts once calls are known to work.
+  const { call: callAsked } = Route.useSearch();
+  const navigate = useNavigate({ from: "/chat" });
+  const startCall = phone.start;
+  useEffect(() => {
+    if (!callAsked || !callsOn) return;
+    startCall();
+    void navigate({ search: {}, replace: true });
+  }, [callAsked, callsOn, startCall, navigate]);
   const [draft, setDraft] = useState("");
   const [photos, setPhotos] = useState<PendingPhoto[]>([]);
   const [photoError, setPhotoError] = useState<string | null>(null);
@@ -174,6 +186,7 @@ function Chat({ session }: { session: GuestSession }) {
     .map((id) => ({ id, text: labelOf(id, c.caseView) }))
     .filter((r) => !said.has(r.text.toLowerCase()) && !(ONCE_PER_CASE.has(r.id) && (tapped.has(r.id) || askedInCase.has(r.text.toLowerCase()))));
   const firstName = session.stay.reservation.guestName.split(" ")[0];
+  const channel = threadChannel(visible, session.booking?.channel);
   // Asked, not here yet: the header says so; "joined" is said in the thread when they write.
   const askedLine = c.presence.people.length === 0 && c.presence.asked?.length ? t("presence.asked", { names: joinNames(c.presence.asked) }) : null;
 
@@ -221,7 +234,7 @@ function Chat({ session }: { session: GuestSession }) {
   // One list in time order; a label above a bubble only when the speaker changes.
   type Row = { at: string; key: string; speaker: string | null; render: (labelled: boolean) => React.ReactNode };
   const rows: Row[] = [
-    ...visible.map((m): Row => ({ at: m.createdAt, key: m.id, speaker: m.role === "guest" ? "guest" : (speakerOf(m) ?? "notice"), render: (l) => <StoredBubble key={m.id} m={m} labelled={l} roles={roles} /> })),
+    ...visible.map((m): Row => ({ at: m.createdAt, key: m.id, speaker: m.role === "guest" ? "guest" : (speakerOf(m) ?? "notice"), render: (l) => <StoredBubble key={m.id} m={m} labelled={l} roles={roles} accent={channel.accent} /> })),
     // What happened in the work the guest waits for: a quiet line where it happened.
     ...(c.caseView?.group?.events ?? []).map(
       (e): Row => ({ at: e.at, key: `event-${e.kind}-${e.at}`, speaker: "note", render: () => <p key={`event-${e.kind}-${e.at}`} className="py-1 text-center text-sm text-muted-foreground">{eventLine(e)}</p> }),
@@ -263,11 +276,14 @@ function Chat({ session }: { session: GuestSession }) {
 
   return (
     <div className="flex h-full flex-col">
-      <header className="flex items-center gap-3 px-6 pt-12 pb-4">
-        <StayFixMark className="size-8 shrink-0" />
+      <header className="flex items-center gap-3 border-t-4 px-6 pt-8 pb-4" style={{ borderTopColor: channel.accent ?? "transparent" }}>
         {/* Who is with the guest is said in the thread (the joined line, the name on each message); who was asked, here. */}
         <div className="min-w-0 flex-1">
-          <h1 className="text-lg leading-tight font-semibold">{t("title")}</h1>
+          <h1 className="text-lg leading-tight font-semibold">{t("tab.messages")}</h1>
+          <p className="mt-1 flex items-center gap-2 text-sm text-muted-foreground">
+            <span aria-hidden className="size-2.5 rounded-full bg-foreground" style={channel.accent ? { backgroundColor: channel.accent } : undefined} />
+            {t("msg.via", { channel: channel.name })}
+          </p>
           {askedLine && <p className="mt-1 text-sm text-muted-foreground animate-in fade-in">{askedLine}</p>}
         </div>
         {callsOn && <CallButton call={phone} />}
