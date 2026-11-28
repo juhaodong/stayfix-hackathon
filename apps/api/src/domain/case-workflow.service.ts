@@ -578,11 +578,9 @@ export class CaseWorkflowService {
       // A danger's answers are the playbook's own in the guest's language.
       playbook: (await this.linesOf(c)).playbook,
       appliances: appliancesOfUnit(c.unit),
-      onDutyPhone: c.unit.manager.onDutyPhone,
       missed: !!visit && etaMissed(visit),
       // Approved with no time yet: the line is the approval's news, the headline not "Delayed".
       withdrawn: !!visit && (await this.timeWithdrawn(em, visit)) && !(await this.approvedWithoutTime(em, visit)),
-      severity: c.severity,
       stepsHandedAt: c.stepsHandedAt ?? null,
       saidSinceSteps,
     });

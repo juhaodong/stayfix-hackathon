@@ -199,6 +199,9 @@ importers:
       ai:
         specifier: ^7.0.181
         version: 7.0.181(zod@4.6.7)
+      qrcode-generator:
+        specifier: 2.0.4
+        version: 2.0.4
       react:
         specifier: ^19.3.1
         version: 19.3.1

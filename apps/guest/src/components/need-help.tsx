@@ -4,7 +4,7 @@ import { ChatIcon, PhoneIcon } from "@stayfix/ui/compound/icon";
 import { useQuery } from "@tanstack/react-query";
 import { Link, useNavigate } from "@tanstack/react-router";
 
-import { CallUs, headlineOf, openCase } from "@/components/case-status";
+import { headlineOf, openCase } from "@/components/case-status";
 import { api } from "@/lib/api";
 import { useT, type Key } from "@/lib/i18n";
 import { outbox } from "@/lib/outbox";
@@ -43,14 +43,10 @@ export function NeedHelp({ conversationId, fallback }: { conversationId: string;
     outbox.enqueue(conversationId, text, []);
     void navigate({ to: "/chat" });
   };
-  const call = active?.callUs ? (
-    <CallUs phone={active.callUs} className="h-12 justify-center rounded-xl text-base" />
-  ) : (
-    callsOn && (
-      <Link to="/chat" search={{ call: 1 }} className={SECONDARY}>
-        <PhoneIcon /> {t("need.call")}
-      </Link>
-    )
+  const call = callsOn && (
+    <Link to="/chat" search={{ call: 1 }} className={SECONDARY}>
+      <PhoneIcon /> {t("need.call")}
+    </Link>
   );
 
   if (active) {

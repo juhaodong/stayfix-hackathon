@@ -54,19 +54,19 @@ it("says how the work goes, so the headline can match the line (progress)", () =
   expect(workProgress({ status: "done", eta: null })).toBeUndefined();
 });
 
-it("an urgent problem carries the number to call while it is open; steps, progress and the lock's own answers", async () => {
+it("steps, progress and the lock's own answers", async () => {
   const { s, conv, c } = await openCase("locked_out");
   // A question first: no steps handed yet, so nothing to have tried.
   await s.conversations.post(conv.id, { role: "agent", text: "Are you at the building door or the apartment door?", audience: "everyone" }, agent);
-  expect(await s.workflow.guestCaseView(c.id)).toMatchObject({ tryingSteps: false, callUs: PHONE });
+  expect(await s.workflow.guestCaseView(c.id)).toMatchObject({ tryingSteps: false });
   // The steps, in Fixie's words around them, recorded by the concierge when it gives them:
   // now there is something to have tried.
   await s.cases.markStepsHanded(c.id, agent);
   await s.conversations.post(conv.id, { role: "agent", text: "Let's try this:\n1. Press the lock's wake button (or touch the keypad) until it lights up.\n2. Type the code slowly.", audience: "everyone" }, agent);
-  expect(await s.workflow.guestCaseView(c.id)).toMatchObject({ tryingSteps: true, callUs: PHONE });
+  expect(await s.workflow.guestCaseView(c.id)).toMatchObject({ tryingSteps: true });
   const { tickets } = await s.workflow.escalate({ caseId: c.id, selfServeFailed: true, selfServeRounds: 2, guestRequestedHuman: false }, agent);
   const visit = tickets.find((t) => t.guestFacing)!;
-  expect(await s.workflow.guestCaseView(c.id)).toMatchObject({ stage: "visit", progress: "waiting", tryingSteps: false, callUs: PHONE });
+  expect(await s.workflow.guestCaseView(c.id)).toMatchObject({ stage: "visit", progress: "waiting", tryingSteps: false });
   await s.tickets.changeStatus(visit.id, { to: "acknowledged" }, tech);
   await s.tickets.setEta(visit.id, { eta: new Date(Date.now() + 20 * 60_000).toISOString() }, tech);
   expect((await s.workflow.guestCaseView(c.id)).progress).toBe("coming");
@@ -80,26 +80,20 @@ it("an urgent problem carries the number to call while it is open; steps, progre
   await s.tickets.changeStatus(visit.id, { to: "done" }, tech);
   await s.workflow.syncGuestStatus(c.id, agent);
   const confirm = await s.workflow.guestCaseView(c.id);
-  expect(confirm).toMatchObject({ stage: "confirm", confirmReplies: ["Yes, I'm in", "No, still locked out"], callUs: PHONE });
+  expect(confirm).toMatchObject({ stage: "confirm", confirmReplies: ["Yes, I'm in", "No, still locked out"] });
   expect(confirm.progress).toBeUndefined();
   await s.workflow.resolve({ caseId: c.id, guestConfirmed: true }, agent);
   const fixed = await s.workflow.guestCaseView(c.id);
   expect(fixed.stage).toBe("fixed");
-  expect(fixed.callUs).toBeUndefined();
 });
 
-it("a problem that is not urgent has no number; the default answers; no steps means nothing to try", async () => {
+it("the default answers; no steps means nothing to try", async () => {
   const wifi = await openCase("wifi_down");
   expect((await wifi.s.workflow.guestCaseView(wifi.c.id)).tryingSteps).toBe(false);
   // The apartment's own router step, as the rules concierge numbers it.
   await wifi.s.cases.markStepsHanded(wifi.c.id, agent);
   await wifi.s.conversations.post(wifi.conv.id, { role: "agent", text: "A quick restart:\n1. Unplug the router for 10 seconds.", audience: "everyone" }, agent);
   expect(await wifi.s.workflow.guestCaseView(wifi.c.id)).toMatchObject({ tryingSteps: true });
-  expect((await wifi.s.workflow.guestCaseView(wifi.c.id)).callUs).toBeUndefined();
-  // A colleague raises it to critical: urgent for the guest too.
-  await wifi.s.cases.setSeverity(wifi.c.id, "critical", lena);
-  expect((await wifi.s.workflow.guestCaseView(wifi.c.id)).callUs).toBe(PHONE);
-  await wifi.s.cases.setSeverity(wifi.c.id, "medium", lena);
   const { tickets } = await wifi.s.workflow.escalate({ caseId: wifi.c.id, selfServeFailed: true, selfServeRounds: 2, guestRequestedHuman: false }, agent);
   const visit = tickets.find((t) => t.guestFacing)!;
   await wifi.s.tickets.changeStatus(visit.id, { to: "blocked", reason: "waiting for the provider" }, tech);

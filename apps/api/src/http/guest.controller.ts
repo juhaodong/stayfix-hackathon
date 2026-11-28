@@ -1,5 +1,6 @@
 import { EntityManager } from "@mikro-orm/postgresql";
-import { Body, Controller, Get, ForbiddenException, NotFoundException, Optional, Post, Req, UnprocessableEntityException } from "@nestjs/common";
+import { randomBytes } from "node:crypto";
+import { Body, Controller, Get, ForbiddenException, NotFoundException, Optional, Param, Post, Req, UnprocessableEntityException } from "@nestjs/common";
 import type { Request } from "express";
 import * as C from "@stayfix/contracts";
 import { CaseWorkflowService } from "../domain/case-workflow.service.js";
@@ -22,10 +23,15 @@ import { Access } from "./access.js";
 const NEW_STAYS_PER_CALLER = 5;
 const NEW_STAYS_IN_ALL = 60;
 const NEW_STAY_WINDOW_MS = 10 * 60_000;
+const HANDOFF_TTL_MS = 10 * 60_000;
+const BASE32 = "ABCDEFGHIJKLMNOPQRSTUVWXYZ234567";
+const handoffCode = () => Array.from(randomBytes(10), (b) => BASE32[b % 32]).join("");
 
 @Controller("guest")
 export class GuestController {
   private readonly made: { at: number; by: string }[] = [];
+  /** Codes not yet used, in memory: a restart only makes the guest scan a fresh one. */
+  private readonly handoffs = new Map<string, { reservationId: string; until: number }>();
 
   constructor(
     private readonly em: EntityManager,
@@ -54,6 +60,29 @@ export class GuestController {
     const session = signGuestToken(claims, "session");
     const url = signGuestToken(claims, "url");
     return { conversationId: conv.id, reservationId: r.id, stay: { ...stay, activeCase }, language, booking, token: session.token, tokenExpiresAt: session.expiresAt, urlToken: url.token };
+  }
+
+  @Post("conversations/:id/handoff")
+  @Access.guestOf("a one-time code for the guest's own stay, to open it on their phone")
+  async handoff(@Param("id") conversationId: string): Promise<C.GuestHandoff> {
+    const conv = await this.conversations.get(conversationId);
+    if (!conv.reservationId) throw new NotFoundException("No stay found for this guest");
+    const now = Date.now();
+    for (const [code, h] of this.handoffs) if (h.until <= now) this.handoffs.delete(code);
+    const code = handoffCode();
+    const until = now + HANDOFF_TTL_MS;
+    this.handoffs.set(code, { reservationId: conv.reservationId, until });
+    return { code, expiresAt: new Date(until).toISOString() };
+  }
+
+  @Post("handoff/redeem")
+  @Access.public("the phone's side of the QR code: a one-time code, used once within ten minutes, names the stay to open")
+  redeem(@Body() body: unknown): { reservationId: string } {
+    const { code } = parse(C.RedeemGuestHandoff, body ?? {});
+    const h = this.handoffs.get(code);
+    this.handoffs.delete(code);
+    if (!h || h.until <= Date.now()) throw new NotFoundException("This code has expired. Scan the new one on the screen.");
+    return { reservationId: h.reservationId };
   }
 
   @Post("new-stay")

@@ -194,8 +194,6 @@ export const GuestCaseView = z.object({
   tryingSteps: z.boolean().optional(),
   /** The confirm stage's two answers in the question's own terms: yes first, then no. */
   confirmReplies: z.tuple([z.string(), z.string()]).optional(),
-  /** The manager's on-duty number, only while an urgent problem is open (the playbook's own urgency). */
-  callUs: z.string().optional(),
   /** The status line is to be read as written (safety instructions): never translated. */
   guestStatusAsWritten: z.boolean().optional(),
   /** The quick replies the api offers now, by id; the guest app shows them in its language. */
@@ -229,6 +227,12 @@ export type GuestSafeProgress = z.infer<typeof GuestSafeProgress>;
  */
 export const StartGuestSession = z.object({ reservationId: z.string().regex(/^rsv-[0-9a-f]{12}$/) });
 export type StartGuestSession = z.infer<typeof StartGuestSession>;
+
+/** A one-time code that opens a guest's stay on another device (the desktop's QR code): no token in the URL. */
+export const GuestHandoff = z.object({ code: z.string(), expiresAt: z.iso.datetime() });
+export type GuestHandoff = z.infer<typeof GuestHandoff>;
+export const RedeemGuestHandoff = z.object({ code: z.string().regex(/^[A-Z2-7]{10}$/) });
+export type RedeemGuestHandoff = z.infer<typeof RedeemGuestHandoff>;
 
 /** A prepared situation the guest app offers to try (`GET /guest/situations`): one stay of the data pack. */
 export const GuestSituation = z.object({ id: z.string(), title: z.string(), about: z.string(), reservationId: z.string(), guest: z.string(), apartment: z.string(), city: z.string() });
