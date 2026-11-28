@@ -257,21 +257,24 @@ export class TruthNet {
   }
 
   /**
-   * A colleague pulled in who has not written yet is not "handling it" ("Lena is handling your case"):
-   * whatever the job's state, that claim becomes "will answer you here".
+   * A colleague pulled in who has not written yet is not "handling it" and does not "have your request":
+   * while nobody accepted, that claim says it is with the team and untaken, else "will answer you here".
    */
   private fixPending(sentence: string): string {
     for (const name of this.opts.pending ?? []) {
       const n = esc(name);
       const re = new RegExp(
-        `${L}${n}(?:\\s+from\\s+our\\s+team|\\s+aus\\s+unserem\\s+team)?\\s+(?:(?:is|'s|has)\\s+(?:already\\s+)?(?:handling|working\\s+on|looking\\s+(?:at|into)|taking\\s+care|dealing\\s+with|on\\s+it)|(?:kümmert\\s+sich|bearbeitet|ist\\s+(?:schon\\s+)?dabei))[^.!?]*[.!?]?`,
+        `${L}${n}(?:\\s+from\\s+our\\s+team|\\s+aus\\s+unserem\\s+team)?\\s+(?:(?:is|'s|has)\\s+(?:already\\s+)?(?:handling|working\\s+on|looking\\s+(?:at|into)|taking\\s+care|dealing\\s+with|on\\s+it)|(?:still\\s+|already\\s+)?has\\s+(?:(?:already|got)\\s+)?(?:your|the|this)\\s+(?:\\w+\\s+){0,2}(?:request|question|case|file)|(?:kümmert\\s+sich|bearbeitet|ist\\s+(?:schon\\s+)?dabei|hat\\s+(?:bereits\\s+|schon\\s+)?(?:Ihre|deine)\\s+(?:Anfrage|Frage)))[^.!?]*[.!?]?`,
         "iu",
       );
-      const m = re.exec(sentence);
+      const answers = new RegExp(`${L}${n}(?:\\s+from\\s+our\\s+team|\\s+aus\\s+unserem\\s+team)?\\s+(?:will|is\\s+going\\s+to)\\s+(?:answer|reply|respond|get\\s+back)[^.!?]*[.!?]?`, "iu");
+      const m = re.exec(sentence) ?? (this.active ? answers.exec(sentence) : null);
       if (!m) continue;
       this.fired++;
       const lang = this.opts.lang ?? languageOf(sentence);
-      const line = { de: `${name} aus unserem Team antwortet Ihnen hier.` }[lang as "de"] ?? `${name} from our team will answer you here.`;
+      const line = this.active
+        ? ({ de: "Ihre Anfrage liegt bei unserem Team; noch hat sie niemand übernommen. Eine Kollegin oder ein Kollege antwortet Ihnen hier." }[lang as "de"] ?? "Your request is with our team; nobody has taken it yet. A colleague will answer you here.")
+        : ({ de: `${name} aus unserem Team antwortet Ihnen hier.` }[lang as "de"] ?? `${name} from our team will answer you here.`);
       return sentence.slice(0, m.index) + line + sentence.slice(m.index + m[0].length);
     }
     return sentence;

@@ -113,6 +113,8 @@ const ASSIGNED_IN_CHAT = "A colleague has your case and will answer you here.";
 /** A request about a closed case's own problem this soon after it closed reopens that case. */
 const FOLLOW_UP_MS = 2 * 60 * 60_000;
 const PASSED_TO_TEAM = "I've passed this to our team, and a colleague will answer you here.";
+/** A colleague was pulled in and has not taken it yet: no name until they do. */
+const NOT_TAKEN_YET = "I've passed this to our team. Nobody has taken it yet; a colleague will answer you here.";
 const HANDOVER_SLA_MINUTES = 10;
 /** A reopened job with no playbook template (a person added it): due again in an hour. */
 const NOT_FIXED_SLA_MINUTES = 60;
@@ -229,6 +231,7 @@ export function fixedGuestLines(): string[] {
   // the chat job's line, the hold in its parts, "not fixed", the approval, the answers to a tap, a close without the answer.
   add(ASSIGNED_IN_CHAT);
   add(PASSED_TO_TEAM);
+  add(NOT_TAKEN_YET);
   for (const why of [g.holdForApproval, g.holdGeneric, g.holdForPartNoDay]) for (const gone of [g.holdTimeGone, null]) add([why, gone, g.holdNext].filter(Boolean).join(" "));
   // A part's day in words differs by date: the coming week's, so a hold said this week is warm.
   for (let d = 0; d < 7; d++) for (const gone of [g.holdTimeGone, null]) add([fill(g.holdForPart, { day: partDay(new Date(Date.now() + d * 86_400_000).toISOString().slice(0, 10)) }), gone, g.holdNext].filter(Boolean).join(" "));
@@ -428,7 +431,16 @@ export class CaseWorkflowService {
       const view = await this.guestCaseView(target.id);
       const selfServe = (target.status === "triage" || target.status === "self_serve") && !view.progress;
       if (view.stage !== "confirm" && !selfServe) {
-        return { ...view, refused: "Not closed: the job is not marked done (it may have been reopened). Tell the guest what the status line says; do not say it is fixed." };
+        const said = (await this.lastGuestText(conversationId)) ?? "";
+        const first = target.reservation?.guest.fullName.split(" ")[0] ?? "The guest";
+        await this.bus.run(async (uow) =>
+          this.fixieNote(await uow.em.findOneOrFail(CaseSchema, target.id, { populate: CASE_POPULATE }), `${first} says it works now: “${said.trim().slice(0, 200)}”. The job is still open: check and close it.`, actor, uow),
+        );
+        return {
+          ...view,
+          refused:
+            "Nothing was closed: the guest's word alone does not close it while a colleague has work open on it. Be glad with the guest that it works again and thank them; say a colleague from our team will check it and close it. Never mention jobs, status lines or anything being marked done.",
+        };
       }
     }
     await this.resolve({ caseId: target.id, guestConfirmed: true }, actor);
@@ -1296,7 +1308,12 @@ export class CaseWorkflowService {
    */
   private async personLine(em: EntityManager, c: LoadedCase): Promise<string> {
     const answering = await em.findOne(ConversationMemberSchema, { conversation: c.conversation.id, kind: "staff", answering: true, leftAt: null }, { populate: ["staff"] });
-    return answering?.staff ? `${firstName(answering.staff.name)} from our team will answer you here.` : PASSED_TO_TEAM;
+    if (!answering?.staff) return PASSED_TO_TEAM;
+    // A colleague pulled into the room has not taken it until they accept a job of the case or write to the guest.
+    const took =
+      (await em.count(TicketSchema, { case: c.id, assignee: answering.staff.id, status: { $in: ["acknowledged", "in_progress"] } })) > 0 ||
+      (await em.count(MessageSchema, { conversation: c.conversation.id, role: "staff", audience: "everyone", author: { id: answering.staff.id } })) > 0;
+    return took ? `${firstName(answering.staff.name)} from our team has taken this and will answer you here.` : NOT_TAKEN_YET;
   }
 
   /**
