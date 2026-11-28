@@ -7,7 +7,7 @@ These rules apply to every front end: the ops console, the guest app, the owner 
   see the same facts about a case, each through their own view. Two exceptions, stated as such:
   personal data protected by law (owners never see a guest's name or contact; first names only
   across parties; no door code before check-in day) and what belongs to the team alone (team notes,
-  team names, the Work and Documents views, job keys, staff tips, amounts and reasons). For the team
+  team names, the Work view, job keys, staff tips, amounts and reasons). For the team
   those are *marked* "Team only", not hidden; guests and owners never see them.
 - **Clear**: each screen shows its structure; every value says what it is; what can be clicked
   looks clickable.
@@ -21,7 +21,7 @@ These rules apply to every front end: the ops console, the guest app, the owner 
 - **Cases** is the main screen: the list of groups on the left, one group on the right. Every other
   page (Board, Apartments, Playbooks, Teams) is one full-width panel; opening a case from one goes to
   Cases.
-- The team's own views (Work, Documents, team notes) are internal and marked as such.
+- The team's own views (Work, team notes) are internal and marked as such.
 - A decision is a card in the timeline with its buttons on it, never a separate page.
 
 ## 2. Principles
@@ -55,11 +55,10 @@ These rules apply to every front end: the ops console, the guest app, the owner 
 - Events are compact centred lines in the secondary colour with a time, never bubbles or cards.
 - Decisions are cards with a title, one sentence of why, and their buttons. The one that needs the
   viewer is pinned under the header as a slim bar.
-- Documents are attachments: one row saying what, who wrote it and when.
 - While Fixie works, the timeline ends with "Fixie is thinking…".
 
 ### 3.3 Internal views
-- The team panel (Work, Documents, Stay, Apartment) starts with "Only your team sees this." and uses
+- The team panel (Work, Stay, Apartment) starts with "Only your team sees this." and uses
   one light grey ground. It has no filled button: the panel's one stays in the chat.
 - A guest's group has two audiences: **Everyone** (the guest too) and **Only you** (a private
   question to Fixie). Team-to-team lines live in Work's "Team notes".

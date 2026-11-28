@@ -14,7 +14,7 @@ import { ApartmentsService, openWorkWord } from "../src/read/apartments.service.
 import { notDoneBy } from "../src/read/facts/work.js";
 import { clockTime } from "../src/domain/time.js";
 import { JobViewService } from "../src/read/job-view.js";
-import { CaseViewService, noDocuments } from "../src/read/case-view/service.js";
+import { CaseViewService } from "../src/read/case-view/service.js";
 import { wireDemoListeners } from "../src/seed/listeners.js";
 import { createTeam, createTestOrm, resetDb, services, equipmentOf, legacyReservation } from "./db.js";
 import { scriptedModel } from "./mock-model.js";
@@ -64,7 +64,7 @@ const pause = () => new Promise((r) => setTimeout(r, 20));
 async function hotWater() {
   const s = services(orm);
   const settle = wireDemoListeners({ orm, emitter: s.emitter, conversations: s.conversations, tickets: s.tickets, workflow: s.workflow });
-  const cb = new CaseViewService(orm.em, noDocuments);
+  const cb = new CaseViewService(orm.em);
   const apartments = new ApartmentsService(orm.em, new JobViewService(orm.em, s.conversations), cb);
   const conv = await s.conversations.findOrStart({ reservationId: "r1", channel: "app_chat" });
   await s.conversations.post(conv.id, { role: "guest", text: "There is no hot water in the shower.", audience: "everyone" }, { type: "guest" });

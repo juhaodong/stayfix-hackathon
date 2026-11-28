@@ -15,7 +15,6 @@ import { HTTP_GLOBALS } from "../src/app.module.js";
 import { CopilotModule } from "../src/copilot/copilot.module.js";
 import { DecisionsModule } from "../src/decisions/decisions.module.js";
 import { DispatcherModule } from "../src/dispatcher/dispatcher.module.js";
-import { DocumentsModule } from "../src/documents/documents.module.js";
 import { DomainModule } from "../src/domain/domain.module.js";
 import { CaseSchema, PersonSchema, TicketSchema, UnitSchema } from "../src/entities/index.js";
 import { AccessModule } from "../src/http/access.js";
@@ -112,7 +111,6 @@ beforeAll(async () => {
       AccessModule,
       ReadModule,
       StreamModule,
-      DocumentsModule,
       CopilotModule,
       DispatcherModule,
       DecisionsModule,

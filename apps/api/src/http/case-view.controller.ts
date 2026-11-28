@@ -5,7 +5,7 @@ import * as C from "@stayfix/contracts";
 import { z } from "zod";
 
 import { CopilotService } from "../copilot/copilot.service.js";
-import { DocumentsService } from "../documents/documents.service.js";
+import { RefundsService } from "../domain/refunds.service.js";
 import { CaseWorkflowService } from "../domain/case-workflow.service.js";
 import { CasesService } from "../domain/cases.service.js";
 import { ConversationsService } from "../domain/conversations.service.js";
@@ -46,7 +46,7 @@ export class CaseViewController {
     private readonly conversations: ConversationsService,
     private readonly relocation: RelocationService,
     private readonly bus: EventBus,
-    @Optional() private readonly documents?: DocumentsService,
+    @Optional() private readonly refunds?: RefundsService,
     @Optional() private readonly copilot?: CopilotService,
     @Optional() translations?: TranslationService,
     @Optional() private readonly access?: AccessService,
@@ -78,8 +78,9 @@ export class CaseViewController {
   @Get(":id/work")
   @Access.owns("case")
   @Access.manager()
-  work(@Param("id") id: string, @Query() query: unknown, @CurrentActor() actor: C.Actor): Promise<C.CaseWork> {
-    return this.views.work(id, viewerOf(actor), parse(C.BoardQuery, query));
+  async work(@Param("id") id: string, @Query() query: unknown, @CurrentActor() actor: C.Actor): Promise<C.CaseWork> {
+    const w = await this.views.work(id, viewerOf(actor), parse(C.BoardQuery, query));
+    return this.refunds ? { ...w, refunds: await this.refunds.forViewer(w.refunds, actor) } : w;
   }
 
   @Get(":id/messages")
@@ -136,8 +137,8 @@ export class CaseViewController {
   @Access.owns("case")
   async close(@Param("id") id: string, @Body() body: unknown, @CurrentActor() actor: C.Actor) {
     const { to, basedOn } = parse(Close, body ?? {});
-    if (this.documents) {
-      const why = await this.documents.refundUndecided(id);
+    if (this.refunds) {
+      const why = await this.refunds.refundUndecided(id);
       if (why) throw new ConflictException(why);
     }
     // Resolving goes through the workflow so the guest's status line follows.

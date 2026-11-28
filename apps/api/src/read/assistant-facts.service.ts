@@ -4,6 +4,7 @@ import { MESSAGE_ORDER } from "../domain/message-order.js";
 import { Injectable } from "@nestjs/common";
 import type { AssistantAsker, AssistantCase, AssistantCases, OpenPromise, OpenPromises, WaitingCase } from "@stayfix/agents";
 import type * as C from "@stayfix/contracts";
+import { euroInText } from "../domain/money.js";
 import { OPEN_TICKET_STATUSES } from "@stayfix/contracts";
 import { getPlaybook } from "@stayfix/playbook";
 import { EventSchema, MessageSchema, UnitSchema } from "../entities/index.js";
@@ -44,7 +45,7 @@ const NEED_WORDS: Record<NeedsYou["reason"], string> = {
   blocked: "a job is on hold",
   late: "a job is late",
   decision: "a suggestion waits for a yes or no",
-  document: "a paper waits for an OK",
+  refund: "a refund waits for an OK",
   unassigned: "nobody has taken a job",
   not_fixed: "the guest says it is not fixed",
   check_before_repair: "the repair is expected after the check before the next guests",
@@ -282,24 +283,19 @@ function suggestionWords(x: { change: { kind: string; title?: string; ticketKey?
   return `${c.ticketKey ?? "a job"} to the whole ${c.to}`;
 }
 
-/** A refund paper's state, as the status says it (no more). */
-const REFUND_PAPER: Partial<Record<C.DocumentStatus, string>> = {
-  needs_ok: "A refund paper waits for a colleague's OK.",
-  waiting_lead: "A refund above the limit waits for a lead's OK.",
-  draft: "A refund paper is drafted and not sent.",
-  sent: "A refund paper was sent.",
-  accepted: "A refund paper was sent and the guest accepted it.",
-  dismissed: "A refund paper was marked not needed.",
-};
+/** A refund's state, as its status says it (no more). */
+const refundSaid = (d: C.Decision) =>
+  d.status === "open"
+    ? `A refund of ${euroInText(d.amountCents)} waits for ${d.decider === "lead" ? "a lead's" : "a colleague's"} OK.`
+    : d.status === "withdrawn"
+      ? `A refund of ${euroInText(d.amountCents)} was taken back.`
+      : `A refund of ${euroInText(d.amountCents)} was ${d.outcome === "approved" ? "approved" : "declined"}.`;
 
-/** What the record shows was offered or done for the guest (papers, a move), never from a message's words. */
+/** What the record shows was offered or done for the guest (refunds, a move), never from a message's words. */
 function offeredOf(f: CaseFacts): string[] {
   const out: string[] = [];
   if (f.movedTo) out.push(`The guest was moved to ${f.movedTo.unitCode}.`);
-  for (const d of f.documents) {
-    if (d.kind === "compensation" && REFUND_PAPER[d.status]) out.push(REFUND_PAPER[d.status]!);
-    if (d.kind === "apartment_change" && (d.status === "sent" || d.status === "accepted")) out.push("The guest got the apartment change paper.");
-  }
+  for (const d of f.refunds) out.push(refundSaid(d));
   return out;
 }
 
@@ -355,9 +351,9 @@ export function promisesOf(f: CaseFacts, viewer: Viewer, now: Date, withdrawn: M
       out.push({ ...base, kind: "asked_to_answer", ticketKey: null, since: asked[0]!.at.toISOString(), what: `${asked.map((p) => p.name).join(" and ")} ${asked.length > 1 ? "were" : "was"} asked to answer ${guest}, who still waits.`, whoseMove: moveFor((n) => n.reason === "guest_waiting", asked.map((p) => p.name).join(" and ")) });
     }
   }
-  // A refund paper that waits: what its status says, no more.
-  for (const d of f.documents.filter((x) => x.kind === "compensation" && (x.status === "needs_ok" || x.status === "draft" || x.status === "waiting_lead"))) {
-    out.push({ ...base, kind: "refund_paper", ticketKey: null, since: d.waitingSince ?? d.createdAt, what: `${REFUND_PAPER[d.status]} (${guest})`, whoseMove: moveFor((n) => n.reason === "document" && n.document?.id === d.id, "guest communication") });
+  // A refund that waits: what its status says, no more.
+  for (const d of f.refunds.filter((x) => x.status === "open")) {
+    out.push({ ...base, kind: "refund_waiting", ticketKey: null, since: d.askedAt, what: `${refundSaid(d)} (${guest})`, whoseMove: moveFor((n) => n.reason === "refund" && n.refund?.id === d.id, d.decider === "lead" ? "a lead" : "guest communication") });
   }
   return out;
 }

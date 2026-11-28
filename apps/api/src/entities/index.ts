@@ -1,4 +1,3 @@
-import { DocumentSchema } from "../documents/document.entity.js";
 import { PersonSchema, StaffLocationSchema, TeamMemberSchema, TeamSchema } from "./people.js";
 import {
   AccessCodeSchema,
@@ -65,7 +64,6 @@ export const entities = [
   AttachmentSchema,
   PlaybookRevisionSchema,
   PlaybookProposalSchema,
-  DocumentSchema,
   SeedStateSchema,
   TranslationSchema,
   StaffLocationSchema,

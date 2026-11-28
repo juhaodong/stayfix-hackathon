@@ -51,7 +51,6 @@ export const lockedOut: Playbook = {
     },
   ],
   guestComms: {
-    paperStatement: "You could not get into the apartment.",
     acknowledge: "I'm sorry you're stuck outside. Let's get you in.",
     selfServeIntro: "Smart locks sometimes go to sleep. Let's try waking it.",
     escalated: "I've asked the team to send someone with a key. I'll tell you here as soon as someone is on the way.",

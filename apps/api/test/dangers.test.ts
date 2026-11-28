@@ -14,7 +14,6 @@ import type { UIMessageChunk } from "ai";
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { AgentsService } from "../src/agents/agents.service.js";
 import { ChatService } from "../src/chat/chat.service.js";
-import { DocumentsService } from "../src/documents/documents.service.js";
 import { DOMAIN_EVENT } from "../src/domain/event-bus.js";
 import { problemSince } from "../src/domain/problem-words.js";
 import { BuildingSchema, CaseSchema, ConversationSchema, ManagerSchema, OwnerSchema, ReservationSchema, TeamSchema, UnitSchema } from "../src/entities/index.js";
@@ -23,7 +22,7 @@ import { offeredChips } from "../src/stream/guest-chips.js";
 import { StreamService } from "../src/stream/stream.service.js";
 import { GuestDelivery } from "../src/translate/guest-delivery.js";
 import { TranslationService } from "../src/translate/translation.service.js";
-import { CaseViewService, noDocuments } from "../src/read/case-view/service.js";
+import { CaseViewService } from "../src/read/case-view/service.js";
 import { createTeam, createTestOrm, resetDb, services, equipmentOf, legacyUnit, legacyReservation, legacyBuilding } from "./db.js";
 import { scriptedModel } from "./mock-model.js";
 
@@ -127,7 +126,7 @@ function rules() {
   const agents = new AgentsService(s.cases, s.tickets, s.workflow);
   expect(agents.hasModel).toBe(false);
   const streams = new StreamService(s.emitter, orm.em, s.workflow, s.cases, s.conversations);
-  return { s, streams, chat: new ChatService(agents, s.conversations, streams), cb: new CaseViewService(orm.em, noDocuments) };
+  return { s, streams, chat: new ChatService(agents, s.conversations, streams), cb: new CaseViewService(orm.em) };
 }
 
 function withModel(steps: Parameters<typeof scriptedModel>[0]) {
@@ -570,39 +569,6 @@ describe("data and papers", () => {
     expect(offeredChips({ view, presence, said })).toEqual([]);
     expect(offeredChips({ view: { playbookId: "gas_smell", status: "in_progress", stage: "confirm" } as never, presence, said })).toEqual(["confirm_yes", "confirm_no"]);
     expect(offeredChips({ view: { playbookId: "no_hot_water", status: "escalated", stage: "visit" } as never, presence, said })).toEqual(["how_long", "person"]);
-  });
-
-  it("the building notice goes only when other apartments have guests; the owner's policy number is not taken for a guest's", async () => {
-    const lena: Actor = { type: "staff", staffId: "lena", name: "Lena Meyer" };
-    const leakWith = async (otherGuest: boolean) => {
-      await resetDbKeepingSetup();
-      const s = services(orm);
-      const documents = new DocumentsService(orm.em, s.emitter, s.conversations, s.cases);
-      const running: Promise<void>[] = [];
-      s.emitter.on(DOMAIN_EVENT, (e) => running.push(documents.handle(e)));
-      const em = orm.em.fork();
-      if (!otherGuest) (await em.findOneOrFail(ReservationSchema, "r2")).lifecycleState = "cancelled";
-      Object.assign(await em.findOneOrFail(OwnerSchema, "o1"), { insurer: "Allianz", policyNumber: "4711 0815 2026" });
-      await em.flush();
-      const agents = new AgentsService(s.cases, s.tickets, s.workflow);
-      const chat = new ChatService(agents, s.conversations);
-      const conv = await s.conversations.findOrStart({ reservationId: "r1", channel: "app_chat" });
-      await say(chat, conv.id, "Water is coming through the ceiling!");
-      // Every event of the turn was emitted when it returned: wait for what they started, and for what that started.
-      while (running.length) await Promise.all(running.splice(0));
-      const c = (await s.cases.openCaseOf(conv.id))!;
-      return { s, documents, c, docs: await documents.listForCase(c.id) };
-    };
-    // Nobody else in the building: no notice.
-    expect((await leakWith(false)).docs.map((d) => d.kind)).not.toContain("building_notice");
-    // Another apartment's guest in house: the notice, in the danger's own words, with the country's number.
-    const { documents, docs } = await leakWith(true);
-    const notice = docs.find((d) => d.kind === "building_notice")!;
-    expect(JSON.stringify((await documents.get(notice.id)).body)).toContain("If anyone is in danger, call 112.");
-    // The insurance notice carries the owner's policy number and is not held back as a guest's phone number.
-    const insurance = docs.find((d) => d.kind === "insurance_notice")!;
-    const sent = await documents.decide(insurance.id, { decision: "send" }, lena);
-    expect(sent.body.to).toEqual({ name: "Allianz", line: "Policy 4711 0815 2026" });
   });
 });
 

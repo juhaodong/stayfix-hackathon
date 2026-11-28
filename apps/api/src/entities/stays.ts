@@ -91,8 +91,8 @@ export const ReservationChargeSchema = defineEntity({
     title: p.string(),
     amountCents: p.integer(),
     status: p.string().$type<"pending" | "paid" | "cancelled">(),
-    /** The paper a refund came from: paying its job marks this charge paid. */
-    documentId: p.string().nullable(),
+    /** The decision a refund came from: paying its job marks this charge paid. */
+    decisionId: p.string().nullable(),
     at: p.datetime(),
   },
 });

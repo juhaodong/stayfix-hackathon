@@ -4,10 +4,9 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import type { DomainEvent } from "@stayfix/contracts";
 import { AgentsService } from "../src/agents/agents.service.js";
 import { ChatService } from "../src/chat/chat.service.js";
-import { DocumentsService } from "../src/documents/documents.service.js";
 import { DOMAIN_EVENT, makeEvent } from "../src/domain/event-bus.js";
 import { EventSchema, TeamSchema } from "../src/entities/index.js";
-import { CaseViewService, noDocuments } from "../src/read/case-view/service.js";
+import { CaseViewService } from "../src/read/case-view/service.js";
 import { releasedByMove } from "../src/read/facts/moves.js";
 import { TeamsService } from "../src/read/teams.service.js";
 import { wireDemoListeners } from "../src/seed/listeners.js";
@@ -47,7 +46,7 @@ async function hotWater() {
   await s.workflow.escalate({ caseId: c.id, selfServeFailed: true, selfServeRounds: 1, guestRequestedHuman: false }, concierge);
   await settle();
   const fix = (await s.tickets.list({ caseId: c.id })).find((t) => t.playbookStep === "fix_boiler")!;
-  return { s, settle, conv, c, fix, cb: new CaseViewService(orm.em, noDocuments) };
+  return { s, settle, conv, c, fix, cb: new CaseViewService(orm.em) };
 }
 
 /** Lena joins the room and answers: the AI steps back. */
@@ -102,7 +101,7 @@ describe("a guest a person has to answer always reaches the board", () => {
 
   it("without a case: a colleague is in the room, the guest writes, a card opens the chat", async () => {
     const s = services(orm);
-    const cb = new CaseViewService(orm.em, noDocuments);
+    const cb = new CaseViewService(orm.em);
     const conv = await s.conversations.findOrStart({ reservationId: "r1", channel: "app_chat" });
     await s.conversations.post(conv.id, { role: "guest", text: "Can we park in the yard?", audience: "everyone" }, guest);
     await colleagueAnswers(s, conv.id);
@@ -119,7 +118,7 @@ describe("a guest a person has to answer always reaches the board", () => {
 
   it("leaves the guests Fixie answers alone in the quiet list, as before", async () => {
     const s = services(orm);
-    const cb = new CaseViewService(orm.em, noDocuments);
+    const cb = new CaseViewService(orm.em);
     const conv = await s.conversations.findOrStart({ reservationId: "r1", channel: "app_chat" });
     await s.conversations.post(conv.id, { role: "guest", text: "Where can we park?", audience: "everyone" }, guest);
     let board = await cb.board({ scope: "all" }, viewer);
@@ -136,7 +135,7 @@ describe("a guest a person has to answer always reaches the board", () => {
 describe("who waits does not depend on a time window", () => {
   it("keeps a guest without a case on the board a day and more later", async () => {
     const s = services(orm);
-    const cb = new CaseViewService(orm.em, noDocuments);
+    const cb = new CaseViewService(orm.em);
     const conv = await s.conversations.findOrStart({ reservationId: "r1", channel: "app_chat" });
     await colleagueAnswers(s, conv.id);
     await pause();
@@ -171,9 +170,7 @@ describe("who waits does not depend on a time window", () => {
 describe("hand the room back to Fixie when the case is over", () => {
   async function withConcierge() {
     const s = services(orm);
-    const documents = new DocumentsService(orm.em, s.emitter, s.conversations, s.cases);
     const running: Promise<void>[] = [];
-    s.emitter.on(DOMAIN_EVENT, (e: DomainEvent) => void running.push(documents.handle(e)));
     const settleAll = wireDemoListeners({ orm, emitter: s.emitter, conversations: s.conversations, tickets: s.tickets, workflow: s.workflow });
     const settle = async () => {
       await settleAll();
@@ -181,16 +178,16 @@ describe("hand the room back to Fixie when the case is over", () => {
       while (running.length) await Promise.all(running.splice(0));
       await settleAll();
     };
-    const chat = new ChatService(new AgentsService(s.cases, s.tickets, s.workflow, undefined, undefined, undefined, documents), s.conversations);
+    const chat = new ChatService(new AgentsService(s.cases, s.tickets, s.workflow), s.conversations);
     const say = async (convId: string, text: string) => {
       const reader = chat.turn(convId, text).getReader();
       while (!(await reader.read()).done);
       await settle();
     };
-    return { s, settle, say, cb: new CaseViewService(orm.em, documents) };
+    return { s, settle, say, cb: new CaseViewService(orm.em) };
   }
 
-  it("after a move: Fixie answers again; a thank-you needs nobody; a paper request waits for an OK", async () => {
+  it("after a move: Fixie answers again; a thank-you needs nobody", async () => {
     const { s, settle, say, cb } = await withConcierge();
     const conv = await s.conversations.findOrStart({ reservationId: "r1", channel: "app_chat" });
     await s.conversations.post(conv.id, { role: "guest", text: "There is no hot water in the shower.", audience: "everyone" }, guest);
@@ -211,12 +208,6 @@ describe("hand the room back to Fixie when the case is over", () => {
     expect((await s.workflow.guestCaseView(c.id)).stage).toBe("moved");
     const later = new Date(Date.now() + 10 * MIN);
     expect((await cb.board({ scope: "all" }, viewer, later)).needsYou.some((x) => x.needsYou?.reason === "guest_waiting")).toBe(false);
-
-    await say(conv.id, "Could I get a confirmation of my stay for my employer?");
-    const board = await cb.board({ scope: "all" }, viewer, later);
-    const card = board.needsYou.find((x) => x.needsYou?.reason === "document");
-    expect(card?.needsYou?.body).toMatch(/^The stay confirmation for Anna waits for your OK\.$/);
-    expect(board.needsYou.some((x) => x.needsYou?.reason === "guest_waiting")).toBe(false);
   });
 
   it("does not hand back a room whose case is still open", async () => {
@@ -280,7 +271,7 @@ describe("order, untaken work, one word", () => {
 describe("work done in the chat is not a visit", () => {
   it("says 'done by', once in the step, and on the board", async () => {
     const s = services(orm);
-    const cb = new CaseViewService(orm.em, noDocuments);
+    const cb = new CaseViewService(orm.em);
     const conv = await s.conversations.findOrStart({ reservationId: "r1", channel: "app_chat" });
     await s.conversations.post(conv.id, { role: "guest", text: "The Wi-Fi is down.", audience: "everyone" }, guest);
     const c = await s.cases.open({ conversationId: conv.id, playbookId: "wifi_down", summary: "Wi-Fi down" }, concierge);
@@ -376,7 +367,7 @@ describe("a moved case without a live repair tells what happened", () => {
 
   it("the move released nothing: Reported and the move", async () => {
     const s = services(orm);
-    const cb = new CaseViewService(orm.em, noDocuments);
+    const cb = new CaseViewService(orm.em);
     const conv = await s.conversations.findOrStart({ reservationId: "r1", channel: "app_chat" });
     await s.conversations.post(conv.id, { role: "guest", text: "The apartment is too noisy.", audience: "everyone" }, guest);
     const c = await s.cases.open({ conversationId: conv.id, playbookId: "other", summary: "Too noisy" }, concierge);

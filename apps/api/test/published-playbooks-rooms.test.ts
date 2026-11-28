@@ -15,7 +15,7 @@ import { MessageSchema, TeamSchema, UnitSchema } from "../src/entities/index.js"
 import { CopilotService } from "../src/copilot/copilot.service.js";
 import { draftChange } from "../src/learning/drafts.js";
 import { RoomFactsService } from "../src/read/room-facts.service.js";
-import { CaseViewService, noDocuments } from "../src/read/case-view/service.js";
+import { CaseViewService } from "../src/read/case-view/service.js";
 import { urgentDetailOf } from "../src/read/facts/guest.js";
 import { JobViewService } from "../src/read/job-view.js";
 import { JobRoomLinesReaction } from "../src/reactions/job-room-lines.reaction.js";
@@ -467,22 +467,6 @@ it("tried or not is one fact: steps handed, 'just send someone' — no thanks in
   expect(updates.join(" ")).not.toContain("Thanks for trying");
 });
 
-it("a paper beside the case does not cut the problem's words: F28 still skips the reset after a document case closed", async () => {
-  publishF28();
-  const s = services(orm);
-  const conv = await s.conversations.findOrStart({ reservationId: "r1", channel: "app_chat" });
-  await s.conversations.post(conv.id, { role: "guest", text: F28, audience: "everyone" }, { type: "guest" });
-  await s.cases.open({ conversationId: conv.id, playbookId: "no_hot_water", summary: "No hot water" }, agent);
-  await s.conversations.post(conv.id, { role: "guest", text: "Can I have an invoice for my stay?", audience: "everyone" }, { type: "guest" });
-  const paper = await s.cases.openDocumentRequest(conv.id, "Invoice", agent);
-  await s.cases.setStatus(paper.id, "resolved", agent);
-  const stay = await s.workflow.guestContext({ conversationId: conv.id, reservationId: "r1" });
-  expect(stay.wordsSince ?? null).toBeNull();
-  const note = JSON.stringify(contextNote(stay, await s.conversations.messages(conv.id, { includeInternal: false })));
-  expect(note).not.toContain(RESET);
-  expect(note).toContain("No reset for F28");
-});
-
 it("a second escalation reads the same stored fact as the status line", async () => {
   const s = services(orm);
   const em = orm.em.fork();
@@ -501,7 +485,7 @@ it("a second escalation reads the same stored fact as the status line", async ()
   // The case's jobs by title, for the room's pairing of updates without a cause (cancelled ones too).
   const [first] = once.tickets;
   await s.tickets.changeStatus(first!.id, { to: "cancelled", reason: "test" }, { type: "staff", staffId: "lena", name: "Lena Meyer" });
-  const detail = await new CaseViewService(orm.em, noDocuments).detail(c.id, { staffId: "lena", name: "Lena Meyer" });
+  const detail = await new CaseViewService(orm.em).detail(c.id, { staffId: "lena", name: "Lena Meyer" });
   expect(detail.jobTitles).toContain(first!.title);
 });
 

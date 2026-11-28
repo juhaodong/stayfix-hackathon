@@ -48,7 +48,7 @@ export const Route = createFileRoute("/cases")({
       to: "/cases",
       search: (prev: Record<string, unknown>) => ({
         scope: prev.scope as BoardScope | undefined,
-        ...(caseId ? { case: caseId, tab: undefined, doc: undefined, chat: undefined, fixie: undefined, view: undefined } : {}),
+        ...(caseId ? { case: caseId, tab: undefined, chat: undefined, fixie: undefined, view: undefined } : {}),
       }),
       replace: true,
     });

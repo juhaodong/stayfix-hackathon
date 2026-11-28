@@ -43,9 +43,6 @@ export function composerOf(d: C.PanelCase, f: CaseFacts, v: Viewer): C.CaseView[
   };
 }
 
-/** The papers waiting for this viewer: an OK, or a refund that waits for them as a lead. */
-export const papersForYou = (docs: C.DocumentSummary[], v: Viewer) => docs.filter((x) => x.status === "needs_ok" || (x.status === "waiting_lead" && !!v.staffId && !!x.waitingFor?.some((l) => l.id === v.staffId))).length;
-
 export type ViewRows = {
   reservationCode: string | null;
   checkIn: Date | null;
@@ -95,7 +92,6 @@ export function caseViewOf(d: C.PanelCase, f: CaseFacts, v: Viewer, rows: ViewRo
     needsYou: needsYouBarOf(d),
     events: d.group?.events ?? [],
     composer: composerOf(d, f, v),
-    teamPanel: { papersForYou: papersForYou(d.documents, v) },
     addable: rows.addable,
     basedOn: rows.basedOn,
   };
@@ -106,6 +102,7 @@ export function caseWorkOf(d: C.PanelCase, playbook: C.PlaybookProgress | null, 
   const { callouts, lead, lines, steps, next, main, guestInHouse, guestWaitsFor, closeWithoutAnswer } = d.fix;
   return {
     callouts,
+    refunds: d.refunds,
     lead: lead ?? null,
     lines: lines ?? [],
     steps,

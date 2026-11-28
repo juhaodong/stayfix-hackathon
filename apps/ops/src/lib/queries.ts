@@ -1,7 +1,6 @@
 import type {
   BoardQuery,
   BoardView,
-  CaseDocuments,
   CaseList,
   CaseView,
   CaseWork,
@@ -53,15 +52,10 @@ export const boardCasesQuery = (q: BoardQuery) =>
 export const caseQuery = (caseId: string, q: BoardQuery) =>
   queryOptions({
     queryKey: ["case", caseId],
-    // The case read model: the view, its Work and its papers, in the shape the panel's pieces read.
     queryFn: async ({ signal }) => {
       const qs = params({ team: q.team, manager: q.manager });
-      const [view, work, docs] = await Promise.all([
-        api<CaseView>(`/cases/${caseId}?${qs}`, { signal }),
-        api<CaseWork>(`/cases/${caseId}/work?${qs}`, { signal }),
-        api<CaseDocuments>(`/cases/${caseId}/documents`, { signal }),
-      ]);
-      return toPanelCase(view, work, docs.documents);
+      const [view, work] = await Promise.all([api<CaseView>(`/cases/${caseId}?${qs}`, { signal }), api<CaseWork>(`/cases/${caseId}/work?${qs}`, { signal })]);
+      return toPanelCase(view, work);
     },
     retry: retryWhileUnreachable,
   });

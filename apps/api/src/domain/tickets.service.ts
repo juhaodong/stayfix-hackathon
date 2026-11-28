@@ -7,10 +7,10 @@ import { BadRequestException, ConflictException, ForbiddenException, Injectable,
 import { OPEN_TICKET_STATUSES, TICKET_TRANSITIONS, holdText } from "@stayfix/contracts";
 import type * as C from "@stayfix/contracts";
 import { CaseSchema, ConversationSchema, DecisionSchema, EventSchema, ReservationChargeSchema, ReservationSchema, PersonSchema, TeamMemberSchema, TicketSchema, UnitSchema, type Person, type Ticket } from "../entities/index.js";
-import { DocumentSchema } from "../documents/document.entity.js";
 import { answerDecision, approvalOf, askDecision } from "./decisions.js";
 import { FALLBACK_PLAYBOOK_ID } from "@stayfix/playbook";
 import { CasesService } from "./cases.service.js";
+import { euroInText } from "./money.js";
 import { EventBus, makeEvent, type Uow } from "./event-bus.js";
 import { newId } from "./ids.js";
 import { toEventDto, toTicketDto } from "./mappers.js";
@@ -276,14 +276,13 @@ export class TicketsService {
   }
 
   /**
-   * The job that pays a sent refund is done or cancelled: the stay's refund charge
-   * is paid, or cancelled, with it. The job's step names the paper ("pay_refund:CR-2").
+   * The job that pays an approved refund is done or cancelled: the stay's refund charge
+   * is paid, or cancelled, with it. The job's step names the refund's decision ("pay_refund:dec-…").
    */
   private async settleRefundCharge(t: C.Ticket, em: EntityManager): Promise<void> {
-    const serial = t.playbookStep?.startsWith("pay_refund:CR-") ? Number(t.playbookStep.slice("pay_refund:CR-".length)) : NaN;
-    if (!t.caseId || !Number.isInteger(serial) || (t.status !== "done" && t.status !== "cancelled")) return;
-    const paper = await em.findOne(DocumentSchema, { case: t.caseId, kind: "compensation", serial }, { fields: ["id"] });
-    const charge = paper ? await em.findOne(ReservationChargeSchema, { documentId: paper.id, kind: "refund", status: "pending" }) : null;
+    const decisionId = t.playbookStep?.startsWith("pay_refund:") ? t.playbookStep.slice("pay_refund:".length) : null;
+    if (!decisionId || (t.status !== "done" && t.status !== "cancelled")) return;
+    const charge = await em.findOne(ReservationChargeSchema, { decisionId, kind: "refund", status: "pending" });
     if (!charge) return;
     charge.status = t.status === "done" ? "paid" : "cancelled";
     await em.flush();
@@ -304,7 +303,7 @@ export class TicketsService {
   }
 
   /**
-   * The job that pays a sent refund: only a lead of its apartment's manager cancels it, whichever
+   * The job that pays an approved refund: only a lead of its apartment's manager cancels it, whichever
    * way the cancel comes (the console, an accepted suggestion of the dispatcher's). The system
    * itself may (a demo reset, a test's setup).
    */
@@ -564,6 +563,7 @@ export class TicketsService {
         kind: "owner_cost",
         caseId: t.case?.id ?? null,
         ticketId: t.id,
+        title: `${t.title} ${euroInText(ask.amountEur * 100)}`,
         decider: "owner",
         deciderId: ask.ownerId,
         askedBy: actor,
@@ -574,7 +574,7 @@ export class TicketsService {
       });
       t.ownerDecision = d;
       await em.flush();
-      emit(makeEvent("decision.requested", actor, { decisionId: d.id, kind: "owner_cost", caseId: t.case?.id ?? null, ticketId: t.id, documentId: null, ownerId: ask.ownerId, amountEur: ask.amountEur, reason: ask.reason }));
+      emit(makeEvent("decision.requested", actor, { decisionId: d.id, kind: "owner_cost", caseId: t.case?.id ?? null, ticketId: t.id, ownerId: ask.ownerId, amountEur: ask.amountEur, reason: ask.reason }));
       return toTicketDto(t);
     });
   }
@@ -598,7 +598,6 @@ export class TicketsService {
           kind: "owner_cost",
           caseId: t.case?.id ?? null,
           ticketId: t.id,
-          documentId: null,
           ownerId: d.deciderId ?? null,
           approved: input.approved,
           note: input.note,

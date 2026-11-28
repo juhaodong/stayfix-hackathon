@@ -1,5 +1,5 @@
 import { defineEntity, p, type InferEntity } from "@mikro-orm/core";
-import type { Actor, PlanDepartment, CaseStatus, DecisionKind, DecisionStatus, HandoverKind, Hold, PlaybookProgress, Priority, Severity, SuggestedChange, SuggestionStatus, TeamKind, TicketScope, TicketStatus } from "@stayfix/contracts";
+import type { Actor, PlanDepartment, CaseKind, CaseStatus, DecisionDecider, DecisionKind, DecisionStatus, HandoverKind, Hold, PlaybookProgress, Priority, Severity, SuggestedChange, SuggestionStatus, TeamKind, TicketScope, TicketStatus } from "@stayfix/contracts";
 import { PersonSchema } from "./people.js";
 import { UnitSchema } from "./places.js";
 import { ConversationSchema } from "./rooms.js";
@@ -23,7 +23,7 @@ export const CaseSchema = defineEntity({
     /** The problem concerns the whole building of `unit`, not the apartment. */
     wholeBuilding: p.boolean().default(false),
     /** A guest's problem, or a paper asked for without one. */
-    kind: p.string().$type<"problem" | "document_request">().default("problem"),
+    kind: p.string().$type<CaseKind>().default("problem"),
     /** The playbook the problem follows; null for a document request. */
     playbookId: p.string().nullable(),
     /** The published revision the case followed; null: the playbook in code. */
@@ -113,8 +113,7 @@ export type Ticket = InferEntity<typeof TicketSchema>;
 
 /**
  * Somebody must say yes or no before something goes on: the owner on a repair above their
- * limit, a lead on a refund above the manager's. The job and the paper keep their own status; this
- * holds the ask and its answer. Only DecisionsService writes it.
+ * limit, a colleague on a refund. The job keeps its own status; this holds the ask and its answer.
  */
 export const DecisionSchema = defineEntity({
   name: "Decision",
@@ -124,17 +123,19 @@ export const DecisionSchema = defineEntity({
     case: () => p.manyToOne(CaseSchema).nullable(),
     /** The job (owner_cost); a plain id, so the ticket and its decision do not load each other in a loop. */
     ticketId: p.string().nullable().index(),
-    /** The paper (refund). */
-    documentId: p.string().nullable().index(),
     /** The reservation the money is for (refund): the stay's total is locked and read by it. */
     reservationId: p.string().nullable().index(),
-    decider: p.string().$type<"owner" | "lead">(),
+    title: p.string(),
+    decider: p.string().$type<DecisionDecider>(),
     deciderId: p.string().nullable(),
     waitingFor: p.json<{ id: string; name: string }[]>().default([]),
     askedBy: p.json<Actor>(),
     askedAt: p.datetime(),
     limitCents: p.integer().nullable(),
     amountCents: p.integer(),
+    currency: p.string().$type<"EUR">().default("EUR"),
+    /** A refund: the stay's other refunds, given or waiting, when it was asked. */
+    alreadyCents: p.integer().nullable(),
     reason: p.text(),
     facts: p.text().nullable(),
     dueAt: p.datetime().nullable(),

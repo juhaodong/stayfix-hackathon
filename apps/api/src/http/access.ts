@@ -16,7 +16,6 @@ import { APP_GUARD, APP_INTERCEPTOR, Reflector } from "@nestjs/core";
 import { EXTERNAL_TYPES, SIGN_IN_TYPES, type DomainEvent } from "@stayfix/contracts";
 import type { Request } from "express";
 import { from, mergeMap, type Observable } from "rxjs";
-import { DocumentSchema } from "../documents/document.entity.js";
 import { scopeUnitIds } from "../domain/tickets.service.js";
 import { PersonSchema, ApartmentFileSchema, AttachmentSchema, CaseSchema, ConversationSchema, FloorPlanSchema, MessageSchema, PlanMarkerSchema, ReservationSchema, SuggestionSchema, TeamSchema, TicketSchema, UnitSchema } from "../entities/index.js";
 import { PlaybookProposalSchema } from "../learning/entities.js";
@@ -39,7 +38,7 @@ import { loadTeams } from "../domain/people.js";
  */
 
 /** What a route can address by id. Each resolves to the apartment (unit) it belongs to, and so to its manager. */
-export type Owned = "unit" | "reservation" | "case" | "conversation" | "ticket" | "document" | "suggestion" | "attachment" | "file" | "proposal" | "floor" | "marker";
+export type Owned = "unit" | "reservation" | "case" | "conversation" | "ticket" | "suggestion" | "attachment" | "file" | "proposal" | "floor" | "marker";
 /** What a route can return a list of, filtered for a partner's person. */
 export type Kept = "case" | "ticket" | "suggestion" | "proposal" | "manager";
 
@@ -63,7 +62,6 @@ const LABEL: Record<Owned, string> = {
   case: "case",
   conversation: "conversation",
   ticket: "ticket",
-  document: "document",
   suggestion: "suggestion",
   attachment: "attachment",
   file: "file",
@@ -151,7 +149,7 @@ const inside = (p: Partner, manager: string | undefined) => !p || (!!manager && 
 
 /**
  * What each domain event is about, for /stream/ops: the first id it carries in `eventRef`'s
- * order (ticket, case, conversation, document, suggestion, reservation), or "platform" when it carries
+ * order (ticket, case, conversation, suggestion, reservation), or "platform" when it carries
  * nothing of a manager (the platform's playbooks: it reaches everyone). Every event type has a rule
  * here: the type makes a missing one a compile error, and a test checks the table against the events'
  * own fields.
@@ -192,6 +190,7 @@ export const EVENT_SUBJECT = {
   // scopes it by its case, which every decision carries.
   "decision.requested": "ticket",
   "decision.decided": "ticket",
+  "decision.withdrawn": "case",
   "appointment.offered": "ticket",
   "appointment.booked": "ticket",
   "appointment.entry_set": "ticket",
@@ -203,7 +202,6 @@ export const EVENT_SUBJECT = {
   "suggestion.resolved": "ticket",
   "reservation.changed": "reservation",
   "reservation.relocated": "case",
-  "document.changed": "case",
   "unit.changed": "unit",
   "playbook.proposal_changed": "platform",
   "playbook.published": "platform",
@@ -214,7 +212,7 @@ const EXTERNAL_GRACE_MS = 24 * 3_600_000;
 
 /**
  * What an external partner hears on /stream/ops: their job's moves and the guest-visible chat of its case.
- * Never decisions, suggestions, documents, refunds or team-only lines.
+ * Never decisions, suggestions, refunds or team-only lines.
  */
 const EXTERNAL_EVENTS: ReadonlySet<DomainEvent["type"]> = new Set<DomainEvent["type"]>([
   "ticket.created",
@@ -458,12 +456,6 @@ export class AccessService {
         const rows = await em.find(TicketSchema, { $or: [{ id: { $in: ids } }, { key: { $in: ids } }] }, { fields: ["id", "key", "scope"] });
         return via("unit", rows.flatMap((t) => [[t.id, scopeUnitIds(t.scope)[0]] as [string, string | undefined], [t.key, scopeUnitIds(t.scope)[0]] as [string, string | undefined]]));
       }
-      case "document": {
-        const docs = await em.find(DocumentSchema, { id: { $in: ids } }, { fields: ["id", "case", "unit", "reservation"] });
-        await via("case", docs.map((d) => [d.id, d.case?.id]));
-        await via("unit", docs.filter((d) => !d.case).map((d) => [d.id, d.unit?.id]));
-        return via("reservation", docs.filter((d) => !d.case && !d.unit).map((d) => [d.id, d.reservation?.id]));
-      }
       case "suggestion":
         return via("case", (await em.find(SuggestionSchema, { id: { $in: ids } }, { fields: ["id", "case"] })).map((s) => [s.id, s.case.id]));
       case "file":
@@ -505,11 +497,10 @@ export class AccessService {
 
 /** The one thing an event is about, for /stream/ops (null: the platform's, e.g. a playbook published). */
 export function eventRef(e: DomainEvent): { kind: Exclude<Owned, "proposal">; id: string } | null {
-  const x = e as Partial<Record<"ticketId" | "caseId" | "conversationId" | "reservationId" | "documentId" | "suggestionId" | "unitId", string | null>>;
+  const x = e as Partial<Record<"ticketId" | "caseId" | "conversationId" | "reservationId" | "suggestionId" | "unitId", string | null>>;
   if (x.ticketId) return { kind: "ticket", id: x.ticketId };
   if (x.caseId) return { kind: "case", id: x.caseId };
   if (x.conversationId) return { kind: "conversation", id: x.conversationId };
-  if (x.documentId) return { kind: "document", id: x.documentId };
   if (x.suggestionId) return { kind: "suggestion", id: x.suggestionId };
   if (x.reservationId) return { kind: "reservation", id: x.reservationId };
   if (x.unitId) return { kind: "unit", id: x.unitId };

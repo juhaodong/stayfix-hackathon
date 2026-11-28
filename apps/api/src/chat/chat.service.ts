@@ -15,7 +15,6 @@ import {
   guestLanguage,
   intakeState,
   languageName,
-  paperRequested,
   scriptedTurn,
   SentenceGate,
   truthful,
@@ -30,7 +29,7 @@ import { createUIMessageStream, type ModelMessage, type UIMessageChunk, type UIM
 import { AgentsService } from "../agents/agents.service.js";
 import type { DangerReply } from "../domain/case-workflow.service.js";
 import { withLocalTimes, withPlainNow } from "../agents/local-times.js";
-import { DocumentsService } from "../documents/documents.service.js";
+import { RefundsService } from "../domain/refunds.service.js";
 import { CasesService } from "../domain/cases.service.js";
 import { ConversationsService, type Photo } from "../domain/conversations.service.js";
 import { DOMAIN_EVENT } from "../domain/event-bus.js";
@@ -172,7 +171,7 @@ export class ChatService {
     @Optional() private readonly streams?: StreamService,
     @Optional() private readonly workflow?: CaseWorkflowService,
     @Optional() private readonly cases?: CasesService,
-    @Optional() private readonly documents?: DocumentsService,
+    @Optional() private readonly refunds?: RefundsService,
     @Optional() private readonly visits?: VisitsService,
   ) {}
 
@@ -322,7 +321,7 @@ export class ChatService {
     const conv = await this.conversations.get(conversationId);
     if (conv.mode === "agent") return; // the concierge calls a person for money itself (ensureHandover records it)
     // The open case; else the latest while its refund is undecided or the guest still stays.
-    const caseId = this.documents ? await this.documents.caseForMoneyAsk(conversationId) : (await this.cases.openCaseOf(conversationId))?.id;
+    const caseId = this.refunds ? await this.refunds.caseForMoneyAsk(conversationId) : (await this.cases.openCaseOf(conversationId))?.id;
     if (caseId) await this.cases.recordRefundRequest(caseId, guest);
   }
 
@@ -932,11 +931,6 @@ export function contextNote(given: GuestSafeContext, history: Message[], extra: 
     : null;
   // What the guest already answered: never ask it again.
   const intakeSoFar = p && stay.activeCase ? intakeState(p, history, stay.activeCase.openedAt).filter((q) => q.asked).map((q) => ({ question: q.question, answered: q.answer !== null, answer: q.answer })) : [];
-  // The guest's latest message asks for a paper by its name: say so, so the model drafts it (request_document).
-  const last = history.filter((m) => m.role === "guest").at(-1)?.text ?? "";
-  // The rules concierge's own detector, with its guards (not in an answer to "is it working now?").
-  const likely = paperRequested(last, stay.activeCase?.stage);
-  const papers = likely ? { paperRequested: likely } : {};
   const move = moveOf(stay);
   // The move in words, while it is what the conversation's latest case ended with.
   const afterMove =
@@ -961,9 +955,9 @@ export function contextNote(given: GuestSafeContext, history: Message[], extra: 
         teamHasSummary: !!extra.teamHasSummary,
         ...answerIn,
         times: TIMES,
-        ...papers,
+
       }
-    : { stay, ...afterMove, ...answerIn, times: TIMES, likelyPlaybook: playbook, otherPlaybooks: playbooks.filter((x) => x.id !== p?.id).map((x) => ({ id: x.id, title: x.title, signals: x.signals })), ...papers };
+    : { stay, ...afterMove, ...answerIn, times: TIMES, likelyPlaybook: playbook, otherPlaybooks: playbooks.filter((x) => x.id !== p?.id).map((x) => ({ id: x.id, title: x.title, signals: x.signals })) };
   return { role: "system", content: `Context for this turn (already loaded):\n${JSON.stringify(note)}` };
 }
 

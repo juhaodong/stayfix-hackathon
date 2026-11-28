@@ -15,7 +15,7 @@ import { TeamSchema, UnitSchema } from "../src/entities/index.js";
 import { ConversationsController } from "../src/http/conversations.controller.js";
 import { ApartmentsService } from "../src/read/apartments.service.js";
 import { JobViewService } from "../src/read/job-view.js";
-import { CaseViewService, noDocuments } from "../src/read/case-view/service.js";
+import { CaseViewService } from "../src/read/case-view/service.js";
 import { RoomFactsService } from "../src/read/room-facts.service.js";
 import { wireDemoListeners } from "../src/seed/listeners.js";
 import { createTeam, createTestOrm, resetDb, services, equipmentOf } from "./db.js";
@@ -53,7 +53,7 @@ async function hotWater() {
   await s.workflow.escalate({ caseId: c.id, selfServeFailed: true, selfServeRounds: 1, guestRequestedHuman: false }, concierge);
   await settle();
   const fix = (await s.tickets.list({ caseId: c.id })).find((t) => t.playbookStep === "fix_boiler")!;
-  return { s, settle, conv, c, fix, cb: new CaseViewService(orm.em, noDocuments) };
+  return { s, settle, conv, c, fix, cb: new CaseViewService(orm.em) };
 }
 
 it("1. names the case and where on the card; the need, with the job's title, in the body", async () => {
@@ -204,7 +204,7 @@ it("7. lists an apartment's repair work only", async () => {
   const conv = await s.conversations.findOrStart({ reservationId: "r1", channel: "app_chat" });
   const c = await s.cases.open({ conversationId: conv.id, playbookId: "no_hot_water", summary: "No hot water" }, concierge);
   await s.workflow.escalate({ caseId: c.id, selfServeFailed: true, selfServeRounds: 1, guestRequestedHuman: true }, concierge);
-  const d = await new ApartmentsService(orm.em, new JobViewService(orm.em, s.conversations), new CaseViewService(orm.em, noDocuments)).detail("U1");
+  const d = await new ApartmentsService(orm.em, new JobViewService(orm.em, s.conversations), new CaseViewService(orm.em)).detail("U1");
   expect(d.tickets.length).toBeGreaterThan(0);
   expect(d.tickets.every((t) => t.team !== "guest_communication")).toBe(true);
   expect(d.tickets.some((t) => /asked for a person/.test(t.title))).toBe(false);
@@ -402,7 +402,7 @@ it("8. leaves Fixie's room lines out of the dispatcher's brief", async () => {
     s.workflow,
     new SuggestionsService(orm.em, s.bus, s.tickets, s.relocation),
     s.relocation,
-    new ApartmentsService(orm.em, new JobViewService(orm.em, s.conversations), new CaseViewService(orm.em, noDocuments)),
+    new ApartmentsService(orm.em, new JobViewService(orm.em, s.conversations), new CaseViewService(orm.em)),
   );
   const team = await s.cases.openTeam({ playbookId: "other", summary: "Squeak", unitId: "u2", wholeBuilding: false }, lena);
   const t = await s.tickets.create({ caseId: team.id, title: "Oil the door", description: "", team: "property_management", scope: { kind: "unit", unitId: "u2" }, priority: "p3", slaMinutes: null, playbookStep: null, guestFacing: false }, lena);

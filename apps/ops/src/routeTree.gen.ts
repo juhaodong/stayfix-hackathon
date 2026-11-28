@@ -18,7 +18,6 @@ import { Route as TeamsRouteImport } from './routes/teams'
 import { Route as ApartmentsCodeRouteImport } from './routes/apartments.$code'
 import { Route as CasesConversationIdRouteImport } from './routes/cases_.$conversationId'
 import { Route as DesignScreenRouteImport } from './routes/design.$screen'
-import { Route as DevDocsRouteImport } from './routes/dev.docs'
 import { Route as PeoplePersonIdRouteImport } from './routes/people.$personId'
 import { Route as PlaybooksIdRouteImport } from './routes/playbooks.$id'
 import { Route as PlaybooksSuggestionsRouteImport } from './routes/playbooks.suggestions'
@@ -70,11 +69,6 @@ const DesignScreenRoute = DesignScreenRouteImport.update({
   path: '/design/$screen',
   getParentRoute: () => rootRouteImport,
 } as any)
-const DevDocsRoute = DevDocsRouteImport.update({
-  id: '/dev/docs',
-  path: '/dev/docs',
-  getParentRoute: () => rootRouteImport,
-} as any)
 const PeoplePersonIdRoute = PeoplePersonIdRouteImport.update({
   id: '/people/$personId',
   path: '/people/$personId',
@@ -112,7 +106,6 @@ export interface FileRoutesByFullPath {
   '/apartments/$code': typeof ApartmentsCodeRoute
   '/cases/$conversationId': typeof CasesConversationIdRoute
   '/design/$screen': typeof DesignScreenRoute
-  '/dev/docs': typeof DevDocsRoute
   '/people/$personId': typeof PeoplePersonIdRoute
   '/playbooks/$id': typeof PlaybooksIdRoute
   '/playbooks/suggestions': typeof PlaybooksSuggestionsRoute
@@ -129,7 +122,6 @@ export interface FileRoutesByTo {
   '/apartments/$code': typeof ApartmentsCodeRoute
   '/cases/$conversationId': typeof CasesConversationIdRoute
   '/design/$screen': typeof DesignScreenRoute
-  '/dev/docs': typeof DevDocsRoute
   '/people/$personId': typeof PeoplePersonIdRoute
   '/playbooks/$id': typeof PlaybooksIdRoute
   '/playbooks/suggestions': typeof PlaybooksSuggestionsRoute
@@ -147,7 +139,6 @@ export interface FileRoutesById {
   '/apartments/$code': typeof ApartmentsCodeRoute
   '/cases_/$conversationId': typeof CasesConversationIdRoute
   '/design/$screen': typeof DesignScreenRoute
-  '/dev/docs': typeof DevDocsRoute
   '/people/$personId': typeof PeoplePersonIdRoute
   '/playbooks/$id': typeof PlaybooksIdRoute
   '/playbooks/suggestions': typeof PlaybooksSuggestionsRoute
@@ -166,7 +157,6 @@ export interface FileRouteTypes {
     | '/apartments/$code'
     | '/cases/$conversationId'
     | '/design/$screen'
-    | '/dev/docs'
     | '/people/$personId'
     | '/playbooks/$id'
     | '/playbooks/suggestions'
@@ -183,7 +173,6 @@ export interface FileRouteTypes {
     | '/apartments/$code'
     | '/cases/$conversationId'
     | '/design/$screen'
-    | '/dev/docs'
     | '/people/$personId'
     | '/playbooks/$id'
     | '/playbooks/suggestions'
@@ -200,7 +189,6 @@ export interface FileRouteTypes {
     | '/apartments/$code'
     | '/cases_/$conversationId'
     | '/design/$screen'
-    | '/dev/docs'
     | '/people/$personId'
     | '/playbooks/$id'
     | '/playbooks/suggestions'
@@ -217,7 +205,6 @@ export interface RootRouteChildren {
   TeamsRoute: typeof TeamsRoute
   CasesConversationIdRoute: typeof CasesConversationIdRoute
   DesignScreenRoute: typeof DesignScreenRoute
-  DevDocsRoute: typeof DevDocsRoute
   PeoplePersonIdRoute: typeof PeoplePersonIdRoute
 }
 
@@ -284,13 +271,6 @@ declare module '@tanstack/react-router' {
       path: '/design/$screen'
       fullPath: '/design/$screen'
       preLoaderRoute: typeof DesignScreenRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/dev/docs': {
-      id: '/dev/docs'
-      path: '/dev/docs'
-      fullPath: '/dev/docs'
-      preLoaderRoute: typeof DevDocsRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/people/$personId': {
@@ -370,7 +350,6 @@ const rootRouteChildren: RootRouteChildren = {
   TeamsRoute: TeamsRoute,
   CasesConversationIdRoute: CasesConversationIdRoute,
   DesignScreenRoute: DesignScreenRoute,
-  DevDocsRoute: DevDocsRoute,
   PeoplePersonIdRoute: PeoplePersonIdRoute,
 }
 export const routeTree = rootRouteImport

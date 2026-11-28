@@ -11,7 +11,7 @@ import { colleagueReason, plainWords } from "../src/dispatcher/reason.js";
 import { UnitSchema } from "../src/entities/index.js";
 import { ApartmentsService } from "../src/read/apartments.service.js";
 import { JobViewService } from "../src/read/job-view.js";
-import { CaseViewService, noDocuments } from "../src/read/case-view/service.js";
+import { CaseViewService } from "../src/read/case-view/service.js";
 import { RoomFactsService } from "../src/read/room-facts.service.js";
 import { createTestOrm, resetDb, services } from "./db.js";
 import { scriptedModel } from "./mock-model.js";
@@ -38,7 +38,7 @@ function setup(model?: ReturnType<typeof scriptedModel>["model"]) {
   const s = services(orm);
   const board = new JobViewService(orm.em, s.conversations);
   const rooms = new RoomFactsService(orm.em, s.conversations, board);
-  const apartments = new ApartmentsService(orm.em, board, new CaseViewService(orm.em, noDocuments));
+  const apartments = new ApartmentsService(orm.em, board, new CaseViewService(orm.em));
   const agents = new AgentsService(s.cases, s.tickets, s.workflow, model, board, apartments);
   return { s, agents, rooms, copilot: new CopilotService(rooms, s.workflow, agents, s.relocation) };
 }

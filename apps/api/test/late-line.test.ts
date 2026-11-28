@@ -17,7 +17,7 @@ import { clockTime } from "../src/domain/time.js";
 import { EventSchema, ReservationSchema, TeamSchema, UnitSchema } from "../src/entities/index.js";
 import { ApartmentsService } from "../src/read/apartments.service.js";
 import { JobViewService } from "../src/read/job-view.js";
-import { CaseViewService, noDocuments } from "../src/read/case-view/service.js";
+import { CaseViewService } from "../src/read/case-view/service.js";
 import { ticketHistory } from "../src/read/facts/work.js";
 import { blockedHistory } from "../src/read/case-view/sentences.js";
 import { wireDemoListeners } from "../src/seed/listeners.js";
@@ -234,7 +234,7 @@ describe("a blocked job's time, and the history after the owner's yes", () => {
     await s.tickets.assign(fix.id, { assignee: "Tom Weber" }, tom);
     await s.tickets.changeStatus(fix.id, { to: "acknowledged" }, tom);
     await s.tickets.changeStatus(fix.id, { to: "blocked", reason: "new heat exchanger arrives Saturday at 10:00" }, tom);
-    const apartments = new ApartmentsService(orm.em, new JobViewService(orm.em, s.conversations), new CaseViewService(orm.em, noDocuments));
+    const apartments = new ApartmentsService(orm.em, new JobViewService(orm.em, s.conversations), new CaseViewService(orm.em));
     const job = (await apartments.detail("U1")).tickets.find((t) => t.id === fix.id)!;
     expect(job.dueAt).not.toBeNull();
     expect(job.line).toMatch(/^Tom Weber has it\. New heat exchanger arrives Saturday at 10:00\. Since \d\d:\d\d\.$/);
@@ -258,7 +258,7 @@ describe("a blocked job's time, and the history after the owner's yes", () => {
     expect(said).toMatch(/^Blocked \d\d:\d\d to \d\d:\d\d: New heat exchanger\. The owner approved €850 at \d\d:\d\d, and the job went back to the team\.$/);
 
     // The case page: the job is untaken since it was opened, not since the approval, and its step says the approval.
-    const detail = await new CaseViewService(orm.em, noDocuments).detail(c.id, { staffId: "lena", name: "Lena Meyer" });
+    const detail = await new CaseViewService(orm.em).detail(c.id, { staffId: "lena", name: "Lena Meyer" });
     const reported = detail.fix.steps.find((x) => x.stage === "reported")!;
     expect(reported.detail).toContain("The owner approved €850");
     expect(reported.detail).not.toMatch(/reopen/i);

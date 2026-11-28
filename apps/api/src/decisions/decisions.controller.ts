@@ -9,7 +9,7 @@ import { DecisionsService } from "./decisions.service.js";
 
 const ListQuery = z.object({ scope: C.DecisionScope.default("mine") });
 
-/** Decisions: one door for the owner's OK on a repair and a lead's on a refund. */
+/** Decisions: one door for the owner's OK on a repair and a colleague's on a refund. */
 @Controller("decisions")
 export class DecisionsController {
   constructor(
@@ -25,10 +25,17 @@ export class DecisionsController {
   }
 
   @Post(":id/decide")
-  @Access.handler("only the owner it waits for, or a lead within the caller's managers (DecisionsService.decide, 404 otherwise)")
+  @Access.handler("only the owner it waits for, or a colleague who may give the refund, within the caller's managers (DecisionsService.decide, 404 otherwise)")
   @Access.owner("the owner portal decides a repair that waits for its owner")
   @HttpCode(200)
   async decide(@Param("id") id: string, @Body() body: unknown, @CurrentActor() actor: C.Actor, @Req() req: Request) {
     return this.decisions.decide(id, parse(C.DecideDecision, body), actor, await this.access.partnerOf(staffIdOf(req)));
+  }
+
+  @Post(":id/withdraw")
+  @Access.handler("a refund, by the person who asked or one who may decide it, within the caller's managers (DecisionsService.withdraw, 404 otherwise)")
+  @HttpCode(200)
+  async withdraw(@Param("id") id: string, @CurrentActor() actor: C.Actor, @Req() req: Request) {
+    return this.decisions.withdraw(id, actor, await this.access.partnerOf(staffIdOf(req)));
   }
 }

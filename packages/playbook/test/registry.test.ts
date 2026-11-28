@@ -129,27 +129,12 @@ describe("validatePlaybook", () => {
 describe("chapters and changes", () => {
   it("reads a playbook as chapters of lines", () => {
     const ch = playbookChapters(hotWater);
-    expect(ch.map((c) => c.chapter)).toEqual(["Fixie asks first", "The guest tries", "People take over when", "Work that opens", "Documents Fixie writes", "Do not miss"]);
+    expect(ch.map((c) => c.chapter)).toEqual(["Fixie asks first", "The guest tries", "People take over when", "Work that opens", "Do not miss"]);
     expect(ch[0]!.lines[0]).toBe("Since when is the water cold?");
     expect(ch[3]!.lines).toEqual([
       "Property Management: No hot water at the apartment, within 2 h.",
       "Property Management: Check hot water before next arrival at the apartment, within 1 day, when next guest arrives within 48h.",
     ]);
-  });
-
-  it("lists the documents Fixie writes from the playbook itself", () => {
-    const docs = (p: Playbook) => playbookChapters(p).find((c) => c.chapter === "Documents Fixie writes")!.lines;
-    expect(docs(hotWater)).toEqual([
-      "A repair order for Property Management when they take the work.",
-      "An incident report for the owner when the case closes.",
-      "A warranty claim if the boiler was serviced in the last 6 months.",
-    ]);
-    expect(docs(codePlaybook("lift_out_of_order")!)).toContain("A notice to every guest in the building.");
-    expect(docs(codePlaybook("other")!)).toEqual(["An incident report for the owner when the case closes."]);
-    const insured = { ...hob, tickets: [{ ...hob.tickets[0]!, insuranceNotice: { title: "Water damage", why: "Water came through the ceiling." } }] } as Playbook;
-    expect(docs(insured)).toContain("An insurance notice.");
-    expect(validatePlaybook(insured)).toEqual([]);
-    expect(validatePlaybook({ ...insured, tickets: [{ ...hob.tickets[0]!, insuranceNotice: true }] }).join()).toMatch(/insuranceNotice/);
   });
 
   it("says an escalation rule in its own words when it has them", () => {

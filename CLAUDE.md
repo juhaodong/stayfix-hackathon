@@ -17,7 +17,6 @@ Setup and deploy: `README.md`. UI rules: `DESIGN.md` (wins over anything else ab
 | `packages/contracts` | Zod schemas and domain event types shared by everything | zod 4 |
 | `packages/playbook` | The ontology: one playbook per kind of problem (intake, self-help steps, escalation, job templates, guest wording, staff tips) | TypeScript data |
 | `packages/agents` | Mastra agents: `concierge` (guest), `copilot` (staff), `dispatcher` (events → job changes). Tools call `AgentDeps`, which the api implements | Mastra, Claude |
-| `packages/documents` | Templates for the papers Fixie writes for a case | TypeScript |
 | `packages/ui` | Shared kit: `core/` (shadcn), `compound/`, `ai-elements/`, `styles/globals.css` (theme), `brand/` (logo and Fixie avatar) | shadcn, Base UI, Tailwind v4 |
 | `data/` | The challenge data pack, unchanged (`*.json`, see `data/README.md`), and our additions in `data/stayfix/` (team kinds and leads, shifts, owners' terms, floor plans) | — |
 
@@ -41,7 +40,8 @@ names or contacts.
   (tickets, `job-…` or `SF-123`): work for one team, scoped to a reservation, a unit or a building; the
   pack's cleaning and repair plan is imported as jobs (`department`: housekeeping or maintenance).
 - **Decisions** (`domain/decisions.ts`) hold an ask and its answer: the owner on a repair above their
-  limit, a lead on a refund above the manager's limit.
+  limit; a refund (`domain/refunds.service.ts`, `POST /cases/:id/refunds`), decided by the team within
+  the manager's limit for the stay and by a lead above it.
 - Nothing changes a case or job except a **DomainEvent** (`packages/contracts/src/events.ts`), stored
   append-only in `domain_event`. Timelines, the room's team lines and the guest's status line read that log.
 - Ticket status moves follow `TICKET_TRANSITIONS` in `@stayfix/contracts`. Every surface names a job by

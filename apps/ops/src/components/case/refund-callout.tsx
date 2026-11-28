@@ -1,31 +1,31 @@
-import type { PanelCase, FixCallout } from "@stayfix/contracts";
-import { useQuery } from "@tanstack/react-query";
+import type { Decision, FixCallout, PanelCase } from "@stayfix/contracts";
 import { useState, type ReactNode } from "react";
 import { toast } from "sonner";
 
 import { Status } from "@/components/shell/status";
-import { parseEuro, suggestedCents } from "@/components/docs/words";
-import { formatCents } from "@/lib/format";
-import { documentQuery, useDecideDocument } from "@/lib/queries-docs";
-import { ApiError } from "@/lib/api";
-import { holdMoney, RereadError, useMoneyHeld } from "@/lib/money-hold";
-import { LeadDecision } from "@/components/docs/refund";
-
 import { PrimaryButton, QuietButton, TextButton } from "@/components/shell/buttons";
 import { useCaseCommand } from "@/components/ticket/commands";
+import { ApiError, ME } from "@/lib/api";
 import { updateCompose } from "@/lib/compose";
-import { firstName } from "@/lib/format";
+import { firstName, formatCents } from "@/lib/format";
+import { holdMoney, RereadError, useMoneyHeld } from "@/lib/money-hold";
 import { usePanel } from "@/lib/panel";
-import { failure, useRequestDocument } from "@/lib/queries-docs";
+import { failure, useDecideRefund, useProposeRefund, useWithdrawRefund } from "@/lib/queries-docs";
+
+/** "45", "45.50", "€45,50" → cents; null when it is not an amount. */
+export function parseEuro(text: string): number | null {
+  const t = text.trim().replace(/^€\s?/, "").replace(",", ".");
+  if (!/^\d+(\.\d{1,2})?$/.test(t)) return null;
+  const cents = Math.round(Number(t) * 100);
+  return cents > 0 ? cents : null;
+}
 
 /**
- * "Sofia asks for a refund": the decision card, approved where it stands. With Fixie's draft it says
- * "Refund €90 to Sofia", why, and whether that is within the viewer's limit: "Approve €90" sends it,
- * "Change amount" sets another; above the limit it goes to a lead from the paper. Without a draft,
- * "Suggest an amount" has Fixie write one. "No refund" asks for one
- * sentence: the request stops waiting (an open draft is withdrawn), and the sentence goes in the box
- * to the guest, for the colleague to send themselves; nothing is sent by itself. "Not a refund
- * request" clears it and records who said so. Whoever decides has the money hand-over job.
+ * "Sofia asks for a refund": the decision card. Without a refund yet, the colleague proposes an
+ * amount and why; a refund that waits for them is approved where it stands (held a moment, with
+ * undo) or declined with a sentence. "No refund" asks for one sentence that goes in the box to the
+ * guest, for the colleague to send themselves; "Not a refund request" clears it and records who said
+ * so. Whoever decides has the money hand-over job.
  */
 export function RefundCallout({
   c,
@@ -39,16 +39,11 @@ export function RefundCallout({
   box: (children: ReactNode) => ReactNode;
 }) {
   const panel = usePanel();
-  const write = useRequestDocument();
   const cmd = useCaseCommand();
   const [saying, setSaying] = useState(false);
   const [text, setText] = useState("");
   const guest = firstName(c.guestName);
-  const Main = primary ? PrimaryButton : QuietButton;
-  const decide = () => {
-    if (c.documentId) return panel.openDoc(c.documentId);
-    write.mutate({ caseId: d.card.caseId, kind: "compensation" }, { onSuccess: (doc) => panel.openDoc(doc.id), onError: (e) => toast.error(failure(e)) });
-  };
+  const open = d.refunds.find((r) => r.id === c.decisionId && r.status === "open");
   if (saying)
     return box(
       <form
@@ -90,87 +85,123 @@ export function RefundCallout({
     );
   return box(
     <div className="flex flex-col gap-4">
-      {c.documentId ? <RefundDecision documentId={c.documentId} guest={guest} primary={primary} onPaper={decide} /> : null}
+      {open ? <RefundDecision refund={open} guest={guest} primary={primary} /> : <ProposeRefund caseId={d.card.caseId} guest={guest} primary={primary} />}
       <div className="flex flex-wrap gap-3">
-      {!c.documentId && (
-        <Main disabled={write.isPending} onClick={() => write.mutate({ caseId: d.card.caseId, kind: "compensation" }, { onError: (e) => toast.error(failure(e)) })}>
-          Suggest an amount
-        </Main>
-      )}
-      <QuietButton onClick={() => setSaying(true)}>No refund</QuietButton>
-      {/* The guest did not ask for money ("I don't want a refund, I want it fixed"): clears it, sends and drafts nothing. */}
-      <TextButton
-        disabled={cmd.isPending}
-        onClick={() => cmd.mutate({ kind: "refund_request", caseId: d.card.caseId, body: { decision: "not_a_request" } }, { onSuccess: () => toast.success("Not a refund request") })}
-      >
-        Not a refund request
-      </TextButton>
+        <QuietButton onClick={() => setSaying(true)}>No refund</QuietButton>
+        {/* The guest did not ask for money ("I don't want a refund, I want it fixed"): clears it, sends nothing. */}
+        <TextButton
+          disabled={cmd.isPending}
+          onClick={() => cmd.mutate({ kind: "refund_request", caseId: d.card.caseId, body: { decision: "not_a_request" } }, { onSuccess: () => toast.success("Not a refund request") })}
+        >
+          Not a refund request
+        </TextButton>
       </div>
     </div>,
   );
 }
 
-function RefundDecision({ documentId, guest, primary, onPaper }: { documentId: string; guest: string; primary: boolean; onPaper: () => void }) {
-  const { data: doc } = useQuery(documentQuery(documentId));
-  const send = useDecideDocument();
-  const held = useMoneyHeld(documentId);
-  const [editing, setEditing] = useState(false);
-  const [typed, setTyped] = useState("");
-  if (!doc) return <p className="text-base text-muted-foreground">Reading Fixie's suggestion…</p>;
-  if (doc.status === "waiting_lead")
-    return doc.decide?.you ? (
-      <div className="flex flex-col gap-3">
-        {doc.askReason && <p className="text-base">“{doc.askReason}”</p>}
-        {doc.askFacts && <p className="text-sm text-muted-foreground">{doc.askFacts}</p>}
-        <LeadDecision doc={doc} />
-      </div>
-    ) : (
-      <p className="text-base">Waiting for {doc.waitingFor?.map((l) => firstName(l.name)).join(" or ") || "a lead"} to approve {doc.amountCents ? formatCents(doc.amountCents) : "the refund"}.</p>
-    );
-  const suggested = suggestedCents(doc.line);
-  const cents = editing ? parseEuro(typed) : (doc.amountCents ?? suggested);
-  const limit = doc.decide?.limitCents ?? null;
-  const total = (doc.decide?.alreadyCents ?? 0) + (cents ?? 0);
-  const within = !!doc.decide?.lead || limit === null || total <= limit;
-  const ok = cents !== null && cents >= 100 && cents <= 100_000;
+export function ProposeRefund({ caseId, guest, primary }: { caseId: string; guest: string; primary: boolean }) {
+  const propose = useProposeRefund();
+  const [amount, setAmount] = useState("");
+  const [reason, setReason] = useState("");
+  const cents = parseEuro(amount);
+  const ok = cents !== null && cents >= 100 && cents <= 100_000 && !!reason.trim();
   const Main = primary ? PrimaryButton : QuietButton;
-  const approve = () => {
-    const amount = formatCents(cents!);
+  return (
+    <form
+      className="flex flex-col gap-3"
+      onSubmit={(e) => {
+        e.preventDefault();
+        if (!ok) return;
+        propose.mutate({ caseId, amountCents: cents!, reason: reason.trim() }, { onError: (err) => toast.error(failure(err)) });
+      }}
+    >
+      <div className="flex flex-wrap items-end gap-3">
+        <label className="flex flex-col gap-1">
+          <span className="text-sm text-muted-foreground">Refund to {guest}</span>
+          <input inputMode="decimal" aria-label="Amount in euro" placeholder="Amount in €" value={amount} onChange={(e) => setAmount(e.target.value)} className="h-9 w-40 rounded-xl border border-input bg-background px-3 text-base" />
+        </label>
+        <label className="flex min-w-0 flex-1 flex-col gap-1">
+          <span className="text-sm text-muted-foreground">Why, in one sentence</span>
+          <input aria-label="Why" value={reason} onChange={(e) => setReason(e.target.value)} className="h-9 w-full rounded-xl border border-input bg-background px-3 text-base" />
+        </label>
+      </div>
+      <div>
+        <Main type="submit" disabled={!ok || propose.isPending}>
+          {cents ? `Propose ${formatCents(cents)}` : "Propose a refund"}
+        </Main>
+      </div>
+    </form>
+  );
+}
+
+function RefundDecision({ refund, guest, primary }: { refund: Decision; guest: string; primary: boolean }) {
+  const decide = useDecideRefund();
+  const withdraw = useWithdrawRefund();
+  const held = useMoneyHeld(refund.id);
+  const [declining, setDeclining] = useState(false);
+  const [note, setNote] = useState("");
+  const amount = formatCents(refund.amountCents);
+  const forLead = refund.decider === "lead";
+  const mine = !forLead || refund.waitingFor.some((l) => l.id === ME.id);
+  const Main = primary ? PrimaryButton : QuietButton;
+  const approve = () =>
     holdMoney({
-      key: doc.id,
+      key: refund.id,
       label: `${amount} goes to ${guest}`,
-      sendingLabel: `Sending ${amount} to ${guest}…`,
-      failedLabel: `${amount} was not sent to ${guest}`,
+      sendingLabel: `Approving ${amount} for ${guest}…`,
+      failedLabel: `${amount} was not approved for ${guest}`,
       run: () =>
-        send
-          .mutateAsync({ id: doc.id, decision: "send", amountCents: cents!, expect: "send" })
-          .catch((e: Error) => Promise.reject(e instanceof ApiError && e.status === 409 && e.body?.reread ? new RereadError(e.message) : new Error(failure(e)))),
-      reread: onPaper,
+        decide
+          .mutateAsync({ id: refund.id, outcome: "approve" })
+          .catch((e: Error) => Promise.reject(e instanceof ApiError && e.status === 409 ? new RereadError(e.message) : new Error(failure(e)))),
     });
-  };
   if (held) return <p className="text-base text-muted-foreground">The refund is held for a moment: undo it in the line above.</p>;
   return (
     <div className="flex flex-col gap-3">
       <p className="flex flex-wrap items-center gap-2 text-base">
-        <span className="font-semibold">{cents ? `Refund ${formatCents(cents)} to ${guest}` : `A refund to ${guest}`}</span>
+        <span className="font-semibold">{refund.title}</span>
         <Status tone="attention" size="compact">
-          Needs your OK
+          {mine ? "Needs your OK" : `Waits for ${refund.waitingFor.map((l) => firstName(l.name)).join(" or ") || "a lead"}`}
         </Status>
       </p>
-      {cents !== null && limit !== null && <p className="text-sm text-muted-foreground">{doc.decide?.lead ? "You lead this team: any amount." : within ? `Within your ${formatCents(limit)} limit.` : `Above your ${formatCents(limit)} limit: a lead decides.`}</p>}
-      {editing && (
-        <input autoFocus inputMode="decimal" aria-label="Amount in euro" placeholder="Amount in €" value={typed} onChange={(e) => setTyped(e.target.value)} className="h-9 w-40 rounded-xl border border-input bg-background px-3 text-base" />
+      <p className="text-sm text-muted-foreground">
+        {refund.reason}
+        {refund.alreadyCents ? ` ${formatCents(refund.alreadyCents)} already given or waiting for this stay.` : ""}
+        {forLead && refund.limitCents !== null ? ` Above the ${formatCents(refund.limitCents)} limit: a lead decides.` : ""}
+      </p>
+      {declining ? (
+        <form
+          className="flex flex-col gap-3"
+          onSubmit={(e) => {
+            e.preventDefault();
+            if (!note.trim()) return;
+            decide.mutate({ id: refund.id, outcome: "decline", note: note.trim() }, { onError: (err) => toast.error(failure(err)) });
+          }}
+        >
+          <input autoFocus aria-label="Why not" placeholder="Why not, in one sentence" value={note} onChange={(e) => setNote(e.target.value)} className="h-9 w-full rounded-xl border border-input bg-background px-3 text-base" />
+          <div className="flex flex-wrap gap-3">
+            <PrimaryButton type="submit" disabled={!note.trim() || decide.isPending}>
+              Decline
+            </PrimaryButton>
+            <TextButton type="button" onClick={() => setDeclining(false)}>
+              Back
+            </TextButton>
+          </div>
+        </form>
+      ) : (
+        <div className="flex flex-wrap gap-3">
+          {mine && (
+            <Main disabled={decide.isPending} onClick={approve}>
+              Approve {amount}
+            </Main>
+          )}
+          {mine && <QuietButton onClick={() => setDeclining(true)}>Decline</QuietButton>}
+          <TextButton disabled={withdraw.isPending} onClick={() => withdraw.mutate(refund.id, { onError: (err) => toast.error(failure(err)) })}>
+            Take it back
+          </TextButton>
+        </div>
       )}
-      <div className="flex flex-wrap gap-3">
-        {within ? (
-          <Main disabled={!ok || send.isPending} onClick={approve}>
-            {ok ? `Approve ${formatCents(cents!)}` : "Approve"}
-          </Main>
-        ) : (
-          <Main onClick={onPaper}>Ask a lead</Main>
-        )}
-        <QuietButton onClick={() => (setEditing((x) => !x), setTyped(cents ? String(cents / 100) : ""))}>{editing ? "Use Fixie's amount" : "Change amount"}</QuietButton>
-      </div>
     </div>
   );
 }

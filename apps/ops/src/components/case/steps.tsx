@@ -2,7 +2,7 @@ import { CheckIcon, PauseIcon } from "@stayfix/ui/compound/icon";
 import { cn } from "@stayfix/ui/lib/utils";
 import type { ReactNode } from "react";
 
-import { ROW_OPENS, RowChevron } from "@/components/docs/ui";
+import { ROW_OPENS, RowChevron } from "@/components/shell/rows";
 
 /**
  * The Fix tab's steps as a timeline (DESIGN.md §3.8): where the case stands, not something to

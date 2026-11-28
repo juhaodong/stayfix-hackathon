@@ -1,8 +1,7 @@
 import type {
+  Decision,
   DecideDecision,
   DecidedDecision,
-  DecideDocument,
-  SendDocument,
   DecideProposal,
   DecideSuggestion,
   DraftResult,
@@ -10,12 +9,10 @@ import type {
   OpenDraft,
   PatchDraft,
   PlaybookCatalogue,
-  Document,
-  DocumentSummary,
   Manager,
   PlaybookDetail,
   PlaybookProposal,
-  RequestDocument,
+  ProposeRefund,
   Team,
 } from "@stayfix/contracts";
 import { queryOptions, useMutation, useQueryClient, type QueryClient } from "@tanstack/react-query";
@@ -24,9 +21,9 @@ import { actionFailed, api, ApiError, ME, reasonSentence, retryUnlessRefused, se
 import { isUnreachable } from "./reach";
 
 /**
- * Queries and mutations for documents, playbooks and the reference pages. They
+ * Queries and mutations for refunds, playbooks and the reference pages. They
  * call the api; with VITE_FIXTURES=1 `api()` answers from the `fixtureRoutes` in `src/fixtures`.
- * Every key starts with its area (`documents`, `playbooks`, `apartments`, `teams`), which is what
+ * Every key starts with its area (`playbooks`, `apartments`, `teams`), which is what
  * the ops stream invalidates by.
  */
 
@@ -41,47 +38,36 @@ export function failure(e: Error): string {
 }
 
 
-// ── Documents ───────────────────────────────────────────────────────────────────────────────
+// ── Refunds ─────────────────────────────────────────────────────────────────────────────────
 
+/** A refund moves the case (its Work, its row), the person's decisions and the apartment's stay. */
+const TOUCHED_BY_REFUNDS = new Set(["case", "board-cases", "jobs", "apartments"]);
+const invalidateAfterRefund = (qc: QueryClient) => qc.invalidateQueries({ predicate: (q) => TOUCHED_BY_REFUNDS.has(String(q.queryKey[0])) });
 
-export const documentsQuery = (caseId: string) =>
-  queryOptions({ queryKey: ["documents", "case", caseId], queryFn: async () => (await api<{ documents: DocumentSummary[] }>(`/cases/${caseId}/documents`)).documents, retry: retryUnlessRefused });
-
-export const documentQuery = (id: string) => queryOptions({ queryKey: ["documents", "one", id], queryFn: () => api<Document>(`/documents/${id}`), retry: retryUnlessRefused });
-
-/** A document changes the case's list, the case itself (its tab's dot, the Fix tab) and the apartment's papers. */
-const TOUCHED_BY_DOCUMENTS = new Set(["documents", "case", "board-cases", "apartments"]);
-const invalidateAfterDocument = (qc: QueryClient) => qc.invalidateQueries({ predicate: (q) => TOUCHED_BY_DOCUMENTS.has(String(q.queryKey[0])) });
-
-export function useDecideDocument() {
+/** POST /cases/:id/refunds: propose a refund for the case's stay; a colleague who may give that much decides it. */
+export function useProposeRefund() {
   const qc = useQueryClient();
   return useMutation({
-    // Documents as verbs: send with its amount, dismiss, remind, resend. A lead's approve or decline is the
-    // paper's decision (POST /decisions/:id/decide), which answers with the paper as the caller reads it now.
-    mutationFn: async ({ id, decision, decisionId, ...body }: { id: string; decisionId?: string | null } & DecideDocument) => {
-      if (decision === "approve" || decision === "decline") {
-        if (!decisionId) throw new Error("This refund is not waiting for a lead.");
-        const r = await send<DecidedDecision>("POST", `/decisions/${decisionId}/decide`, { outcome: decision, ...(body.note ? { note: body.note } : {}) } satisfies DecideDecision);
-        return r.document as Document;
-      }
-      return send<Document>("POST", `/documents/${id}/${decision}`, decision === "send" ? (body satisfies SendDocument) : {});
-    },
-    // What the answer says is shown at once (no flash of the old status while the lists refetch).
-    onSuccess: (d) => {
-      const { body: _body, ...summary } = d;
-      qc.setQueryData(documentQuery(d.id).queryKey, d);
-      qc.setQueriesData<DocumentSummary[]>({ queryKey: ["documents", "case"] }, (old) => old?.map((x) => (x.id === d.id ? summary : x)));
-    },
-    onSettled: () => invalidateAfterDocument(qc),
+    mutationFn: ({ caseId, ...body }: { caseId: string } & ProposeRefund) => send<Decision>("POST", `/cases/${caseId}/refunds`, body satisfies ProposeRefund),
+    onSettled: () => invalidateAfterRefund(qc),
   });
 }
 
-/** Ask Fixie for a document; also "Write it again" for one that was dismissed. */
-export function useRequestDocument() {
+/** POST /decisions/:id/decide for a refund: approve the amount asked, or decline with a sentence. */
+export function useDecideRefund() {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: ({ caseId, kind }: { caseId: string } & RequestDocument) => send<Document>("POST", `/cases/${caseId}/documents`, { kind } satisfies RequestDocument),
-    onSettled: () => invalidateAfterDocument(qc),
+    mutationFn: ({ id, ...body }: { id: string } & DecideDecision) => send<DecidedDecision>("POST", `/decisions/${id}/decide`, body satisfies DecideDecision),
+    onSettled: () => invalidateAfterRefund(qc),
+  });
+}
+
+/** POST /decisions/:id/withdraw: take an open refund back. */
+export function useWithdrawRefund() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (id: string) => send<Decision>("POST", `/decisions/${id}/withdraw`),
+    onSettled: () => invalidateAfterRefund(qc),
   });
 }
 

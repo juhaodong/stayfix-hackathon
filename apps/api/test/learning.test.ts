@@ -11,7 +11,7 @@ import { PlaybooksService } from "../src/learning/playbooks.service.js";
 import { DispatcherReaction } from "../src/reactions/dispatcher.reaction.js";
 import { GuestStatusReaction } from "../src/reactions/guest-status.reaction.js";
 import { HandoverReaction } from "../src/reactions/handover.reaction.js";
-import { CaseViewService, noDocuments } from "../src/read/case-view/service.js";
+import { CaseViewService } from "../src/read/case-view/service.js";
 import { seedBase } from "../src/seed/base.js";
 import { CAST } from "../src/seed/cast.js";
 import { seedDemoWithCases } from "./demo-cases.js";
@@ -104,7 +104,7 @@ describe("learning seed", () => {
     const learned = await orm.em.fork().find(CaseSchema, { summary: { $in: LEARNING_STORIES.map((x) => x.summary) }, updatedAt: { $lt: new Date(Date.now() - DAY) } });
     expect(learned).toHaveLength(15);
     const ids = new Set(learned.map((c) => c.id));
-    const board = await new CaseViewService(orm.em, noDocuments).board({ scope: "all" }, { staffId: CAST.lena.staffId, name: CAST.lena.name });
+    const board = await new CaseViewService(orm.em).board({ scope: "all" }, { staffId: CAST.lena.staffId, name: CAST.lena.name });
     const shown = [...board.needsYou, ...board.onTrack, ...board.closedToday].map((c) => c.caseId);
     expect(shown.length).toBeGreaterThan(0);
     expect(shown.filter((id) => ids.has(id))).toEqual([]);
@@ -127,7 +127,7 @@ describe("the learner, without a model", () => {
     });
     expect(hob.caseIds).toHaveLength(9);
     // A new playbook: every line is new, chapter by chapter.
-    expect(hob.changes.map((c) => c.chapter)).toEqual(["Fixie asks first", "The guest tries", "People take over when", "Work that opens", "Documents Fixie writes", "Do not miss"]);
+    expect(hob.changes.map((c) => c.chapter)).toEqual(["Fixie asks first", "The guest tries", "People take over when", "Work that opens", "Do not miss"]);
     expect(hob.changes[0]!.added).toEqual(["Does the display show a key symbol or the letter L?", "Do other things in the kitchen have power?"]);
 
     expect(f28).toMatchObject({

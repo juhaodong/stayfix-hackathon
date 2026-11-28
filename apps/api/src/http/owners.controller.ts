@@ -27,13 +27,5 @@ export class OwnersController {
     return this.portal.overview(id);
   }
 
-  /** A paper sent to this owner: only to the owner signed in, and only their own. */
-  @Get(":id/documents/:docId")
-  @Access.owner("only the signed-in owner reads their own papers")
-  paper(@Param("id") id: string, @Param("docId") docId: string, @CurrentActor() actor: C.Actor) {
-    if (actor.type !== "owner" || actor.ownerId !== id) throw new ForbiddenException("Sign in as this owner to read their papers");
-    return this.portal.paper(id, docId);
-  }
-
   // The owner decides with POST /decisions/:id/decide: `approval.decisionId` on each waiting repair.
 }

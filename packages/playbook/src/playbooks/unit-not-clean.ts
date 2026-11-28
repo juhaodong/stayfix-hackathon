@@ -86,7 +86,6 @@ export const unitNotClean: Playbook = {
     },
   ],
   guestComms: {
-    paperStatement: "The apartment was not clean when you arrived.",
     acknowledge: "That's not the welcome we want for you. Could you send a photo?",
     escalated: "I've asked for a cleaner. When would suit you for them to come by?",
     ticketAcknowledged: "A cleaner has taken this on. I'll tell you here when they are on the way.",

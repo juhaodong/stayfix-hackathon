@@ -3,7 +3,7 @@ import { turnOptions } from "../agents/turn-options.js";
 import { Injectable, Logger, OnModuleDestroy } from "@nestjs/common";
 import { OnEvent } from "@nestjs/event-emitter";
 import { DispatcherProposals } from "@stayfix/agents";
-import { FIXIE_MEMBER, OPEN_TICKET_STATUSES, SuggestedChange, type Actor, type DocumentStatus, type DomainEvent, type Ticket } from "@stayfix/contracts";
+import { FIXIE_MEMBER, OPEN_TICKET_STATUSES, SuggestedChange, type Actor, type DomainEvent, type Ticket } from "@stayfix/contracts";
 import { playbookFor } from "@stayfix/playbook";
 import { AgentsService } from "../agents/agents.service.js";
 import { nowText } from "../agents/local-times.js";
@@ -15,8 +15,7 @@ import { timeZoneOf } from "../domain/time.js";
 import { RelocationService } from "../domain/relocation.service.js";
 import { ACCEPTED_PREFIX, SuggestionsService, withdrawalScope } from "../domain/suggestions.service.js";
 import { TicketsService } from "../domain/tickets.service.js";
-import { DocumentSchema } from "../documents/document.entity.js";
-import { EventSchema } from "../entities/index.js";
+import { DecisionSchema, EventSchema } from "../entities/index.js";
 import { ApartmentsService } from "../read/apartments.service.js";
 import { env } from "../env.js";
 import { DISPATCHER } from "../reactions/dispatcher.reaction.js";
@@ -24,20 +23,8 @@ import { colleagueReason, type ReasonContext } from "./reason.js";
 
 const DEBOUNCE_MS = 4_000;
 
-/** Where a paper stands, as the brief says it. */
-const PAPER_STATE: Record<DocumentStatus, string> = {
-  planned: "planned",
-  draft: "drafted, a person sends it",
-  needs_ok: "waiting for a person's OK",
-  waiting_lead: "waiting for a lead's OK",
-  waiting_signature: "sent, waiting for a signature",
-  sent: "sent",
-  accepted: "accepted",
-  signed: "signed",
-  filed: "filed",
-  declined: "declined",
-  dismissed: "not needed",
-};
+/** Where a refund stands, as the brief says it. */
+const refundState = (d: { status: string; outcome?: string | null }) => (d.status === "open" ? "waiting to be decided" : d.status === "withdrawn" ? "taken back" : d.outcome === "approved" ? "approved" : "declined");
 const isDispatcher = (a: Actor) => a.type === "agent" && a.agentId === "dispatcher";
 
 const SYSTEM: Actor = { type: "system" };
@@ -226,7 +213,7 @@ export class DispatcherAgentService implements OnModuleDestroy {
     // Nobody to move after a move.
     const free = moved ? [] : await this.relocation.options(caseId);
     const unit = await this.apartments.detail(ctx.unit.idReference);
-    const papers = await this.em.fork().find(DocumentSchema, { case: caseId, status: { $ne: "planned" } }, { orderBy: { createdAt: "asc" } });
+    const refunds = await this.em.fork().find(DecisionSchema, { case: caseId, kind: "refund" }, { orderBy: { askedAt: "asc" } as const });
 
     // Everything in the apartment's local time, so the agent's reasons read right to staff there.
     const fmt = new Intl.DateTimeFormat("en-GB", { weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", hourCycle: "h23", timeZone: timeZoneOf(ctx.unit.city) });
@@ -268,8 +255,8 @@ export class DispatcherAgentService implements OnModuleDestroy {
       `Other open tickets touching the apartment:`,
       ...(nearby.length ? nearby.map(ticketLine) : ["- none"]),
       ``,
-      `Papers of this case (a paper the guest asked for is handled by the paper, not by a ticket):`,
-      ...(papers.length ? papers.map((d) => `- ${d.title}: ${PAPER_STATE[d.status]}${d.sentAt ? ` at ${at(d.sentAt.toISOString())}` : ""}. ${d.line}`) : ["- none"]),
+      `Refunds of this case (a refund is decided by a person, never a ticket):`,
+      ...(refunds.length ? refunds.map((d) => `- ${d.title}: ${refundState(d)}${d.decidedAt ? ` at ${at(d.decidedAt.toISOString())}` : ""}. ${d.reason}`) : ["- none"]),
       ``,
       `Conversation (latest last):`,
       ...messages.map((m) => `- ${m.role}: ${m.text.replace(/\s+/g, " ").slice(0, 300)}${m.attachments.length ? ` [sent ${m.attachments.length} photo(s)]` : ""}`),

@@ -2,7 +2,6 @@ import { z } from "zod";
 import { CaseStatus, Severity } from "./case.js";
 import { ConversationMode, MessageRole } from "./conversation.js";
 import { DecisionKind } from "./decision.js";
-import { DocumentStatus } from "./document.js";
 import { SuggestionStatus } from "./suggestion.js";
 import { Hold } from "./job-phase.js";
 import { Actor, HandoverKind, Priority, TicketScope, TicketStatus } from "./ticket.js";
@@ -57,7 +56,7 @@ export const DomainEvent = z.discriminatedUnion("type", [
   z.object({ ...base, type: z.literal("call.joined"), conversationId: z.string(), callId: z.string(), staffId: z.string(), staffName: z.string() }),
   z.object({ ...base, type: z.literal("call.ended"), conversationId: z.string(), callId: z.string(), durationS: z.number().int(), reason: z.enum(["hung_up", "dropped", "failed"]) }),
   z.object({ ...base, type: z.literal("message.translated"), conversationId: z.string(), messageId: z.string(), role: MessageRole.optional() }),
-  z.object({ ...base, type: z.literal("case.opened"), caseId: z.string(), conversationId: z.string(), kind: z.enum(["problem", "document_request"]), playbookId: z.string().nullable() }),
+  z.object({ ...base, type: z.literal("case.opened"), caseId: z.string(), conversationId: z.string(), kind: z.enum(["problem"]), playbookId: z.string().nullable() }),
   z.object({ ...base, type: z.literal("case.status_changed"), caseId: z.string(), from: CaseStatus, to: CaseStatus, /** Closed by a colleague without the guest's answer to "is it fixed?". */ unconfirmed: z.boolean().optional() }),
   z.object({ ...base, type: z.literal("case.severity_changed"), caseId: z.string(), from: Severity, to: Severity }),
   /** The concierge gave the guest the apartment's steps to try, in this turn: "That worked / Still not working" answer it. */
@@ -144,7 +143,7 @@ export const DomainEvent = z.discriminatedUnion("type", [
   z.object({ ...base, type: z.literal("ticket.cost_estimated"), ...ticketKeys, amountEur: z.number().int(), note: z.string().nullable() }),
   /**
    * Somebody was asked to decide: the owner on a repair above their limit (`owner_cost`, with
-   * the job), or a lead on a refund above the manager's limit (`refund`, with the paper).
+   * the job), or a colleague on a refund for the case's stay (`refund`).
    */
   z.object({
     ...base,
@@ -153,8 +152,7 @@ export const DomainEvent = z.discriminatedUnion("type", [
     kind: DecisionKind,
     caseId: z.string().nullable(),
     ticketId: z.string().nullable(),
-    documentId: z.string().nullable(),
-    /** The owner asked (owner_cost); null for a lead. */
+    /** The owner asked (owner_cost); null for a refund. */
     ownerId: z.string().nullable(),
     amountEur: z.number(),
     reason: z.string(),
@@ -166,13 +164,14 @@ export const DomainEvent = z.discriminatedUnion("type", [
     kind: DecisionKind,
     caseId: z.string().nullable(),
     ticketId: z.string().nullable(),
-    documentId: z.string().nullable(),
     ownerId: z.string().nullable(),
     approved: z.boolean(),
     note: z.string().nullable(),
     /** The decision cleared the job's arrival time: it was given before the request and the work waited for this answer. */
     etaCleared: z.boolean().optional(),
   }),
+  /** A refund was taken back before anyone answered it. */
+  z.object({ ...base, type: z.literal("decision.withdrawn"), decisionId: z.string(), kind: DecisionKind, caseId: z.string().nullable() }),
   /**
    * A job's visit: the times the technician offered (recorded by a colleague), the guest's pick and
    * answer about the key, the reminder, nobody in, and the end. The `appointment` table is their read model.
@@ -219,8 +218,6 @@ export const DomainEvent = z.discriminatedUnion("type", [
     floorId: z.string().optional(),
     which: z.enum(["door", "keybox", "wifi"]).optional(),
   }),
-  /** A document was written or moved on. Tells the console to refetch; nothing else reacts to it. */
-  z.object({ ...base, type: z.literal("document.changed"), documentId: z.string(), caseId: z.string().nullable(), status: DocumentStatus }),
   /** Fixie proposed a playbook or a change, or a person decided on one. */
   z.object({ ...base, type: z.literal("playbook.proposal_changed"), proposalId: z.string(), status: z.enum(["pending", "published", "dismissed"]) }),
   /** A playbook was published from a proposal: everything reads the new version from now on. */

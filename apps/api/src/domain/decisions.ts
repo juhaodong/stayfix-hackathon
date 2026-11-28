@@ -4,14 +4,13 @@ import { DecisionSchema, type Decision } from "../entities/index.js";
 import { newId } from "./ids.js";
 
 /**
- * One kind of thing: somebody must say yes or no before something goes on. The owner on a
- * repair above their limit (`owner_cost`, held by the job), a lead on a refund above the manager's
- * limit (`refund`, held by the paper). These helpers write the row; the service that owns the job
- * or the paper emits the event in the same unit of work. Lateness is read from `dueAt`: nothing
- * expires by itself.
+ * Somebody must say yes or no before something goes on: the owner on a repair above their limit
+ * (`owner_cost`, held by the job), a colleague on a refund (`refund`, RefundsService). These helpers
+ * write the row; the service emits the event in the same unit of work. Lateness is read from `dueAt`:
+ * nothing expires by itself.
  */
 
-/** A refund waits this long for a lead before it shows as late. */
+/** A refund waits this long before it shows as late. */
 export const REFUND_DECISION_MINUTES = 24 * 60;
 
 export function askDecision(
@@ -20,15 +19,16 @@ export function askDecision(
     kind: C.DecisionKind;
     caseId: string | null;
     ticketId?: string | null;
-    documentId?: string | null;
     reservationId?: string | null;
-    decider: "owner" | "lead";
+    title: string;
+    decider: C.DecisionDecider;
     deciderId?: string | null;
     waitingFor?: { id: string; name: string }[];
     askedBy: C.Actor;
     askedAt: Date;
     limitCents: number | null;
     amountCents: number;
+    alreadyCents?: number | null;
     reason: string;
     facts?: string | null;
     dueAt?: Date | null;
@@ -39,8 +39,8 @@ export function askDecision(
     kind: input.kind,
     case: input.caseId,
     ticketId: input.ticketId ?? null,
-    documentId: input.documentId ?? null,
     reservationId: input.reservationId ?? null,
+    title: input.title,
     decider: input.decider,
     deciderId: input.deciderId ?? null,
     waitingFor: input.waitingFor ?? [],
@@ -48,6 +48,8 @@ export function askDecision(
     askedAt: input.askedAt,
     limitCents: input.limitCents,
     amountCents: input.amountCents,
+    currency: "EUR",
+    alreadyCents: input.alreadyCents ?? null,
     reason: input.reason,
     facts: input.facts ?? null,
     dueAt: input.dueAt ?? null,
@@ -65,7 +67,7 @@ export function answerDecision(d: Decision, approved: boolean, note: string | nu
   Object.assign(d, { status: "decided", outcome: approved ? "approved" : "declined", note, decidedBy: actor, decidedAt: now, waitingFor: [] });
 }
 
-/** The person who asked took it back (a refund not needed any more). */
+/** Taken back before anyone answered (a refund not needed any more). */
 export function withdrawDecision(d: Decision): void {
   Object.assign(d, { status: "withdrawn", waitingFor: [] });
 }
@@ -96,7 +98,8 @@ export function toDecisionDto(d: Decision): C.Decision {
     kind: d.kind,
     caseId: d.case?.id ?? null,
     ticketId: d.ticketId ?? null,
-    documentId: d.documentId ?? null,
+    reservationId: d.reservationId ?? null,
+    title: d.title,
     decider: d.decider,
     deciderId: d.deciderId ?? null,
     waitingFor: d.waitingFor ?? [],
@@ -104,6 +107,8 @@ export function toDecisionDto(d: Decision): C.Decision {
     askedAt: d.askedAt.toISOString(),
     limitCents: d.limitCents ?? null,
     amountCents: d.amountCents,
+    currency: "EUR",
+    alreadyCents: d.alreadyCents ?? null,
     reason: d.reason,
     facts: d.facts ?? null,
     dueAt: d.dueAt?.toISOString() ?? null,

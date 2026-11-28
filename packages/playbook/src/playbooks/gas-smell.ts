@@ -2,7 +2,7 @@ import type { GuestComms, Playbook } from "../types.js";
 import { dangerCommon } from "./danger-common.js";
 
 /** The English status lines, which are also the playbook's `guestComms`. */
-const en: Omit<GuestComms, "paperStatement"> = {
+const en: GuestComms = {
   acknowledge: "Please leave the apartment now with everyone in it, and don't go back in.",
   escalated: "Once you are outside, call the fire brigade on {emergency.fire}. I've asked the team to send someone. I'll tell you here as soon as someone is on the way.",
   ticketAcknowledged: "A technician has taken this on. Please wait outside; I'll tell you here when they are on the way.",
@@ -73,7 +73,7 @@ export const gasSmell: Playbook = {
     },
   ],
   // What happened, on a paper to the guest (a refund letter).
-  guestComms: { ...en, paperStatement: "There was a danger of gas or carbon monoxide in the apartment." },
+  guestComms: en,
   staffTips: [
     "Safety before everything: the guest leaves, calls the fire brigade from outside, and nobody goes back in until it is checked.",
     "Never tell the guest to look for the leak, turn the gas off at the meter or test a switch.",

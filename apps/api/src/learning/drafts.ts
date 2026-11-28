@@ -85,7 +85,6 @@ const KNOWN: { keyword: string; fix: string; draft: (p: NewPattern) => Draft }[]
             },
           ],
           guestComms: {
-            paperStatement: "The hob in the apartment did not work.",
             acknowledge: "Sorry the hob isn't working. Let's get it going.",
             selfServeIntro: "Most of the time the child lock is on. Switching it off takes a minute.",
             escalated: "Thanks for trying. I've asked a technician to come and look at the hob.",
@@ -133,7 +132,6 @@ export function draftNew(p: NewPattern): Draft {
       escalateWhen: [{ kind: "always" }],
       tickets: [ticket],
       guestComms: {
-        paperStatement: "You reported a problem with the apartment.",
         acknowledge: "Thanks for letting us know.",
         escalated: "I've passed this to a colleague. I'll tell you here as soon as someone has it.",
         ticketAcknowledged: "A colleague is looking into it.",

@@ -42,7 +42,6 @@ export const lostKey: Playbook = {
     },
   ],
   guestComms: {
-    paperStatement: "You were without a working key to the apartment.",
     acknowledge: "No problem, that happens. Let's sort it.",
     escalated: "I've asked for someone to bring you a spare key. I'll tell you here as soon as someone is on the way.",
     ticketAcknowledged: "A colleague has taken this on. I'll tell you here when they are on the way with your spare key.",

@@ -14,7 +14,7 @@ import { ChatService } from "../src/chat/chat.service.js";
 import { CopilotService } from "../src/copilot/copilot.service.js";
 import { MessageSchema, ReservationSchema, TeamSchema, TranslationSchema, UnitSchema } from "../src/entities/index.js";
 import { JobViewService } from "../src/read/job-view.js";
-import { CaseViewService, noDocuments } from "../src/read/case-view/service.js";
+import { CaseViewService } from "../src/read/case-view/service.js";
 import { guestQuote, isShortAnswer } from "../src/read/facts/guest.js";
 import * as S from "../src/read/case-view/sentences.js";
 import { RoomFactsService } from "../src/read/room-facts.service.js";
@@ -139,7 +139,7 @@ describe("the board quotes the guest", () => {
     await minutesAgo(one.id, 2);
     const two = await say(s, conv.id, "Oui merci");
     await reaction.onMessage(two.id);
-    const board = await new CaseViewService(orm.em, noDocuments).board({ scope: "all" }, viewer);
+    const board = await new CaseViewService(orm.em).board({ scope: "all" }, viewer);
     const card = [...board.needsYou, ...(board.waitingForOthers ?? []), ...board.onTrack].find((x) => x.caseId === c.id)!;
     expect(card.needsYou?.body).toContain("(translated from French): “It's still loud. Could I move to another room? — Yes, please.”");
     expect(card.needsYou?.quote).toEqual({ original: "C'est toujours bruyant, est-ce que je peux changer de chambre ? — Oui merci", lang: "fr" });
@@ -180,7 +180,7 @@ describe("the board quotes the guest", () => {
     await reaction.onMessage(asked.id);
     await minutesAgo(asked.id, 1);
     await s.conversations.post(conv.id, { role: "agent", text: "Ich frage das Team und melde mich gleich.", audience: "everyone" }, agent);
-    const chat = (await new CaseViewService(orm.em, noDocuments).board({ scope: "all" }, viewer)).chatting.find((c) => c.conversationId === conv.id)!;
+    const chat = (await new CaseViewService(orm.em).board({ scope: "all" }, viewer)).chatting.find((c) => c.conversationId === conv.id)!;
     expect(chat.line).toContain("(translated from German)");
     expect(chat.quote).toEqual({ original: "Hallo, kann ich um 14:00 statt um 11:00 auschecken?", lang: "de" });
 

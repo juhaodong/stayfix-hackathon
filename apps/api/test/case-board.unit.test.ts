@@ -97,7 +97,7 @@ function facts(over: Partial<CaseFacts> = {}): CaseFacts {
     unansweredSince: null,
     tickets: [],
     suggestions: [],
-    documents: [],
+    refunds: [],
     arrivals: [],
     movedTo: null,
     guestNowIn: null,
@@ -123,6 +123,34 @@ const suggestion = (over: Partial<C.TicketSuggestion> = {}): C.TicketSuggestion 
   resolvedBy: null,
   resolvedAt: null,
   resultTicketId: null,
+  ...over,
+});
+
+const refundDecision = (over: Partial<C.Decision> = {}): C.Decision => ({
+  id: "dec_r",
+  kind: "refund",
+  caseId: "case_1",
+  ticketId: null,
+  reservationId: "rsv_1",
+  title: "Refund €45 for Mei",
+  decider: "team",
+  deciderId: null,
+  waitingFor: [],
+  askedBy: { type: "staff", staffId: "lena", name: "Lena Meyer" },
+  askedAt: at("22:40").toISOString(),
+  limitCents: 10000,
+  amountCents: 4500,
+  currency: "EUR",
+  alreadyCents: 0,
+  reason: "A night without hot water",
+  facts: null,
+  dueAt: null,
+  status: "open",
+  outcome: null,
+  note: null,
+  decidedBy: null,
+  decidedAt: null,
+  remindedAt: null,
   ...over,
 });
 
@@ -195,8 +223,7 @@ describe("why a case needs you", () => {
     expect(needsYouOf(facts({ tickets: [blocked], suggestions: [suggestion({ change: { kind: "priority", ticketKey: "SF-9", to: "p2" } })] }), lena, NOW)?.reason).toBe("blocked");
     expect(needsYouOf(facts({ tickets: [late], suggestions: [suggestion()] }), lena, NOW)?.reason).toBe("late");
     expect(needsYouOf(facts({ tickets: [ticket({ status: "in_progress" })], suggestions: [suggestion()] }), lena, NOW)?.reason).toBe("decision");
-    const doc = { id: "doc_1", caseId: "case_1", unitId: null, kind: "stay_confirmation", status: "needs_ok", audience: "guest", title: "Stay confirmation", line: "Anna asked for it at 21:40.", createdBy: { type: "system" }, createdAt: at("21:40").toISOString(), updatedAt: at("21:40").toISOString(), sentAt: null, signedAt: null, decidedBy: null } as C.DocumentSummary;
-    expect(needsYouOf(facts({ documents: [doc] }), lena, NOW)?.reason).toBe("document");
+    expect(needsYouOf(facts({ refunds: [refundDecision()] }), lena, NOW)?.reason).toBe("refund");
     expect(needsYouOf(facts(), lena, NOW)).toBeNull();
   });
 
@@ -893,9 +920,6 @@ describe("the Fix tab's decision that matters first", () => {
   const move = suggestion({ id: "sug_move", change: { kind: "relocate", unitCode: "BER-KRZ-204" }, reason: "The repair waits for the owner. BER-KRZ-204 is free for the rest of the stay." });
   const widen = suggestion({ id: "sug_widen", ticketId: "tkt_fix", change: { kind: "widen", ticketKey: "SF-1", to: "unit" }, reason: "The next guests arrive tomorrow." });
   const raise = suggestion({ id: "sug_raise", ticketId: "tkt_fix", change: { kind: "priority", ticketKey: "SF-1", to: "p2" }, reason: "The guest is outside." });
-  const paper = (over: Partial<C.DocumentSummary>) =>
-    ({ id: "doc_claim", caseId: "case_1", unitId: null, kind: "warranty_claim", status: "needs_ok", audience: "supplier", title: "Warranty claim to Heizungsservice Krüger", line: "Asks …", createdBy: { type: "system" }, createdAt: at("22:40").toISOString(), updatedAt: at("22:40").toISOString(), sentAt: null, signedAt: null, decidedBy: null, remindedAt: null, ref: "tkt_fix", ...over }) as C.DocumentSummary;
-  const claimPaper = paper({});
   const callouts = (f: CaseFacts, viewer: { staffId: string; name: string; team?: C.TeamKind } = jonas) => fixCalloutsOf(f, viewer, NOW, []);
   const order = (cs: C.FixCallout[]) => cs.map((c) => (c.kind === "suggestion" ? c.suggestion.id : c.kind === "owner_approval" ? `owner_${c.approval.status}${c.quiet ? "_quiet" : ""}` : c.kind));
   const reopened = (over: Partial<TicketFacts> = {}) =>
@@ -997,8 +1021,7 @@ describe("the Fix tab's decision that matters first", () => {
     // After 15 minutes the owner's silence is the lead's to chase: the board ranks it before the move, and so does the tab.
     expect(order(callouts(facts({ tickets: [old], suggestions: [move] })))).toEqual(["owner_pending", "sug_move"]);
     // Reminded 5 minutes ago: a state again until 15 minutes after the reminder.
-    const reminded = paper({ id: "doc_ca", kind: "cost_approval", status: "waiting_signature", title: "Cost approval, €980", remindedAt: at("22:45").toISOString(), ref: `tkt_fix@${at("22:20").toISOString()}` });
-    const after = callouts(facts({ tickets: [old], documents: [reminded] }));
+    const after = callouts(facts({ tickets: [{ ...old, ownerRemindedAt: at("22:45") }] }));
     expect(order(after)).toEqual(["owner_pending_quiet"]);
     expect(after[0]).toMatchObject({ remindAt: new Date(at("23:00").getTime()).toISOString() });
     const declined = owned(approval({ status: "declined", decidedAt: at("22:48").toISOString(), note: "Too much." }));
@@ -1006,34 +1029,18 @@ describe("the Fix tab's decision that matters first", () => {
     expect(order(callouts(facts({ tickets: [declined], suggestions: [widen, move] })))).toEqual(["owner_declined", "sug_move", "sug_widen"]);
   });
 
-  it("(d) the owner mentions the warranty and this job's claim is ready: one-sentence title, the newest unsent claim of the same job", () => {
-    const declined = owned(approval({ status: "declined", decidedAt: at("22:48").toISOString(), note: "Is this not under warranty?" }));
-    const withClaim = callouts(facts({ tickets: [declined], documents: [claimPaper, paper({ id: "doc_newer", createdAt: at("22:44").toISOString() })] }));
-    expect(withClaim[0]).toMatchObject({ kind: "owner_approval", claim: { documentId: "doc_newer", supplier: "Heizungsservice Krüger" }, title: "Helga Weber mentions the warranty", body: "A claim to Heizungsservice Krüger is ready to read and send.", mayEstimate: true });
-    expect(callouts(facts({ tickets: [declined], documents: [claimPaper] }), lenaGc)[0]).toMatchObject({ mayEstimate: false });
-    // A claim for another job, a sent one, or none: no claim.
-    expect(callouts(facts({ tickets: [declined], documents: [paper({ ref: "tkt_lock" })] }))[0]).toMatchObject({ claim: null });
-    expect(callouts(facts({ tickets: [declined], documents: [paper({ status: "sent" })] }))[0]).toMatchObject({ claim: null });
-    // A company is named in full.
-    expect(callouts(facts({ tickets: [{ ...declined, ownerName: "Kaiser Immobilien GmbH" }], documents: [claimPaper] }))[0]).toMatchObject({ title: "Kaiser Immobilien GmbH mentions the warranty" });
-    // A statement counts too, and an approval that mentions it needs a move.
-    const approved = owned(approval({ status: "approved", decidedAt: at("22:48").toISOString(), note: "OK, not under warranty anyway." }), { status: "acknowledged", blockedAt: null });
-    expect(order(callouts(facts({ tickets: [approved], documents: [claimPaper] })))).toEqual(["owner_approved"]);
-  });
-
   it("the warranty words: whole words, German too, never the verb", () => {
     for (const yes of ["Is this not under warranty?", "Gilt da nicht die Gewährleistung?", "Ist das keine Garantie?", "Isn't it still under guarantee?", "not under warranty anyway"]) expect(mentionsWarranty(yes)).toBe(true);
     for (const no of ["That is unwarranted.", "I can't guarantee I'll pay that.", "Too expensive.", null]) expect(mentionsWarranty(no)).toBe(false);
   });
 
-  it("the whole order (a)–(f), and the lines: suggestions that do not touch the guest share one, papers last", () => {
+  it("the whole order (a)–(f), and the lines: suggestions that do not touch the guest share one, refunds last", () => {
     const untaken = fix();
     const reopen = ticket({ id: "tkt_lock", key: "SF-2", title: "Inspect lock", guestFacing: true, createdAt: at("22:30"), team: "property_management", teamName: "Local team Berlin", assignee: "Debug Tech", notFixed: { at: at("22:41"), doneAt: at("22:40"), doneBy: "Debug Tech" }, lastReopen: { doneAt: at("22:40"), doneBy: "Debug Tech", at: at("22:41"), byGuest: true }, guestAnswer: { text: "Still broken" } });
     const declined = ticket({ id: "tkt_ex", key: "SF-3", title: "Heat exchanger", status: "blocked", assignee: "Tom Weber", blockedAt: at("22:45"), ownerApproval: approval({ status: "declined", decidedAt: at("22:48").toISOString() }), ownerName: "Helga Weber", ownerLimitEur: 300 });
     const pending = ticket({ id: "tkt_pump", key: "SF-4", title: "Pump", status: "blocked", assignee: "Tom Weber", blockedAt: at("22:45"), ownerApproval: approval({ requestedAt: at("22:00").toISOString() }), ownerName: "Helga Weber", ownerLimitEur: 300 });
     const widen2 = suggestion({ id: "sug_w2", ticketId: "tkt_ex", change: { kind: "widen", ticketKey: "SF-3", to: "building" }, reason: "x" });
-    const stay = paper({ id: "doc_stay", kind: "stay_confirmation", title: "Stay confirmation", ref: null });
-    const f = facts({ tickets: [untaken, reopen, declined, pending], suggestions: [widen, move, raise, widen2], documents: [stay] });
+    const f = facts({ tickets: [untaken, reopen, declined, pending], suggestions: [widen, move, raise, widen2], refunds: [refundDecision()] });
     const cs = callouts(f);
     // The board's order: "not fixed" (rank 1) before a job nobody has taken that is not Urgent (rank 3).
     expect(order(cs)).toEqual(["not_fixed", "unassigned", "owner_declined", "owner_pending_quiet", "sug_move", "sug_widen", "sug_w2"]);
@@ -1046,7 +1053,7 @@ describe("the Fix tab's decision that matters first", () => {
       "owner_status",
       "callout:Fixie suggests moving Mei to BER-KRZ-204",
       "suggestions:2",
-      "paper:Stay confirmation waits for your OK",
+      "refund:Refund €45 for Mei waits for an OK",
     ]);
   });
 
@@ -1056,16 +1063,15 @@ describe("the Fix tab's decision that matters first", () => {
     const later = ticket({ id: "tkt_later", key: "SF-3", title: "Inspect lock", dueAt: at("14:00", 3) });
     const old = owned(approval({ requestedAt: at("22:20").toISOString() }));
     const declined = owned(approval({ status: "declined", decidedAt: at("22:48").toISOString(), note: "Is this not under warranty?" }));
-    const stay = paper({ id: "doc_stay", kind: "stay_confirmation", title: "Stay confirmation", ref: null });
     const cases: [string, CaseFacts][] = [
       ["locked out, nobody has the job, a new job suggested", facts({ playbookId: "locked_out", tickets: [lock, later], suggestions: [suggestion({ id: "sug_k", change: { kind: "create", title: "Call a locksmith", description: "", team: "property_management", priority: "p1", scope: "reservation" } })] })],
       ["done, then the guest says it is not fixed", facts({ tickets: [reopened()] })],
       ["not fixed and an urgent job nobody has taken", facts({ tickets: [reopened(), lock] })],
       ["the owner asked a minute ago, a move suggested", facts({ tickets: [owned(approval({}))], suggestions: [move] })],
       ["the owner silent for 30 minutes, a move suggested", facts({ tickets: [old], suggestions: [move] })],
-      ["the owner declined about the warranty, a claim ready, a move", facts({ tickets: [declined], suggestions: [move, widen], documents: [claimPaper] })],
+      ["the owner declined about the warranty, a move", facts({ tickets: [declined], suggestions: [move, widen] })],
       ["a later job nobody has taken under a finished case", facts({ status: "resolved", closedAt: at("22:30"), closedBy: { type: "guest" }, tickets: [fix({ status: "done", assignee: "David Thaler", doneAt: at("22:20") }), later] })],
-      ["only a paper waits", facts({ tickets: [fix({ assignee: "Tom Weber", status: "acknowledged" })], documents: [stay] })],
+      ["only a refund waits", facts({ tickets: [fix({ assignee: "Tom Weber", status: "acknowledged" })], refunds: [refundDecision()] })],
     ];
     let compared = 0;
     for (const [name, f] of cases)
@@ -1166,18 +1172,18 @@ describe("after the guest is moved", () => {
     const left = facts({ ...f, holdsAccepted: [{ ticketId: "tkt_fix", eta: at("10:00", 1), at: at("22:45") }] });
     expect(cardOf(left, lenaGc, NOW).next?.group).not.toBe("you");
     expect(cardOf({ ...left, tickets: [repair({ eta: at("11:00", 1), etaSetAt: at("22:48") })] }, lenaGc, NOW).next?.group).toBe("you");
-    // A refund drafted since the hold is not a decision: it stays Lena's and says so; sent, it is decided.
-    const refund = { id: "doc_r", caseId: "case_1", unitId: null, kind: "compensation", status: "draft", audience: "guest", title: "Refund for Mei", line: "…", createdBy: { type: "system" }, createdAt: at("22:40").toISOString(), updatedAt: at("22:40").toISOString(), sentAt: null, signedAt: null, decidedBy: null } as C.DocumentSummary;
-    const drafted = cardOf(facts({ ...f, documents: [refund] }), lenaGc, NOW);
+    // A refund proposed since the hold is not a decision: it stays Lena's and says so; approved, it is decided.
+    const refund = refundDecision();
+    const drafted = cardOf(facts({ ...f, refunds: [refund] }), lenaGc, NOW);
     expect(drafted.next?.group).toBe("you");
-    expect(drafted.card.word).toBe("Refund drafted, not sent");
-    expect(cardOf(facts({ ...f, documents: [{ ...refund, status: "sent" }] }), lenaGc, NOW).next?.group).not.toBe("you");
+    expect(drafted.card.word).toBe("Refund not decided yet");
+    expect(cardOf(facts({ ...f, refunds: [{ ...refund, status: "decided", outcome: "approved", decidedAt: at("22:44").toISOString() }] }), lenaGc, NOW).next?.group).not.toBe("you");
     // Asked of a lead (above the limit): Lena did her part; the hold's decision is no longer hers.
-    const asked = { ...refund, status: "waiting_lead", waitingFor: [{ id: "jonas", name: "Jonas Becker" }] } as C.DocumentSummary;
-    expect(cardOf(facts({ ...f, documents: [asked] }), lenaGc, NOW).card.needsYou?.reason).not.toBe("blocked");
-    expect(fixCalloutsOf(facts({ ...f, documents: [asked] }), lenaGc, NOW, []).some((c) => c.kind === "hold_with_guest")).toBe(false);
-    // A draft older than the hold says nothing about it.
-    expect(cardOf(facts({ ...f, documents: [{ ...refund, createdAt: at("22:10").toISOString() }] }), lenaGc, NOW).card.word).toBe("On hold");
+    const asked = { ...refund, decider: "lead" as const, waitingFor: [{ id: "jonas", name: "Jonas Becker" }] };
+    expect(cardOf(facts({ ...f, refunds: [asked] }), lenaGc, NOW).card.needsYou?.reason).not.toBe("blocked");
+    expect(fixCalloutsOf(facts({ ...f, refunds: [asked] }), lenaGc, NOW, []).some((c) => c.kind === "hold_with_guest")).toBe(false);
+    // A refund older than the hold says nothing about it.
+    expect(cardOf(facts({ ...f, refunds: [{ ...refund, askedAt: at("22:10").toISOString() }] }), lenaGc, NOW).card.word).toBe("On hold");
   });
 
   it("the decider is the person the api accepts: a colleague of another team who answered once does not decide", () => {

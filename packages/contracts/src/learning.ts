@@ -127,7 +127,7 @@ export const PlaybookDetail = z.object({
   summary: PlaybookSummary,
   /** The merged version (a `Playbook` from @stayfix/playbook, as JSON): the published revision if there is one, else the one in code. */
   playbook: z.unknown(),
-  /** Fixie asks first, The guest tries, People take over when, Work that opens, Documents Fixie writes, Do not miss. */
+  /** Fixie asks first, The guest tries, People take over when, Work that opens, Do not miss. */
   chapters: z.array(PlaybookChapter),
   /** The revision in force; null while the version in code is. */
   revision: z.object({ id: z.string(), publishedAt: z.iso.datetime(), publishedBy: Actor, proposalId: z.string().nullable() }).nullable(),

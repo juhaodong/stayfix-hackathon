@@ -3,7 +3,7 @@ import type { ReactNode } from "react";
 
 import { TextButton } from "@/components/shell/buttons";
 import { PAGE_COLUMN, PanelTitle, WIDE_PAGE_COLUMN } from "@/components/shell/panel";
-import { Blank, LoadingRows } from "@/components/docs/ui";
+import { Blank, LoadingRows } from "@/components/shell/page-parts";
 import { GROUP_TITLE } from "@/components/shell/rows";
 
 /**

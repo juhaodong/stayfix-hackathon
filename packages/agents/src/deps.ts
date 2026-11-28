@@ -80,15 +80,6 @@ export interface ConciergeDeps {
   /** The guest's answer about their visit; `guestMessage` is what Fixie says, `replies` the buttons under it. Null: nothing of the kind is open. */
   visitAction?(scope: ConversationScope, action: VisitAction): Promise<{ guestMessage: string; replies?: QuickReply[] } | null>;
   whereIs(scope: ConversationScope, input: { kind?: MarkerKind; words: string }): Promise<WhereIsResult>;
-  /** Ask for a paper about the stay. A person checks it before it reaches the guest. */
-  requestDocument(
-    scope: ConversationScope,
-    input: { kind: "stay_confirmation" | "landlord_confirmation" },
-  ): Promise<{
-    /** waiting: a colleague checks it; already_sent: it is in the chat already; asked_again: a colleague had said it is not needed and is asked again. */
-    status: "waiting" | "already_sent" | "asked_again";
-    guestMessage: string;
-  }>;
   /**
    * Search the apartment's own files: manuals, house rules, check-in instructions, only those a
    * person switched on for Fixie, never a contract. The best pages for the question, door codes taken
@@ -199,7 +190,7 @@ export interface AssistantCase {
    * name, "Fixie" for the AI, "guest"), when, what. For a guest's case, what the guest saw or wrote.
    */
   lastMessages: { by: string; role: "guest" | "colleague" | "fixie"; at: When; text: string }[];
-  /** What the record shows was offered or done for the guest (a refund paper and its state, a move). */
+  /** What the record shows was offered or done for the guest (a refund and its state, a move). */
   offered: string[];
   jobs: { key: string; title: string; status: string; team: string; assignee: string | null; eta: When | null; dueAt: When | null; late: boolean; onHoldBecause: string | null }[];
   /** Fixie's suggestions waiting for a person's yes or no ("a new job: Check router on site"): not done yet. */
@@ -217,11 +208,11 @@ export interface AssistantCases {
 /**
  * Something we told a guest we would do that is still open, from the record, not from text: a
  * time told for a job (or one that no longer holds), a colleague Fixie said will answer, a money question
- * passed on, a refund paper waiting, a job on hold the guest was told we will write about, a check before
+ * passed on, a refund waiting to be decided, a job on hold the guest was told we will write about, a check before
  * the next arrival that is due.
  */
 export interface OpenPromise {
-  kind: "time_told" | "time_withdrawn" | "asked_to_answer" | "money_question" | "refund_paper" | "on_hold_will_write" | "check_due";
+  kind: "time_told" | "time_withdrawn" | "asked_to_answer" | "money_question" | "refund_waiting" | "on_hold_will_write" | "check_due";
   /** One plain sentence about it, written by the api from the facts. */
   what: string;
   caseId: string;

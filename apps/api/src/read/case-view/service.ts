@@ -35,7 +35,7 @@ import { loadTeams } from "../../domain/people.js";
  * sentence) is computed here from facts, by the pure functions below and `case-view/sentences.ts`.
  */
 
-import type { CaseDocuments, TicketFacts, CaseFacts, Viewer } from "../facts/types.js";
+import type { TicketFacts, CaseFacts, Viewer } from "../facts/types.js";
 import { loadFacts, loadFactsOf, loadViewer } from "../facts/load.js";
 import { CLOSED, OPEN, UNANSWERED_MS, openWorkOf, untakenAllOf } from "../facts/work.js";
 import { guestAffected, guestIsWaiting, answererOf, guestQuote, guestWords, pulledInOf } from "../facts/guest.js";
@@ -46,10 +46,8 @@ import { caseMessagesOf, caseViewOf, caseWorkOf, teamNotesOf } from "./view.js";
 import { caseStayOf } from "./stay.js";
 import { addableRole, caseApartmentOf } from "./apartment.js";
 import { toMessageDto } from "../../domain/mappers.js";
+import { toDecisionDto } from "../../domain/decisions.js";
 
-export const CASE_DOCUMENTS = "CASE_DOCUMENTS";
-
-export const noDocuments: CaseDocuments = { forCases: async () => [], waitingCaseIds: async () => [] };
 
 export const DAY = 86_400_000;
 
@@ -66,7 +64,6 @@ export const CHANGED_SINCE_READ = "This case changed since you read it. Read it 
 export class CaseViewService {
   constructor(
     private readonly em: EntityManager,
-    @Inject(CASE_DOCUMENTS) private readonly documents: CaseDocuments,
     @Optional() private readonly visits?: VisitsService,
   ) {}
 
@@ -78,7 +75,7 @@ export class CaseViewService {
   /** The board's groups, read by `list()` (`GET /cases?scope=`). */
   async board(query: C.BoardQuery, viewer: Viewer, now = new Date()): Promise<C.BoardView> {
     const em = this.em.fork();
-    const waiting = await this.documents.waitingCaseIds();
+    const waiting = (await em.find(DecisionSchema, { kind: "refund", status: "open", case: { $ne: null } }, { fields: ["case"] })).map((d) => d.case!.id);
     // Guests who wait for an answer, however long ago they wrote, and which case (if any) hears it.
     const waitingGuests = await this.waitingGuests(now, em);
     const heard = waitingGuests.flatMap((c) => (c.latestCaseId ? [c.latestCaseId] : []));
@@ -223,7 +220,7 @@ export class CaseViewService {
           .map((t) => ({ ticketId: t.id, ticketKey: t.key, title: t.title, line: S.nextLine(f!, t, now), actions: jobActions(t), guestFacing: !f!.closedAt && waitedForOf(f!.tickets)?.id === t.id, onSite: t.team !== "guest_communication", estimateEur: t.costEstimateEur ?? null })),
         ...mainAndWaited(f!, stepsTicketOf(f!, main), now),
       },
-      documents: f!.documents,
+      refunds: f!.refunds,
       // The case as one group: who is in it, and its work's events with each open decision
       // where it arose (the one that leads is pinned on top instead).
       group: {
@@ -286,7 +283,7 @@ export class CaseViewService {
     const em = this.em.fork();
     const row = await em.findOneOrFail(CaseSchema, caseId);
     const notes = await em.find(MessageSchema, { conversation: row.conversation.id, audience: "team" }, { orderBy: MESSAGE_ORDER });
-    const history = (d.group?.events ?? []).filter((e) => e.kind !== "paper").map((e) => ({ at: e.at, text: e.text }));
+    const history = (d.group?.events ?? []).map((e) => ({ at: e.at, text: e.text }));
     return caseWorkOf(d, row.playbookTrace ?? null, teamNotesOf(notes.map(toMessageDto)), history);
   }
 
@@ -303,24 +300,15 @@ export class CaseViewService {
     return caseMessagesOf(rows.map(toMessageDto), viewer.staffId ?? null, row.reservation?.guest.fullName ?? null, titles);
   }
 
-  /** `GET /cases/:id/documents`: the case's papers, the one that waits for the viewer first. */
-  async documentsOf(caseId: string, viewer: Viewer): Promise<C.CaseDocuments> {
-    const em = this.em.fork();
-    const row = await em.findOneOrFail(CaseSchema, caseId);
-    const [f] = await this.facts(em, [row], new Date());
-    const mine = (x: C.DocumentSummary) => x.status === "needs_ok" || (x.status === "waiting_lead" && !!viewer.staffId && !!x.waitingFor?.some((l) => l.id === viewer.staffId));
-    return { documents: [...f!.documents.filter(mine), ...f!.documents.filter((x) => !mine(x))] };
-  }
-
   /** `GET /cases/:id/stay` (not for a team case: 404). */
   async stay(caseId: string, now = new Date()): Promise<C.CaseStay> {
     const em = this.em.fork();
     const row = await em.findOneOrFail(CaseSchema, caseId, { populate: ["reservation"] });
     const r = row.reservation;
     if (!r) throw new NotFoundException(`Case ${caseId} has no stay`);
-    const [charges, docs, others, firstIn] = await Promise.all([
+    const [charges, refunds, others, firstIn] = await Promise.all([
       em.find(ReservationChargeSchema, { reservation: r.id }, { orderBy: { at: "asc" } }),
-      this.documents.forCases([caseId]),
+      em.find(DecisionSchema, { reservationId: r.id, kind: "refund" }, { orderBy: { askedAt: "desc" } as const }),
       em.find(CaseSchema, { reservation: r.id, id: { $ne: caseId } }, { orderBy: { createdAt: "asc" } }),
       em.findOne(MessageSchema, { conversation: row.conversation.id, role: "guest", createdAt: { $gte: r.checkInAt } }, { orderBy: { createdAt: "asc" }, fields: ["createdAt"] }),
     ]);
@@ -328,8 +316,8 @@ export class CaseViewService {
     const otherFacts = await this.facts(em, others, now);
     return caseStayOf(
       stayOf(r),
-      charges.map((c) => ({ kind: c.kind, title: c.title, amountCents: c.amountCents, status: c.status, documentId: c.documentId ?? null, at: c.at })),
-      docs.filter((x) => x.kind === "compensation"),
+      charges.map((c) => ({ kind: c.kind, title: c.title, amountCents: c.amountCents, status: c.status, decisionId: c.decisionId ?? null, at: c.at })),
+      refunds.map(toDecisionDto),
       otherFacts.map((o) => ({ id: o.id, key: `${o.place} · ${o.key}`, title: o.title, closed: !!o.closedAt, line: o.closedAt ? `${o.solvedByFixie ? "Fixed by Fixie" : "Closed"} · ${S.when(o.closedAt, now, tz)}` : "Open" })),
       firstIn?.createdAt ?? null,
       now,
@@ -398,11 +386,11 @@ export class CaseViewService {
 
   /** The facts of these cases, for the other read models (teams, apartments) to derive the same way. */
   async factsOf(caseIds: string[], now = new Date()): Promise<CaseFacts[]> {
-    return loadFactsOf(this.em.fork(), this.documents, caseIds, now);
+    return loadFactsOf(this.em.fork(), caseIds, now);
   }
 
   private async facts(em: EntityManager, cases: Case[], now: Date): Promise<CaseFacts[]> {
-    return loadFacts(em, cases, now, this.documents);
+    return loadFacts(em, cases, now);
   }
 
   /**

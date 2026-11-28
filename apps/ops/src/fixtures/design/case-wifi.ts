@@ -1,4 +1,4 @@
-import type { CaseApartment, CaseCard, CaseDocuments, CaseMessage, CaseStay, CaseView, CaseWork, Document, DocumentSummary, FixCallout, TeamNote } from "@stayfix/contracts";
+import type { CaseApartment, CaseCard, CaseMessage, CaseStay, CaseView, CaseWork, Decision, FixCallout, TeamNote } from "@stayfix/contracts";
 
 import type { FixtureRoute } from "@/lib/fixture-api";
 
@@ -6,7 +6,7 @@ import type { FixtureRoute } from "@/lib/fixture-api";
  * The group design's case: VIE-NEU-101 · C-124, Anna Nguyen's
  * Wi-Fi on Thursday 27 November 2025 (the design's weekdays), as Lena Meyer (guest communication) reads it. The design shows the
  * case at two moments, and so do the fixtures:
- * - `design-G1` and `design-G2` (the panel) at 19:45, before Fixie wrote the refund: no paper for anyone yet;
+ * - `design-G1` and `design-G2` (the panel) at 19:45, before Fixie proposed the refund: no refund yet;
  * - the `design-G3-*` cards a little later: the refund waits for an OK.
  * Every sentence is the design's own. Not a screen: each `G*.ts` beside it picks its moment.
  */
@@ -94,7 +94,6 @@ export const VIEW: CaseView = {
   askedToAnswer: [{ id: "lena", name: "Lena Meyer", at: at("19:12") }],
   guestWaiting: true,
   composer: { defaultAudience: "everyone", sendLabel: "Send to Anna", mentions: [{ id: "tom", name: "Tom Weber" }] },
-  teamPanel: { papersForYou: 0 },
   addable: [
     { person: { id: "jonas", name: "Jonas Becker" }, role: "Ops lead, Arbio" },
     { person: { id: "tom", name: "Tom Weber" }, role: "Technician, Maintenance Vienna" },
@@ -206,6 +205,7 @@ const work = (later: boolean): CaseWork => ({
         note("n2", "19:42", "fixie", "“Wi-Fi down at VIE-NEU-101” is late and was raised to Urgent."),
         note("n3", "19:45", "jonas", "@Tom can you look at the router tomorrow at 8?"),
       ],
+  refunds: later ? [REFUND] : [],
   history: [
     { at: at("18:31"), text: "Anna reported it in the chat" },
     { at: at("18:40"), text: "Ticket SF-813 opened for Guest Communication" },
@@ -214,58 +214,31 @@ const work = (later: boolean): CaseWork => ({
   ],
 });
 
-const doc = (id: string, kind: DocumentSummary["kind"], status: DocumentSummary["status"], title: string, line: string, hhmm: string, audience: DocumentSummary["audience"] = "team"): DocumentSummary => ({
-  id,
+const REFUND: Decision = {
+  id: "dec-0000000wifi1",
+  kind: "refund",
   caseId: CASE_ID,
-  unitId: "u_vie_101",
-  kind,
-  status,
-  audience,
-  title,
-  line,
-  createdBy: { type: "agent", agentId: "fixie" },
-  createdAt: at(hhmm),
-  updatedAt: at(hhmm),
-  sentAt: null,
-  signedAt: null,
-  decidedBy: null,
-  remindedAt: null,
-});
-const REFUND = doc("doc_refund", "compensation", "needs_ok", "Refund for the missing Wi-Fi", "Fixie wrote it at 19:46: one night’s Wi-Fi share, €18, for Anna Nguyen. Nothing goes to Anna until someone sends it.", "19:46", "guest");
-export const DOCUMENTS: CaseDocuments = {
-  documents: [
-    REFUND,
-    doc("doc_order", "repair_order", "sent", "Repair order", "Written by Fixie · 19:40", "19:40"),
-    doc("doc_file", "case_file", "planned", "Case file", "Kept up to date by Fixie · 19:46", "19:46", "record"),
-    doc("doc_incident", "incident_report", "draft", "Incident report", "Draft · nobody has sent it", "19:46", "owner"),
-  ],
-};
-export const REFUND_PAPER: Document = {
-  ...REFUND,
+  ticketId: null,
+  reservationId: "res_wifi",
+  title: "Refund for the missing Wi-Fi",
+  decider: "team",
+  deciderId: null,
+  waitingFor: [],
+  askedBy: { type: "agent", agentId: "fixie" },
+  askedAt: at("19:46"),
+  limitCents: 5000,
   amountCents: 1800,
-  body: {
-    issuer: "StayFix · Neubaugasse 7, 1070 Vienna",
-    number: "C-124 · RF-1",
-    title: "Refund",
-    dateLine: "27 November",
-    to: { name: "Anna Nguyen", line: "Guest" },
-    about: { name: "VIE-NEU-101", line: "Neubaugasse 7, 1070 Vienna" },
-    sections: [
-      {
-        kind: "facts",
-        heading: null,
-        rows: [
-          { label: "Guest", value: "Anna Nguyen" },
-          { label: "Apartment", value: "VIE-NEU-101" },
-          { label: "Stay", value: "Until Monday" },
-          { label: "Reason", value: "No Wi-Fi from 18:31 on 27 November" },
-          { label: "Amount", value: "€18.00" },
-        ],
-      },
-      { kind: "text", heading: null, paragraphs: ["We are sorry the Wi-Fi did not work during your stay. We refund the share of one night for it to the card you booked with."] },
-    ],
-    footer: "Written by Fixie from case C-124.",
-  },
+  currency: "EUR",
+  alreadyCents: 0,
+  reason: "One night’s Wi-Fi share for Anna Nguyen.",
+  facts: null,
+  dueAt: null,
+  status: "open",
+  outcome: null,
+  note: null,
+  decidedBy: null,
+  decidedAt: null,
+  remindedAt: null,
 };
 
 export const STAY: CaseStay = {
@@ -280,7 +253,7 @@ export const STAY: CaseStay = {
   contact: { email: "anna.n@example.com", phone: "+43 660 000 0000" },
   payment: { totalEur: 480, paidEur: 480, openEur: 0, paidAt: at("12:00", "2025-11-20"), paidBy: "Booking.com", includes: "4 nights, cleaning included" },
   extras: [{ title: "Late check-out to 13:00", amountEur: 25, status: "Agreed", askedAt: at("10:00", "2025-11-26"), charge: "on_check_out", chargedAt: null }],
-  refunds: [{ documentId: "doc_refund", title: "Wi-Fi, one night’s share", amountEur: 18, status: { word: "Needs your OK", tone: "attention" }, line: "€18.00 · written by Fixie at 19:46 · nothing sent yet" }],
+  refunds: [{ decisionId: REFUND.id, title: "Wi-Fi, one night’s share", amountEur: 18, status: { word: "Needs your OK", tone: "attention" }, line: "€18.00 · proposed by Fixie at 19:46 · nothing given yet" }],
   otherCases: [{ caseId: "case_towels", key: "VIE-NEU-101 · C-127", title: "No towels", status: { word: "Closed", tone: "done" }, line: "Fixed by Fixie · Thursday 17:02" }],
 };
 
@@ -340,13 +313,10 @@ function roomMessages(withPrivate: boolean, later: boolean) {
  * for an OK); else the panel's.
  */
 export function caseRoutes({ later, withPrivate = false }: { later: boolean; withPrivate?: boolean }): FixtureRoute[] {
-  const view: CaseView = later ? { ...VIEW, teamPanel: { papersForYou: 1 } } : VIEW;
   return [
-    { path: /^\/cases\/case_wifi$/, handle: () => structuredClone(view) },
+    { path: /^\/cases\/case_wifi$/, handle: () => structuredClone(VIEW) },
     { path: /^\/cases\/case_wifi\/messages$/, handle: () => structuredClone(withPrivate ? [...MESSAGES, ...PRIVATE] : MESSAGES) },
     { path: /^\/cases\/case_wifi\/work$/, handle: () => structuredClone(work(later)) },
-    { path: /^\/cases\/case_wifi\/documents$/, handle: () => structuredClone(later ? DOCUMENTS : { documents: DOCUMENTS.documents.slice(1) }) },
-    { path: /^\/documents\/doc_refund$/, handle: () => structuredClone(REFUND_PAPER) },
     { path: /^\/cases\/case_wifi\/stay$/, handle: () => structuredClone(STAY) },
     { path: /^\/cases\/case_wifi\/apartment$/, handle: () => structuredClone(APARTMENT) },
     { path: /^\/cases\/case_wifi\/copilot$/, handle: () => ({ suggestedReply: DRAFT }) },

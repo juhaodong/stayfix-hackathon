@@ -56,7 +56,7 @@ export function createOpsTools(deps: OpsDeps) {
   const getApartment = createTool({
     id: "get_apartment",
     description:
-      "One apartment by code: who's in tonight, next arrival, owner and approval limit, the contract's terms, appliances with their last service and who did it, open case, stays, tickets, and the documents written for it.",
+      "One apartment by code: who's in tonight, next arrival, owner and approval limit, the contract's terms, appliances with their last service and who did it, open case, stays and tickets.",
     inputSchema: z.object({ code: z.string() }),
     execute: async ({ code }, context) => {
       const a = await deps.apartment(code, viewerOf(context));
@@ -98,7 +98,7 @@ export function createOpsTools(deps: OpsDeps) {
   const openPromises = createTool({
     id: "open_promises",
     description:
-      "What the record shows we told guests we would do that is still open: a time told for a job (still to come or passed) or one that no longer holds, a colleague Fixie said will answer, a money question passed on, a refund paper waiting, a job on hold the guest was told we will write about, a check before the next arrival that is due. Each with the guest, the apartment, since when and whose move it is. Promises made only in words are not in the record: read the note.",
+      "What the record shows we told guests we would do that is still open: a time told for a job (still to come or passed) or one that no longer holds, a colleague Fixie said will answer, a money question passed on, a refund waiting to be decided, a job on hold the guest was told we will write about, a check before the next arrival that is due. Each with the guest, the apartment, since when and whose move it is. Promises made only in words are not in the record: read the note.",
     inputSchema: z.object({}),
     execute: async (_input, context) => (deps.openPromises ? present(await deps.openPromises(askerOf(context))) : { error: "Not available here" }),
   });

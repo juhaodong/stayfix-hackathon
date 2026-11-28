@@ -1,4 +1,4 @@
-import { ApartmentAccessView, ApartmentCalendar, ApartmentCodeReveal, ApartmentDetailsView, ApartmentRow, ApartmentTeamsView, ApartmentView, ApiErrorBody, audienceOf, CaseApartment, CaseDocuments, CaseMessage, CaseStay, CaseView, CaseWork, JobCard, listOf, PlaybookProgress, TeamNote, type CaseCard } from "@stayfix/contracts";
+import { ApartmentAccessView, ApartmentCalendar, ApartmentCodeReveal, ApartmentDetailsView, ApartmentRow, ApartmentTeamsView, ApartmentView, ApiErrorBody, audienceOf, CaseApartment, CaseMessage, CaseStay, CaseView, CaseWork, JobCard, listOf, PlaybookProgress, TeamNote, type CaseCard } from "@stayfix/contracts";
 import { describe, expect, it } from "vitest";
 
 /**
@@ -87,7 +87,7 @@ describe("the case read model's contracts", () => {
       ],
       tips: ["Check the provider's outage page before sending anyone."],
     });
-    expect(CaseWork.parse({ callouts: [], lead: null, lines: [], steps: [], playbook, next: [], main: null, teamNotes: [TeamNote.parse({ id: "msg_9", at, author: { id: "jonas", name: "Jonas Becker", side: "team" }, text: "@Tom can you look at the router tomorrow at 8?" })], history: [{ at, text: "Anna reported it in the chat" }] }).playbook?.jobs).toHaveLength(2);
+    expect(CaseWork.parse({ callouts: [], refunds: [], lead: null, lines: [], steps: [], playbook, next: [], main: null, teamNotes: [TeamNote.parse({ id: "msg_9", at, author: { id: "jonas", name: "Jonas Becker", side: "team" }, text: "@Tom can you look at the router tomorrow at 8?" })], history: [{ at, text: "Anna reported it in the chat" }] }).playbook?.jobs).toHaveLength(2);
     expect(
       CaseStay.parse({
         booking: { code: "BK-48213", channel: "bookingcom" },
@@ -101,7 +101,7 @@ describe("the case read model's contracts", () => {
         contact: { email: "anna.n@example.com", phone: null },
         payment: { totalEur: 480, paidEur: 480, openEur: 0, paidAt: at, paidBy: "Booking.com", includes: "4 nights, cleaning included" },
         extras: [{ title: "Late check-out to 13:00", amountEur: 25, status: "agreed", askedAt: at, charge: "on_check_out", chargedAt: null }],
-        refunds: [{ documentId: "doc_1", title: "Wi-Fi, one night's share", amountEur: 18, status: { word: "Needs your OK", tone: "attention" }, line: "Written by Fixie at 19:46" }],
+        refunds: [{ decisionId: "dec_1", title: "Refund €18 for Anna", amountEur: 18, status: { word: "Waits for an OK", tone: "attention" }, line: "Asked by Lena." }],
         otherCases: [{ caseId: "case_127", key: "C-127", title: "No towels", status: { word: "Closed", tone: "done" }, line: "Fixed by Fixie · Thursday 17:02" }],
       }).payment.openEur,
     ).toBe(0);
@@ -177,7 +177,7 @@ describe("the case read model's contracts", () => {
     expect(CaseMessage.parse(message).audience).toBe("everyone");
     expect(CaseMessage.parse({ ...message, audience: "private" }).audience).toBe("private");
     expect(() => CaseMessage.parse({ ...message, audience: "team" })).toThrow();
-    for (const schema of [CaseView, CaseWork, CaseDocuments, CaseStay, CaseApartment, CaseMessage, TeamNote, PlaybookProgress]) expect(audienceOf(schema)).toBe("team");
+    for (const schema of [CaseView, CaseWork, CaseStay, CaseApartment, CaseMessage, TeamNote, PlaybookProgress]) expect(audienceOf(schema)).toBe("team");
     expect(audienceOf(JobCard)).toBeUndefined();
     // The apartment page: guests' full names, the owner's contract and contact, who is on duty, revealed codes.
     for (const schema of [ApartmentView, ApartmentCalendar, ApartmentTeamsView, ApartmentDetailsView, ApartmentAccessView, ApartmentCodeReveal]) expect(audienceOf(schema)).toBe("team");

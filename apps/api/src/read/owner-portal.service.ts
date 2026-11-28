@@ -1,5 +1,4 @@
 import { appliancesOfUnit } from "../domain/places.js";
-import { DocumentSchema } from "../documents/document.entity.js";
 import { approvalOf } from "../domain/decisions.js";
 import { MESSAGE_ORDER } from "../domain/message-order.js";
 import { EntityManager } from "@mikro-orm/postgresql";
@@ -7,20 +6,16 @@ import { ForbiddenException, Injectable, NotFoundException } from "@nestjs/commo
 import { OPEN_TICKET_STATUSES } from "@stayfix/contracts";
 import type * as C from "@stayfix/contracts";
 import { maskNames, redact } from "../domain/privacy.js";
-import { paperPrivacyProblems } from "../documents/documents.service.js";
-import { loadCase } from "../documents/record.js";
 import { timeZoneOf } from "../domain/time.js";
 import { arrivesLater, staysNow, OFF_STATES } from "../domain/stays.js";
 import { HANDOVER_STEP, scopeUnitIds } from "../domain/tickets.service.js";
 import { CaseSchema, EventSchema, MessageSchema, OwnerSchema, ReservationSchema, TeamSchema, TicketSchema, UnitSchema, type Ticket, type Unit } from "../entities/index.js";
 import { getPlaybook } from "@stayfix/playbook";
-import { askedByTeamOf, dateAt, dayAt, historyOf, movedLine, onHoldOf, outcomeOf, warrantyOf, when } from "./owner-sentences.js";
+import { askedByTeamOf, dateAt, dayAt, historyOf, movedLine, onHoldOf, outcomeOf, when } from "./owner-sentences.js";
 import { loadTeams } from "../domain/people.js";
 
 const DAY = 86_400_000;
 /** A paper is the owner's to read once it was sent to them (and signed or declined since). */
-const SENT_TO_OWNER = ["sent", "waiting_signature", "signed", "declined"] as const;
-const sentAt = (d: { sentAt?: Date | null; createdAt: Date }) => (d.sentAt ?? d.createdAt).getTime();
 const eur = (n: number) => `€${n.toLocaleString("en-GB")}`;
 
 const flat = (s: string) => s.replace(/\s+/g, " ").trim().replace(/[.!]+$/, "").toLowerCase();
@@ -105,28 +100,6 @@ export class OwnerPortalService {
     };
   }
 
-  /**
-   * One paper sent to this owner, read-only: the cost approval of a request made to this
-   * owner (by its ref, the exact request, matched by owner id) or the incident report about their
-   * apartment, once sent (and signed or declined since). Anything else — another owner's paper, a
-   * paper for a guest, a supplier or the team, a draft, a dismissed one — is refused. Served as
-   * written: a paper for the owner is written owner-safe and must pass the privacy check (the same
-   * one a person's send must pass); one that does not is not served.
-   */
-  async paper(ownerId: string, docId: string): Promise<C.OwnerPaper> {
-    const em = this.em.fork();
-    const d = await em.findOne(DocumentSchema, docId, { populate: ["case"] });
-    const refuse = () => new ForbiddenException("This paper was not sent to you");
-    if (!d || !(await em.findOne(OwnerSchema, ownerId))) throw refuse();
-    const mine = new Set((await em.find(UnitSchema, { owner: ownerId })).map((u) => u.id));
-    const ticketId = d.kind === "cost_approval" ? d.ref.split("@")[0]! : null;
-    const requests = ticketId ? (await em.find(EventSchema, { ticketId, type: "decision.requested" })).map((e) => e.payload) : [];
-    if (!isForOwner(d, ownerId, mine, requests)) throw refuse();
-    const rec = d.case ? await loadCase(em, d.case.id) : null;
-    if (!rec || paperPrivacyProblems(d.body, rec).length) throw refuse();
-    return { id: d.id, title: d.kind === "incident_report" ? "Incident report" : d.title, body: d.body };
-  }
-
   /** What happens next, for the owner who just decided: the kept card says it. */
   async outcomeAfterDecision(ownerId: string, ticketId: string, now = new Date()): Promise<string | null> {
     return this.outcomeOrThrow(ownerId, ticketId, now).catch(() => null);
@@ -153,29 +126,11 @@ export class OwnerPortalService {
     const events = (
       await em.find(EventSchema, { ticketId: { $in: ids }, type: { $in: ["ticket.comment", "ticket.status_changed", "ticket.eta_set", "ticket.cost_estimated", "decision.requested", "decision.decided"] } }, { orderBy: { at: "asc" } })
     ).map((e) => e.payload);
-    const caseIdsAll = [...new Set(tickets.flatMap((t) => (t.case ? [t.case.id] : [])))];
-    // The case's warranty claim paper, while alive: what it says on the approval card, and once
-    // sent, one line of status on its job.
-    const claims = ids.length ? await em.find(DocumentSchema, { kind: "warranty_claim", ref: { $in: ids }, status: { $ne: "dismissed" } }, { orderBy: { serial: "desc" } }) : [];
-    // Papers sent to this owner, matched by ids: the cost approvals of requests made to them
-    // and the incident report about their apartment. Only the cases of these jobs are read.
-    const myUnits = new Set(units.map((u) => u.id));
-    const requestsOf = (ticketId: string) => events.filter((e) => e.type === "decision.requested" && e.ticketId === ticketId);
-    const sentPapers = caseIdsAll.length
-      ? (await em.find(DocumentSchema, { case: { $in: caseIdsAll }, kind: { $in: ["cost_approval", "incident_report"] }, audience: "owner", status: { $in: [...SENT_TO_OWNER] } }, { populate: ["case"], orderBy: { createdAt: "asc" } })).filter((d) =>
-          isForOwner(d, viewerId, myUnits, d.kind === "cost_approval" ? requestsOf(d.ref.split("@")[0]!) : []),
-        )
-      : [];
-    // The incident report belongs to the case's first job this owner sees (the repair it reports on).
-    const firstOfCase = new Map<string, string>();
-    for (const t of [...tickets].sort((x, y) => x.createdAt.getTime() - y.createdAt.getTime())) if (t.case && !firstOfCase.has(t.case.id)) firstOfCase.set(t.case.id, t.id);
     // The teams of these apartments' managers, and Arbio's (whose teams take what a partner has no team for).
     const managers = await em.find(UnitSchema, { id: { $in: units.map((u) => u.id) } }, { fields: ["manager"] });
     const teams = await loadTeams(em, { manager: { $in: [...new Set([...managers.map((u) => u.manager.id), "7f3c2a10-5b8e-4c61-9d2f-0a1b2c3d4e5f"])] } });
-    // When a colleague last reminded the owner: the cost approval paper of that very request.
-    const refs = tickets.flatMap((t) => (approvalOf(t) ? [`${t.id}@${approvalOf(t)!.requestedAt}`] : []));
-    const approvals = refs.length ? await em.find(DocumentSchema, { kind: "cost_approval", ref: { $in: refs } }) : [];
-    const remindedAt = (t: Ticket) => approvals.find((d) => approvalOf(t) && d.ref === `${t.id}@${approvalOf(t)!.requestedAt}`)?.remindedAt?.toISOString() ?? null;
+    // When a colleague last reminded the owner of that very request.
+    const remindedAt = (t: Ticket) => t.ownerDecision?.remindedAt?.toISOString() ?? null;
     const caseIds = tickets.flatMap((t) => (t.case ? [t.case.id] : []));
     const cases = await em.find(CaseSchema, { id: { $in: caseIds } });
     const messages = await em.find(MessageSchema, { conversation: { $in: cases.map((c) => c.conversation.id) }, role: "guest" }, { orderBy: MESSAGE_ORDER });
@@ -195,8 +150,6 @@ export class OwnerPortalService {
       const lastAnswer = a ? mine.filter((e) => e.type === "decision.decided" && Date.parse(e.at) < Date.parse(a.requestedAt)).at(-1) : undefined;
       const since = lastAnswer ? Date.parse(lastAnswer.at) : 0;
       const earlier = a ? earlierDecisions(mine, a, tz).map(private_) : [];
-      // The warranty claim of this very job (a claim is about one repair, like the paper's own claimOn).
-      const claim = claims.find((d) => d.ref === t.id);
       const estimate = a ? estimateOf(mine, a) : null;
       // Who is affected, without names, and the next arrival within 7 days: the ticket's
       // apartments among this owner's.
@@ -231,17 +184,11 @@ export class OwnerPortalService {
         askedBy: a ? askedByOf(estimate) : null,
         askedByTeam: a ? askedByTeamOf(unit?.manager.name ?? "Arbio", estimate?.actor ?? null, t.team, teams) : null,
         earlier,
-        warranty: warrantyOf(claim, applianceOf(units, t, claim), tz),
         timeZone: tz,
         situation,
         onHold,
         outcome: onHold ? null : outcomeOf(t, a, tz, now),
         history: historyOf(t, c?.createdAt ?? null, mine, viewerId, tz, private_),
-        papers: sentPapers
-          .filter((d) => (d.kind === "cost_approval" ? d.ref.startsWith(`${t.id}@`) : !!c && d.case?.id === c.id && firstOfCase.get(c.id) === t.id))
-          .sort((x, y) => sentAt(x) - sentAt(y))
-          .map((d) => ({ id: d.id, title: d.kind === "incident_report" ? "Incident report" : d.title, when: when((d.signedAt ?? d.sentAt ?? d.updatedAt).toISOString(), tz) })),
-        claim: claim?.status === "sent" ? `Warranty claim sent to ${claim.body.to.name}, no answer yet.` : null,
         createdAt: t.createdAt.toISOString(),
         updatedAt: t.updatedAt.toISOString(),
       };
@@ -278,38 +225,6 @@ function estimateOf(events: Ev[], a: C.OwnerApproval): Extract<Ev, { type: "tick
 /** Who gave that estimate: a person's name, else StayFix. */
 function askedByOf(est: Extract<Ev, { type: "ticket.cost_estimated" }> | null): string {
   return est && (est.actor.type === "staff") ? est.actor.name : "StayFix";
-}
-
-/**
- * Whether a paper was sent to this owner, by ids: a cost approval mirrors one request (its
- * ref is `<ticket>@<requestedAt>`), which must have been made to this owner on a job about their
- * apartment; an incident report goes to the owner of the case's apartment. Kind, audience and status
- * first: only those two kinds, for the owner, once sent.
- */
-function isForOwner(
-  d: { kind: string; audience: string; status: string; ref: string; case?: { unit: { id: string } } | null },
-  ownerId: string,
-  mine: Set<string>,
-  requests: Ev[],
-): boolean {
-  if (d.audience !== "owner" || !(SENT_TO_OWNER as readonly string[]).includes(d.status)) return false;
-  if (d.kind === "incident_report") return !!d.case && mine.has(d.case.unit.id);
-  if (d.kind !== "cost_approval") return false;
-  // The request this paper mirrors: the request event nearest to its `requestedAt` (written in the same
-  // command, milliseconds apart); it must have been made to this owner.
-  const requestedAt = Date.parse(d.ref.split("@")[1] ?? "");
-  const asked = requests
-    .filter((e): e is Extract<Ev, { type: "decision.requested" }> => e.type === "decision.requested")
-    .map((e) => ({ e, gap: Math.abs(Date.parse(e.at) - requestedAt) }))
-    .sort((x, y) => x.gap - y.gap)[0];
-  return !!asked && asked.gap <= 2_000 && asked.e.ownerId === ownerId;
-}
-
-/** The appliance a warranty claim is about: the one on this job's apartment serviced by the company the claim asks. */
-function applianceOf(units: { id: string; appliances: C.Appliance[] }[], t: Ticket, claim: { body: C.DocumentBody } | undefined): C.Appliance | null {
-  if (!claim) return null;
-  const here = units.filter((u) => scopeUnitIds(t.scope).includes(u.id)).flatMap((u) => u.appliances ?? []);
-  return here.find((a) => a.servicedBy === claim.body.to.name && a.lastServicedAt) ?? null;
 }
 
 const ownerUnitOf = (u: Unit) => ({ id: u.id, code: u.idReference, city: u.city, building: u.building, manager: u.manager, appliances: appliancesOfUnit(u) });

@@ -171,37 +171,6 @@ export function answerOf(text: string): "yes" | "no" | "mixed" | "none" {
 }
 const CHECK = "Just to check, so I do the right thing: is it working now?";
 
-/** Papers a guest can ask for (request_document). The landlord's confirmation first: it also says "confirmation". */
-/**
- * A paper the guest asks for by its name: "a confirmation of my stay", "proof of stay", "a landlord
- * confirmation", "Wohnungsgeberbestätigung", "for the registration office". "I confirm it works" or
- * "written confirmation that someone is coming" are not one.
- */
-const PAPERS: [RegExp, "stay_confirmation" | "landlord_confirmation"][] = [
-  [/wohnungsgeberbest|wohnungsgeber|meldebest|\blandlord['’]?s? (confirmation|certificate|form|letter)|\b(confirmation|certificate|form|paper|letter)s? (for|from) (the )?(registration office|landlord|bürgeramt|anmeldung)|\bfor (the |my )?(registration office|anmeldung|bürgeramt)/i, "landlord_confirmation"],
-  [/aufenthaltsbest|\b(confirmation|certificate|proof) (of|for) (my |our |the )?stay|\bstay (confirmation|certificate)|\bconfirm(ation)? (that )?(i|we) (stayed|am staying|are staying|stay)\b/i, "stay_confirmation"],
-];
-
-/** The paper the guest asks for, if they ask for one by its name. */
-export function paperAsked(text: string): "stay_confirmation" | "landlord_confirmation" | null {
-  return PAPERS.find(([re]) => re.test(text))?.[1] ?? null;
-}
-
-const NO_PAPER =
-  /\b(?:don['’]?t|do not|doesn['’]?t|no longer|not)\s+(?:need|want)\s+(?:(?:a|an|the|my|our|that|this|any)\s+)?(?:written\s+)?(?:stay confirmation|confirmation of (?:my |our |the )?stay|proof of (?:my |our )?stay|landlord['’]?s? confirmation|wohnungsgeber\S*|confirmation|it)\b(?:\s+any ?more)?/i;
-
-/**
- * The one detector both concierges use (the rules, and the model's note): a paper asked for by its
- * name, never in an answer to "is it working now?", never when the guest says they do not need one.
- */
-export function paperRequested(text: string, activeStage: string | null | undefined): "stay_confirmation" | "landlord_confirmation" | null {
-  if (activeStage === "confirm") return null;
-  // A "no" counts only right before the paper's name, in the same clause ("I no longer need the stay
-  // confirmation"), not anywhere in the message ("I don't want to bother you, but could I get …").
-  if (NO_PAPER.test(text)) return null;
-  return paperAsked(text);
-}
-
 /** Contractions written out, so "isn't clean" finds the signal "not clean" (one rule with the playbooks'). */
 const normalise = normaliseForSignals;
 
@@ -261,15 +230,7 @@ export async function scriptedTurn(deps: ConciergeDeps, scope: ConversationScope
 
 async function rulesTurn(deps: ConciergeDeps, scope: ConversationScope, text: string, history: Said[]): Promise<ScriptedTurn> {
   const stay = await deps.stayContext(scope);
-  // An answer to "is it working now?" is never a request for a paper.
-  const paper = paperRequested(text, stay.activeCase?.stage);
   const first = stay.reservation.guestName.split(" ")[0];
-  // A problem in the same message comes first; the paper is asked for after it.
-  const problem = paper && !stay.activeCase ? classify(text) : null;
-  if (paper && !problem) {
-    const r = await deps.requestDocument(scope, { kind: paper });
-    return { activities: ["Checking your apartment…", "Preparing your document…"], reply: r.status === "waiting" ? `Of course, ${first}. ${r.guestMessage}` : r.guestMessage };
-  }
   // Money is a person's decision, at once, and comes first: a past problem named with it
   // ("compensation for yesterday's hot water") is no new case. Colleagues read "refund"; the guest
   // hears their own word once.
@@ -283,7 +244,7 @@ async function rulesTurn(deps: ConciergeDeps, scope: ConversationScope, text: st
     return { activities: ["Checking your apartment…", "Asking a colleague…"], reply: line };
   }
   // The guest answers about their visit: a time offered, the key, none of them.
-  const visit = paper ? null : await visitTurn(deps, scope, text);
+  const visit = await visitTurn(deps, scope, text);
   if (visit) return visit;
   // "What is the door code?" / "the Wi-Fi password?" is a question, not a problem: answered from
   // the stay, by its rule, and no case opens. "The code doesn't work" is still the locked-out problem.
@@ -305,10 +266,7 @@ async function rulesTurn(deps: ConciergeDeps, scope: ConversationScope, text: st
       return { ...then, activities: [...activities, ...then.activities], reply: `${where.reply}\n\n${then.reply}`, parts: where.parts };
     }
   }
-  const turn = await problemTurn(deps, scope, text, history);
-  if (!paper) return turn;
-  const r = await deps.requestDocument(scope, { kind: paper });
-  return { activities: [...turn.activities, "Preparing your document…"], reply: `${turn.reply}\n\n${r.status === "waiting" ? `About the paper: ${D_lower(r.guestMessage)}` : r.guestMessage}` };
+  return problemTurn(deps, scope, text, history);
 }
 
 /** A code or Wi-Fi line that reports a problem with it, not a question for it ("I'm not sure what…" is still a question). */
@@ -386,7 +344,6 @@ async function moveTurn(deps: ConciergeDeps, scope: ConversationScope, first: st
   };
 }
 
-const D_lower = (s: string) => (s ? s[0]!.toLowerCase() + s.slice(1) : s);
 
 async function problemTurn(deps: ConciergeDeps, scope: ConversationScope, text: string, history: Said[]): Promise<ScriptedTurn> {
   const activities = ["Checking your apartment…"];

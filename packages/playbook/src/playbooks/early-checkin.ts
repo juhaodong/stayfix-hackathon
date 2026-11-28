@@ -39,7 +39,6 @@ export const earlyCheckin: Playbook = {
     },
   ],
   guestComms: {
-    paperStatement: "You could not check in as early as you asked.",
     acknowledge: "Let me check what's possible.",
     escalated: "I've asked a colleague to check the cleaning schedule. I'll write here as soon as I know.",
     ticketAcknowledged: "A colleague has taken this on. I'll write here as soon as I know.",

@@ -9,7 +9,6 @@ import { ChatModule } from "./chat/chat.module.js";
 import { CopilotModule } from "./copilot/copilot.module.js";
 import { DispatcherModule } from "./dispatcher/dispatcher.module.js";
 import { DecisionsModule } from "./decisions/decisions.module.js";
-import { DocumentsModule } from "./documents/documents.module.js";
 import { DomainModule } from "./domain/domain.module.js";
 import { env } from "./env.js";
 import { HealthController } from "./health.controller.js";
@@ -69,7 +68,6 @@ export const HTTP_GLOBALS = [
     DispatcherModule,
     AssistantModule,
     LearningModule,
-    DocumentsModule,
     DecisionsModule,
     ...(env.gradium ? [CallsModule] : []),
   ],

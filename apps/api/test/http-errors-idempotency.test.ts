@@ -15,7 +15,6 @@ import { ApiErrorFilter } from "../src/http/error.filter.js";
 import { IdempotencyInterceptor, KEEP_MS } from "../src/http/idempotency.js";
 import { ConversationsService } from "../src/domain/conversations.service.js";
 import { DecisionsModule } from "../src/decisions/decisions.module.js";
-import { DocumentsModule } from "../src/documents/documents.module.js";
 import { DecisionSchema, EventSchema, MessageSchema, TeamSchema } from "../src/entities/index.js";
 import { OwnersController } from "../src/http/owners.controller.js";
 import { JobsController } from "../src/http/jobs.controller.js";
@@ -41,7 +40,7 @@ beforeAll(async () => {
   await em.flush();
   class TestApp {}
   Module({
-    imports: [MikroOrmModule.forRoot({ ...config, clientUrl: orm.config.get("clientUrl") }), EventEmitterModule.forRoot({ wildcard: true, delimiter: "." }), DomainModule, AccessModule, ReadModule, DocumentsModule, DecisionsModule],
+    imports: [MikroOrmModule.forRoot({ ...config, clientUrl: orm.config.get("clientUrl") }), EventEmitterModule.forRoot({ wildcard: true, delimiter: "." }), DomainModule, AccessModule, ReadModule, DecisionsModule],
     controllers: [ConversationsController, JobsController, CasesController, CaseViewController, OwnersController],
     providers: [{ provide: APP_FILTER, useClass: ApiErrorFilter }, { provide: APP_INTERCEPTOR, useClass: IdempotencyInterceptor }],
   })(TestApp);

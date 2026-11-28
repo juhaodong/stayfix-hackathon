@@ -12,7 +12,6 @@ import { CheckIcon, CloseIcon, WifiOffIcon } from "@stayfix/ui/compound/icon";
 import { useEffect, useMemo, useRef, useState } from "react";
 
 import { ApartmentCard } from "@/components/apartment-card";
-import { PaperDialog } from "@/components/paper-dialog";
 import { RecentWork } from "@/components/recent-work";
 import { dateAt, eur, namesPlace } from "@/components/words";
 import { API_URL, api, ApiError, failureShown, isUnreachable, newKey, reasonSentence, refused, retryDelay, retryWhileUnreachable, SAY_AFTER_MS, type SignedIn } from "@/lib/api";
@@ -98,7 +97,6 @@ function Portal() {
   const [pointerIn, setPointerIn] = useState(false);
   const [focusIn, setFocusIn] = useState(false);
   const hold = canHover && (pointerIn || focusIn);
-  const [paper, setPaper] = useState<string | null>(null);
   const keep = (key: string, change: (k: Kept | undefined) => Kept | null) =>
     setKept(({ [key]: k, ...rest }) => {
       const next = change(k);
@@ -203,9 +201,8 @@ function Portal() {
 
           <section className="flex flex-col gap-4">
             <h2 className="text-lg font-semibold">Recent work</h2>
-            <RecentWork rows={o.recent} onPaper={setPaper} />
+            <RecentWork rows={o.recent} />
           </section>
-          <PaperDialog me={me} paperId={paper} onClose={() => setPaper(null)} />
         </>
       )}
     </div>
@@ -387,8 +384,6 @@ function ApprovalCard({
       // The result and what happens next are said once, in the card's place (no toast).
       onDone(r.outcome ?? `${approved ? "You approved" : "You declined"} ${eur(t.approval!.amountEur)}.`);
       void qc.invalidateQueries({ queryKey: ["owner", me.id] });
-      // A paper opened before the decision (the cost approval) is read again: it is signed or declined now.
-      void qc.invalidateQueries({ queryKey: ["owner-paper", me.id] });
     },
     onError: (e) => {
       if (refused(e)) {
@@ -457,13 +452,12 @@ function ApprovalCard({
           <div className={cn("flex flex-col gap-2", quiet)}>
             <p className="text-base">{a.reason}</p>
             {/* What the decision is about, in fixed sentences from the api: who is affected,
-                the next arrival, the warranty, who asks with their trade. */}
+                the next arrival, who asks with their trade. */}
             {(t.situation ?? []).map((line) => (
               <p key={line} className="text-muted-foreground">
                 {line}
               </p>
             ))}
-            {t.warranty && <p>{t.warranty}</p>}
             <p className="text-muted-foreground">
               {a.limitEur !== undefined ? `Above your ${eur(a.limitEur)} limit. ` : ""}
               {/* The company and what the team does, never a person's name. */}

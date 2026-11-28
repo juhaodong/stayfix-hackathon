@@ -39,7 +39,6 @@ export const liftOutOfOrder: Playbook = {
     },
   ],
   guestComms: {
-    paperStatement: "The lift in your building was out of order.",
     acknowledge: "Sorry about the lift — that's a pain with luggage.",
     escalated: "I've reported it to the lift company. If you need a hand with bags, tell me when.",
     ticketAcknowledged: "A colleague has taken this on and will help you with your bags. I'll tell you here when they are on the way.",

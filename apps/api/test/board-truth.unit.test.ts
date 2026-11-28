@@ -89,7 +89,7 @@ function facts(over: Partial<CaseFacts> = {}): CaseFacts {
     unansweredSince: null,
     tickets: [],
     suggestions: [],
-    documents: [],
+    refunds: [],
     arrivals: [],
     movedTo: null,
     guestNowIn: null,

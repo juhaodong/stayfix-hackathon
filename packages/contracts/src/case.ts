@@ -2,11 +2,9 @@ import { z } from "zod";
 
 /**
  * A case is one guest problem. It comes from a conversation and can spawn several tickets.
- * `kind`: a guest's problem, or a paper the guest asked for without a problem (a document
- * request). `playbookId`: the playbook a problem follows (see @stayfix/playbook); null for a document
- * request.
+ * `playbookId`: the playbook it follows (see @stayfix/playbook).
  */
-export const CaseKind = z.enum(["problem", "document_request"]);
+export const CaseKind = z.enum(["problem"]);
 export type CaseKind = z.infer<typeof CaseKind>;
 
 export const CaseStatus = z.enum([

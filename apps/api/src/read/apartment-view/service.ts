@@ -29,10 +29,9 @@ import {
   type Unit,
   type UnitBlock,
 } from "../../entities/index.js";
-import { CASE_DOCUMENTS } from "../case-view/service.js";
 import { cardOf } from "../case-view/card.js";
 import { loadFactsOf, loadViewer } from "../facts/load.js";
-import type { CaseDocuments, CaseFacts, Viewer } from "../facts/types.js";
+import type { CaseFacts, Viewer } from "../facts/types.js";
 import * as S from "./sentences.js";
 
 /**
@@ -67,7 +66,6 @@ const postcodeOf = (address: string) => address.match(/\b\d{4,5}\b/)?.[0] ?? "";
 export class ApartmentViewService {
   constructor(
     private readonly em: EntityManager,
-    @Inject(CASE_DOCUMENTS) private readonly documents: CaseDocuments,
   ) {}
 
   /** What "on duty" reads (F1a's one rule, `onDutyOf`): the teams, who has a job in hand, and the people's hours. */
@@ -153,7 +151,7 @@ export class ApartmentViewService {
     ]);
     const viewer = await this.viewer(em, staffId, teams);
     const duty = await this.duty(em, teams, now);
-    const facts = new Map((await loadFactsOf(em, this.documents, cases.map((c) => c.id), now)).map((f) => [f.id, f]));
+    const facts = new Map((await loadFactsOf(em, cases.map((c) => c.id), now)).map((f) => [f.id, f]));
     const buildingCase = (u: LoadedUnit) => cases.find((c) => c.unit.building.id === u.building.id && (c.wholeBuilding || work.some((t) => t.case?.id === c.id && t.scope.kind === "building")));
     return units
       .map((u) => {
@@ -201,7 +199,7 @@ export class ApartmentViewService {
       em.find(UnitBlockSchema, { unit: u.id, removedAt: null }),
     ]);
     const viewer = await this.viewer(em, staffId, teams);
-    const facts = new Map((await loadFactsOf(em, this.documents, cases.map((c) => c.id), now)).map((f) => [f.id, f]));
+    const facts = new Map((await loadFactsOf(em, cases.map((c) => c.id), now)).map((f) => [f.id, f]));
     const tonight = stays.find((r) => staysNow(r, now)) ?? null;
     const next = stays.find((r) => r.checkInAt > now && r.id !== tonight?.id) ?? null;
     const today = S.localDay(now, tz);
