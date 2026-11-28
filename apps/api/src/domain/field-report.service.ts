@@ -42,7 +42,7 @@ export class FieldReportService {
         const stay = C.GUEST_AFFECTING_PROBLEMS.includes(input.problem) ? await affectedStay(u, job.scope, now) : null;
         if (stay) {
           // The guest's own open case when there is one (its room reaches them); else this team case, scoped to their stay.
-          const theirs = await u.em.findOne(CaseSchema, { reservation: stay.id, status: { $nin: ["resolved", "closed"] } }, { orderBy: { createdAt: "desc" }, fields: ["id"] });
+          const theirs = await u.em.findOne(CaseSchema, { reservation: stay.id, kind: "problem", status: { $nin: ["resolved", "closed"] } }, { orderBy: { createdAt: "desc" }, fields: ["id"] });
           await this.tickets.create(
             {
               caseId: theirs?.id ?? caseId,
