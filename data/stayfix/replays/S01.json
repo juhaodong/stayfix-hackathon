@@ -1,0 +1,497 @@
+{
+  "situation": "S01",
+  "snapshot": "2026-11-28T10:00:00+01:00",
+  "refs": {
+    "reservationResourceId": "rsv-3eeb36b503f1"
+  },
+  "rows": {
+    "conversation": [
+      {
+        "id": "fe0122b6-b3de-4b19-aa88-2d79eaf3f62f",
+        "reservation_id": "rsv-3eeb36b503f1",
+        "channel": "app_chat",
+        "mode": "assisted",
+        "language": null,
+        "external_id": "1073377",
+        "external_reservation_id": "96350295",
+        "source": "channel_manager",
+        "channel_type": "bookingcom",
+        "created_at": "2026-11-02T09:13:00.000Z"
+      }
+    ],
+    "conversation_member": [
+      {
+        "id": "cmb-b74acb32a62d",
+        "conversation_id": "fe0122b6-b3de-4b19-aa88-2d79eaf3f62f",
+        "kind": "guest",
+        "staff_id": null,
+        "agent_id": null,
+        "role": null,
+        "answering": false,
+        "joined_at": "2026-11-02T09:13:00.000Z",
+        "left_at": null
+      },
+      {
+        "id": "cmb-cf44da1869e0",
+        "conversation_id": "fe0122b6-b3de-4b19-aa88-2d79eaf3f62f",
+        "kind": "agent",
+        "staff_id": null,
+        "agent_id": "fixie",
+        "role": null,
+        "answering": false,
+        "joined_at": "2026-11-28T08:59:58.621Z",
+        "left_at": null
+      },
+      {
+        "id": "cmb-b4196ab9fd6f",
+        "conversation_id": "fe0122b6-b3de-4b19-aa88-2d79eaf3f62f",
+        "kind": "staff",
+        "staff_id": "80204b2637f39f058f9823c3",
+        "agent_id": null,
+        "role": null,
+        "answering": true,
+        "joined_at": "2026-11-28T08:59:58.953Z",
+        "left_at": null
+      }
+    ],
+    "message": [
+      {
+        "id": "msg-b4c0912be530",
+        "conversation_id": "fe0122b6-b3de-4b19-aa88-2d79eaf3f62f",
+        "role": "agent",
+        "text": "The reset worked for a while, then F.28 came back. A two year old in the flat; one electric heater is not enough for the bedroom under the roof.",
+        "audience": "team",
+        "private_to": null,
+        "sources": null,
+        "parts": null,
+        "attachments": null,
+        "author": {
+          "id": "fixie",
+          "name": "Fixie"
+        },
+        "kind": null,
+        "cause": null,
+        "round": null,
+        "round_at": null,
+        "lang": null,
+        "text_en": null,
+        "guest_text": null,
+        "rule_line": false,
+        "as_written": false,
+        "filled_values": null,
+        "chip": null,
+        "sent_by": null,
+        "is_automation": false,
+        "external_id": null,
+        "communication_type": null,
+        "is_incoming": null,
+        "sent_via_channel_manager": null,
+        "attachment_notes": null,
+        "answers_message_id": null,
+        "created_at": "2026-11-28T08:59:58.621Z"
+      }
+    ],
+    "guest_case": [
+      {
+        "id": "cas-5785f3d8556b",
+        "key": "C-293",
+        "conversation_id": "fe0122b6-b3de-4b19-aa88-2d79eaf3f62f",
+        "reservation_id": "rsv-3eeb36b503f1",
+        "unit_id": "unt-a80ad179fd0b",
+        "origin": "guest",
+        "whole_building": false,
+        "kind": "problem",
+        "playbook_id": "no_heating",
+        "playbook_revision": null,
+        "severity": "high",
+        "status": "escalated",
+        "summary": "Gas boiler shows F.28 again: no heating, no hot water, 15 degrees",
+        "guest_status": "Thanks for checking. I've asked for a technician to fix the heating. I'll tell you here as soon as someone is on the way.",
+        "guest_status_as_written": false,
+        "guest_tried": true,
+        "guest_status_values": null,
+        "steps_handed_at": null,
+        "playbook_trace": {
+          "jobs": [
+            {
+              "team": "property_management",
+              "title": "No heating at Lindenhof Loft 31",
+              "opened": true,
+              "whyNot": null,
+              "suggested": false,
+              "ticketKey": "SF-1331",
+              "templateId": "fix_heating"
+            },
+            {
+              "team": "property_management",
+              "title": "Bring an electric heater to Lindenhof Loft 31",
+              "opened": false,
+              "whyNot": "only when it's night (20:00–8:00)",
+              "suggested": false,
+              "ticketKey": null,
+              "templateId": "heater_drop"
+            }
+          ],
+          "tips": [
+            "Families with small children → priority up, heater first.",
+            "Check if the building's central heating is down (other apartments)."
+          ],
+          "group": "utilities",
+          "title": "Heating not working",
+          "stages": [
+            {
+              "at": "2026-11-28T08:59:58.591Z",
+              "key": "intake",
+              "kind": "intake",
+              "state": "done",
+              "title": "Fixie asks first",
+              "detail": "Is it cold in every room, or just one? What does the thermostat show?"
+            },
+            {
+              "at": "2026-11-28T08:59:58.633Z",
+              "key": "self_serve",
+              "kind": "self_serve",
+              "state": "done",
+              "title": "The guest tries",
+              "detail": "1 round in the playbook; Anna tried once · did not help."
+            },
+            {
+              "at": "2026-11-28T08:59:58.633Z",
+              "key": "handover",
+              "kind": "handover",
+              "state": "done",
+              "title": "Handed to a person",
+              "detail": "Self-serve steps did not help"
+            },
+            {
+              "at": "2026-11-28T08:59:58.626Z",
+              "key": "fix_heating",
+              "kind": "ticket",
+              "state": "now",
+              "title": "No heating at Lindenhof Loft 31",
+              "detail": "SF-1331 · open"
+            },
+            {
+              "at": null,
+              "key": "heater_drop",
+              "kind": "follow_up",
+              "state": "todo",
+              "title": "Bring an electric heater to Lindenhof Loft 31",
+              "detail": "not opened: only when it's night (20:00–8:00)"
+            },
+            {
+              "at": null,
+              "key": "confirm",
+              "kind": "confirm",
+              "state": "todo",
+              "title": "Fixed and confirmed",
+              "detail": "The guest is asked once the work is done."
+            }
+          ],
+          "recorded": true,
+          "revision": null,
+          "severity": {
+            "current": "high",
+            "default": "high",
+            "raisedBy": null
+          },
+          "matchedOn": [],
+          "startedAt": "2026-11-28T08:59:58.591Z",
+          "playbookId": "no_heating"
+        },
+        "created_at": "2026-11-28T08:59:58.591Z",
+        "updated_at": "2026-11-28T08:59:58.645Z"
+      }
+    ],
+    "ticket": [
+      {
+        "id": "job-86e079933a4f",
+        "key": "SF-1331",
+        "case_id": "cas-5785f3d8556b",
+        "title": "No heating at Lindenhof Loft 31",
+        "description": "Guest reports no heating; thermostat and valves checked.\n\nWhy:\n- self-serve steps did not help",
+        "team": "property_management",
+        "assignee_id": null,
+        "scope": {
+          "kind": "reservation",
+          "unitId": "unt-a80ad179fd0b",
+          "reservationId": "rsv-3eeb36b503f1"
+        },
+        "status": "todo",
+        "priority": "p2",
+        "due_at": "2026-11-28T11:59:58.626Z",
+        "sla_breached_at": null,
+        "eta": null,
+        "eta_missed_for": null,
+        "playbook_step": "fix_heating",
+        "guest_facing": true,
+        "cost_estimate_eur": null,
+        "owner_decision_id": null,
+        "handover_kind": null,
+        "job_id": null,
+        "department": "maintenance",
+        "scheduled_date": null,
+        "scheduled_time": null,
+        "finished_at": null,
+        "notes": null,
+        "assignees": [],
+        "reservation_id": null,
+        "created_by": {
+          "type": "agent",
+          "agentId": "concierge"
+        },
+        "created_at": "2026-11-28T08:59:58.626Z",
+        "updated_at": "2026-11-28T08:59:58.626Z",
+        "hold": null,
+        "held_from": null,
+        "visit_ended_at": null
+      }
+    ],
+    "decision": [],
+    "ticket_suggestion": [],
+    "domain_event": [
+      {
+        "id": "evt-ad7cb7838877",
+        "type": "case.opened",
+        "at": "2026-11-28T08:59:58.593Z",
+        "actor": {
+          "type": "agent",
+          "agentId": "concierge"
+        },
+        "ticket_id": null,
+        "case_id": "cas-5785f3d8556b",
+        "conversation_id": "fe0122b6-b3de-4b19-aa88-2d79eaf3f62f",
+        "payload": {
+          "at": "2026-11-28T08:59:58.593Z",
+          "id": "evt-ad7cb7838877",
+          "kind": "problem",
+          "type": "case.opened",
+          "actor": {
+            "type": "agent",
+            "agentId": "concierge"
+          },
+          "caseId": "cas-5785f3d8556b",
+          "playbookId": "no_heating",
+          "conversationId": "fe0122b6-b3de-4b19-aa88-2d79eaf3f62f"
+        }
+      },
+      {
+        "id": "evt-460efebe2370",
+        "type": "conversation.members_changed",
+        "at": "2026-11-28T08:59:58.621Z",
+        "actor": {
+          "type": "agent",
+          "agentId": "concierge"
+        },
+        "ticket_id": null,
+        "case_id": null,
+        "conversation_id": "fe0122b6-b3de-4b19-aa88-2d79eaf3f62f",
+        "payload": {
+          "at": "2026-11-28T08:59:58.621Z",
+          "id": "evt-460efebe2370",
+          "type": "conversation.members_changed",
+          "actor": {
+            "type": "agent",
+            "agentId": "concierge"
+          },
+          "joined": true,
+          "memberId": "fixie",
+          "memberName": "Fixie",
+          "conversationId": "fe0122b6-b3de-4b19-aa88-2d79eaf3f62f"
+        }
+      },
+      {
+        "id": "evt-1c80934ad6bb",
+        "type": "message.received",
+        "at": "2026-11-28T08:59:58.623Z",
+        "actor": {
+          "type": "agent",
+          "agentId": "concierge"
+        },
+        "ticket_id": null,
+        "case_id": null,
+        "conversation_id": "fe0122b6-b3de-4b19-aa88-2d79eaf3f62f",
+        "payload": {
+          "at": "2026-11-28T08:59:58.623Z",
+          "id": "evt-1c80934ad6bb",
+          "role": "agent",
+          "type": "message.received",
+          "actor": {
+            "type": "agent",
+            "agentId": "concierge"
+          },
+          "audience": "team",
+          "internal": true,
+          "messageId": "msg-b4c0912be530",
+          "conversationId": "fe0122b6-b3de-4b19-aa88-2d79eaf3f62f"
+        }
+      },
+      {
+        "id": "evt-7cb63c0ae8be",
+        "type": "ticket.created",
+        "at": "2026-11-28T08:59:58.627Z",
+        "actor": {
+          "type": "agent",
+          "agentId": "concierge"
+        },
+        "ticket_id": "job-86e079933a4f",
+        "case_id": "cas-5785f3d8556b",
+        "conversation_id": null,
+        "payload": {
+          "at": "2026-11-28T08:59:58.627Z",
+          "id": "evt-7cb63c0ae8be",
+          "type": "ticket.created",
+          "actor": {
+            "type": "agent",
+            "agentId": "concierge"
+          },
+          "caseId": "cas-5785f3d8556b",
+          "ticketId": "job-86e079933a4f"
+        }
+      },
+      {
+        "id": "evt-1c94db854e56",
+        "type": "case.status_changed",
+        "at": "2026-11-28T08:59:58.629Z",
+        "actor": {
+          "type": "agent",
+          "agentId": "concierge"
+        },
+        "ticket_id": null,
+        "case_id": "cas-5785f3d8556b",
+        "conversation_id": null,
+        "payload": {
+          "at": "2026-11-28T08:59:58.629Z",
+          "id": "evt-1c94db854e56",
+          "to": "escalated",
+          "from": "triage",
+          "type": "case.status_changed",
+          "actor": {
+            "type": "agent",
+            "agentId": "concierge"
+          },
+          "caseId": "cas-5785f3d8556b"
+        }
+      },
+      {
+        "id": "evt-4cdf7fc6508e",
+        "type": "case.escalated",
+        "at": "2026-11-28T08:59:58.633Z",
+        "actor": {
+          "type": "agent",
+          "agentId": "concierge"
+        },
+        "ticket_id": null,
+        "case_id": "cas-5785f3d8556b",
+        "conversation_id": null,
+        "payload": {
+          "at": "2026-11-28T08:59:58.633Z",
+          "id": "evt-4cdf7fc6508e",
+          "type": "case.escalated",
+          "actor": {
+            "type": "agent",
+            "agentId": "concierge"
+          },
+          "caseId": "cas-5785f3d8556b",
+          "opened": [
+            "SF-1331"
+          ],
+          "skipped": [
+            {
+              "reason": "only when it's night (20:00–8:00)",
+              "templateId": "heater_drop"
+            }
+          ],
+          "revision": null,
+          "selfHelp": {
+            "tries": 1,
+            "rounds": 1,
+            "outcome": "still_not_working",
+            "skippedBy": null
+          },
+          "firedRules": [
+            "self-serve steps did not help"
+          ],
+          "playbookId": "no_heating"
+        }
+      },
+      {
+        "id": "evt-b2f00c35bdc3",
+        "type": "case.guest_status_set",
+        "at": "2026-11-28T08:59:58.637Z",
+        "actor": {
+          "type": "agent",
+          "agentId": "concierge"
+        },
+        "ticket_id": null,
+        "case_id": "cas-5785f3d8556b",
+        "conversation_id": null,
+        "payload": {
+          "at": "2026-11-28T08:59:58.637Z",
+          "id": "evt-b2f00c35bdc3",
+          "type": "case.guest_status_set",
+          "actor": {
+            "type": "agent",
+            "agentId": "concierge"
+          },
+          "caseId": "cas-5785f3d8556b",
+          "guestStatus": "Thanks for checking. I've asked for a technician to fix the heating. I'll tell you here as soon as someone is on the way."
+        }
+      },
+      {
+        "id": "evt-3066e12d8707",
+        "type": "conversation.members_changed",
+        "at": "2026-11-28T08:59:58.953Z",
+        "actor": {
+          "name": "Lena Hartmann",
+          "type": "staff",
+          "staffId": "80204b2637f39f058f9823c3"
+        },
+        "ticket_id": null,
+        "case_id": null,
+        "conversation_id": "fe0122b6-b3de-4b19-aa88-2d79eaf3f62f",
+        "payload": {
+          "at": "2026-11-28T08:59:58.953Z",
+          "id": "evt-3066e12d8707",
+          "type": "conversation.members_changed",
+          "actor": {
+            "name": "Lena Hartmann",
+            "type": "staff",
+            "staffId": "80204b2637f39f058f9823c3"
+          },
+          "joined": true,
+          "memberId": "80204b2637f39f058f9823c3",
+          "memberName": "Lena Hartmann",
+          "conversationId": "fe0122b6-b3de-4b19-aa88-2d79eaf3f62f"
+        }
+      },
+      {
+        "id": "evt-3ec178843780",
+        "type": "conversation.mode_changed",
+        "at": "2026-11-28T08:59:58.955Z",
+        "actor": {
+          "name": "Lena Hartmann",
+          "type": "staff",
+          "staffId": "80204b2637f39f058f9823c3"
+        },
+        "ticket_id": null,
+        "case_id": null,
+        "conversation_id": "fe0122b6-b3de-4b19-aa88-2d79eaf3f62f",
+        "payload": {
+          "at": "2026-11-28T08:59:58.955Z",
+          "id": "evt-3ec178843780",
+          "to": "assisted",
+          "from": "agent",
+          "type": "conversation.mode_changed",
+          "actor": {
+            "name": "Lena Hartmann",
+            "type": "staff",
+            "staffId": "80204b2637f39f058f9823c3"
+          },
+          "assigneeId": "80204b2637f39f058f9823c3",
+          "conversationId": "fe0122b6-b3de-4b19-aa88-2d79eaf3f62f"
+        }
+      }
+    ]
+  }
+}

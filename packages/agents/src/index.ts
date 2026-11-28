@@ -10,6 +10,7 @@ import { createConciergeTools, createStaffTools } from "./tools/index.js";
 import { createOpsTools } from "./tools/ops.js";
 import { createLookUpOutsideWorldTool } from "./tools/outside-world/look-up.js";
 import { scopeOf } from "./tools/scope.js";
+import { createCallSummarizer } from "./agents/call-summary.js";
 
 export type { OutsideWorldDeps } from "./deps.js";
 export type { AgentDeps, AssistantAsker, AssistantCase, AssistantCases, CaseNotOpened, ConciergeDeps, ConversationScope, DraftChangeResult, KnowledgeHit, MailHit, NotAvailable, OpenPromise, OpenPromises, OpsDeps, PlaybookStats, StaffDeps, WaitingCase } from "./deps.js";
@@ -46,12 +47,15 @@ export function createStayfixMastra(deps: AgentDeps, opts: { model?: MastraModel
   return new Mastra({
     agents: {
       concierge: createConcierge({ ...createConciergeTools(deps.concierge), ...lookUp("concierge") }, model),
+      // On a phone call the guest waits in silence: the same concierge on the fast model.
+      phoneConcierge: createConcierge({ ...createConciergeTools(deps.concierge), ...lookUp("concierge") }, opts.translateModel ?? model, "phone-concierge"),
       copilot: createCopilot({ ...staff, ...lookUp("copilot") }, model),
       dispatcher: createDispatcher(staff, model),
       assistant: createAssistant(createOpsTools(deps.ops), model),
       // Its own, fast model when given: the guest waits for the first translation of a line.
       translator: createTranslator(opts.translateModel ?? model),
       fixedTranslator: createFixedTranslator(opts.translateModel ?? model),
+      callSummarizer: createCallSummarizer(opts.translateModel ?? model),
     },
   });
 }

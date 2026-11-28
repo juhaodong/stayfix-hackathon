@@ -53,6 +53,9 @@ export const DomainEvent = z.discriminatedUnion("type", [
   /** The language the guest writes changed. */
   z.object({ ...base, type: z.literal("conversation.language_changed"), conversationId: z.string(), language: z.string() }),
   /** A message got its English for colleagues. */
+  z.object({ ...base, type: z.literal("call.started"), conversationId: z.string(), callId: z.string() }),
+  z.object({ ...base, type: z.literal("call.joined"), conversationId: z.string(), callId: z.string(), staffId: z.string(), staffName: z.string() }),
+  z.object({ ...base, type: z.literal("call.ended"), conversationId: z.string(), callId: z.string(), durationS: z.number().int(), reason: z.enum(["hung_up", "dropped", "failed"]) }),
   z.object({ ...base, type: z.literal("message.translated"), conversationId: z.string(), messageId: z.string(), role: MessageRole.optional() }),
   z.object({ ...base, type: z.literal("case.opened"), caseId: z.string(), conversationId: z.string(), kind: z.enum(["problem", "document_request"]), playbookId: z.string().nullable() }),
   z.object({ ...base, type: z.literal("case.status_changed"), caseId: z.string(), from: CaseStatus, to: CaseStatus, /** Closed by a colleague without the guest's answer to "is it fixed?". */ unconfirmed: z.boolean().optional() }),

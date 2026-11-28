@@ -46,6 +46,8 @@ export type Pack = {
   reservations: PackReservation[];
   conversations: PackConversation[];
   howWeWork: string;
+  /** The pack's "now" (`_meta.json#snapshotAt`): what the team sees at 10:00. */
+  snapshotAt: string;
 };
 
 /** The pack's files: `data/` once the seed is the pack's, else a cached download of the public repo. */
@@ -70,17 +72,19 @@ function list<T>(text: string): T[] {
 }
 
 export async function loadPack(): Promise<Pack> {
-  const [situations, reservations, conversations, howWeWork] = await Promise.all([
+  const [situations, reservations, conversations, howWeWork, meta] = await Promise.all([
     file("situations.json", "data/situations.json"),
     file("reservations.json", "data/reservations.json"),
     file("conversations.json", "data/conversations.json"),
     file("HOW_WE_WORK.md", "HOW_WE_WORK.md").catch(() => ""),
+    file("_meta.json", "data/_meta.json"),
   ]);
   return {
     situations: list<Situation>(situations),
     reservations: isPackReservations(reservations) ? list<PackReservation>(reservations) : [],
     conversations: list<PackConversation>(conversations),
     howWeWork,
+    snapshotAt: (JSON.parse(meta) as { snapshotAt: string }).snapshotAt,
   };
 }
 

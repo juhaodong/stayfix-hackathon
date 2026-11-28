@@ -1,4 +1,5 @@
 import { createHash } from "node:crypto";
+import { turnOptions } from "../agents/turn-options.js";
 import { EntityManager } from "@mikro-orm/postgresql";
 import { Injectable, Logger } from "@nestjs/common";
 import { fixedSentenceForms, languageNameOf } from "@stayfix/agents";
@@ -350,7 +351,7 @@ export class TranslationService {
             content: `Target language: ${languageNameOf(to)}\n\n${forms ? `Forms to use in ${languageNameOf(to)}:\n${forms}\n\n` : ""}${opts.again ? "Your first answer to this could not be used: it held more than one version, a comment, or a changed placeholder. Write only the final translation, once.\n\n" : ""}${opts.context ? `The text is the guest's answer to this question (translate only the answer): ${opts.context}\n\n` : ""}Text:\n${source}`,
           },
         ],
-        { abortSignal: AbortSignal.timeout(timeoutMs) },
+        { abortSignal: AbortSignal.timeout(timeoutMs), ...turnOptions() },
       );
       const text = (out.text ?? "").trim().replace(/^["“„](.*)["”“]$/s, "$1").trim();
       this.log.debug(`translated ${opts.fixed ? "a fixed sentence" : "a message"} to ${to} in ${Date.now() - started} ms (${source.length} characters)`);

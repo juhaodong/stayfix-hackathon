@@ -1,0 +1,531 @@
+{
+  "situation": "S10",
+  "snapshot": "2026-11-28T10:00:00+01:00",
+  "refs": {
+    "reservationResourceId": "rsv-7cb7747f20b4"
+  },
+  "rows": {
+    "conversation": [
+      {
+        "id": "8cfa1dd1-a684-4482-ab2e-fb43694928c4",
+        "reservation_id": "rsv-7cb7747f20b4",
+        "channel": "app_chat",
+        "mode": "agent",
+        "language": "en",
+        "external_id": "926665",
+        "external_reservation_id": "99716513",
+        "source": "channel_manager",
+        "channel_type": "bookingcom",
+        "created_at": "2026-11-20T22:03:00.000Z"
+      }
+    ],
+    "conversation_member": [
+      {
+        "id": "cmb-22e65717bdf0",
+        "conversation_id": "8cfa1dd1-a684-4482-ab2e-fb43694928c4",
+        "kind": "guest",
+        "staff_id": null,
+        "agent_id": null,
+        "role": null,
+        "answering": false,
+        "joined_at": "2026-11-20T22:03:00.000Z",
+        "left_at": null
+      },
+      {
+        "id": "cmb-92dcb2bab839",
+        "conversation_id": "8cfa1dd1-a684-4482-ab2e-fb43694928c4",
+        "kind": "agent",
+        "staff_id": null,
+        "agent_id": "fixie",
+        "role": null,
+        "answering": false,
+        "joined_at": "2026-11-28T08:59:59.999Z",
+        "left_at": null
+      }
+    ],
+    "message": [
+      {
+        "id": "msg-d6eec25617fc",
+        "conversation_id": "8cfa1dd1-a684-4482-ab2e-fb43694928c4",
+        "role": "guest",
+        "text": "Hi, I wanted to reach out and apologize about last night. The police came by around 2:00 AM because we were being too loud on the terrace with our guests. We sent everyone home immediately, really sorry for the trouble.",
+        "audience": "everyone",
+        "private_to": null,
+        "sources": null,
+        "parts": null,
+        "attachments": null,
+        "author": null,
+        "kind": null,
+        "cause": null,
+        "round": "msg-d6eec25617fc",
+        "round_at": "255",
+        "lang": null,
+        "text_en": null,
+        "guest_text": null,
+        "rule_line": false,
+        "as_written": false,
+        "filled_values": null,
+        "chip": null,
+        "sent_by": null,
+        "is_automation": false,
+        "external_id": null,
+        "communication_type": null,
+        "is_incoming": null,
+        "sent_via_channel_manager": null,
+        "attachment_notes": null,
+        "answers_message_id": null,
+        "created_at": "2026-11-28T08:59:03.146Z"
+      },
+      {
+        "id": "msg-80e17409edbe",
+        "conversation_id": "8cfa1dd1-a684-4482-ab2e-fb43694928c4",
+        "role": "agent",
+        "text": "Thank you for letting us know about last night. I have passed this on to a colleague from our team, and I will tell you here as soon as someone has it. For the rest of your stay, please keep in mind that quiet hours are from 22:00 to 06:00 and all day on Sundays, with no visitors after 22:00. Please also do not use the terrace, as it is closed from November to March.",
+        "audience": "everyone",
+        "private_to": null,
+        "sources": null,
+        "parts": null,
+        "attachments": null,
+        "author": null,
+        "kind": null,
+        "cause": null,
+        "round": "msg-d6eec25617fc",
+        "round_at": null,
+        "lang": null,
+        "text_en": null,
+        "guest_text": null,
+        "rule_line": false,
+        "as_written": false,
+        "filled_values": null,
+        "chip": null,
+        "sent_by": null,
+        "is_automation": false,
+        "external_id": null,
+        "communication_type": null,
+        "is_incoming": null,
+        "sent_via_channel_manager": null,
+        "attachment_notes": null,
+        "answers_message_id": null,
+        "created_at": "2026-11-28T08:59:59.995Z"
+      },
+      {
+        "id": "msg-e987f7da0086",
+        "conversation_id": "8cfa1dd1-a684-4482-ab2e-fb43694928c4",
+        "role": "agent",
+        "text": "Rhys apologized: police came around 02:00 last night for loud visitors on the terrace; everyone was sent home immediately.",
+        "audience": "team",
+        "private_to": null,
+        "sources": null,
+        "parts": null,
+        "attachments": null,
+        "author": {
+          "id": "fixie",
+          "name": "Fixie"
+        },
+        "kind": null,
+        "cause": null,
+        "round": null,
+        "round_at": null,
+        "lang": null,
+        "text_en": null,
+        "guest_text": null,
+        "rule_line": false,
+        "as_written": false,
+        "filled_values": null,
+        "chip": null,
+        "sent_by": null,
+        "is_automation": false,
+        "external_id": null,
+        "communication_type": null,
+        "is_incoming": null,
+        "sent_via_channel_manager": null,
+        "attachment_notes": null,
+        "answers_message_id": null,
+        "created_at": "2026-11-28T08:59:59.999Z"
+      }
+    ],
+    "guest_case": [
+      {
+        "id": "cas-b7cf513689a4",
+        "key": "C-334",
+        "conversation_id": "8cfa1dd1-a684-4482-ab2e-fb43694928c4",
+        "reservation_id": "rsv-7cb7747f20b4",
+        "unit_id": "unt-f7264edf7620",
+        "origin": "guest",
+        "whole_building": false,
+        "kind": "problem",
+        "playbook_id": "other",
+        "playbook_revision": null,
+        "severity": "medium",
+        "status": "escalated",
+        "summary": "Police called for terrace noise",
+        "guest_status": "I've passed this to a colleague. I'll tell you here as soon as someone has it.",
+        "guest_status_as_written": false,
+        "guest_tried": false,
+        "guest_status_values": null,
+        "steps_handed_at": null,
+        "playbook_trace": {
+          "jobs": [
+            {
+              "team": "guest_communication",
+              "title": "Guest needs help at Hofgarten Penthouse:",
+              "opened": true,
+              "whyNot": null,
+              "suggested": false,
+              "ticketKey": "SF-1479",
+              "templateId": "human_review"
+            }
+          ],
+          "tips": [
+            "Consider whether this should become a playbook."
+          ],
+          "group": "amenities",
+          "title": "Something else",
+          "stages": [
+            {
+              "at": "2026-11-28T08:59:31.528Z",
+              "key": "intake",
+              "kind": "intake",
+              "state": "done",
+              "title": "Fixie asks first",
+              "detail": "What's going on?"
+            },
+            {
+              "at": "2026-11-28T08:59:39.648Z",
+              "key": "handover",
+              "kind": "handover",
+              "state": "done",
+              "title": "Handed to a person",
+              "detail": "Always handled by a person"
+            },
+            {
+              "at": "2026-11-28T08:59:39.646Z",
+              "key": "human_review",
+              "kind": "ticket",
+              "state": "now",
+              "title": "Guest needs help at Hofgarten Penthouse:",
+              "detail": "SF-1479 · open"
+            },
+            {
+              "at": null,
+              "key": "confirm",
+              "kind": "confirm",
+              "state": "todo",
+              "title": "Fixed and confirmed",
+              "detail": "The guest is asked once the work is done."
+            }
+          ],
+          "recorded": true,
+          "revision": null,
+          "severity": {
+            "current": "medium",
+            "default": "medium",
+            "raisedBy": null
+          },
+          "matchedOn": [],
+          "startedAt": "2026-11-28T08:59:31.528Z",
+          "playbookId": "other"
+        },
+        "created_at": "2026-11-28T08:59:31.528Z",
+        "updated_at": "2026-11-28T08:59:39.652Z"
+      }
+    ],
+    "ticket": [
+      {
+        "id": "job-8d135e5b5d66",
+        "key": "SF-1479",
+        "case_id": "cas-b7cf513689a4",
+        "title": "Guest needs help at Hofgarten Penthouse: Police called for terrace noise",
+        "description": "No playbook covers this case. Read the conversation and decide the next step.\n\nWhy:\n- always handled by a person",
+        "team": "guest_communication",
+        "assignee_id": null,
+        "scope": {
+          "kind": "reservation",
+          "unitId": "unt-f7264edf7620",
+          "reservationId": "rsv-7cb7747f20b4"
+        },
+        "status": "todo",
+        "priority": "p2",
+        "due_at": "2026-11-28T09:29:39.646Z",
+        "sla_breached_at": null,
+        "eta": null,
+        "eta_missed_for": null,
+        "playbook_step": "human_review",
+        "guest_facing": false,
+        "cost_estimate_eur": null,
+        "owner_decision_id": null,
+        "handover_kind": null,
+        "job_id": null,
+        "department": "maintenance",
+        "scheduled_date": null,
+        "scheduled_time": null,
+        "finished_at": null,
+        "notes": null,
+        "assignees": [],
+        "reservation_id": null,
+        "created_by": {
+          "type": "agent",
+          "agentId": "concierge"
+        },
+        "created_at": "2026-11-28T08:59:39.646Z",
+        "updated_at": "2026-11-28T08:59:39.646Z",
+        "hold": null,
+        "held_from": null,
+        "visit_ended_at": null
+      }
+    ],
+    "decision": [],
+    "ticket_suggestion": [],
+    "domain_event": [
+      {
+        "id": "evt-bdbf8b1d483c",
+        "type": "message.received",
+        "at": "2026-11-28T08:59:03.147Z",
+        "actor": {
+          "type": "guest"
+        },
+        "ticket_id": null,
+        "case_id": null,
+        "conversation_id": "8cfa1dd1-a684-4482-ab2e-fb43694928c4",
+        "payload": {
+          "at": "2026-11-28T08:59:03.147Z",
+          "id": "evt-bdbf8b1d483c",
+          "role": "guest",
+          "type": "message.received",
+          "actor": {
+            "type": "guest"
+          },
+          "audience": "everyone",
+          "internal": false,
+          "messageId": "msg-d6eec25617fc",
+          "conversationId": "8cfa1dd1-a684-4482-ab2e-fb43694928c4"
+        }
+      },
+      {
+        "id": "evt-1bc002d8c422",
+        "type": "conversation.language_changed",
+        "at": "2026-11-28T08:59:03.148Z",
+        "actor": {
+          "type": "guest"
+        },
+        "ticket_id": null,
+        "case_id": null,
+        "conversation_id": "8cfa1dd1-a684-4482-ab2e-fb43694928c4",
+        "payload": {
+          "at": "2026-11-28T08:59:03.148Z",
+          "id": "evt-1bc002d8c422",
+          "type": "conversation.language_changed",
+          "actor": {
+            "type": "guest"
+          },
+          "language": "en",
+          "conversationId": "8cfa1dd1-a684-4482-ab2e-fb43694928c4"
+        }
+      },
+      {
+        "id": "evt-d025e40b2aaa",
+        "type": "case.opened",
+        "at": "2026-11-28T08:59:31.529Z",
+        "actor": {
+          "type": "agent",
+          "agentId": "concierge"
+        },
+        "ticket_id": null,
+        "case_id": "cas-b7cf513689a4",
+        "conversation_id": "8cfa1dd1-a684-4482-ab2e-fb43694928c4",
+        "payload": {
+          "at": "2026-11-28T08:59:31.529Z",
+          "id": "evt-d025e40b2aaa",
+          "kind": "problem",
+          "type": "case.opened",
+          "actor": {
+            "type": "agent",
+            "agentId": "concierge"
+          },
+          "caseId": "cas-b7cf513689a4",
+          "playbookId": "other",
+          "conversationId": "8cfa1dd1-a684-4482-ab2e-fb43694928c4"
+        }
+      },
+      {
+        "id": "evt-1a8a404d430e",
+        "type": "ticket.created",
+        "at": "2026-11-28T08:59:39.647Z",
+        "actor": {
+          "type": "agent",
+          "agentId": "concierge"
+        },
+        "ticket_id": "job-8d135e5b5d66",
+        "case_id": "cas-b7cf513689a4",
+        "conversation_id": null,
+        "payload": {
+          "at": "2026-11-28T08:59:39.647Z",
+          "id": "evt-1a8a404d430e",
+          "type": "ticket.created",
+          "actor": {
+            "type": "agent",
+            "agentId": "concierge"
+          },
+          "caseId": "cas-b7cf513689a4",
+          "ticketId": "job-8d135e5b5d66"
+        }
+      },
+      {
+        "id": "evt-6b53f0492b1e",
+        "type": "case.status_changed",
+        "at": "2026-11-28T08:59:39.647Z",
+        "actor": {
+          "type": "agent",
+          "agentId": "concierge"
+        },
+        "ticket_id": null,
+        "case_id": "cas-b7cf513689a4",
+        "conversation_id": null,
+        "payload": {
+          "at": "2026-11-28T08:59:39.647Z",
+          "id": "evt-6b53f0492b1e",
+          "to": "escalated",
+          "from": "triage",
+          "type": "case.status_changed",
+          "actor": {
+            "type": "agent",
+            "agentId": "concierge"
+          },
+          "caseId": "cas-b7cf513689a4"
+        }
+      },
+      {
+        "id": "evt-0d524f7cfb38",
+        "type": "case.escalated",
+        "at": "2026-11-28T08:59:39.648Z",
+        "actor": {
+          "type": "agent",
+          "agentId": "concierge"
+        },
+        "ticket_id": null,
+        "case_id": "cas-b7cf513689a4",
+        "conversation_id": null,
+        "payload": {
+          "at": "2026-11-28T08:59:39.648Z",
+          "id": "evt-0d524f7cfb38",
+          "type": "case.escalated",
+          "actor": {
+            "type": "agent",
+            "agentId": "concierge"
+          },
+          "caseId": "cas-b7cf513689a4",
+          "opened": [
+            "SF-1479"
+          ],
+          "skipped": [],
+          "revision": null,
+          "selfHelp": null,
+          "firedRules": [
+            "always handled by a person"
+          ],
+          "playbookId": "other"
+        }
+      },
+      {
+        "id": "evt-de5156aba5f9",
+        "type": "case.guest_status_set",
+        "at": "2026-11-28T08:59:39.649Z",
+        "actor": {
+          "type": "agent",
+          "agentId": "concierge"
+        },
+        "ticket_id": null,
+        "case_id": "cas-b7cf513689a4",
+        "conversation_id": null,
+        "payload": {
+          "at": "2026-11-28T08:59:39.649Z",
+          "id": "evt-de5156aba5f9",
+          "type": "case.guest_status_set",
+          "actor": {
+            "type": "agent",
+            "agentId": "concierge"
+          },
+          "caseId": "cas-b7cf513689a4",
+          "guestStatus": "I've passed this to a colleague. I'll tell you here as soon as someone has it."
+        }
+      },
+      {
+        "id": "evt-93eb2cd5b854",
+        "type": "message.received",
+        "at": "2026-11-28T08:59:59.996Z",
+        "actor": {
+          "type": "agent",
+          "agentId": "concierge"
+        },
+        "ticket_id": null,
+        "case_id": null,
+        "conversation_id": "8cfa1dd1-a684-4482-ab2e-fb43694928c4",
+        "payload": {
+          "at": "2026-11-28T08:59:59.996Z",
+          "id": "evt-93eb2cd5b854",
+          "role": "agent",
+          "type": "message.received",
+          "actor": {
+            "type": "agent",
+            "agentId": "concierge"
+          },
+          "audience": "everyone",
+          "internal": false,
+          "messageId": "msg-80e17409edbe",
+          "conversationId": "8cfa1dd1-a684-4482-ab2e-fb43694928c4"
+        }
+      },
+      {
+        "id": "evt-19e5cc0b6bbe",
+        "type": "conversation.members_changed",
+        "at": "2026-11-28T08:59:59.999Z",
+        "actor": {
+          "type": "agent",
+          "agentId": "concierge"
+        },
+        "ticket_id": null,
+        "case_id": null,
+        "conversation_id": "8cfa1dd1-a684-4482-ab2e-fb43694928c4",
+        "payload": {
+          "at": "2026-11-28T08:59:59.999Z",
+          "id": "evt-19e5cc0b6bbe",
+          "type": "conversation.members_changed",
+          "actor": {
+            "type": "agent",
+            "agentId": "concierge"
+          },
+          "joined": true,
+          "memberId": "fixie",
+          "memberName": "Fixie",
+          "conversationId": "8cfa1dd1-a684-4482-ab2e-fb43694928c4"
+        }
+      },
+      {
+        "id": "evt-6dfb8dd2d031",
+        "type": "message.received",
+        "at": "2026-11-28T09:00:00.000Z",
+        "actor": {
+          "type": "agent",
+          "agentId": "concierge"
+        },
+        "ticket_id": null,
+        "case_id": null,
+        "conversation_id": "8cfa1dd1-a684-4482-ab2e-fb43694928c4",
+        "payload": {
+          "at": "2026-11-28T09:00:00.000Z",
+          "id": "evt-6dfb8dd2d031",
+          "role": "agent",
+          "type": "message.received",
+          "actor": {
+            "type": "agent",
+            "agentId": "concierge"
+          },
+          "audience": "team",
+          "internal": true,
+          "messageId": "msg-e987f7da0086",
+          "conversationId": "8cfa1dd1-a684-4482-ab2e-fb43694928c4"
+        }
+      }
+    ]
+  }
+}

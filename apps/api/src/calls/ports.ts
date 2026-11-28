@@ -1,8 +1,13 @@
 import type { CallInfo, CallUtterance } from "@stayfix/contracts";
 
-/** Where a call's finished turns go: the conversation's messages. */
+/**
+ * Where a call goes on record: the conversation's messages and events. `stored`: the concierge's
+ * round already stored this turn (the guest's words it answers, its own reply).
+ */
 export interface CallTranscript {
-  utterance(call: CallInfo, utterance: CallUtterance): Promise<void>;
+  started(call: CallInfo): Promise<void>;
+  joined(call: CallInfo, colleague: Caller): Promise<void>;
+  utterance(call: CallInfo, utterance: CallUtterance, stored: boolean): Promise<void>;
   ended(call: CallInfo): Promise<void>;
 }
 
@@ -14,6 +19,8 @@ export type RoundInput = { call: CallInfo; utterance: CallUtterance };
 /** Fixie's brain for the call: one round per finished guest turn, with the conversation's own scope. */
 export interface CallConcierge {
   round(input: RoundInput, signal: AbortSignal): AsyncIterable<RoundPiece>;
+  /** A whole phrase about to be spoken, with anything that must never be said aloud taken out. */
+  unsaid?(phrase: string): string;
 }
 
 export type Caller = { speaker: "guest"; id: string; name: string } | { speaker: "staff"; id: string; name: string };
