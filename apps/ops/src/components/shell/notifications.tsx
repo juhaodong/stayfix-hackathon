@@ -15,6 +15,16 @@ import { boardCasesQuery } from "@/lib/queries";
 const SEEN_KEY = "stayfix.alerts-seen";
 /** More new alerts than this in one read of the board are said as one summary. */
 const BURST = 3;
+
+/**
+ * `window.dispatchEvent(new Event(QUIET_EVENT))` just before a bulk change (a demo reset or import):
+ * for `QUIET_MS` what it brings is taken as known, with no toast and no chime.
+ */
+export const QUIET_EVENT = "stayfix:quiet-alerts";
+const QUIET_MS = 30_000;
+let quietUntil = 0;
+if (typeof window !== "undefined") window.addEventListener(QUIET_EVENT, () => (quietUntil = Date.now() + QUIET_MS));
+const quiet = () => Date.now() < quietUntil;
 const DISMISSED_KEY = "stayfix.alerts-prompt-dismissed";
 
 const readSeen = (): Set<string> | null => {
@@ -73,7 +83,7 @@ export function useAlerts() {
         const l = c.activity?.last;
         return c.handler?.state === "person" && c.handler.person?.id === ME.id && !!l && !!c.guestName && l.who === firstName(c.guestName) && l.at > (was.last.get(c.caseId) ?? "");
       });
-      if (newlyNeeded || guestWrote) chime();
+      if ((newlyNeeded || guestWrote) && !quiet()) chime();
     }
     before.current = { needs, last };
   }, [data]);
@@ -96,6 +106,7 @@ export function useAlerts() {
     if (!fresh.length) return;
     for (const a of fresh) seen.current.add(a.key);
     writeSeen(seen.current);
+    if (quiet()) return;
     // Many at once is a bulk change (a demo import, a restore), not news one by one: one line for all.
     if (fresh.length > BURST) {
       toast(`${fresh.length} cases need someone`, { id: "alerts-burst", description: "They are at the top of Cases.", action: { label: "Open", onClick: () => open.current.openCase(fresh[0]!.caseId) } });

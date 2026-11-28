@@ -7,6 +7,7 @@ import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import { toast } from "sonner";
 
+import { RefundDecision } from "@/components/case/refund-callout";
 import { boardJobsQuery } from "@/components/jobs/jobs";
 import { PrimaryButton, QuietButton, TextButton } from "@/components/shell/buttons";
 import { DayTimePicker, localOf, nextSlot } from "@/components/shell/day-time";
@@ -50,13 +51,21 @@ export function TodoList({ d, closed }: { d: PanelCase; closed: boolean }) {
   const ordered = jobs.filter((j) => !j.parentId || !ids.has(j.parentId)).flatMap((p) => [p, ...jobs.filter((c) => c.parentId === p.ticketId)]);
   const { data: teams } = useQuery(teamsQuery);
   const load = useLoad();
+  // Every open refund is decided here, whoever proposed it (the guest's ask, a colleague, Fixie).
+  const refunds = closed ? [] : d.refunds.filter((r) => r.status === "open");
+  const guest = d.card.guestName ? firstName(d.card.guestName) : "the guest";
   return (
     <section aria-label="To do" className="flex flex-col gap-1">
       <h3 className={cn(GROUP_TITLE, "flex items-baseline gap-2")}>
         To do
         {done > 0 && <span className="text-sm font-normal text-muted-foreground">{done} done</span>}
       </h3>
-      {ordered.length === 0 && suggested.length === 0 && <p className="text-base text-muted-foreground">Nothing open.</p>}
+      {ordered.length === 0 && suggested.length === 0 && refunds.length === 0 && <p className="text-base text-muted-foreground">Nothing open.</p>}
+      {refunds.map((r) => (
+        <div key={r.id} className="mb-2 rounded-xl border border-border px-4 py-3">
+          <RefundDecision refund={r} guest={guest} primary={false} />
+        </div>
+      ))}
       <ul className="m-0 flex list-none flex-col p-0">
         {ordered.map((j) => (
           <TodoLine key={j.ticketId} d={d} job={j} sub={!!j.parentId && ids.has(j.parentId)} teams={teams ?? []} load={load} closed={closed} />

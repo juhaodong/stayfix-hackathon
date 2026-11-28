@@ -24,6 +24,7 @@ import { ApartmentTab, History, PlaybookSection, StayTab } from "./team-panel";
 import { useReadFailure } from "@/lib/reach";
 import { CantReach, StaleNote, useShellLine } from "@/components/shell/unreachable";
 import { firstName } from "@/lib/format";
+import { RefundDecision } from "@/components/case/refund-callout";
 import { useBoardQuery, usePanel } from "@/lib/panel";
 import { caseQuery, messagesQuery } from "@/lib/queries";
 import { markSeen } from "@/lib/seen";
@@ -464,7 +465,7 @@ function pinnedPrimary(d: PanelCase): boolean {
   const forViewer = d.card.next !== "other" && d.card.next !== "none";
   const asksRefund = d.fix.callouts.some((c) => c.kind === "refund_request");
   if (forViewer && asksRefund && (need === "refund" || need === "guest_waiting")) return d.refunds.some(waitsForMe) || !d.refunds.some((r) => r.status === "open");
-  if (forViewer && need === "refund") return d.refunds.some(waitsForMe);
+  if (d.refunds.some(waitsForMe)) return true;
   const lead = d.fix.lead ? d.fix.callouts.find((c) => calloutKey(c) === d.fix.lead) : undefined;
   // The guest's words after "is it fixed?" are the decision itself: pinned with its buttons.
   if (lead?.kind === "guest_answered") return true;
@@ -475,6 +476,7 @@ function pinnedPrimary(d: PanelCase): boolean {
 function Pinned({ d, onOpenWork }: { d: PanelCase; onOpenWork: () => void }) {
   const lead = d.fix.lead ? d.fix.callouts.find((c) => calloutKey(c) === d.fix.lead) : undefined;
   const refundAsk = d.fix.callouts.find((c) => c.kind === "refund_request");
+  const openRefund = d.refunds.find((r) => r.status === "open");
   const mine = myJobOf(d);
   const closed = isClosed(d);
   const { canReopen, reopen, reopening } = useReopen(d);
@@ -491,6 +493,8 @@ function Pinned({ d, onOpenWork }: { d: PanelCase; onOpenWork: () => void }) {
   else if (lead?.kind === "guest_answered") card = <Callout key={calloutKey(lead)} c={lead} d={d} primary />;
   // A refund that waits for the viewer is decided where it stands: propose, approve, another amount or decline.
   else if (forViewer && (need === "refund" || need === "guest_waiting") && refundAsk) card = <Callout key={calloutKey(refundAsk)} c={refundAsk} d={d} primary />;
+  // A refund someone proposed from the room (a colleague, Fixie) with no guest's ask behind it: its own card.
+  else if (openRefund && waitsForMe(openRefund)) card = <RefundDecision refund={openRefund} guest={d.card.guestName ? firstName(d.card.guestName) : "the guest"} primary />;
   else if (forViewer && (need === "guest_waiting" || need === "refund")) card = <Need d={d} />;
   // Who takes a job is decided in the to-do (Work), not in a card over the chat.
   else if (lead && lead.kind !== "nothing_needed" && lead.kind !== "suggestion" && lead.kind !== "unassigned") card = <Callout key={calloutKey(lead)} c={lead} d={d} primary />;

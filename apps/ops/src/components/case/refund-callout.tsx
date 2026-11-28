@@ -135,7 +135,8 @@ export function ProposeRefund({ caseId, guest, primary }: { caseId: string; gues
   );
 }
 
-function RefundDecision({ refund, guest, primary }: { refund: Decision; guest: string; primary: boolean }) {
+/** An open refund decision: approve, approve another amount, decline, or take it back. */
+export function RefundDecision({ refund, guest, primary }: { refund: Decision; guest: string; primary: boolean }) {
   const decide = useDecideRefund();
   const withdraw = useWithdrawRefund();
   const held = useMoneyHeld(refund.id);
