@@ -143,12 +143,12 @@ export function StoredBubble({ m, labelled = true, roles, accent }: { m: Message
 }
 
 /** A useChat message still streaming: the text so far (tool traffic never reaches the guest). */
-export function LiveBubble({ m, labelled = true }: { m: UIMessage; labelled?: boolean }) {
+export function LiveBubble({ m, labelled = true, accent }: { m: UIMessage; labelled?: boolean; accent?: string | null }) {
   const text = m.parts.flatMap((p) => (p.type === "text" && p.text.trim() ? [p.text.trim()] : [])).join("\n\n");
   const photos = m.parts.flatMap((p) => (p.type === "file" && p.mediaType.startsWith("image/") ? [p.url] : []));
   if (!text && !photos.length) return null;
   return (
-    <Bubble from={m.role === "user" ? "guest" : "agent"} who={labelled && m.role !== "user" ? t("fixie") : undefined} face={labelled && m.role !== "user" ? <FixieMark className="size-8" /> : undefined} photos={photos}>
+    <Bubble from={m.role === "user" ? "guest" : "agent"} accent={accent} who={labelled && m.role !== "user" ? t("fixie") : undefined} face={labelled && m.role !== "user" ? <FixieMark className="size-8" /> : undefined} photos={photos}>
       {text ? <ChatText text={text} /> : null}
     </Bubble>
   );

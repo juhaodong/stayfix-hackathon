@@ -256,7 +256,7 @@ function Chat({ session }: { session: GuestSession }) {
   const rows: Row[] = [
     ...visible.filter((m) => !m.callId).map((m): Row => ({ at: m.createdAt, key: m.id, speaker: m.role === "guest" ? "guest" : (speakerOf(m) ?? "notice"), render: (l) => <StoredBubble key={m.id} m={m} labelled={l} roles={roles} accent={channel.accent} /> })),
     // A phone call: its lines as one block where it happened, closed until the guest opens it.
-    ...callsIn(visible).map((lines): Row => ({ at: lines[0]!.createdAt, key: `call-${lines[0]!.callId}`, speaker: "note", render: () => <CallRecord key={`call-${lines[0]!.callId}`} lines={lines} roles={roles} /> })),
+    ...callsIn(visible).map((lines): Row => ({ at: lines[0]!.createdAt, key: `call-${lines[0]!.callId}`, speaker: "note", render: () => <CallRecord key={`call-${lines[0]!.callId}`} lines={lines} roles={roles} accent={channel.accent} /> })),
     // What happened in the work the guest waits for: a quiet line where it happened.
     ...(c.caseView?.group?.events ?? []).map(
       (e): Row => ({ at: e.at, key: `event-${e.kind}-${e.at}`, speaker: "note", render: () => <p key={`event-${e.kind}-${e.at}`} className="py-1 text-center text-sm text-muted-foreground">{eventLine(e)}</p> }),
@@ -285,7 +285,7 @@ function Chat({ session }: { session: GuestSession }) {
       rows.sort((a, b) => a.at.localeCompare(b.at));
     }
   }
-  const live: Row[] = c.inFlight.map((m) => ({ at: "", key: m.id, speaker: m.role === "user" ? "guest" : "fixie", render: (l) => <LiveBubble key={m.id} m={m} labelled={l} /> }));
+  const live: Row[] = c.inFlight.map((m) => ({ at: "", key: m.id, speaker: m.role === "user" ? "guest" : "fixie", render: (l) => <LiveBubble key={m.id} m={m} labelled={l} accent={channel.accent} /> }));
   const waiting: Row[] = queued.map((q) => ({
     at: "",
     key: q.id,
@@ -294,6 +294,7 @@ function Chat({ session }: { session: GuestSession }) {
       <Bubble
         key={q.id}
         from="guest"
+        accent={channel.accent}
         photos={q.photos.map((p) => p.url)}
         note={
           q.state === "failed" ? (
