@@ -22,19 +22,16 @@ if [ "${1:-}" != "--no-build" ]; then
     --config deploy/cloudbuild.yaml --substitutions "_REGION=${REGION},_GIT_SHA=${SHA}" .
 fi
 
-secrets="DATABASE_URL=stayfix-database-url:latest,STAYFIX_SECRET_KEY=stayfix-secret-key:latest"
-concierge=rules
-if gcloud secrets versions list stayfix-anthropic-key --project "$PROJECT" --filter="state=ENABLED" --format="value(name)" | grep -q .; then
-  secrets="${secrets},ANTHROPIC_API_KEY=stayfix-anthropic-key:latest"
-  concierge=auto
-fi
+MODEL=${STAYFIX_MODEL:-google/gemini-4-neon}
+TRANSLATE_MODEL=${STAYFIX_TRANSLATE_MODEL:-google/gemini-3.8-flash}
+secrets="DATABASE_URL=stayfix-database-url:latest,STAYFIX_SECRET_KEY=stayfix-secret-key:latest,GOOGLE_GENERATIVE_AI_API_KEY=stayfix-gemini-key:latest"
 
 # One instance with CPU always on: the api keeps its event channel, SSE clients and sweepers in process.
 gcloud run deploy "$SERVICE" --project "$PROJECT" --region "$REGION" --image "$IMAGE" \
   --port 3000 --cpu 1 --memory 1Gi --min-instances 1 --max-instances 1 --no-cpu-throttling \
   --concurrency 200 --timeout 3600 \
   --add-cloudsql-instances "${PROJECT}:${REGION}:${SQL_INSTANCE}" --allow-unauthenticated \
-  --update-env-vars "API_PORT=3000,DEMO_RESET=on,STAYFIX_CONCIERGE=${concierge},GIT_SHA=${SHA}" \
+  --update-env-vars "API_PORT=3000,DEMO_RESET=on,STAYFIX_CONCIERGE=auto,STAYFIX_MODEL=${MODEL},STAYFIX_TRANSLATE_MODEL=${TRANSLATE_MODEL},GIT_SHA=${SHA}" \
   --update-secrets "$secrets" \
   --startup-probe "httpGet.path=/health,initialDelaySeconds=10,periodSeconds=10,timeoutSeconds=5,failureThreshold=30"
 
