@@ -68,7 +68,7 @@ export class GuestAppDriver implements GuestDriver {
     const page = this.must();
     const box = page.locator(SELECTORS.input);
     await box.click();
-    if (this.o.typingDelayMs) await box.pressSequentially(text, { delay: this.o.typingDelayMs });
+    if (this.o.typingDelayMs) await box.pressSequentially(text, { delay: this.o.typingDelayMs, timeout: 60_000 + text.length * this.o.typingDelayMs * 4 });
     else await box.fill(text);
     await page.locator(SELECTORS.send).click();
   }
