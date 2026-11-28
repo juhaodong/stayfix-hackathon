@@ -123,6 +123,7 @@ export class TicketsService {
       const { em, emit } = u;
       const parent = input.parentId ? await em.findOne(TicketSchema, byIdOrKey(input.parentId), { populate: ["case"] }) : null;
       if (input.parentId && !parent) throw new NotFoundException(`No job ${input.parentId}`);
+      if (parent && input.caseId && parent.case?.id !== input.caseId) throw new UnprocessableEntityException("A sub-job joins its parent's case.");
       const caseId =
         parent?.case?.id ??
         input.caseId ??

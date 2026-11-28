@@ -66,6 +66,7 @@ export class JobsController {
   }
 
   @Post("jobs")
+  @Access.owns("ticket", "body:parentId", "job")
   @Access.owns("case", "body:caseId")
   @Access.owns("unit", "body:scope.unitId")
   @Access.owns("unit", "body:scope.unitIds")
