@@ -110,6 +110,8 @@ export const Ticket = z.object({
   blocksParent: z.boolean().optional(),
   /** The person left with it still open. */
   visitEndedAt: z.iso.datetime().nullable().optional(),
+  /** On hold: the status it had before ("in_progress": put on hold during a visit, which can still end). */
+  heldFrom: TicketStatus.nullable().optional(),
   createdBy: Actor,
   createdAt: z.iso.datetime(),
   updatedAt: z.iso.datetime(),

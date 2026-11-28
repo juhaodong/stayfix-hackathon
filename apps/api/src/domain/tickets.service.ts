@@ -376,9 +376,14 @@ export class TicketsService {
   /** The person leaves with the job still open: it stays as it is, and every surface says the visit ended. */
   async endVisit(id: string, input: C.EndVisit, actor: C.Actor, uow?: Uow): Promise<C.Ticket> {
     return this.mutate(id, uow, (t, emit) => {
-      if (t.status !== "in_progress") throw new BadRequestException(`Ticket ${t.key} is ${t.status}: only a visit under way can end`);
-      emit(makeEvent("ticket.status_changed", actor, { ...keys(t), from: t.status, to: "acknowledged" }));
-      t.status = "acknowledged";
+      // Put on hold on site (a part to order), then leaving: the job stays on hold and comes back accepted, not under way.
+      const heldOnSite = t.status === "blocked" && t.heldFrom === "in_progress" && !t.visitEndedAt;
+      if (t.status !== "in_progress" && !heldOnSite) throw new BadRequestException(`Ticket ${t.key} is ${t.status}: only a visit under way can end`);
+      if (heldOnSite) t.heldFrom = "acknowledged";
+      else {
+        emit(makeEvent("ticket.status_changed", actor, { ...keys(t), from: t.status, to: "acknowledged" }));
+        t.status = "acknowledged";
+      }
       t.visitEndedAt = new Date();
       t.eta = null;
       t.etaMissedFor = null;
