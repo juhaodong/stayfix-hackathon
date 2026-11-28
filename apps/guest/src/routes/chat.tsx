@@ -278,7 +278,7 @@ function Chat({ session }: { session: GuestSession }) {
 
   return (
     <div className="flex h-full flex-col">
-      <header className="flex items-center gap-3 border-t-4 px-6 pt-8 pb-4" style={{ borderTopColor: channel.accent ?? "transparent" }}>
+      <header className="flex items-center gap-3 px-6 pt-8 pb-4">
         {/* Who is with the guest is said in the thread (the joined line, the name on each message); who was asked, here. */}
         <div className="min-w-0 flex-1">
           <h1 className="text-lg leading-tight font-semibold">{t("tab.messages")}</h1>
