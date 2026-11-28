@@ -149,7 +149,7 @@ export function caseMessagesOf(rows: Row[], viewerId: string | null, guestName: 
       textEn: m.textEn ?? null,
       attachments: m.attachments,
       sources: (m.sources ?? []).map((s) => ({ fileId: s.fileId, title: fileTitles.get(s.fileId) ?? "a file", page: s.page ?? null })),
-      ...(m.parts?.length ? { parts: m.parts } : {}),
+      ...(m.parts?.some((p) => p.type === "plan") ? { parts: m.parts.filter((p) => p.type === "plan") } : {}),
     }));
 }
 
@@ -164,6 +164,9 @@ export function teamNotesOf(rows: (Row & { author: C.RoomMember | null })[]): C.
         at: m.createdAt,
         author: fixie ? { id: "fixie", name: "Fixie", side: "fixie" as const } : { id: m.author?.id ?? "staff", name: m.author?.name ?? "A colleague", side: "team" as const, ...(m.author?.avatarUrl ? { avatarUrl: m.author.avatarUrl } : {}) },
         text: m.text,
+        ...(webSourcesOf(m.parts).length ? { sources: webSourcesOf(m.parts) } : {}),
       };
     });
 }
+
+const webSourcesOf = (parts: C.MessagePart[] | undefined): C.WebSourcePart[] => (parts ?? []).filter((p): p is C.WebSourcePart => p.type === "web");

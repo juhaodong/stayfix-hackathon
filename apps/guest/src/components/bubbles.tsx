@@ -15,8 +15,14 @@ export function Bubble({
   photos = [],
   note,
   after,
+  accent,
+  automatic = false,
 }: {
   from: "guest" | "agent" | "staff";
+  /** Sent by the booking's automation (an auto-reply, the check-in message): outlined, never like Fixie's. */
+  automatic?: boolean;
+  /** The channel's colour for the guest's own bubbles. */
+  accent?: string | null;
   /** What Fixie sent with the message, under it: a plan card. */
   after?: React.ReactNode;
   children?: React.ReactNode;
@@ -46,8 +52,9 @@ export function Bubble({
             className={cn(
               // A long link or code breaks inside the bubble's fixed width instead of running out of it.
               "whitespace-pre-wrap [overflow-wrap:anywhere] rounded-[18px] px-[14px] py-[10px] text-[15px] leading-[1.45]",
-              mine ? "rounded-br-[6px] bg-foreground text-background" : "rounded-bl-[6px] bg-muted text-foreground",
+              mine ? "rounded-br-[6px] bg-foreground text-background" : automatic ? "rounded-bl-[6px] border border-dashed border-foreground/25 bg-background text-foreground" : "rounded-bl-[6px] bg-muted text-foreground",
             )}
+            style={mine && accent ? { backgroundColor: accent, color: "white" } : undefined}
           >
             {children}
           </div>
@@ -78,14 +85,16 @@ export const fixieLabel = () => t("fixie");
  * Who speaks, as a key: consecutive messages by the same speaker show the label once. The
  * guest's own messages carry none; a notice line carries its own.
  */
-export function speakerOf(m: Pick<Message, "role" | "author" | "internal">): string | null {
+export function speakerOf(m: Pick<Message, "role" | "author" | "internal" | "isAutomation">): string | null {
   if (m.role === "guest" || m.role === "system") return null;
+  if (m.isAutomation) return "automatic";
   if (m.role === "staff") return `staff:${m.author?.id ?? "team"}`;
   return "fixie";
 }
 
 /** The label above a bubble: Fixie by name and role, a colleague by first name. */
-export function labelOf(m: Pick<Message, "role" | "author">, roles?: Map<string, GuestRole>): string | undefined {
+export function labelOf(m: Pick<Message, "role" | "author" | "isAutomation">, roles?: Map<string, GuestRole>): string | undefined {
+  if (m.isAutomation) return m.author?.name === "Auto-reply" ? t("msg.autoReply") : t("msg.automatic");
   // In the case's group a colleague is named by what they do: "Tom · technician".
   const role = m.author ? roles?.get(m.author.name) : undefined;
   if (m.role === "staff" && m.author && role) return `${m.author.name} · ${t(`role.${role}` as Key)}`;
@@ -94,15 +103,17 @@ export function labelOf(m: Pick<Message, "role" | "author">, roles?: Map<string,
   return undefined;
 }
 
-export function StoredBubble({ m, labelled = true, roles }: { m: Message; labelled?: boolean; roles?: Map<string, GuestRole> }) {
+export function StoredBubble({ m, labelled = true, roles, accent }: { m: Message; labelled?: boolean; roles?: Map<string, GuestRole>; accent?: string | null }) {
   // Team-only lines never reach the guest; a visible system line is a notice (a building notice).
   if (m.role === "system") return m.internal ? null : <NoticeLine text={m.text} />;
   return (
     <Bubble
       from={m.role === "guest" ? "guest" : m.role === "staff" ? "staff" : "agent"}
       who={labelled ? labelOf(m, roles) : undefined}
+      accent={accent}
+      automatic={!!m.isAutomation}
       photos={m.attachments.map((a) => `${API_URL}/attachments/${a.id}`)}
-      after={m.parts?.map((p) => <PlanCard key={p.markerId} conversationId={m.conversationId} markerId={p.markerId} />)}
+      after={m.parts?.map((p) => (p.type === "plan" ? <PlanCard key={p.markerId} conversationId={m.conversationId} markerId={p.markerId} /> : null))}
     >
       {m.text ? <ChatText text={m.text} /> : null}
     </Bubble>

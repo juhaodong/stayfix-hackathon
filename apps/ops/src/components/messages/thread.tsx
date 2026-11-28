@@ -215,7 +215,7 @@ function One({ m, meta, guest, guestName }: { m: Message; meta: boolean; guest: 
         ))}
       {m.textEn && <English text={m.textEn} lang={m.lang} sent={m.role === "staff"} />}
       {m.sources?.length ? <SourcesLine sources={m.sources} /> : null}
-      {m.parts?.map((p) => <PlanMessageCard key={p.markerId} markerId={p.markerId} />)}
+      {m.parts?.map((p) => (p.type === "plan" ? <PlanMessageCard key={p.markerId} markerId={p.markerId} /> : null))}
       </div>
     </div>
   );

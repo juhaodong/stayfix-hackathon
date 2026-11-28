@@ -133,6 +133,8 @@ afterAll(async () => {
 
 /** The team's routes a partner never reaches: 404, the body of a route that is not there. */
 const teamOnly = (x: Theirs) => [
+  `/cases/${x.caseId}`,
+  `/cases/${x.caseId}/work`,
   `/cases/${x.caseId}/stay`,
   `/cases/${x.caseId}/apartment`,
   "/decisions",
@@ -161,10 +163,19 @@ describe.each([
 
   it("their job and its case by address; anyone else's job and case are not found", async () => {
     const x = theirs();
-    expect((await get(`/jobs/${x.jobKey}`, x.who)).status).toBe(200);
+    const job = await get(`/jobs/${x.jobKey}`, x.who);
+    expect(job.status).toBe(200);
+    const d = job.body as { conversation: { audience: string }[]; timeline: { type: string }[]; related: unknown[] };
+    expect(d.related).toEqual([]);
+    expect(d.conversation.every((m) => m.audience === "everyone")).toBe(true);
+    expect(d.timeline.every((e) => e.type.startsWith("ticket.") && !/decision|cost|suggestion/.test(e.type))).toBe(true);
+    const events = (await get(`/jobs/${x.jobKey}/timeline`, x.who)).body as { type: string }[];
+    expect(events.every((e) => e.type.startsWith("ticket.") && e.type !== "ticket.cost_estimated")).toBe(true);
     expect((await get(`/jobs/${x.jobId}`, x.who)).status).toBe(200);
     expect(await get(`/jobs/${other.jobKey}`, x.who)).toEqual({ status: 404, body: { error: { code: "not_found", message: `No job ${other.jobKey}` } } });
-    for (const path of [`/cases/${x.caseId}`, `/cases/${x.caseId}/messages`, `/cases/${x.caseId}/work`]) expect([path, (await get(path, x.who)).status]).toEqual([path, 200]);
+    expect((await get(`/cases/${x.caseId}/messages`, x.who)).status).toBe(200);
+    const said = (await get(`/cases/${x.caseId}/messages`, x.who)).body as { audience: string }[];
+    expect(said.every((m) => m.audience === "everyone")).toBe(true);
     for (const path of [`/cases/${other.caseId}`, `/cases/${other.caseId}/messages`, `/cases/${other.caseId}/work`]) expect([path, (await get(path, x.who)).status]).toEqual([path, 404]);
   });
 
@@ -193,6 +204,16 @@ describe.each([
     }
     await setTime(x.jobId, new Date(now + HOUR));
     expect((await showDoor(other.unitCode, x.who)).status).toBe(404);
+  });
+
+  it("their job's case only while the job is open, and for a day after it is done", async () => {
+    const x = theirs();
+    const em = orm.em.fork();
+    await em.nativeUpdate(TicketSchema, { id: x.jobId }, { status: "done", updatedAt: new Date(Date.now() - HOUR) });
+    expect((await get(`/cases/${x.caseId}/messages`, x.who)).status).toBe(200);
+    await em.nativeUpdate(TicketSchema, { id: x.jobId }, { updatedAt: new Date(Date.now() - 25 * HOUR) });
+    for (const path of [`/cases/${x.caseId}/messages`, `/jobs/${x.jobKey}`]) expect([path, (await get(path, x.who)).status]).toEqual([path, 404]);
+    await em.nativeUpdate(TicketSchema, { id: x.jobId }, { status: "todo", updatedAt: new Date() });
   });
 });
 

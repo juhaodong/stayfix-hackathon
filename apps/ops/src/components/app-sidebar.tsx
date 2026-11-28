@@ -104,21 +104,22 @@ const storeResetToken = (token: string | null) => {
     // Storage blocked: the token is asked for again next time.
   }
 };
-const postReset = (token: string) => api("/demo/reset", { method: "POST", body: "{}", headers: { "x-demo-reset": token } });
+type Scene = "snapshot" | "story";
+const postReset = (token: string, scene: Scene) => api("/demo/reset", { method: "POST", body: JSON.stringify({ scene }), headers: { "x-demo-reset": token } });
 const tokenRefused = (e: unknown) => e instanceof ApiError && e.status === 403 && e.message !== "Demo reset is off";
 
 /** An api with a reset token refuses `1`: ask for the token once and keep it in this browser. */
-async function resetDemo() {
+async function resetDemo(scene: Scene) {
   const stored = storedResetToken();
   try {
-    await postReset(stored ?? "1");
+    await postReset(stored ?? "1", scene);
     return;
   } catch (e) {
     if (!tokenRefused(e)) throw e;
     storeResetToken(null);
     if (stored) {
       try {
-        await postReset("1");
+        await postReset("1", scene);
         return;
       } catch (again) {
         if (!tokenRefused(again)) throw again;
@@ -126,7 +127,7 @@ async function resetDemo() {
     }
     const entered = window.prompt("This server needs the demo reset token.")?.trim();
     if (!entered) throw e;
-    await postReset(entered);
+    await postReset(entered, scene);
     storeResetToken(entered);
   }
 }
@@ -137,12 +138,12 @@ async function resetDemo() {
  */
 function UserMenu() {
   const { theme = "system", setTheme } = useTheme();
-  const [confirmReset, setConfirmReset] = useState(false);
+  const [confirmReset, setConfirmReset] = useState<Scene | null>(null);
   // The menu closes before the reset dialog opens, so the dialog is never behind it.
   const [menuOpen, setMenuOpen] = useState(false);
-  const askReset = () => {
+  const askReset = (scene: Scene) => {
     setMenuOpen(false);
-    window.setTimeout(() => setConfirmReset(true), 150);
+    window.setTimeout(() => setConfirmReset(scene), 150);
   };
   const [resetting, setResetting] = useState(false);
   const qc = useQueryClient();
@@ -151,29 +152,33 @@ function UserMenu() {
   const reset = async () => {
     setResetting(true);
     try {
-      await resetDemo();
+      await resetDemo(confirmReset ?? "snapshot");
       await qc.invalidateQueries();
-      toast.success("Demo data reset");
+      toast.success(confirmReset === "story" ? "Story start: Anna arrives at Lindenhof Loft 31" : "Demo data reset");
     } catch (e) {
       toast.error(actionFailed(e, { not: "The demo data was not reset.", unsure: "We could not confirm that the demo data was reset." }));
     } finally {
       setResetting(false);
-      setConfirmReset(false);
+      setConfirmReset(null);
     }
   };
   return (
     <>
-      <AlertDialog open={confirmReset} onOpenChange={setConfirmReset}>
+      <AlertDialog open={!!confirmReset} onOpenChange={(open) => !open && setConfirmReset(null)}>
         <AlertDialogContent className="text-base">
           <AlertDialogHeader>
-            <AlertDialogTitle className="text-lg font-bold">Reset the demo?</AlertDialogTitle>
-            <AlertDialogDescription className="text-base">Every case, ticket and conversation is replaced by the starting set.</AlertDialogDescription>
+            <AlertDialogTitle className="text-lg font-bold">{confirmReset === "story" ? "Start the story?" : "Reset the demo?"}</AlertDialogTitle>
+            <AlertDialogDescription className="text-base">
+              {confirmReset === "story"
+                ? "Every case, ticket and conversation is replaced by the starting set, and Anna arrives at Lindenhof Loft 31 with nothing reported yet."
+                : "Every case, ticket and conversation is replaced by the starting set."}
+            </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
             <AlertDialogCancel className="h-11 rounded-xl px-5 text-base">Cancel</AlertDialogCancel>
             {/* A destructive confirmation: the one place the red is allowed besides an error (CLAUDE.md, UI). */}
             <AlertDialogAction variant="destructive" className="h-11 rounded-xl px-5 text-base" onClick={() => void reset()} disabled={resetting}>
-              {resetting ? "Resetting…" : "Reset demo data"}
+              {resetting ? "Resetting…" : confirmReset === "story" ? "Start the story" : "Reset demo data"}
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
@@ -228,7 +233,10 @@ function UserMenu() {
             </>
           )}
           <DropdownMenuSeparator />
-          <DropdownMenuItem onClick={askReset} className="text-base">
+          <DropdownMenuItem onClick={() => askReset("story")} className="text-base">
+            Start the story (Loft 31)
+          </DropdownMenuItem>
+          <DropdownMenuItem onClick={() => askReset("snapshot")} className="text-base">
             Reset demo data
           </DropdownMenuItem>
         </DropdownMenuContent>

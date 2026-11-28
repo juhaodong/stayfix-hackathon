@@ -6,7 +6,7 @@ import { TicketsService } from "../domain/tickets.service.js";
 import { JobViewService } from "../read/job-view.js";
 import { CurrentActor } from "./actor.js";
 import { parse } from "./zod.js";
-import { Access, AccessService } from "./access.js";
+import { Access, AccessService, externalEvent } from "./access.js";
 
 /**
  * Jobs: read with GET, every change a `POST /jobs/:key/<verb>`
@@ -39,16 +39,23 @@ export class JobsController {
 
   @Get("jobs/:key")
   @Access.owns("ticket", "key", "job")
-  @Access.external("a job given to them")
-  detail(@Param("key") key: string) {
-    return this.jobs.detail(key);
+  @Access.external("a job given to them: its guest-visible chat, its own moves, no other jobs")
+  async detail(@Param("key") key: string, @CurrentActor() actor: C.Actor) {
+    const d = await this.jobs.detail(key);
+    if (!(await this.external(actor))) return d;
+    return { ...d, timeline: d.timeline.filter(externalEvent), conversation: d.conversation.filter((m) => m.audience === "everyone"), related: [] };
   }
 
   @Get("jobs/:key/timeline")
   @Access.owns("ticket", "key", "job")
-  @Access.external("a job given to them")
-  timeline(@Param("key") key: string) {
-    return this.jobs.timeline(key);
+  @Access.external("a job given to them: its own moves only")
+  async timeline(@Param("key") key: string, @CurrentActor() actor: C.Actor) {
+    const events = await this.jobs.timeline(key);
+    return (await this.external(actor)) ? events.filter(externalEvent) : events;
+  }
+
+  private async external(actor: C.Actor): Promise<boolean> {
+    return actor.type === "staff" && (await this.access.isExternal(actor.staffId));
   }
 
   /** A case's jobs, every state: what the console reads back after it opened or moved one. */

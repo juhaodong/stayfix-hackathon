@@ -1,4 +1,5 @@
 import { unitWhere, appliancesOfUnit, resolvedOf, accessStepsOf, houseRuleLines } from "../../domain/places.js";
+import { firstName } from "../../domain/names.js";
 import { EntityManager } from "@mikro-orm/postgresql";
 import { Inject, Injectable, NotFoundException } from "@nestjs/common";
 import type * as C from "@stayfix/contracts";
@@ -58,7 +59,6 @@ const firstAndInitial = (name: string) => {
   const [f, ...rest] = name.split(" ");
   return rest.length ? `${f} ${rest.at(-1)![0]}.` : f!;
 };
-const firstName = (name: string) => name.split(" ")[0]!;
 /** "No hot water at BER-KRZ-101" → "no hot water at BER-KRZ-101": only the first letter (a code keeps its case). */
 const lowerFirst = (s: string) => s.charAt(0).toLowerCase() + s.slice(1);
 const postcodeOf = (address: string) => address.match(/\b\d{4,5}\b/)?.[0] ?? "";

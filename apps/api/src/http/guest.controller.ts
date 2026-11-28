@@ -5,6 +5,7 @@ import { CaseWorkflowService } from "../domain/case-workflow.service.js";
 import { ConversationsService } from "../domain/conversations.service.js";
 import { staysNow, OFF_STATES } from "../domain/stays.js";
 import { EventSchema, ReservationSchema, UnitSchema } from "../entities/index.js";
+import { guestBooking } from "../domain/guest-booking.js";
 import { GuestDelivery } from "../translate/guest-delivery.js";
 import { parse } from "./zod.js";
 import { Access } from "./access.js";
@@ -36,7 +37,8 @@ export class GuestController {
     const stay = await this.workflow.guestContext(scope);
     // The status line in the guest's language when it was translated (never a model here).
     const activeCase = stay.activeCase && this.delivery ? await this.delivery.caseView(stay.activeCase, language) : stay.activeCase;
-    return { conversationId: conv.id, reservationId: r.id, stay: { ...stay, activeCase }, language };
+    const booking = await guestBooking(em, r, new Date());
+    return { conversationId: conv.id, reservationId: r.id, stay: { ...stay, activeCase }, language, booking };
   }
 
   /**

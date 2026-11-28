@@ -12,6 +12,7 @@ import { TeamsService } from "./teams.service.js";
 import { AssistantFactsService } from "./assistant-facts.service.js";
 import { KnowledgeService } from "./knowledge.service.js";
 import { PeopleService } from "./people.service.js";
+import { CompanyNames } from "./company-names.js";
 
 /** Read models (queries only), shared by the http layer, the agents and the copilot. */
 @Module({
@@ -27,6 +28,7 @@ import { PeopleService } from "./people.service.js";
     TeamsService,
     AssistantFactsService,
     PeopleService,
+    CompanyNames,
     KnowledgeService,
     // Documents of a case: DocumentsService (global, from DocumentsModule); none where it isn't loaded.
     { provide: CASE_DOCUMENTS, useFactory: (d?: DocumentsService) => d ?? noDocuments, inject: [{ token: DocumentsService, optional: true }] },
