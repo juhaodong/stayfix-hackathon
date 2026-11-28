@@ -73,7 +73,8 @@ function show(a: Alert, go: () => void) {
   toast(a.title, { id: a.key, description: a.body, duration: 15_000, action: { label: "Open", onClick: go } });
   if (!supported() || Notification.permission !== "granted") return;
   try {
-    const n = new Notification(a.title, { body: a.body, tag: a.key, icon: "/favicon.svg" });
+    // Shown outside the console (lock screen, notification centre): no guest name or words.
+    const n = new Notification(a.title, { body: "Open StayFix to see it.", tag: a.key, icon: "/favicon.svg" });
     n.onclick = () => {
       window.focus();
       go();

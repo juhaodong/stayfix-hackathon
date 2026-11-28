@@ -3,11 +3,11 @@ import { Controller, Get } from "@nestjs/common";
 import { env } from "./env.js";
 import { Access } from "./http/access.js";
 
-type HealthEnv = { version: string; anthropicKey?: string; gradium?: unknown };
+type HealthEnv = { version: string; model: string; providerHasKey: (modelId: string) => boolean; gradium?: unknown };
 
 /** What `GET /health` tells an operator: the running commit and which integrations are configured. Booleans only, never key material. */
 export function healthOf(e: HealthEnv) {
-  return { ok: true as const, version: e.version, model: !!e.anthropicKey, calls: !!e.gradium };
+  return { ok: true as const, version: e.version, model: e.providerHasKey(e.model), calls: !!e.gradium };
 }
 
 @Controller("health")
