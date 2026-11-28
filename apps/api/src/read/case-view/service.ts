@@ -25,6 +25,7 @@ type Case,type Team
 import { jobTeamOf, teamFor } from "../../domain/routing.js";
 import { servesManager } from "../../domain/routing.js";
 import * as S from "./sentences.js";
+import { scheduleOf } from "./schedule.js";
 import { activityOf, groupEventsOf, groupJobsOf, groupMembersOf } from "./group.js";
 import { loadTeams } from "../../domain/people.js";
 
@@ -345,7 +346,7 @@ export class CaseViewService {
       em.find(TicketSchema, { status: { $in: OPEN_TICKET_STATUSES } }, { populate: ["case"] }),
       em.find(ReservationSchema, { unit: u.id, checkOutAt: { $gt: now }, lifecycleState: { $nin: NO_NIGHTS } }, { orderBy: { checkInAt: "asc" } }),
       loadTeams(em),
-      em.find(DecisionSchema, { kind: "owner_cost", status: "open" }, { fields: ["ticketId"] }),
+      em.find(DecisionSchema, { kind: "owner_cost", status: "open" }, { fields: ["ticketId", "amountCents"] }),
     ]);
     const here = tickets.filter((t) => scopeUnitIds(t.scope).includes(u.id));
     // A job is the team routing gives it (`jobTeamOf`).
@@ -363,6 +364,31 @@ export class CaseViewService {
       manager: { id: u.manager.id, name: u.manager.name, kind: u.manager.kind, city: u.city },
       teams: teams.filter((t) => t.manager.id === u.manager.id || t.kind === "guest_communication").map((t) => ({ id: t.id, name: t.name, kind: t.kind, leadId: t.leadId, onDutyId: t.onDutyId, people: t.people ?? [] })),
       members: (f!.conversation.members ?? []).map((m) => m.id),
+      schedule: scheduleOf(
+        {
+          stays: stays.map((s) => ({ guest: s.guest.fullName, guests: s.guest.composition.numberOfGuests, checkInAt: s.checkInAt, checkOutAt: s.checkOutAt })),
+          jobs: here.map((t) => {
+            const ask = asks.find((a) => a.ticketId === t.id);
+            return {
+              key: t.key,
+              title: t.title,
+              caseId: t.case?.id ?? null,
+              department: t.department,
+              assignee: t.assignee?.name ?? null,
+              status: t.status,
+              eta: t.eta ?? null,
+              scheduledDate: t.scheduledDate ?? null,
+              scheduledTime: t.scheduledTime ?? null,
+              dueAt: t.dueAt ?? null,
+              hold: t.status === "blocked" ? (t.hold ?? null) : null,
+              visitEndedAt: t.visitEndedAt ?? null,
+              owner: ask ? { name: u.owner.name, amountEur: Math.round(ask.amountCents / 100) } : null,
+            };
+          }),
+        },
+        now,
+        f!.timeZone,
+      ),
     });
   }
 

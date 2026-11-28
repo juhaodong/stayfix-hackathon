@@ -83,7 +83,7 @@ export function phaseDay(date: string, now: Date, timeZone: string): string {
 }
 
 /** The plan's local day and time as an instant, near enough for a label. */
-function scheduledIso(date: string, time: string | null | undefined, timeZone: string): string {
+export function scheduledIso(date: string, time: string | null | undefined, timeZone: string): string {
   const guess = new Date(`${date}T${time ?? "12:00"}:00Z`);
   const local = new Date(guess.toLocaleString("en-US", { timeZone }));
   const utc = new Date(guess.toLocaleString("en-US", { timeZone: "UTC" }));

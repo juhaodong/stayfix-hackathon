@@ -585,6 +585,7 @@ function StayOf({ caseId, onPaper }: { caseId: string; onPaper: (id: string) => 
 
 function ApartmentOf({ caseId }: { caseId: string }) {
   const { data } = useQuery(caseApartmentQuery(caseId));
+  const panel = usePanel();
   const plan = useQuery({ ...apartmentPlanQuery(data?.code ?? ""), enabled: !!data }).data;
   const navigate = useNavigate();
   const qc = useQueryClient();
@@ -596,6 +597,7 @@ function ApartmentOf({ caseId }: { caseId: string }) {
       now={new Date()}
       plan={plan}
       onOpenPlan={(marker) => void navigate({ to: "/apartments/$code", params: { code: data.code }, search: { section: "plan", ...(marker ? { marker } : {}) } })}
+      onJob={(i) => i.ticketKey && (i.caseId === caseId ? panel.openJob(i.ticketKey) : i.caseId ? panel.openCaseJob(i.caseId, i.ticketKey) : undefined)}
       onAdd={(staffId) => void send("POST", `/cases/${caseId}/members`, { staffId }).then(() => qc.invalidateQueries({ queryKey: ["case", caseId] }))}
     />
   );
