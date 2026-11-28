@@ -156,7 +156,7 @@ export class VisitsService {
     const state = await this.talkState(conversationId);
     if (!state) return null;
     if (action.kind === "pick") return state.offered[action.choice] !== undefined ? this.pick(conversationId, action.choice, actor) : null;
-    if (action.kind === "entry") return state.entryAsked || state.booked ? this.setEntry(conversationId, action.answer, actor) : null;
+    if (action.kind === "entry") return state.entryAsked ? this.setEntry(conversationId, action.answer, actor) : null;
     return state.offered.length || state.booked ? this.noTimeFits(conversationId, actor) : null;
   }
 
@@ -195,7 +195,7 @@ export class VisitsService {
       if (!open || open.status !== "booked" || !open.start || !open.end) return null;
       const x = await this.ctx(u.em, open.ticket.id, true);
       const a = await this.row(u.em, x.t.id);
-      if (!a || a.status !== "booked" || !a.start || !a.end || x.settings.entry !== "ask" || a.nobodyStays) return null;
+      if (!a || a.status !== "booked" || !a.start || !a.end || x.settings.entry !== "ask" || a.nobodyStays || !a.entryAsked) return null;
       const entry = answer === "key" ? "key" : "guest_in";
       a.entry = entry;
       a.entryAsked = false;
