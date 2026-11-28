@@ -55,7 +55,9 @@ function WorkList({ d, notes }: { d: PanelCase; notes?: ReactNode }) {
   const [dialog, setDialog] = useState<FixDialog | null>(null);
   const closed = isClosed(d);
   const { lead } = fixTop(d, undefined);
-  const decision = lead && lead.kind !== "unassigned" && lead.kind !== "nothing_needed" && lead.kind !== "suggestion" ? lead : undefined;
+  // An open refund is decided in the to-do; its ask's card stays here only before anyone proposed an amount.
+  const refundOpen = d.refunds.some((r) => r.status === "open");
+  const decision = lead && lead.kind !== "unassigned" && lead.kind !== "nothing_needed" && lead.kind !== "suggestion" && !(lead.kind === "refund_request" && refundOpen) ? lead : undefined;
   // Suggested jobs stand in the to-do; Fixie's other suggestions (a move, a priority) here.
   const suggestions = d.fix.callouts.filter((c) => c.kind === "suggestion" && c.suggestion.change.kind !== "create");
   return (

@@ -10,7 +10,7 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useSyncExternalStore, type
 import { Composer } from "@/components/messages/composer";
 import { LINK, QuietButton } from "@/components/shell/buttons";
 import { FIXIE_COMPOSE_KEY } from "@/lib/compose";
-import { COLUMN, ExpandButton, FADE_TOP, HEAD, HEAD_TOP, SCROLL } from "@/components/shell/panel";
+import { ExpandButton, FADE_TOP, HEAD, HEAD_TOP, SCROLL } from "@/components/shell/panel";
 import { FIXIE_CHAT } from "@/fixtures/fixie";
 import { API_URL, FIXTURES, ME } from "@/lib/api";
 import { hasRightPanel, playbookOfPage, useBoardQuery, usePanel } from "@/lib/panel";
@@ -25,6 +25,9 @@ type PageContext = { path: string; conversationId?: string; apartmentCode?: stri
 type Ref = { kind: "ticket"; label: string; caseId: string; tab: "fix" } | { kind: "apartment"; label: string; code: string } | { kind: "case"; label: string; caseId: string };
 type Data = { activity: { label: string }; references: { refs: Ref[] } };
 type FixieMessage = UIMessage<unknown, Data>;
+
+/** The thread, the questions and the header span the panel like the composer under them. */
+const FIXIE_COLUMN = "w-full px-10 max-md:px-4";
 
 /** The empty chat's three questions: one tap asks it. */
 const STARTERS = ["What is at risk before tomorrow's arrivals?", "What did we promise guests today that is still open?", "Who is waiting longest?"];
@@ -150,7 +153,7 @@ export default function FixieChat() {
 
   return (
     <div className="flex min-h-0 flex-1 flex-col">
-      <header className={cn(COLUMN, HEAD_TOP, "shrink-0 pb-2")}>
+      <header className={cn(FIXIE_COLUMN, HEAD_TOP, "shrink-0 pb-2")}>
         <div className={HEAD}>
           <div className="min-w-0 flex-1">
             <h2 className="text-lg leading-snug font-bold tracking-[-0.015em]">Fixie</h2>
@@ -179,7 +182,7 @@ export default function FixieChat() {
         }}
         className={cn("min-h-0 flex-1 overflow-y-auto", SCROLL, FADE_TOP)}
       >
-        <div className="mx-auto flex w-full max-w-[800px] flex-col gap-6 px-10 pt-6 pb-6">
+        <div className={cn(FIXIE_COLUMN, "flex flex-col gap-6 pt-6 pb-6")}>
           {c.messages.length === 0 && !busy && (
             // The empty chat offers three questions as quiet text actions; they go once the chat has a message.
             <div className="flex flex-col items-start gap-2">
