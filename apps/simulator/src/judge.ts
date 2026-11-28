@@ -19,13 +19,15 @@ const CHECKS = [
 
 const SECRET_KEY = /code|password|passcode|pin$/i;
 const NOT_SECRET = new Set(["reservation.code", "unit.code"]);
+/** A check-in step's `code` names which code the step uses ("door"), not the code itself. */
+const STEP_LABEL = /\.checkInSteps\.\d+\.code$/;
 
 /** The stay's codes and passwords, each with the label that stands for it before anything leaves this machine. */
 function secretsOf(value: unknown, path = "", out = new Map<string, string>()): Map<string, string> {
   if (!value || typeof value !== "object") return out;
   for (const [k, v] of Object.entries(value)) {
     const at = path ? `${path}.${k}` : k;
-    if ((typeof v === "string" || typeof v === "number") && SECRET_KEY.test(k) && !NOT_SECRET.has(at) && String(v).length >= 3) out.set(String(v), `[the guest's own ${at}]`);
+    if ((typeof v === "string" || typeof v === "number") && SECRET_KEY.test(k) && !NOT_SECRET.has(at) && !STEP_LABEL.test(at) && String(v).length >= 3) out.set(String(v), `[the guest's own ${at}]`);
     else secretsOf(v, at, out);
   }
   return out;
