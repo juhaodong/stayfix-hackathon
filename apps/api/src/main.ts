@@ -13,10 +13,14 @@ const app = await NestFactory.create<NestExpressApplication>(AppModule, { forceC
 // Chat requests can carry a photo or two as data URLs (the guest app resizes them first).
 app.useBodyParser("json", { limit: "15mb" });
 const FILE_CONTENT = /^\/files\/[^/]+\/content$/;
+const FILE_FRAME_ANCESTORS = `frame-ancestors ${["http://localhost:*", ...env.corsOrigins].join(" ")}`;
 app.use((req: Request, res: Response, next: NextFunction) => {
   res.setHeader("X-Content-Type-Options", "nosniff");
-  if (FILE_CONTENT.test(req.path)) return next();
   res.setHeader("Referrer-Policy", "no-referrer");
+  if (FILE_CONTENT.test(req.path)) {
+    res.setHeader("Content-Security-Policy", FILE_FRAME_ANCESTORS);
+    return next();
+  }
   res.setHeader("X-Frame-Options", "DENY");
   res.setHeader("Content-Security-Policy", "default-src 'none'; frame-ancestors 'none'");
   next();
