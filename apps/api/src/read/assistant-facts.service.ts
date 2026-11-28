@@ -1,4 +1,4 @@
-import { allSecrets } from "../domain/access-codes.js";
+import { everySecretOf } from "../domain/access-codes.js";
 import { EntityManager } from "@mikro-orm/postgresql";
 import { MESSAGE_ORDER } from "../domain/message-order.js";
 import { Injectable } from "@nestjs/common";
@@ -7,7 +7,7 @@ import type * as C from "@stayfix/contracts";
 import { euroInText } from "../domain/money.js";
 import { OPEN_TICKET_STATUSES } from "@stayfix/contracts";
 import { getPlaybook } from "@stayfix/playbook";
-import { EventSchema, MessageSchema, UnitSchema } from "../entities/index.js";
+import { ConversationSchema, EventSchema, MessageSchema, ReservationSchema, UnitSchema } from "../entities/index.js";
 import { answererOf, guestWaitingSince } from "./facts/guest.js";
 import { CaseViewService } from "./case-view/service.js";
 import { needFor, needsOf, waitsForOf, type NeedsYou, type WaitsFor } from "./case-view/needs.js";
@@ -155,7 +155,7 @@ export class AssistantFactsService {
     const messages = found.length
       ? await em.find(MessageSchema, { conversation: { $in: found.map((f) => f.conversation.id) }, audience: "everyone", role: { $in: ["guest", "staff", "agent"] } }, { orderBy: MESSAGE_ORDER })
       : [];
-    const secrets = found.length ? await this.secrets(em) : [];
+    const secrets = found.length ? await this.secrets(em, found) : [];
     return {
       moreNotShown: all.length - found.length,
       cases: found.map((f): AssistantCase => {
@@ -201,12 +201,16 @@ export class AssistantFactsService {
     };
   }
 
-  /** Every door code and Wi-Fi password on file: hidden wherever a message repeats one. */
-  private async secrets(em: EntityManager): Promise<string[]> {
-    // From `access_code`, current and past: an old code repeated in a message is hidden too.
-    // A code of 4+ digits, a password of 6+ characters (shorter words would hide ordinary words), as whole words.
-    const kept = (x: string | null | undefined): x is string => !!x && (/^\d+$/.test(x) ? x.length >= 4 : x.length >= 6);
-    return [...new Set((await allSecrets(em)).filter(kept))].sort((a, b) => b.length - a.length);
+  /**
+   * The door codes and Wi-Fi passwords, current and past, of the apartments these cases are about
+   * and of their guests' stays (a moved guest's new one too): hidden wherever a message repeats one,
+   * as whole words of 4+ characters (shorter ones would hide ordinary words).
+   */
+  private async secrets(em: EntityManager, cases: CaseFacts[]): Promise<string[]> {
+    const conversations = await em.find(ConversationSchema, { id: { $in: cases.map((f) => f.conversation.id) } }, { fields: ["reservation"] });
+    const stays = await em.find(ReservationSchema, { id: { $in: conversations.flatMap((c) => (c.reservation ? [c.reservation.id] : [])) } }, { fields: ["unit"] });
+    const unitIds = [...new Set([...cases.map((f) => f.unitId), ...stays.map((r) => r.unit.id)])];
+    return [...new Set((await everySecretOf(em, unitIds)).filter((x) => x.length >= 4))].sort((a, b) => b.length - a.length);
   }
 
   /**
