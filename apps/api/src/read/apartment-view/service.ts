@@ -220,7 +220,7 @@ export class ApartmentViewService {
       code: u.idReference,
       name: u.name,
       lead: `${u.name} · ${u.building.address}${u.floor != null ? `, floor ${u.floor}` : ""} · ${n(u.bedrooms, "bedroom", "bedrooms")}, sleeps ${u.maxOccupancy} · Managed by ${u.manager.name}`,
-      place: { city: u.building.city, lat: u.building.lat ?? null, lng: u.building.lng ?? null },
+      place: { city: u.building.city, buildingId: u.building.id, lat: u.building.lat ?? null, lng: u.building.lng ?? null },
       owner: { id: u.owner.id, name: u.owner.name, approvalLimitEur: u.owner.approvalLimitEur },
       status: tonight ? { word: "Guest here now", tone: "open" } : blockedToday ? { word: "Out of use", tone: "hold" } : { word: "Free tonight", tone: "done" },
       facts: {

@@ -1,4 +1,4 @@
-import type { ApartmentRow, CaseList, JobCard } from "@stayfix/contracts";
+import type { CaseList, JobCard } from "@stayfix/contracts";
 import { BroomIcon, RepairIcon } from "@stayfix/ui/compound/icon";
 import { PersonAvatar } from "@stayfix/ui/compound/person-avatar";
 import { cn } from "@stayfix/ui/lib/utils";
@@ -10,26 +10,25 @@ import { Table, type Column } from "@/components/shell/table";
 import { boardQueryFor } from "@/lib/api";
 import { firstName } from "@/lib/format";
 
-import { casesHere, handlerWord, jobWhen, waitingWord, workDays } from "./apartments";
+import { casesHere, handlerWord, jobWhen, waitingWord, workDays, type Place } from "./apartments";
 import { apartmentCasesQuery } from "./queries";
 
 type CaseItem = CaseList["items"][number];
 
 const EMPTY = "py-4 text-base text-muted-foreground";
 
-/** "Open cases": every open case at the shown apartments (and their whole buildings); a row opens the case. */
-export function OpenCasesTab({ rows, now, onOpenCase }: { rows: ApartmentRow[]; now: Date; onOpenCase: (caseId: string) => void }) {
+/** The apartment page's "Open cases": the apartment's open cases and its whole building's; a row opens the case. */
+export function OpenCasesTab({ place, now, onOpenCase }: { place: Place; now: Date; onOpenCase: (caseId: string) => void }) {
   const q = boardQueryFor("all");
   const { data, error } = useQuery(apartmentCasesQuery({ scope: q.scope, ...(q.team ? { team: q.team } : {}), ...(q.manager ? { manager: q.manager } : {}) }));
   if (error) return <p className={EMPTY}>The cases did not load. They come back on their own once the server answers.</p>;
   if (!data) return <p className={EMPTY}>Loading the open cases…</p>;
-  const cases = casesHere(data.items, rows);
-  if (!cases.length) return <p className={EMPTY}>No open cases at these apartments.</p>;
+  const cases = casesHere(data.items, [place]);
+  if (!cases.length) return <p className={EMPTY}>No open cases here.</p>;
   const columns: Column<CaseItem>[] = [
-    { label: "Apartment", track: "minmax(0,1fr)", title: true, cell: (c) => c.placeRef?.label ?? c.place },
     { label: "Case", track: "72px", cell: (c) => <span className="tabular-nums">{c.caseKey}</span> },
     { label: "Guest", track: "minmax(0,1fr)", cell: (c) => c.guestName ?? <span className="text-muted-foreground">No guest</span> },
-    { label: "Topic", track: "minmax(0,2fr)", cell: (c) => c.title },
+    { label: "Topic", track: "minmax(0,2fr)", title: true, cell: (c) => (c.placeRef?.unitCode ? c.title : `${c.title}, whole building`) },
     {
       label: "Handled by",
       track: "minmax(0,1fr)",
@@ -64,18 +63,17 @@ export function OpenCasesTab({ rows, now, onOpenCase }: { rows: ApartmentRow[]; 
 
 type WorkRow = JobCard & { day: string; dayLabel: string };
 
-/** "Scheduled maintenance": the shown apartments' open jobs by day (overdue, the next 7 days, no day yet); a job of a case opens it. */
-export function ScheduledWorkTab({ rows, now, onOpenCase }: { rows: ApartmentRow[]; now: Date; onOpenCase: (caseId: string) => void }) {
+/** The apartment page's "Maintenance": its open jobs by day (overdue, the next 7 days, no day yet); a job of a case opens it. */
+export function MaintenanceTab({ place, now, onOpenCase }: { place: Place; now: Date; onOpenCase: (caseId: string) => void }) {
   const q = boardQueryFor("all");
   const { data, error } = useQuery(boardJobsQuery({ scope: q.scope, ...(q.team ? { team: q.team } : {}), ...(q.manager ? { manager: q.manager } : {}) }));
   if (error) return <p className={EMPTY}>The jobs did not load. They come back on their own once the server answers.</p>;
   if (!data) return <p className={EMPTY}>Loading the scheduled work…</p>;
-  const days = workDays(data.jobs, rows, now);
-  if (!days.length) return <p className={EMPTY}>Nothing scheduled at these apartments in the next 7 days.</p>;
+  const days = workDays(data.jobs, [place], now);
+  if (!days.length) return <p className={EMPTY}>Nothing scheduled here in the next 7 days.</p>;
   const list: WorkRow[] = days.flatMap((d) => d.jobs.map((j) => ({ ...j, day: d.key, dayLabel: `${d.label} · ${d.jobs.length}` })));
   const columns: Column<WorkRow>[] = [
     { label: "Time", track: "64px", cell: (j) => <span className="tabular-nums text-muted-foreground">{jobWhen(j)?.time ?? ""}</span> },
-    { label: "Apartment", track: "minmax(0,1fr)", cell: (j) => j.place.label },
     {
       label: "Job",
       track: "minmax(0,3fr)",
@@ -121,7 +119,7 @@ export function ScheduledWorkTab({ rows, now, onOpenCase }: { rows: ApartmentRow
   ];
   return (
     <Table
-      label="Scheduled maintenance"
+      label="Maintenance"
       compact
       columns={columns}
       rows={list}

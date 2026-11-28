@@ -68,15 +68,16 @@ describe("the Apartments list's words", () => {
   });
 });
 
-describe("the Apartments page's other tabs", () => {
-  const kreuzberg = ROWS.filter((r) => r.code.startsWith("BER-KRZ"));
+describe("the apartment page's open cases and maintenance", () => {
+  const kreuzberg = ROWS.filter((r) => r.code.startsWith("BER-KRZ")).map((r) => ({ code: r.code, buildingId: r.building.id }));
   const item = (key: string, unitCode: string | null, buildingId: string | null, extra: Partial<CaseList["items"][number]> = {}) =>
     ({ caseId: key, caseKey: key, group: "on_track", updatedAt: "2026-11-28T08:00:00.000Z", placeRef: { unitCode, buildingId, label: "", address: "", city: "Berlin" }, ...extra }) as CaseList["items"][number];
 
   it("lists the open cases at the shown apartments and their buildings, what needs someone first", () => {
-    const building = kreuzberg[0]!.building.id;
+    const building = kreuzberg[0]!.buildingId;
     const items = [item("C-1", kreuzberg[0]!.code, building), item("C-2", null, building, { group: "needs_you" }), item("C-3", "BER-MIT-101", "other"), item("C-4", kreuzberg[1]!.code, building, { group: "closed" })];
     expect(casesHere(items, kreuzberg).map((c) => c.caseKey)).toEqual(["C-2", "C-1"]);
+    expect(casesHere(items, [kreuzberg[1]!]).map((c) => c.caseKey)).toEqual(["C-2"]);
   });
 
   it("words who handles a case and how long it waits", () => {
@@ -88,7 +89,7 @@ describe("the Apartments page's other tabs", () => {
   it("puts the shown apartments' jobs by day: overdue, the next seven days, no day yet", () => {
     const at = kreuzberg[0]!;
     const job = (key: string, o: Partial<JobCard>) =>
-      ({ id: key, key, status: "todo", team: { id: "t", name: "Maintenance", kind: "property_management" }, place: { label: at.code, buildingId: at.building.id, buildingName: null, city: "Berlin" }, facts: { late: false }, visit: null, scheduledDate: null, scheduledTime: null, dueAt: null, ...o }) as unknown as JobCard;
+      ({ id: key, key, status: "todo", team: { id: "t", name: "Maintenance", kind: "property_management" }, place: { label: at.code, buildingId: at.buildingId, buildingName: null, city: "Berlin" }, facts: { late: false }, visit: null, scheduledDate: null, scheduledTime: null, dueAt: null, ...o }) as unknown as JobCard;
     const now = new Date("2026-11-28T12:00:00");
     const days = workDays(
       [

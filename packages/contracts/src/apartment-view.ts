@@ -31,7 +31,7 @@ export const ApartmentView = z.object({
   /** The header's mark: "Guest here now", "Free tonight", "Out of use". */
   status: StatusMark,
   /** Where it is: the city (its map) and the building's coordinates. */
-  place: z.object({ city: z.string(), lat: z.number().nullable(), lng: z.number().nullable() }),
+  place: z.object({ city: z.string(), buildingId: z.string().optional(), lat: z.number().nullable(), lng: z.number().nullable() }),
   /** The owner and their limit, for what decides above it (an estimate's dialog). */
   owner: z.object({ id: z.string(), name: z.string(), approvalLimitEur: z.number().int() }),
   /** The four facts under the header, each a label and its value. */

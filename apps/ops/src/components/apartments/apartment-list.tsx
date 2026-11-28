@@ -39,8 +39,7 @@ export function ApartmentsHeader({
 }: {
   city: string;
   summary: string;
-  /** The list or map; absent on the tabs that have neither. */
-  view?: ApartmentsView;
+  view: ApartmentsView;
   onView: (v: ApartmentsView) => void;
   cities: CityOption[];
   onCity: (city: string) => void;
@@ -59,7 +58,6 @@ export function ApartmentsHeader({
           Apartments <span className="text-base leading-[1.5] font-normal text-muted-foreground">{summary}</span>
         </h1>
         <div className="flex items-center gap-2">
-          {view && (
           <div role="tablist" aria-label="View" className="inline-flex h-9 overflow-hidden rounded-lg border border-input">
             {(["list", "map"] as const).map((v) => (
               <button
@@ -74,7 +72,6 @@ export function ApartmentsHeader({
               </button>
             ))}
           </div>
-          )}
           <QuietButton size="compact" aria-label="Expand" className={cn(CONTROL, "w-9 px-0")}>
             <ExpandIcon style={ICON_16} />
           </QuietButton>

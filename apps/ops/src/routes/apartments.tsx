@@ -2,7 +2,6 @@ import { createFileRoute, Outlet, useChildMatches, useNavigate } from "@tanstack
 
 import { ApartmentsPanel } from "@/components/apartments/apartments-page";
 import { PAGE_COLUMN } from "@/components/shell/panel";
-import { usePanel } from "@/lib/panel";
 
 export const Route = createFileRoute("/apartments")({ component: ApartmentsLayout });
 
@@ -16,11 +15,10 @@ function ApartmentsLayout() {
  */
 function Apartments() {
   const navigate = useNavigate();
-  const panel = usePanel();
   return (
     <div className="flex flex-1 flex-col bg-background">
       <div className={`${PAGE_COLUMN} flex flex-col gap-4 pt-8 pb-12 text-sm leading-[1.5]`}>
-        <ApartmentsPanel onOpen={(code) => void navigate({ to: "/apartments/$code", params: { code } })} onOpenCase={(id) => panel.openCase(id)} />
+        <ApartmentsPanel onOpen={(code) => void navigate({ to: "/apartments/$code", params: { code } })} />
       </div>
     </div>
   );
