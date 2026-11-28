@@ -1,3 +1,4 @@
+import { PlanDepartment } from "./world.js";
 import { z } from "zod";
 import { BoardScope } from "./console.js";
 import { TeamKind } from "./team.js";
@@ -16,6 +17,8 @@ export const JobsQuery = z.object({
   manager: z.string().optional(),
   /** Only jobs in this city (the map shows one city at a time); the buildings are all the viewer's. */
   city: z.string().optional(),
+  /** Only repairs (`maintenance`) or only cleanings (`housekeeping`); absent: both. */
+  department: PlanDepartment.optional(),
 });
 export type JobsQuery = z.infer<typeof JobsQuery>;
 
@@ -24,6 +27,8 @@ export const BoardJob = z.object({
   /** SF-123 */
   key: z.string(),
   title: z.string(),
+  /** A repair or a cleaning (the cleaning and repair plan's department). */
+  department: PlanDepartment.optional(),
   status: TicketStatus,
   priority: Priority,
   dueAt: z.iso.datetime().nullable(),

@@ -3,14 +3,15 @@ import { GuestChip } from "./conversation.js";
 import { GuestGroup } from "./group.js";
 import { GuestVisit } from "./visit.js";
 import { Case } from "./case.js";
-import { Building, Reservation, Unit } from "./property.js";
+import { BuildingView, Reservation, UnitView } from "./property.js";
+import { EquipmentStatus, GuestComposition } from "./world.js";
 import { HandoverKind, Ticket } from "./ticket.js";
 
 /** Everything an agent or a person needs to know about a stay, in one read. */
 export const ReservationContext = z.object({
   reservation: Reservation,
-  unit: Unit,
-  building: Building,
+  unit: UnitView,
+  building: BuildingView,
   /** The next arrival in the same apartment after this stay. */
   nextArrival: Reservation.nullable(),
   openTickets: z.array(Ticket),
@@ -65,6 +66,8 @@ export const GuestSafeContext = z.object({
     checkIn: z.iso.datetime(),
     checkOut: z.iso.datetime(),
     guests: z.number().int(),
+    /** Who is in the party: adults, children, infants, pets. */
+    composition: GuestComposition.optional(),
   }),
   unit: z.object({
     code: z.string(),
@@ -74,11 +77,24 @@ export const GuestSafeContext = z.object({
     timeZone: z.string().optional(),
     floor: z.number().int(),
     address: z.string(),
+    /** "Back building, 3rd floor (top), no lift". */
+    locationInBuilding: z.string().nullable().optional(),
     /** The password only while the guest stays (check-in passed, check-out to come), else null. */
-    wifi: z.object({ ssid: z.string(), password: z.string().nullable() }),
-    access: z.object({ type: z.string(), instructions: z.string(), code: z.string().nullable() }),
-    appliances: z.array(z.object({ kind: z.string(), model: z.string().optional(), location: z.string().optional(), selfHelpSteps: z.array(z.string()) })),
+    wifi: z.object({ ssid: z.string(), password: z.string().nullable(), routerLocation: z.string().nullable().optional(), instructions: z.string().nullable().optional() }),
+    access: z.object({ type: z.string(), instructions: z.string(), code: z.string().nullable(), keyboxCode: z.string().nullable().optional() }),
+    /** Getting in, gate to apartment door, from every layer of the building. Which code a step needs, never the code. */
+    checkInSteps: z.array(z.object({ title: z.string(), text: z.string(), code: z.enum(["door", "keybox", "wifi"]).nullable() })).optional(),
+    appliances: z.array(z.object({ kind: z.string(), model: z.string().optional(), location: z.string().optional(), selfHelpSteps: z.array(z.string()), status: EquipmentStatus.optional() })),
+    /** What is in the apartment and whether it works: never tell the guest something works when its status says otherwise. */
+    equipment: z
+      .array(z.object({ name: z.string(), type: z.string(), location: z.string().nullable(), status: EquipmentStatus, statusNote: z.string().nullable(), onRequest: z.boolean(), instructions: z.array(z.string()) }))
+      .optional(),
     houseRules: z.array(z.string()),
+    checkOutTime: z.string().nullable().optional(),
+    parking: z.string().nullable().optional(),
+    /** Questions the team answered for guests before. */
+    faqs: z.array(z.object({ title: z.string(), text: z.string() })).optional(),
+    nearby: z.array(z.object({ title: z.string(), text: z.string() })).optional(),
   }),
   /** Only that someone arrives after this guest, and when. */
   nextArrivalAt: z.iso.datetime().nullable(),

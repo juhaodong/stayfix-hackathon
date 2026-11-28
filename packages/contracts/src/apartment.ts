@@ -81,7 +81,7 @@ export type ApartmentSummary = z.infer<typeof ApartmentSummary>;
 export const ApartmentDetail = ApartmentSummary.extend({
   access: z.object({ type: z.string(), instructions: z.string() }),
   /** With the last service on file and who did it (what a warranty claim is based on). */
-  appliances: z.array(z.object({ kind: z.string(), model: z.string().optional(), lastServicedAt: z.iso.datetime().optional(), servicedBy: z.string().optional() })),
+  appliances: z.array(z.object({ kind: z.string(), model: z.string().optional(), status: z.string().optional(), lastServicedAt: z.iso.datetime().optional(), servicedBy: z.string().optional() })),
   stays: z.array(
     z.object({ reservationCode: z.string(), guestName: z.string(), checkIn: z.iso.datetime(), checkOut: z.iso.datetime(), guests: z.number().int(), status: ReservationStatus, channel: z.string() }),
   ),

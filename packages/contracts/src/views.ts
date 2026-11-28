@@ -18,7 +18,7 @@ export const ConversationView = z.object({
   members: z.array(RoomMember).default([]),
   lane: InboxLane,
   guest: z.object({ name: z.string(), language: z.string(), reservationCode: z.string(), reservationId: z.string() }),
-  unit: z.object({ id: z.string(), code: z.string(), city: z.string(), managerId: z.string().default("m_arbio") }),
+  unit: z.object({ id: z.string(), code: z.string(), city: z.string(), managerId: z.string().default("7f3c2a10-5b8e-4c61-9d2f-0a1b2c3d4e5f") }),
   case: z
     .object({
       id: z.string(),
