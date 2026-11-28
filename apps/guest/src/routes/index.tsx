@@ -7,7 +7,7 @@ import { ChevronDownIcon, CloseIcon, KeyIcon } from "@stayfix/ui/compound/icon";
 import { useState, type ReactNode } from "react";
 
 import { NeedHelp } from "@/components/need-help";
-import { NobodyHere } from "@/components/nobody-here";
+import { StayGone } from "@/components/stay-gone";
 import { CantReach, StaleLine } from "@/components/unreachable";
 import { channelOf } from "@/lib/channel";
 import { useReadFailure } from "@/lib/failing";
@@ -20,7 +20,7 @@ export const Route = createFileRoute("/")({ component: ReservationPage });
 function ReservationPage() {
   const { data, failureCount, failureReason, dataUpdatedAt, refetch } = useQuery(sessionQuery);
   const read = useReadFailure({ failureCount, failureReason, dataUpdatedAt });
-  if (data === null) return <NobodyHere />;
+  if (data === null) return <StayGone />;
   if (!data && read.failing) return <CantReach onRetry={() => void refetch()} />;
   if (!data) {
     return (

@@ -20,14 +20,14 @@ export function demoTarget(): { reservationId: string } | null {
   return fromUrl?.startsWith("rsv-") ? { reservationId: fromUrl } : null;
 }
 
-/** Back to the start page: this tab forgets its stay. */
-export function leaveStay() {
+/** Back to the start page: this tab forgets its stay. `gone`: the stay no longer exists (a demo reset removed it). */
+export function leaveStay(gone = false) {
   try {
     sessionStorage.removeItem(KEY);
   } catch {
     // storage blocked: nothing kept
   }
-  window.location.assign("/start");
+  window.location.assign(gone ? "/start?gone=1" : "/start");
 }
 
 /** Into a stay: the app opens on its reservation page. */
