@@ -2,10 +2,13 @@
  * Text with its codes masked (a message from the history, a knowledge entry, a mail): every code and password the seed knows, a digit run
  * after a code word, and the password after a Wi-Fi network's name ("Wifi: Lindenhof-31 / ****").
  */
+/** The words right before a number that say it is a year ("changed in 2026"), not a code. */
+const YEAR_SAID = /\b(?:in|since|from|until|of|year|seit|im|jahr)\s*$/i;
+
 export function maskSecrets(text: string, known: readonly string[]): string {
   let out = text;
   for (const k of [...known].filter((x) => x.length >= 4).sort((a, b) => b.length - a.length)) out = out.split(k).join("••••");
-  out = out.replace(/(\b(?:code|pin|password|passwort)\b[^\n\d]{0,40})(?!(?:19|20)\d{2}(?!\d))(\d{4,8})(#?)/gi, (_m, a: string) => `${a}••••`);
+  out = out.replace(/(\b(?:code|pin|password|passwort)\b[^\n\d]{0,40})(\d{4,8})(#?)/gi, (m, a: string, digits: string) => (YEAR_SAID.test(a) && /^(?:19|20)\d{2}$/.test(digits) ? m : `${a}••••`));
   out = out.replace(/(\bwi-?fi\b[^\n/]{0,40}\/\s*)(\S+)/gi, (_m, a: string) => `${a}••••`);
   return out;
 }

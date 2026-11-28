@@ -7,7 +7,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { CaseSchema, ConversationSchema, MessageSchema } from "../src/entities/index.js";
 import { seedBase } from "../src/seed/base.js";
 import { readPack } from "../src/seed/pack.js";
-import { readReplays, restoreReplays } from "../src/seed/replays.js";
+import { endsBefore, readReplays, restoreReplays } from "../src/seed/replays.js";
 import { createTestOrm } from "./db.js";
 
 let orm: MikroORM;
@@ -34,7 +34,7 @@ describe("frozen situations", () => {
     expect(await restoreReplays(orm, { timezone: pack.meta.timezone, dir: pathToFileURL("/nonexistent-replays/") })).toEqual({ restored: [], skipped: [] });
   });
 
-  it("put the rows back with their times moved by whole weeks, and skip a stay the pack does not have", async () => {
+  it("put the rows back ending just before now, their spacing kept, and skip a stay the pack does not have or a file that does not parse", async () => {
     const snapshot = "2026-01-03T10:00:00.000Z";
     const now = new Date(Date.parse(snapshot) + 3 * week + 3_600_000);
     const sent = "2026-01-03T09:30:00.000Z";
@@ -53,29 +53,45 @@ describe("frozen situations", () => {
         },
       },
       "S99.json": { situation: "S99", snapshot, refs: { reservationResourceId: "rsv-000000000000" }, rows: {} },
+      "S98.json": { situation: "S98" },
       "notes.txt": "ignored",
     });
 
-    expect(await restoreReplays(orm, { timezone: pack.meta.timezone, now, dir })).toEqual({ restored: ["S01"], skipped: ["S99"] });
+    expect(await restoreReplays(orm, { timezone: pack.meta.timezone, now, dir })).toEqual({ restored: ["S01"], skipped: ["S98", "S99"] });
+    // The last message lands 3 minutes before now; the conversation opened a minute before it.
+    const minutesAgo = (d: Date) => Math.round((now.getTime() - d.getTime()) / 60_000);
 
     const em = orm.em.fork();
-    expect((await em.findOneOrFail(ConversationSchema, "cnv-aaaaaaaaaaaa")).createdAt.toISOString()).toBe(new Date(Date.parse(sent) + 3 * week).toISOString());
+    expect(minutesAgo((await em.findOneOrFail(ConversationSchema, "cnv-aaaaaaaaaaaa")).createdAt)).toBe(4);
     const messages = await em.find(MessageSchema, { conversation: "cnv-aaaaaaaaaaaa" }, { orderBy: { seq: "asc" } });
     expect(messages.map((m) => m.text)).toEqual(["No hot water", "Let's check the boiler."]);
+    expect(messages.map((m) => minutesAgo(m.createdAt))).toEqual([4, 3]);
     const c = await em.findOneOrFail(CaseSchema, "cas-aaaaaaaaaaaa");
-    expect(c.playbookTrace).toEqual({ at: new Date(Date.parse(sent) + 3 * week).toISOString() });
+    expect(minutesAgo(new Date((c.playbookTrace as unknown as { at: string }).at))).toBe(4);
     const [{ n }] = await em.getConnection().execute<{ n: string }[]>("select nextval('case_key_seq') as n");
     expect(Number(n)).toBeGreaterThan(900);
   });
 
   it("restore every file in data/stayfix/replays, and leave out what the caller skips", async () => {
     await seedBase(orm);
-    const all = readReplays().map((r) => r.replay.situation);
+    const all = readReplays().flatMap((r) => ("replay" in r ? [r.replay.situation] : []));
     expect(all.length).toBeGreaterThan(0);
     const { restored, skipped } = await restoreReplays(orm, { timezone: pack.meta.timezone, skip: ["S01"] });
     expect(skipped).toEqual([]);
     expect(restored).toEqual(all.filter((s) => s !== "S01"));
     const anna = await orm.em.fork().find(CaseSchema, { reservation: "rsv-3eeb36b503f1" });
     expect(anna).toEqual([]);
+  });
+
+  it("stagger the replays from a few minutes to about two hours before a reset at any hour", async () => {
+    expect([0, 6, 13].map((i) => endsBefore(i, 14))).toEqual([3, 56, 118]);
+    await seedBase(orm);
+    const now = new Date();
+    now.setHours(19, 28, 0, 0);
+    await restoreReplays(orm, { timezone: pack.meta.timezone, now });
+    const latest = (await orm.em.fork().find(MessageSchema, {}, { orderBy: { createdAt: "desc" }, limit: 1 }))[0]!;
+    const ago = (now.getTime() - latest.createdAt.getTime()) / 60_000;
+    expect(ago).toBeGreaterThanOrEqual(3);
+    expect(ago).toBeLessThan(5);
   });
 });
