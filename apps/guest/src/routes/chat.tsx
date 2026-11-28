@@ -10,6 +10,7 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react
 
 import { Bubble, LiveBubble, speakerOf, StoredBubble, Thinking } from "@/components/bubbles";
 import { TalkButton, TalkLevel, TalkLine } from "@/components/hold-to-talk";
+import { CallButton, CallScreen } from "@/components/call-screen";
 import { CaseStatus } from "@/components/case-status";
 import { NobodyHere } from "@/components/nobody-here";
 import { CantReach, StaleLine } from "@/components/unreachable";
@@ -20,6 +21,7 @@ import { sessionQuery } from "@/lib/session";
 import type { ThreadItem } from "@/lib/thread-news";
 import { answersRound, outbox, useOutbox } from "@/lib/outbox";
 import { joinNames, t, tActivity, useT, type Key } from "@/lib/i18n";
+import { CALLS_ON, useCall } from "@/lib/use-call";
 import { useGuestConversation } from "@/lib/use-guest-conversation";
 import { useHoldToTalk } from "@/lib/use-hold-to-talk";
 
@@ -82,6 +84,7 @@ function quickReplies(view: GuestCaseView | null, lastSpeaker: string | null, pe
 function Chat({ session }: { session: GuestSession }) {
   const t = useT();
   const c = useGuestConversation(session.conversationId);
+  const phone = useCall(session.conversationId);
   const [draft, setDraft] = useState("");
   const [photos, setPhotos] = useState<PendingPhoto[]>([]);
   const [photoError, setPhotoError] = useState<string | null>(null);
@@ -266,7 +269,9 @@ function Chat({ session }: { session: GuestSession }) {
           <h1 className="text-lg leading-tight font-semibold">{t("title")}</h1>
           {askedLine && <p className="mt-1 text-sm text-muted-foreground animate-in fade-in">{askedLine}</p>}
         </div>
+        {CALLS_ON && <CallButton call={phone} />}
       </header>
+      <CallScreen call={phone} />
       {/* The stream has been down for a moment: what is shown stays, said to be from then; it goes once
           the conversation is current again. One behaviour with the Stay screen's line. */}
       {c.staleSince && <StaleLine since={c.staleSince} className="flex shrink-0 items-start gap-2 px-6 pb-4 text-sm text-warning" />}
