@@ -22,9 +22,9 @@ describe("codes written with separators", () => {
 
 describe("names and contacts", () => {
   it("one-character names in CJK scripts are masked; a Latin initial is not a name", () => {
-    expect(nameParts(["王 芳"])).toEqual(["王", "芳"]);
+    expect(nameParts(["\u738B \u82B3"])).toEqual(["\u738B", "\u82B3"]);
     expect(nameParts(["J. Smith"])).toEqual(["Smith"]);
-    expect(maskNames("Message from 王 about the boiler", ["王 芳"])).toBe("Message from the guest about the boiler");
+    expect(maskNames("Message from \u738B about the boiler", ["\u738B \u82B3"])).toBe("Message from the guest about the boiler");
   });
 
   it("redact drops phone numbers and emails as well as the name", () => {
