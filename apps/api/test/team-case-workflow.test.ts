@@ -3,6 +3,8 @@
  * facts that must not drift (solved by Fixie, the reported message, who is staying), and the two
  * read endpoints through Nest (header → viewer, the guest stream's 404).
  */
+import { RefundsService } from "../src/domain/refunds.service.js";
+import { DecidersService } from "../src/http/deciders.js";
 import type { MikroORM } from "@mikro-orm/postgresql";
 import type { INestApplication } from "@nestjs/common";
 import { Test } from "@nestjs/testing";
@@ -246,6 +248,7 @@ it("serves the read endpoints through Nest: the header is the viewer, the guest 
       { provide: ConversationsService, useValue: s.conversations },
       { provide: RelocationService, useValue: s.relocation },
       { provide: EventBus, useValue: s.bus },
+      { provide: RefundsService, useValue: new RefundsService(orm.em, s.bus, s.conversations, s.cases, s.tickets, new DecidersService(orm.em)) },
     ],
   }).compile();
   const app: INestApplication = mod.createNestApplication({ logger: false });
