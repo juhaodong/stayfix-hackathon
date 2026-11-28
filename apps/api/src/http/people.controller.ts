@@ -24,6 +24,12 @@ export class PeopleController {
     return this.people.me(id, await this.access.partnerOf(id));
   }
 
+  @Get("people")
+  @Access.public("the technician app's mock sign-in list, before anyone is signed in: id, name and team name only")
+  signIn() {
+    return this.people.signInList();
+  }
+
   @Get("people/:id")
   @Access.handler("a colleague only; a partner's person only their managers' people (PeopleService.person, 404 otherwise)")
   async person(@Param("id") id: string, @CurrentActor() actor: C.Actor) {

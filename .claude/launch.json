@@ -40,6 +40,16 @@
         "dev"
       ],
       "port": 5175
+    },
+    {
+      "name": "tech",
+      "runtimeExecutable": "pnpm",
+      "runtimeArgs": [
+        "--filter",
+        "@stayfix/tech",
+        "dev"
+      ],
+      "port": 5176
     }
   ]
 }

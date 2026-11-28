@@ -11,6 +11,10 @@ export const PersonTeam = z.object({ id: z.string(), name: z.string(), kind: Tea
 export type PersonTeam = z.infer<typeof PersonTeam>;
 
 /** GET /people/:id: a colleague: their teams, their hours as one line, whether they are on duty now. */
+/** `GET /people`: the mock sign-in list of the technician app, before anyone is signed in: a colleague on a team, their name and their first team's name. */
+export const SignInPerson = z.object({ id: z.string(), name: z.string(), team: z.string() });
+export type SignInPerson = z.infer<typeof SignInPerson>;
+
 export const PersonView = z.object({
   id: z.string(),
   name: z.string(),

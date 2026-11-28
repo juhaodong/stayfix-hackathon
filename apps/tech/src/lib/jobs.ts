@@ -1,0 +1,49 @@
+import type { JobCard, TicketStatus } from "@stayfix/contracts";
+
+export const STATUS_WORD: Record<TicketStatus, string> = {
+  todo: "To do",
+  acknowledged: "Accepted",
+  in_progress: "In progress",
+  blocked: "On hold",
+  done: "Done",
+  cancelled: "Cancelled",
+};
+
+const ORDER: Record<TicketStatus, number> = { in_progress: 0, acknowledged: 1, blocked: 2, todo: 3, done: 4, cancelled: 5 };
+
+const due = (j: Pick<JobCard, "dueAt">) => Date.parse(j.dueAt ?? "") || Number.POSITIVE_INFINITY;
+
+/** Under way first, then accepted, on hold, to do; late or a guest waiting before the rest; then by due time. */
+export function byPressing(a: JobCard, b: JobCard): number {
+  const calm = (j: JobCard) => (j.facts.late ? 0 : 1) + (j.facts.guestWaitingSince ? 0 : 1);
+  return ORDER[a.status] - ORDER[b.status] || calm(a) - calm(b) || due(a) - due(b) || a.key.localeCompare(b.key);
+}
+
+export function split(jobs: JobCard[]): { mine: JobCard[]; takeable: JobCard[] } {
+  return { mine: jobs.filter((j) => j.mine).sort(byPressing), takeable: jobs.filter((j) => !j.mine && j.takeable).sort(byPressing) };
+}
+
+const clock = (iso: string) => new Intl.DateTimeFormat("en-GB", { hour: "2-digit", minute: "2-digit" }).format(new Date(iso));
+
+/** "On hold: part ordered", "You said 14:30", "Due 18:00". */
+export function waitLine(j: { status: TicketStatus; eta?: string | null; dueAt: string | null; facts: Pick<JobCard["facts"], "late" | "onHold"> }): string | null {
+  if (j.status === "blocked") return j.facts.onHold?.reason ? `On hold: ${j.facts.onHold.reason}` : "On hold";
+  if (j.eta && (j.status === "acknowledged" || j.status === "todo")) return `You said ${clock(j.eta)}`;
+  if (j.dueAt) return `${j.facts.late ? "Was due" : "Due"} ${clock(j.dueAt)}`;
+  return null;
+}
+
+/** The next step of the job as its one filled button. */
+export type Next = "take" | "on_my_way" | "start" | "done" | "resume" | null;
+
+export function nextStep(j: { status: TicketStatus; eta: string | null }, mine: boolean, takeable: boolean): Next {
+  if (!mine) return takeable ? "take" : null;
+  if (j.status === "todo" || (j.status === "acknowledged" && !j.eta)) return "on_my_way";
+  if (j.status === "acknowledged") return "start";
+  if (j.status === "in_progress") return "done";
+  if (j.status === "blocked") return "resume";
+  return null;
+}
+
+/** The local date as the api's day query takes it: "2026-11-28". */
+export const isoDate = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;

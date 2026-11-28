@@ -80,6 +80,12 @@ export class PeopleService {
     };
   }
 
+  async signInList(): Promise<C.SignInPerson[]> {
+    const out = new Map<string, C.SignInPerson>();
+    for (const t of await loadTeams(this.em.fork())) for (const p of t.people) if (!out.has(p.id)) out.set(p.id, { id: p.id, name: p.name, team: t.name });
+    return [...out.values()].sort((a, b) => a.name.localeCompare(b.name));
+  }
+
   /**
    * GET /people/:id/day?date=: their working hours and the visits of that day, the hours between them
    * free. The visits come from `jobVisits`.

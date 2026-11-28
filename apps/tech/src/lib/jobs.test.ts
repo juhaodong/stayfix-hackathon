@@ -1,0 +1,67 @@
+import type { JobCard } from "@stayfix/contracts";
+import { describe, expect, it } from "vitest";
+
+import { isoDate, nextStep, split, waitLine } from "./jobs";
+
+const card = (o: Partial<JobCard> & { key: string }): JobCard => ({
+  id: `job-${o.key}`,
+  title: "Boiler",
+  status: "todo",
+  priority: "p3",
+  dueAt: null,
+  late: false,
+  team: { id: "t_m", name: "Property Management Berlin", kind: "property_management" },
+  assignee: null,
+  mine: false,
+  takeable: false,
+  place: { label: "BER-MIT-101", buildingId: "b1", buildingName: "Mitte", city: "Berlin" },
+  case: null,
+  guestWaitingSince: null,
+  holdReason: null,
+  doneAt: null,
+  manager: null,
+  person: null,
+  facts: { late: false, guestWaitingSince: null, onHold: null, waitsForOwner: null, untaken: true },
+  ...o,
+});
+
+describe("the list", () => {
+  it("puts the viewer's work under way first and keeps what the team may take apart", () => {
+    const { mine, takeable } = split([
+      card({ key: "SF-1", mine: true, status: "todo" }),
+      card({ key: "SF-2", mine: true, status: "in_progress" }),
+      card({ key: "SF-3", takeable: true }),
+      card({ key: "SF-4" }),
+      card({ key: "SF-5", mine: true, status: "acknowledged", facts: { late: true, guestWaitingSince: null, onHold: null, waitsForOwner: null, untaken: false } }),
+    ]);
+    expect(mine.map((j) => j.key)).toEqual(["SF-2", "SF-5", "SF-1"]);
+    expect(takeable.map((j) => j.key)).toEqual(["SF-3"]);
+  });
+});
+
+describe("a job's line", () => {
+  const facts = { late: false, onHold: null };
+  it("says why it is on hold, the time given, or when it is due", () => {
+    expect(waitLine({ status: "blocked", dueAt: null, facts: { late: false, onHold: { since: "2026-11-28T09:00:00Z", reason: "part ordered" } } })).toBe("On hold: part ordered");
+    expect(waitLine({ status: "acknowledged", eta: "2026-11-28T13:30:00Z", dueAt: null, facts })).toMatch(/^You said \d\d:\d\d$/);
+    expect(waitLine({ status: "in_progress", dueAt: "2026-11-28T17:00:00Z", facts: { late: true, onHold: null } })).toMatch(/^Was due /);
+    expect(waitLine({ status: "todo", dueAt: null, facts })).toBeNull();
+  });
+});
+
+describe("the next step", () => {
+  it("is take for the team's untaken job, on my way until a time is given, then start, done, go on", () => {
+    expect(nextStep({ status: "todo", eta: null }, false, true)).toBe("take");
+    expect(nextStep({ status: "todo", eta: null }, false, false)).toBeNull();
+    expect(nextStep({ status: "todo", eta: null }, true, false)).toBe("on_my_way");
+    expect(nextStep({ status: "acknowledged", eta: null }, true, false)).toBe("on_my_way");
+    expect(nextStep({ status: "acknowledged", eta: "2026-11-28T13:30:00Z" }, true, false)).toBe("start");
+    expect(nextStep({ status: "in_progress", eta: null }, true, false)).toBe("done");
+    expect(nextStep({ status: "blocked", eta: null }, true, false)).toBe("resume");
+    expect(nextStep({ status: "done", eta: null }, true, false)).toBeNull();
+  });
+
+  it("asks the day by its local date", () => {
+    expect(isoDate(new Date(2026, 10, 8, 23, 30))).toBe("2026-11-08");
+  });
+});

@@ -1,0 +1,93 @@
+import type {
+  ApartmentAccessView,
+  ApartmentCodeReveal,
+  ApartmentDetailsView,
+  AccessSecret,
+  CaseMessage,
+  JobDetail,
+  JobsView,
+  JobView,
+  MyLocation,
+  PersonDay,
+  SignInPerson,
+  TicketStatus,
+} from "@stayfix/contracts";
+import { queryOptions } from "@tanstack/react-query";
+
+import { me, signIn } from "./session";
+
+export const API_URL = import.meta.env.VITE_API_URL ?? "http://localhost:3000";
+
+/** `status` 0: the api was not reached at all. */
+export class ApiError extends Error {
+  constructor(
+    readonly status: number,
+    message: string,
+  ) {
+    super(message);
+  }
+}
+
+export async function api<T>(path: string, { anonymous, ...init }: RequestInit & { anonymous?: boolean } = {}): Promise<T> {
+  const who = anonymous ? null : me();
+  const headers: Record<string, string> = {
+    ...(init.body ? { "content-type": "application/json" } : {}),
+    ...(who ? { "x-staff-id": who.id, "x-staff-name": who.name } : {}),
+    ...(init.headers as Record<string, string> | undefined),
+  };
+  let res: Response;
+  try {
+    res = await fetch(`${API_URL}${path}`, { ...init, headers });
+  } catch {
+    throw new ApiError(0, "Can't reach the server.");
+  }
+  if (res.status === 401 && who) signIn(null);
+  if (!res.ok) {
+    const body = (await res.json().catch(() => null)) as { error?: { message?: string } } | null;
+    throw new ApiError(res.status, body?.error?.message ?? res.statusText);
+  }
+  return (res.status === 204 ? undefined : await res.json()) as T;
+}
+
+/** A refusal is the api's own sentence; anything else means we do not know whether it went through. */
+export function failed(e: unknown, not: string): string {
+  if (e instanceof ApiError && e.status >= 400 && e.status < 500) return `${not} ${e.message.replace(/\.?$/, ".")}`;
+  return "We could not confirm that it went through. Try again.";
+}
+
+const enc = encodeURIComponent;
+
+export const peopleQuery = () => queryOptions({ queryKey: ["people"], queryFn: () => api<SignInPerson[]>("/people", { anonymous: true }) });
+
+export const jobsQuery = () => queryOptions({ queryKey: ["jobs", me()?.id], queryFn: () => api<JobsView>("/jobs?scope=mine") });
+
+export const jobQuery = (key: string) => queryOptions({ queryKey: ["job", key], queryFn: () => api<JobDetail>(`/jobs/${enc(key)}`) });
+
+export const detailsQuery = (code: string) =>
+  queryOptions({ queryKey: ["apartment-details", code], queryFn: () => api<ApartmentDetailsView>(`/apartments/${enc(code)}/details`), staleTime: 5 * 60_000 });
+
+export const accessQuery = (code: string) =>
+  queryOptions({ queryKey: ["apartment-access", code], queryFn: () => api<ApartmentAccessView>(`/apartments/${enc(code)}/access`), staleTime: 5 * 60_000 });
+
+export const messagesQuery = (caseId: string) => queryOptions({ queryKey: ["messages", caseId], queryFn: () => api<CaseMessage[]>(`/cases/${enc(caseId)}/messages`) });
+
+export const dayQuery = (date: string) => queryOptions({ queryKey: ["day", me()?.id, date], queryFn: () => api<PersonDay>(`/people/${enc(me()?.id ?? "")}/day?date=${date}`) });
+
+export const myLocationQuery = () => queryOptions({ queryKey: ["my-location", me()?.id], queryFn: () => api<MyLocation>("/me/location") });
+
+const send = (method: string, body: unknown): RequestInit => ({ method, body: JSON.stringify(body) });
+
+/** The same commands the console sends. */
+export const commands = {
+  take: (key: string) => api<JobView>(`/jobs/${enc(key)}/take`, send("POST", {})),
+  move: (key: string, to: TicketStatus, reason?: string) => api<JobView>(`/jobs/${enc(key)}/move`, send("POST", { to, ...(reason ? { reason } : {}) })),
+  eta: (key: string, at: Date) => api<JobView>(`/jobs/${enc(key)}/set-eta`, send("POST", { eta: at.toISOString() })),
+  estimate: (key: string, amountEur: number, note?: string) => api<JobView>(`/jobs/${enc(key)}/estimate`, send("POST", { amountEur, ...(note ? { note } : {}) })),
+  sharing: (on: boolean) => api<MyLocation>("/me/location/sharing", send("PUT", { on })),
+  report: (p: { lat: number; lng: number; accuracy?: number }) => api<MyLocation>("/me/location", send("POST", p)),
+  say: (caseId: string, text: string) => api(`/cases/${enc(caseId)}/messages`, send("POST", { text, audience: "everyone" })),
+  note: (caseId: string, text: string) => api(`/cases/${enc(caseId)}/notes`, send("POST", { text })),
+  showCode: (code: string, which: AccessSecret) => api<ApartmentCodeReveal>(`/apartments/${enc(code)}/access/codes/${which}/show`, send("POST", {})),
+};
+
+export const photoUrl = (id: string) => `${API_URL}/attachments/${id}?staff=${enc(me()?.id ?? "")}`;
