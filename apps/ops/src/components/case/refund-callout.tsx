@@ -139,38 +139,52 @@ function RefundDecision({ refund, guest, primary }: { refund: Decision; guest: s
   const decide = useDecideRefund();
   const withdraw = useWithdrawRefund();
   const held = useMoneyHeld(refund.id);
-  const [declining, setDeclining] = useState(false);
+  const [mode, setMode] = useState<"buttons" | "declining" | "other">("buttons");
   const [note, setNote] = useState("");
+  const [other, setOther] = useState("");
   const amount = formatCents(refund.amountCents);
-  const forLead = refund.decider === "lead";
-  const mine = !forLead || refund.waitingFor.some((l) => l.id === ME.id);
+  const v = refund.decide;
+  const mine = v ? v.you : refund.decider !== "lead" || refund.waitingFor.some((l) => l.id === ME.id);
+  const already = v?.alreadyCents ?? refund.alreadyCents ?? 0;
+  // What this viewer may give for this stay on top of what it has already; null: no limit (a lead).
+  const room = v && !v.lead && v.limitCents !== null ? Math.max(0, v.limitCents - already) : null;
+  const otherCents = parseEuro(other);
+  const otherOk = otherCents !== null && otherCents >= 100 && otherCents <= 100_000 && otherCents !== refund.amountCents && (room === null || otherCents <= room);
   const Main = primary ? PrimaryButton : QuietButton;
-  const approve = () =>
+  const approve = (cents: number) => {
+    const words = formatCents(cents);
     holdMoney({
       key: refund.id,
-      label: `${amount} goes to ${guest}`,
-      sendingLabel: `Approving ${amount} for ${guest}…`,
-      failedLabel: `${amount} was not approved for ${guest}`,
+      label: `${words} goes to ${guest}`,
+      sendingLabel: `Approving ${words} for ${guest}…`,
+      failedLabel: `${words} was not approved for ${guest}`,
       run: () =>
         decide
-          .mutateAsync({ id: refund.id, outcome: "approve" })
+          .mutateAsync({ id: refund.id, outcome: "approve", ...(cents !== refund.amountCents ? { amountCents: cents } : {}) })
           .catch((e: Error) => Promise.reject(e instanceof ApiError && e.status === 409 ? new RereadError(e.message) : new Error(failure(e)))),
     });
+  };
   if (held) return <p className="text-base text-muted-foreground">The refund is held for a moment: undo it in the line above.</p>;
+  const a = refund.askedBy;
+  const asker = a.type === "staff" ? (a.staffId === ME.id ? "you" : firstName(a.name)) : a.type === "agent" ? "Fixie" : null;
+  const mayTakeBack = mine || (a.type === "staff" && a.staffId === ME.id);
+  const waitsFor = refund.waitingFor.map((l) => firstName(l.name)).join(" or ") || (refund.decider === "lead" ? "a lead" : "a colleague");
   return (
     <div className="flex flex-col gap-3">
       <p className="flex flex-wrap items-center gap-2 text-base">
         <span className="font-semibold">{refund.title}</span>
-        <Status tone="attention" size="compact">
-          {mine ? "Needs your OK" : `Waits for ${refund.waitingFor.map((l) => firstName(l.name)).join(" or ") || "a lead"}`}
+        <Status tone={mine ? "attention" : "open"} size="compact">
+          {mine ? "Needs your OK" : `Waits for ${waitsFor}`}
         </Status>
       </p>
-      <p className="text-sm text-muted-foreground">
-        {refund.reason}
-        {refund.alreadyCents ? ` ${formatCents(refund.alreadyCents)} already given or waiting for this stay.` : ""}
-        {forLead && refund.limitCents !== null ? ` Above the ${formatCents(refund.limitCents)} limit: a lead decides.` : ""}
-      </p>
-      {declining ? (
+      {(asker || already > 0 || (!mine && refund.decider === "lead")) && (
+        <p className="text-sm text-muted-foreground">
+          {asker && <span className="text-foreground">Proposed by {asker}.</span>}
+          {already ? ` ${formatCents(already)} already given or waiting for this stay.` : ""}
+          {!mine && refund.decider === "lead" && v?.limitCents != null ? ` Above the ${formatCents(v.limitCents)} limit: a lead decides.` : ""}
+        </p>
+      )}
+      {mode === "declining" ? (
         <form
           className="flex flex-col gap-3"
           onSubmit={(e) => {
@@ -184,7 +198,28 @@ function RefundDecision({ refund, guest, primary }: { refund: Decision; guest: s
             <PrimaryButton type="submit" disabled={!note.trim() || decide.isPending}>
               Decline
             </PrimaryButton>
-            <TextButton type="button" onClick={() => setDeclining(false)}>
+            <TextButton type="button" onClick={() => setMode("buttons")}>
+              Back
+            </TextButton>
+          </div>
+        </form>
+      ) : mode === "other" ? (
+        <form
+          className="flex flex-col gap-3"
+          onSubmit={(e) => {
+            e.preventDefault();
+            if (otherOk) approve(otherCents!);
+          }}
+        >
+          <label className="flex flex-col gap-1">
+            <span className="text-sm text-muted-foreground">{room === null ? "Another amount" : `Another amount, up to ${formatCents(room)}`}</span>
+            <input autoFocus inputMode="decimal" aria-label="Another amount in euro" placeholder="Amount in €" value={other} onChange={(e) => setOther(e.target.value)} className="h-9 w-40 rounded-xl border border-input bg-background px-3 text-base" />
+          </label>
+          <div className="flex flex-wrap gap-3">
+            <PrimaryButton type="submit" disabled={!otherOk || decide.isPending}>
+              {otherOk ? `Approve ${formatCents(otherCents!)}` : "Approve"}
+            </PrimaryButton>
+            <TextButton type="button" onClick={() => setMode("buttons")}>
               Back
             </TextButton>
           </div>
@@ -192,14 +227,17 @@ function RefundDecision({ refund, guest, primary }: { refund: Decision; guest: s
       ) : (
         <div className="flex flex-wrap gap-3">
           {mine && (
-            <Main disabled={decide.isPending} onClick={approve}>
+            <Main disabled={decide.isPending} onClick={() => approve(refund.amountCents)}>
               Approve {amount}
             </Main>
           )}
-          {mine && <QuietButton onClick={() => setDeclining(true)}>Decline</QuietButton>}
-          <TextButton disabled={withdraw.isPending} onClick={() => withdraw.mutate(refund.id, { onError: (err) => toast.error(failure(err)) })}>
-            Take it back
-          </TextButton>
+          {mine && <QuietButton onClick={() => setMode("other")}>Other amount</QuietButton>}
+          {mine && <QuietButton onClick={() => setMode("declining")}>Decline</QuietButton>}
+          {mayTakeBack && (
+            <TextButton disabled={withdraw.isPending} onClick={() => withdraw.mutate(refund.id, { onError: (err) => toast.error(failure(err)) })}>
+              Take it back
+            </TextButton>
+          )}
         </div>
       )}
     </div>
