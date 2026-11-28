@@ -749,6 +749,7 @@ function NextJob({ n, d, closed, onDialog }: { n: PanelCase["fix"]["next"][numbe
                 {n.estimateEur != null ? "Change the estimate" : "Estimate a cost"}
               </QuietButton>
             )}
+            {visitableJob(d, n.ticketId) && <VisitButton job={visitableJob(d, n.ticketId)!} onDialog={onDialog} />}
             {canWait && <GuestWaitsButton ticketId={n.ticketId} guest={guest!} on />}
           </div>
         )
@@ -774,6 +775,20 @@ function GuestWaitsButton({ ticketId, guest, on }: { ticketId: string; guest: st
 }
 
 /** `assign` is the "Who takes this?" card's job; on a step only "Take it" (me) remains. */
+/** A job a technician comes for: open, of Property Management. */
+function visitableJob(d: PanelCase, ticketId: string | null | undefined) {
+  const j = ticketId ? d.group?.jobs?.find((x) => x.ticketId === ticketId) : undefined;
+  return j && j.team === "property_management" && j.status !== "done" && j.status !== "cancelled" && j.status !== "in_progress" ? j : undefined;
+}
+
+function VisitButton({ job, onDialog }: { job: NonNullable<ReturnType<typeof visitableJob>>; onDialog: (x: FixDialog) => void }) {
+  return (
+    <QuietButton size="sm" onClick={() => onDialog({ kind: "visit", ticketId: job.ticketId })}>
+      {job.visit ? "Change the visit" : "Book a visit"}
+    </QuietButton>
+  );
+}
+
 const ACTION_LABEL: Partial<Record<FixAction, string>> = { mark_fixed: "Mark as fixed", set_eta: "Change the time", take: "Take it" };
 const DOT_TEXT: Record<Step["state"], string> = { done: "Done", now: "Now", stuck: "Stuck", todo: "To do" };
 
@@ -789,6 +804,7 @@ function StepRow({ s, d, last, onDialog }: { s: Step; d: PanelCase; last: boolea
   // While "Who takes this?" is shown, taking the work is decided there, not on the step.
   const takenByCallout = d.fix.callouts.some((c) => c.kind === "unassigned" && c.ticketId === s.ticketId);
   const actions = s.actions.filter((a) => ACTION_LABEL[a] && !(a === "take" && takenByCallout));
+  const visitJob = visitableJob(d, s.ticketId);
   const run = (a: FixAction) => {
     const ticketId = s.ticketId!;
     if (a === "set_eta") return onDialog({ kind: "eta", ticketId });
@@ -838,7 +854,7 @@ function StepRow({ s, d, last, onDialog }: { s: Step; d: PanelCase; last: boolea
           <p role="status" className="m-0 flex min-h-11 items-center pt-3 text-base text-muted-foreground">
             Marking as fixed…
           </p>
-        ) : s.ticketId && actions.length > 0 && (
+        ) : s.ticketId && (actions.length > 0 || visitJob) && (
           <div className={STEP_ACTIONS}>
             {/* Every action of the step stays visible: the api's order puts the main one anywhere. */}
             {actions.map((a) => (
@@ -846,6 +862,7 @@ function StepRow({ s, d, last, onDialog }: { s: Step; d: PanelCase; last: boolea
                 {ACTION_LABEL[a]}
               </QuietButton>
             ))}
+            {visitJob && <VisitButton job={visitJob} onDialog={onDialog} />}
           </div>
         )}
       </div>

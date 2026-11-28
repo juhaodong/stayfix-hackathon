@@ -192,6 +192,13 @@ export const EVENT_SUBJECT = {
   // scopes it by its case, which every decision carries.
   "decision.requested": "ticket",
   "decision.decided": "ticket",
+  "appointment.offered": "ticket",
+  "appointment.booked": "ticket",
+  "appointment.entry_set": "ticket",
+  "appointment.reminded": "ticket",
+  "appointment.missed": "ticket",
+  "appointment.no_time_fits": "ticket",
+  "appointment.cancelled": "ticket",
   "suggestion.proposed": "ticket",
   "suggestion.resolved": "ticket",
   "reservation.changed": "reservation",

@@ -17,6 +17,7 @@ import type {
   JobView,
   MarkerKind,
   WhereIsResult,
+  QuickReply,
 } from "@stayfix/contracts";
 
 /** Which conversation an agent run belongs to. Set by the api per run, never by the model. */
@@ -37,6 +38,9 @@ export interface CaseNotOpened {
  * What the guest-facing concierge may do. Everything is bound to the run's conversation, and
  * every answer is guest-safe: no other guests' data, no ticket internals, no staff tips.
  */
+export type VisitTalk = { offered: string[]; booked: string | null; entryAsked: boolean };
+export type VisitAction = { kind: "pick"; choice: number } | { kind: "entry"; answer: "in" | "key" | "no" } | { kind: "none" };
+
 export interface ConciergeDeps {
   stayContext(scope: ConversationScope): Promise<GuestSafeContext>;
   /**
@@ -71,6 +75,10 @@ export interface ConciergeDeps {
    * Only markers everyone may see, only while the door code is given (check-in day to check-out); a
    * team-only one says only that it exists. `found` carries the plan card the chat attaches to the reply.
    */
+  /** The guest's visit: the times offered (as buttons in the chat), the time booked, whether Fixie waits for the answer about the key. Null: none. */
+  visit?(scope: ConversationScope): Promise<VisitTalk | null>;
+  /** The guest's answer about their visit; `guestMessage` is what Fixie says, `replies` the buttons under it. Null: nothing of the kind is open. */
+  visitAction?(scope: ConversationScope, action: VisitAction): Promise<{ guestMessage: string; replies?: QuickReply[] } | null>;
   whereIs(scope: ConversationScope, input: { kind?: MarkerKind; words: string }): Promise<WhereIsResult>;
   /** Ask for a paper about the stay. A person checks it before it reaches the guest. */
   requestDocument(

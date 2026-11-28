@@ -163,3 +163,36 @@ export const SuggestionSchema = defineEntity({
   },
 });
 export type Suggestion = InferEntity<typeof SuggestionSchema>;
+
+export type AppointmentStatus = "offered" | "booked" | "missed" | "cancelled" | "done";
+export type VisitOption = { start: string; end: string };
+
+/**
+ * A job's visit: one row per job, the read model of its `appointment.*` events. Only VisitsService
+ * writes it. `options` are the times the technician offered while the guest has not picked one.
+ */
+export const AppointmentSchema = defineEntity({
+  name: "Appointment",
+  properties: {
+    id: p.string().primary(),
+    ticket: () => p.oneToOne(TicketSchema).owner().unique(),
+    case: () => p.manyToOne(CaseSchema).nullable(),
+    /** Who comes: a technician company or a colleague; null when the job has nobody yet. */
+    person: () => p.manyToOne(PersonSchema).nullable(),
+    start: p.datetime().nullable(),
+    end: p.datetime().nullable(),
+    options: p.json<VisitOption[]>().nullable(),
+    /** How they get in: the guest lets them in, or the key; null until the guest said. */
+    entry: p.string().$type<"guest_in" | "key">().nullable(),
+    entryAsked: p.boolean().default(false),
+    /** Nobody stays then: the technician uses the key, no guest is asked. */
+    nobodyStays: p.boolean().default(false),
+    status: p.string().$type<AppointmentStatus>().index(),
+    /** The colleague's note on the offer ("weekend surcharge"): team only. */
+    note: p.string().nullable(),
+    remindedAt: p.datetime().nullable(),
+    createdAt: p.datetime().onCreate(() => new Date()),
+    updatedAt: p.datetime().onCreate(() => new Date()).onUpdate(() => new Date()),
+  },
+});
+export type Appointment = InferEntity<typeof AppointmentSchema>;
