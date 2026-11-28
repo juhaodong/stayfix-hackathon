@@ -35,6 +35,7 @@ const DATA_FILES = [
   "cleaning_and_repairs.json",
   "smart_locks.json",
   "emails.json",
+  "situations.json",
   "stayfix/overlay.json",
   "stayfix/floor_plans.json",
 ] as const;
@@ -84,6 +85,11 @@ export function readPack() {
 export type Pack = ReturnType<typeof readPack>;
 
 export const readStayfix = (name: "floor_plans.json"): unknown => file(`stayfix/${name}`);
+
+const SituationJson = z.object({ id: z.string(), title: z.string(), whatIsGoingOn: z.string(), refs: z.object({ reservationResourceIds: z.array(z.string()).optional() }).passthrough() }).passthrough();
+
+/** The pack's example situations: id, title, what is going on, the stays they are about. */
+export const readSituations = () => z.array(SituationJson).parse(file("situations.json"));
 
 /** The IANA zone of a pack country. */
 export const ZONE_OF_COUNTRY: Record<string, string> = { DE: "Europe/Berlin", AT: "Europe/Vienna" };

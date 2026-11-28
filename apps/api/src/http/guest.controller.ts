@@ -1,5 +1,5 @@
 import { EntityManager } from "@mikro-orm/postgresql";
-import { Body, Controller, ForbiddenException, NotFoundException, Optional, Post, Req, UnprocessableEntityException } from "@nestjs/common";
+import { Body, Controller, Get, ForbiddenException, NotFoundException, Optional, Post, Req, UnprocessableEntityException } from "@nestjs/common";
 import type { Request } from "express";
 import * as C from "@stayfix/contracts";
 import { CaseWorkflowService } from "../domain/case-workflow.service.js";
@@ -9,6 +9,7 @@ import { guestBooking } from "../domain/guest-booking.js";
 import { signGuestToken } from "../domain/guest-token.js";
 import { NewStayService } from "../domain/new-stay.js";
 import { env } from "../env.js";
+import { readSituations } from "../seed/pack.js";
 import { GuestDelivery } from "../translate/guest-delivery.js";
 import { parse } from "./zod.js";
 import { Access } from "./access.js";
@@ -73,5 +74,19 @@ export class GuestController {
       throw new UnprocessableEntityException("No new guest could be made just now: try again in a moment");
     }
     return made;
+  }
+
+  @Get("situations")
+  @Access.public("the demo's prepared situations: the pack's invented stays, to start the guest app with one")
+  async situations(): Promise<C.GuestSituation[]> {
+    const em = this.em.fork();
+    const out: C.GuestSituation[] = [];
+    for (const s of readSituations()) {
+      const id = s.refs.reservationResourceIds?.[0];
+      const r = id ? await em.findOne(ReservationSchema, id, { populate: ["unit"] }) : null;
+      if (!r) continue;
+      out.push({ id: s.id, title: s.title, about: s.whatIsGoingOn, reservationId: r.id, guest: r.guest.firstName, apartment: r.unit.name, city: r.unit.city });
+    }
+    return out;
   }
 }
