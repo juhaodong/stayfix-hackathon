@@ -1,6 +1,7 @@
 import { useQueryClient, type QueryClient } from "@tanstack/react-query";
 import { createRootRouteWithContext, Outlet, retainSearchParams, useLocation } from "@tanstack/react-router";
 
+import { useAlerts } from "@/components/shell/notifications";
 import { Shell } from "@/components/shell/shell";
 import { useLocationReporting } from "@/lib/location";
 import { useClockRefresh, useOpsStream } from "@/lib/ops-stream";
@@ -27,6 +28,7 @@ function AppLayout() {
   useOpsStream(queryClient);
   useClockRefresh(queryClient);
   useLocationReporting();
+  useAlerts();
   // The design harness (fixtures only) draws one design frame alone, at its size.
   const bare = useLocation({ select: (l) => l.pathname.startsWith("/design/") });
   if (bare) return <Outlet />;
