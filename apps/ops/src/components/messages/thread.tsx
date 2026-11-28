@@ -104,7 +104,7 @@ export function Thread({
   );
   timeline.forEach((x) => {
     if ("e" in x) {
-      if (x.e.kind === "paper") return;
+      if (x.e.kind === "paper" && /^Repair order/i.test(x.e.text)) return;
       const last = items.at(-1);
       if (x.e.job && last?.kind === "jobs" && last.events[0]!.job!.ticketId === x.e.job.ticketId) last.events.push(x.e);
       else if (x.e.job) items.push({ kind: "jobs", events: [x.e] });

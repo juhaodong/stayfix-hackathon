@@ -265,7 +265,7 @@ function JobActions({ job }: { job: Job }) {
         {(phase === "booked" || phase === "accepted" || phase === "visit_ended" || phase === "on_the_way") && <B onClick={() => setForm(form === "time" ? null : "time")}>{job.eta ? "Change the time" : "Set a time"}</B>}
         {(phase === "accepted" || phase === "on_the_way" || phase === "visit_ended") && <B onClick={() => run({ kind: "status", ticketId: id, body: { to: "in_progress" } }, "On site")}>On site</B>}
         {phase === "on_site" && <B onClick={() => run({ kind: "visit_ended", ticketId: id, body: {} }, "The visit ended")}>Visit ended</B>}
-        {phase === "on_hold" && <B onClick={() => run({ kind: "status", ticketId: id, body: { to: job.assignee ? "acknowledged" : "todo" } }, "Back on")}>Back on</B>}
+        {phase === "on_hold" && <B onClick={() => run({ kind: "status", ticketId: id, body: { to: job.heldFrom && job.heldFrom !== "blocked" ? job.heldFrom : job.assignee ? "acknowledged" : "todo" } }, "Back on")}>Back on</B>}
         {phase !== "on_hold" && <B onClick={() => setForm(form === "hold" ? null : "hold")}>On hold…</B>}
         {phase !== "unassigned" && <B primary={phase === "on_site"} onClick={() => run({ kind: "status", ticketId: id, body: { to: "done" } }, job.department === "housekeeping" ? "Done" : "Fixed")}>{job.department === "housekeeping" ? "Mark as done" : "Mark as fixed"}</B>}
         <B onClick={() => run({ kind: "status", ticketId: id, body: { to: "cancelled" } }, "Cancelled")}>Cancel the job</B>
