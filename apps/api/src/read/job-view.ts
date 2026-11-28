@@ -258,6 +258,13 @@ export class JobViewService {
       .filter((b): b is Building & { lat: number; lng: number } => b.lat != null && b.lng != null && (!managerBuildings || managerBuildings.has(b.id)))
       .map((b) => ({ id: b.id, name: b.name, city: b.city, address: b.address, lat: b.lat, lng: b.lng }));
 
+    const inView = new Set(jobs.map((j) => j.id));
+    for (const j of jobs) {
+      if (j.parent && !inView.has(j.parent.id)) j.parent = null;
+      if (j.blocks && !inView.has(j.blocks.id)) j.blocks = null;
+      if (j.blockedBy && !inView.has(j.blockedBy.id)) j.blockedBy = null;
+      j.subJobs = j.subJobs?.filter((s) => inView.has(s.id));
+    }
     return {
       now: now.toISOString(),
       jobs: jobs.filter((j) => j.status !== "done"),

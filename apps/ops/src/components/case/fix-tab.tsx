@@ -122,7 +122,7 @@ export function FixTab({ d, withTop = true, inset = false, topPrimary = true }: 
  * The case's own actions under its work, always visible: close it, close it without an answer,
  * add a job, move the guest, estimate a cost, and whether the guest waits for the main job.
  */
-export function CaseActions({ d, onDialog }: { d: PanelCase; onDialog: (x: FixDialog) => void }) {
+export function CaseActions({ d, onDialog, withoutClose = false }: { d: PanelCase; onDialog: (x: FixDialog) => void; /** The guest's answer waits for a decision: closing goes through it. */ withoutClose?: boolean }) {
   const cmd = useCaseCommand();
   const closed = isClosed(d);
   const current = d.fix.steps.find((s) => s.state === "now" || s.state === "stuck") ?? d.fix.steps.find((s) => s.ticketId);
@@ -153,7 +153,7 @@ export function CaseActions({ d, onDialog }: { d: PanelCase; onDialog: (x: FixDi
   if (!(more.length > 0 || canClose || closeUnanswered || waitToggle !== null)) return null;
   return (
     <div className={TAB_ACTIONS}>
-      {canClose && (
+      {canClose && !withoutClose && (
         <TextButton
           disabled={cmd.isPending}
           onClick={() => cmd.mutate({ kind: "case_status", caseId: d.card.caseId, body: { to: "resolved" } }, { onSuccess: () => toast.success("The case is closed") })}
@@ -161,7 +161,7 @@ export function CaseActions({ d, onDialog }: { d: PanelCase; onDialog: (x: FixDi
           Close the case
         </TextButton>
       )}
-      {closeUnanswered && <CloseWithoutAnswer d={d} />}
+      {closeUnanswered && !withoutClose && <CloseWithoutAnswer d={d} />}
       {more.map((m) => (
         <QuietTextButton key={m.label} onClick={() => onDialog(m.open)}>
           {m.label}

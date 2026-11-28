@@ -123,6 +123,9 @@ export class TicketsService {
       const { em, emit } = u;
       const parent = input.parentId ? await em.findOne(TicketSchema, byIdOrKey(input.parentId), { populate: ["case"] }) : null;
       if (input.parentId && !parent) throw new NotFoundException(`No job ${input.parentId}`);
+      if (parent && !parent.case) throw new UnprocessableEntityException("A sub-job's parent must belong to a case.");
+      if (parent?.parentId) throw new UnprocessableEntityException("A sub-job cannot have sub-jobs of its own.");
+      if (parent && !OPEN_TICKET_STATUSES.includes(parent.status)) throw new UnprocessableEntityException(`${parent.key} is ${parent.status}: reopen it before adding a sub-job.`);
       if (parent && input.caseId && parent.case?.id !== input.caseId) throw new UnprocessableEntityException("A sub-job joins its parent's case.");
       const caseId =
         parent?.case?.id ??
@@ -336,7 +339,7 @@ export class TicketsService {
       else if (from === "blocked") t.heldFrom = null;
       if (input.to !== "todo" && input.to !== "acknowledged") t.visitEndedAt = null;
       emit(makeEvent("ticket.status_changed", actor, { ...keys(t), from, to: input.to, ...(hold ? { hold } : {}) }));
-      if (from === "in_progress" && input.to === "acknowledged") {
+      if (from === "in_progress" && input.to === "acknowledged" && t.team !== "guest_communication") {
         t.visitEndedAt = new Date();
         t.eta = null;
         t.etaMissedFor = null;

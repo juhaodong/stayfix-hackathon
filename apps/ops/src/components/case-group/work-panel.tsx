@@ -97,7 +97,7 @@ function WorkList({ d, jobs, more }: { d: PanelCase; jobs: Job[]; more: ReactNod
         </ul>
         {!closed && (
           <div className="mt-2">
-            <CaseActions d={d} onDialog={setDialog} />
+            <CaseActions d={d} onDialog={setDialog} withoutClose={decision?.kind === "guest_answered"} />
           </div>
         )}
       </section>
@@ -237,7 +237,7 @@ function SubJobs({ d, job }: { d: PanelCase; job: Job }) {
           </li>
         ))}
       </ul>
-      {!isClosed(d) &&
+      {!isClosed(d) && !job.parentId && job.status !== "done" && job.status !== "cancelled" &&
         (adding ? (
           <div className="flex flex-col gap-2 rounded-2xl border border-border p-4">
             <input autoFocus className={FIELD} placeholder="What needs doing" value={title} onChange={(e) => setTitle(e.target.value)} aria-label="What needs doing" />
@@ -312,6 +312,7 @@ function JobActions({ job, openChildren }: { job: Job; openChildren: Job[] }) {
   const run = (c: Parameters<typeof cmd.mutate>[0], done: string) => cmd.mutate(c, { onSuccess: () => (setForm(null), toast.success(done)) });
   const id = job.ticketId;
   const phase = job.phase?.phase;
+  const owner = phase === "on_hold" && (job.hold?.kind === "owner" || job.phase?.label === "Waiting for the owner's OK");
   const B = ({ children, onClick, primary }: { children: ReactNode; onClick: () => void; primary?: boolean }) => {
     const C = primary ? PrimaryButton : QuietButton;
     return (
@@ -323,7 +324,7 @@ function JobActions({ job, openChildren }: { job: Job; openChildren: Job[] }) {
   if (job.status === "done" || job.status === "cancelled") {
     return (
       <div className="flex flex-wrap gap-2">
-        <B onClick={() => run({ kind: "status", ticketId: id, body: { to: "todo" } }, "Brought back")}>Bring back</B>
+        <B onClick={() => run({ kind: "reopen", ticketId: id, body: {} }, "Brought back")}>Bring back</B>
       </div>
     );
   }
@@ -335,9 +336,10 @@ function JobActions({ job, openChildren }: { job: Job; openChildren: Job[] }) {
         {(phase === "booked" || phase === "accepted" || phase === "visit_ended" || phase === "on_the_way") && <B onClick={() => setForm(form === "time" ? null : "time")}>{job.eta ? "Change the time" : "Set a time"}</B>}
         {(phase === "accepted" || phase === "on_the_way" || phase === "visit_ended") && <B onClick={() => run({ kind: "status", ticketId: id, body: { to: "in_progress" } }, "On site")}>On site</B>}
         {phase === "on_site" && <B onClick={() => run({ kind: "visit_ended", ticketId: id, body: {} }, "The visit ended")}>Visit ended</B>}
-        {phase === "on_hold" && <B onClick={() => run({ kind: "status", ticketId: id, body: { to: job.heldFrom && job.heldFrom !== "blocked" ? job.heldFrom : job.assignee ? "acknowledged" : "todo" } }, "Back on")}>Back on</B>}
+        {owner && <span className="self-center text-base text-muted-foreground">Waits for the owner's OK: it goes on when they answer.</span>}
+        {phase === "on_hold" && !owner && <B onClick={() => run({ kind: "status", ticketId: id, body: { to: job.heldFrom && job.heldFrom !== "blocked" ? job.heldFrom : job.assignee ? "acknowledged" : "todo" } }, "Back on")}>Back on</B>}
         {phase !== "on_hold" && <B onClick={() => setForm(form === "hold" ? null : "hold")}>On hold…</B>}
-        {phase !== "unassigned" && <B primary={phase === "on_site"} onClick={() => (openChildren.length ? setForm("close") : run({ kind: "status", ticketId: id, body: { to: "done" } }, job.department === "housekeeping" ? "Done" : "Fixed"))}>{job.department === "housekeeping" ? "Mark as done" : "Mark as fixed"}</B>}
+        {phase !== "unassigned" && !owner && <B primary={phase === "on_site"} onClick={() => (openChildren.length ? setForm("close") : run({ kind: "status", ticketId: id, body: { to: "done" } }, job.department === "housekeeping" ? "Done" : "Fixed"))}>{job.department === "housekeeping" ? "Mark as done" : "Mark as fixed"}</B>}
         <B onClick={() => run({ kind: "status", ticketId: id, body: { to: "cancelled" } }, "Cancelled")}>Cancel the job</B>
       </div>
       {form === "time" && (
@@ -372,14 +374,13 @@ function HoldForm({ busy, onHold }: { busy: boolean; onHold: (h: Hold) => void }
   const hold: Hold | null =
     kind === "part" ? (part.trim() ? { kind, part: part.trim(), orderedBy: by.trim() || null, arrives: arrives || null } : null)
     : kind === "job" ? (key.trim() ? { kind, ticketKey: key.trim() } : null)
-    : kind === "owner" ? { kind }
     : text.trim() ? { kind, text: text.trim() } : null;
   return (
     <div className="flex flex-col gap-2 rounded-2xl border border-border p-4">
       <div role="radiogroup" aria-label="What it waits for" className="flex flex-wrap gap-2">
-        {(["part", "job", "owner", "other"] as const).map((k) => (
+        {(["part", "job", "other"] as const).map((k) => (
           <button key={k} type="button" role="radio" aria-checked={kind === k} onClick={() => setKind(k)} className={cn("h-8 cursor-pointer rounded-xl border border-input px-3 text-sm", kind === k ? "bg-muted font-medium" : "text-muted-foreground")}>
-            {k === "part" ? "A part" : k === "job" ? "Another job" : k === "owner" ? "The owner's OK" : "Something else"}
+            {k === "part" ? "A part" : k === "job" ? "Another job" : "Something else"}
           </button>
         ))}
       </div>
