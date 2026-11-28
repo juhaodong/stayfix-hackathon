@@ -80,13 +80,32 @@ const steps = {
     const tally = Object.entries(COLORS)
       .map(([label, color]) => ({ label, color, count: list.filter((r) => verdictOf(r) === label).length }))
       .filter((x) => x.count > 0);
-    const length = Number(execFileSync("ffprobe", ["-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", grid]).toString());
     const runSeconds = 9;
-    const speed = Math.max(1, Math.round(length / runSeconds));
-    execFileSync("ffmpeg", ["-loglevel", "error", "-y", "-i", grid, "-vf", `setpts=PTS/${speed},fps=30,scale=1920:1080:force_original_aspect_ratio=decrease,pad=1920:1080:(ow-iw)/2:(oh-ih)/2:color=0x181818`, "-an", "-c:v", "libx264", "-crf", "16", "-pix_fmt", "yuv420p", path.join(PUBLIC, "tests.mp4")]);
-    const props = { file: "tests.mp4", situations: list.length, speed, tally, tallyFrom: runSeconds, seconds: runSeconds + 4 };
+    const HOLD = 2;
+    const runDir = path.dirname(summary);
+    const probe = (f) => Number(execFileSync("ffprobe", ["-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", f]).toString());
+    // Each situation's own recording, without the simulator's banner (its verdict strip fills a tile): the
+    // clip draws a small label and a small verdict badge of its own.
+    const recordings = list.map((r) => ({ r, file: path.join(runDir, `${r.id}.webm`) }));
+    const tiled = recordings.every((x) => /^S\d+$/.test(x.r.id) && fs.existsSync(x.file));
+    const longest = tiled ? Math.max(...recordings.map((x) => probe(x.file))) : probe(grid);
+    const speed = Math.max(1, Math.round(longest / runSeconds));
+    const total = runSeconds + HOLD;
+    let tiles = [];
+    if (tiled) {
+      tiles = recordings.map(({ r, file }) => {
+        const name = `tile-${r.id}.mp4`;
+        execFileSync("ffmpeg", ["-loglevel", "error", "-y", "-i", file, "-vf", `crop=iw:ih-80:0:80,setpts=PTS/${speed},fps=30,tpad=stop_mode=clone:stop_duration=${total}`, "-t", String(total), "-an", "-c:v", "libx264", "-crf", "18", "-pix_fmt", "yuv420p", path.join(PUBLIC, name)]);
+        return { file: name, label: `${r.id} · ${r.title}`, verdict: verdictOf(r), endAt: Math.min(runSeconds, probe(file) / speed) };
+      });
+    } else {
+      execFileSync("ffmpeg", ["-loglevel", "error", "-y", "-i", grid, "-vf", `setpts=PTS/${speed},fps=30,scale=1920:1080:force_original_aspect_ratio=decrease,pad=1920:1080:(ow-iw)/2:(oh-ih)/2:color=0x181818,tpad=stop_mode=clone:stop_duration=${HOLD}`, "-an", "-c:v", "libx264", "-crf", "16", "-pix_fmt", "yuv420p", path.join(PUBLIC, "tests.mp4")]);
+    }
+    // The tiles' badges already show every verdict; the tally card is only added on request.
+    const withTally = process.env.VIDEO_TESTS_TALLY === "1";
+    const props = { file: "tests.mp4", tiles, situations: list.length, speed, tally: withTally ? tally : [], tallyFrom: runSeconds, seconds: runSeconds + (withTally ? 4 : HOLD) };
     video("ParallelTests", "parallel-tests", props);
-    still("ParallelTests", "parallel-tests-tally", props, (runSeconds + 3) * 30);
+    still("ParallelTests", withTally ? "parallel-tests-tally" : "parallel-tests-end", props, (runSeconds + (withTally ? 3 : HOLD - 0.5)) * 30);
     still("ParallelTests", "parallel-tests-running", props, Math.round(runSeconds * 0.5 * 30));
   },
 };
