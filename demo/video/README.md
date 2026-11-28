@@ -50,7 +50,7 @@ left (`stack.sh restore`) → `out/beats/<beat>/<beat>.{guest,ops,field}.mp4`.
 Every script shot is one continuous take of the real apps, only sped up, never cut:
 
 ```bash
-node demo/video/rec/shots.mjs          # shots 2–6: shots 3–5 chain the story's beats in one take each; shot 6 runs on the live console
+node demo/video/rec/shots.mjs          # shots 2–6: shots 3–5 chain the story's beats in one take each; shot 6 runs on the live console (it never resets it unless VIDEO_LIVE_RESET=1)
 node demo/video/rec/shots.mjs s5       # re-take one shot from the state the shot before left
 pnpm --filter @stayfix/demo-video live # plan, render, mix → out/stayfix-live.mp4 (+ 720p)
 ```
