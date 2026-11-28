@@ -29,8 +29,6 @@ export const amenityRequest: Playbook = {
     how:
       "Answer it yourself from stay.unit.equipment, stay.unit.appliances, stay.unit.houseRules and stay.unit.faqs; open no case and call no colleague. Listed and working: say where it is. Not listed: say kindly that this apartment does not have it and that we cannot add it for this stay, and offer what is there instead (something listed that does the job, the Wi-Fi for streaming on their own device) or a place nearby (stay.unit.nearby, look_up_knowledge). Never say a colleague will check or follow up.",
     fault: "The listing has it and it is missing, broken or not operational: that is a fault: open a case with the playbook that fits, else other.",
-    rulesReply: "I'm sorry, this apartment doesn't have that, and we can't add it for this stay. If something that is listed is missing or broken, tell me and I'll get it sorted.",
-    items: ITEMS,
   },
   escalateWhen: [{ kind: "guest_requests_human" }],
   tickets: [
