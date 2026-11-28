@@ -20,7 +20,7 @@ const SELECTORS = {
   send: "form button[type=submit]",
 };
 
-const chatUrl = (base: string, code: string) => `${base}/chat?r=${encodeURIComponent(code)}`;
+const chatUrl = (base: string, reservationId: string) => `${base}/chat?r=${encodeURIComponent(reservationId)}`;
 
 const TONES: Record<Tone, string> = { run: "#1f2937", event: "#7c3aed", pass: "#15803d", partial: "#b45309", fail: "#b91c1c", fallback: "#b91c1c" };
 
@@ -60,7 +60,7 @@ export class GuestAppDriver implements GuestDriver {
     await this.context.addInitScript(BANNER_SCRIPT);
     this.page = await this.context.newPage();
     if (this.o.place) await this.o.place(this.page).catch(() => undefined);
-    await this.page.goto(chatUrl(this.o.guestUrl, stay.code));
+    await this.page.goto(chatUrl(this.o.guestUrl, stay.reservationId));
     await this.page.locator(SELECTORS.ready).waitFor({ timeout: 30_000 });
   }
 

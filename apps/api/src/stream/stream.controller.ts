@@ -20,7 +20,7 @@ export class StreamController {
   /** What the guest app loads on (re)connect before following /stream/conversations/:id. */
   @Get("conversations/:id/guest-snapshot")
   @Access.owns("conversation", "id", "guest conversation")
-  @Access.guest("the guest's own conversation as the guest sees it")
+  @Access.guestOf("the guest's own conversation as the guest sees it")
   guestSnapshot(@Param("id") id: string) {
     return this.streams.guestSnapshot(id);
   }
@@ -61,7 +61,7 @@ export class StreamController {
    */
   @Sse("conversations/:id")
   @Access.owns("conversation")
-  @Access.guest("the guest audience only, for the guest's own conversation; `audience=staff` needs a colleague")
+  @Access.guestOf("the guest audience only, for the guest's own conversation; `audience=staff` needs a colleague")
   async conversation(@Param("id") id: string, @Req() req: Request, @Query("audience") audience = "guest"): Promise<Observable<MessageEvent>> {
     // The raw events (team notes, jobs, teams) only for a colleague: an EventSource sends `?staff=`.
     if (audience === "staff" && !staffIdOf(req)) throw new UnauthorizedException("Sign in as a colleague to follow the team's stream");

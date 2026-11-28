@@ -20,7 +20,8 @@ export type Caller = { speaker: "guest"; id: string; name: string } | { speaker:
 
 /** Who may open a call socket for a conversation: the guest of its stay, or a colleague who may answer that guest. */
 export interface CallGate {
-  guest(conversationId: string): Promise<Caller | null>;
+  /** `token`: the guest-session token, which must be this conversation's. */
+  guest(conversationId: string, token: string): Promise<Caller | null>;
   staff(conversationId: string, staffId: string): Promise<Caller | null>;
 }
 

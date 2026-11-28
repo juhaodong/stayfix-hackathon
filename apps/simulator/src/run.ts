@@ -99,7 +99,7 @@ export async function runSituation(args: { driver: GuestDriver; opts: Options; a
       result.events.push({ at: startedAt, kind: "setup", by: "simulator", text: `${held.staffName ?? "A colleague"} held the chat (${held.mode})`, outcome: ok ? "fired" : "skipped", note: ok ? "handed back to Fixie" : "could not hand it back" });
     }
 
-    await driver.open({ code: stay.code, conversationId, title: `${s.id} · ${s.title}` });
+    await driver.open({ code: stay.code, reservationId: stay.reservationId, conversationId, token: stay.session.token, title: `${s.id} · ${s.title}` });
     await say(`${persona.guestName} · booking ${stay.code} · starting`);
 
     const events = [...s.whatCanStillHappen].sort((a, b) => a.at.localeCompare(b.at));

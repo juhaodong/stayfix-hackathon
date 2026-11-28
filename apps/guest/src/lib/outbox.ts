@@ -1,6 +1,6 @@
 import type { GuestChip, GuestSnapshot, Message } from "@stayfix/contracts";
 import { useEffect, useRef, useSyncExternalStore } from "react";
-import { API_URL, api } from "./api";
+import { API_URL, api, guestHeaders } from "./api";
 import type { PendingPhoto } from "./photo";
 
 /**
@@ -264,7 +264,7 @@ async function send(conv: string, queued: OutboxItem): Promise<void> {
       // The same key on every try of this message. The chat endpoint is a stream, which the
       // api's idempotency interceptor does not replay: the stored-copy check above is what keeps a
       // message from going twice.
-      headers: { "content-type": "application/json", "idempotency-key": item.id },
+      headers: { "content-type": "application/json", "idempotency-key": item.id, ...guestHeaders() },
       body: JSON.stringify({
         id: conv,
         trigger: "submit-message",
