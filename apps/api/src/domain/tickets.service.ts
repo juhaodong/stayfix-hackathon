@@ -326,6 +326,10 @@ export class TicketsService {
         t.eta = null;
         t.etaMissedFor = null;
       }
+      if (from === "blocked" && OPEN_TICKET_STATUSES.includes(input.to) && t.hold?.kind === "job") {
+        const waits = await em.findOne(TicketSchema, { parentId: t.id, blocksParent: true, status: { $in: [...OPEN_TICKET_STATUSES] } }, { fields: ["key"], orderBy: { createdAt: "asc" } });
+        if (waits) throw new UnprocessableEntityException(`${t.key} waits for ${waits.key}: finish or cancel it first.`);
+      }
       const hold = input.to === "blocked" ? await this.holdOf(input.hold, t, em) : undefined;
       t.hold = hold ?? null;
       if (input.to === "blocked") t.heldFrom = from;
@@ -350,6 +354,16 @@ export class TicketsService {
     if (!other || (await managerOfTicket(em, other)) !== (await managerOfTicket(em, t))) throw new NotFoundException(`No job ${hold.ticketKey}`);
     if (other.id === t.id) throw new BadRequestException("A job cannot wait for itself");
     return { kind: "job", ticketKey: other.key, ticketId: other.id };
+  }
+
+  /** A job on hold for another job now waits for a different one (the first still open). */
+  async waitForOtherJob(id: string, ticketKey: string, actor: C.Actor, uow?: Uow): Promise<C.Ticket> {
+    return this.mutate(id, uow, async (t, emit, em) => {
+      if (t.status !== "blocked" || t.hold?.kind !== "job") return;
+      const hold = await this.holdOf({ kind: "job", ticketKey }, t, em);
+      t.hold = hold ?? null;
+      emit(makeEvent("ticket.comment", actor, { ...keys(t), text: `Now waits for ${ticketKey}.`, internal: true }));
+    });
   }
 
   /** The person leaves with the job still open: it stays as it is, and every surface says the visit ended. */

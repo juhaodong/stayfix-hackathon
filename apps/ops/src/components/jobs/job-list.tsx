@@ -39,9 +39,12 @@ export function JobList({
   const [doneOpen, setDoneOpen] = useState(false);
   const all = [...jobs, ...doneToday];
   const byId = new Map(all.map((j) => [j.id, j]));
-  const nestedChild = (j: Job) => subJobs === "nested" && !!j.parent && byId.has(j.parent.id);
+  const nestedChild = (j: Job) => {
+    const parent = j.parent && byId.get(j.parent.id);
+    return subJobs === "nested" && !!parent && (parent.status !== "done" || j.status === "done");
+  };
   const shown = (j: Job) => !(subJobs === "hidden" && j.parent);
-  const children = (p: Job) => (subJobs === "nested" ? all.filter((c) => c.parent?.id === p.id) : []);
+  const children = (p: Job) => (subJobs === "nested" ? all.filter((c) => c.parent?.id === p.id && (p.status !== "done" || c.status === "done")) : []);
   const rows = (list: Job[]) =>
     list
       .filter((j) => shown(j) && !nestedChild(j))

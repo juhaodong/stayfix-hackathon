@@ -43,6 +43,8 @@ export class SubJobsReaction {
     const first = blocking[0];
     if (first && parent.status !== "blocked") {
       await this.tickets.changeStatus(parent.id, { to: "blocked", hold: { kind: "job", ticketKey: first.key } }, system);
+    } else if (first && parent.hold?.kind === "job" && parent.hold.ticketId !== first.id) {
+      await this.tickets.waitForOtherJob(parent.id, first.key, system);
     } else if (!first && parent.status === "blocked" && parent.hold?.kind === "job") {
       const back: TicketStatus = parent.heldFrom && parent.heldFrom !== "blocked" ? parent.heldFrom : parent.assignee ? "acknowledged" : "todo";
       await this.tickets.changeStatus(parent.id, { to: back }, system);
