@@ -4,6 +4,7 @@ import { useLocation } from "@tanstack/react-router";
 import { useEffect, useSyncExternalStore, type ReactNode } from "react";
 
 import { AppSidebar } from "@/components/app-sidebar";
+import { CasesRail } from "@/components/groups/group-list";
 import { RightPanel } from "@/components/case/right-panel";
 import { groupName } from "@/lib/format";
 import { leftPanelName } from "@/lib/nav";
@@ -120,7 +121,11 @@ export function Shell({ children }: { children: ReactNode }) {
         <MoneyHolds />
         <div className="flex min-h-0 flex-1 gap-3">
           {panel.view === "case" ? (
-            <Rail side="left" name={leftPanelName(pathname)} hint="Show it next to the case" onOpen={() => panel.expand(undefined)} />
+            list ? (
+              <CasesRail onExpand={() => panel.expand(undefined)} />
+            ) : (
+              <Rail side="left" name={leftPanelName(pathname)} hint="Show it next to the case" onOpen={() => panel.expand(undefined)} />
+            )
           ) : (
             <PanelCard
               name="left"

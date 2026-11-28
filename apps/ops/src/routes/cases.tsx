@@ -155,7 +155,7 @@ function Cases() {
       )}
       {/* The menu names the filter (or "No such team"); the page says only that there is nothing. */}
       {nothing && <div className="px-10">{filter || search.teamId ? <BoardEmpty title="None right now" /> : <BoardEmpty />}</div>}
-      {data && !nothing && <GroupList rows={rows} isOpen={isOpen} onOpen={open} />}
+      {data && !nothing && <GroupList rows={rows} me={ME.id} isOpen={isOpen} onOpen={open} />}
     </>
   );
 }
