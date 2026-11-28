@@ -14,6 +14,7 @@ import { ORGANISATION_ID } from "@stayfix/contracts";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { AppModule, HTTP_GLOBALS } from "../src/app.module.js";
 import { currentSecret } from "../src/domain/access-codes.js";
+import { signGuestToken } from "../src/domain/guest-token.js";
 import { DocumentsModule } from "../src/documents/documents.module.js";
 import { DomainModule } from "../src/domain/domain.module.js";
 import { AttachmentSchema, CaseSchema, MessageSchema, UnitSchema } from "../src/entities/index.js";
@@ -231,9 +232,11 @@ describe("the sweep's worst cases, without headers", () => {
 });
 
 describe("the guest app's routes serve only what its guest may see", () => {
-  it("the guest snapshot of their own conversation, never a team note", async () => {
+  it("the guest snapshot of their own conversation with its signed session, never a team note", async () => {
     await services(orm).conversations.post(conversationId, { role: "staff", text: "TEAM ONLY: check the boiler's warranty", audience: "team" }, { type: "staff", staffId: LENA_ID, name: "Lena Hartmann" });
-    const r = await call("GET", `/stream/conversations/${conversationId}/guest-snapshot`, NOBODY);
+    expect((await call("GET", `/stream/conversations/${conversationId}/guest-snapshot`, NOBODY)).status).toBe(401);
+    const { token } = signGuestToken({ conversationId, reservationId: "rsv-000000000000" }, "session");
+    const r = await call("GET", `/stream/conversations/${conversationId}/guest-snapshot`, { "x-guest-token": token });
     expect(r.status).toBe(200);
     expect(r.text).not.toContain("TEAM ONLY");
   });
