@@ -3,8 +3,8 @@ import { roomOf } from "./room.js";
 import { MONEY_LEAD_KINDS } from "./people.js";
 import { LockMode } from "@mikro-orm/core";
 import { EntityManager } from "@mikro-orm/postgresql";
-import { BadRequestException, ForbiddenException, Injectable, UnprocessableEntityException } from "@nestjs/common";
-import { OPEN_TICKET_STATUSES, TICKET_TRANSITIONS } from "@stayfix/contracts";
+import { BadRequestException, ForbiddenException, Injectable, NotFoundException, UnprocessableEntityException } from "@nestjs/common";
+import { OPEN_TICKET_STATUSES, TICKET_TRANSITIONS, holdText } from "@stayfix/contracts";
 import type * as C from "@stayfix/contracts";
 import { CaseSchema, ConversationSchema, DecisionSchema, EventSchema, ReservationChargeSchema, ReservationSchema, PersonSchema, TeamMemberSchema, TicketSchema, UnitSchema, type Person, type Ticket } from "../entities/index.js";
 import { DocumentSchema } from "../documents/document.entity.js";
@@ -300,7 +300,7 @@ export class TicketsService {
   }
 
   private async applyStatus(id: string, input: C.ChangeTicketStatus, actor: C.Actor, uow?: Uow): Promise<C.Ticket> {
-    return this.mutate(id, uow, (t, emit) => {
+    return this.mutate(id, uow, async (t, emit, em) => {
       const from = t.status;
       if (from === input.to) return;
       if (!TICKET_TRANSITIONS[from].includes(input.to)) {
@@ -312,8 +312,36 @@ export class TicketsService {
         t.eta = null;
         t.etaMissedFor = null;
       }
-      emit(makeEvent("ticket.status_changed", actor, { ...keys(t), from, to: input.to }));
-      if (input.reason) emit(makeEvent("ticket.comment", actor, { ...keys(t), text: input.reason, internal: true }));
+      const hold = input.to === "blocked" ? await this.holdOf(input.hold, t, em) : undefined;
+      t.hold = hold ?? null;
+      if (input.to === "blocked") t.heldFrom = from;
+      else if (from === "blocked") t.heldFrom = null;
+      if (input.to !== "todo" && input.to !== "acknowledged") t.visitEndedAt = null;
+      emit(makeEvent("ticket.status_changed", actor, { ...keys(t), from, to: input.to, ...(hold ? { hold } : {}) }));
+      const reason = input.reason ?? (hold ? holdText(hold) : undefined);
+      if (reason) emit(makeEvent("ticket.comment", actor, { ...keys(t), text: reason, internal: true }));
+    });
+  }
+
+  /** A hold on another job names that job by key; it must be a different job, and the id is filled in. */
+  private async holdOf(hold: C.Hold | undefined, t: Ticket, em: EntityManager): Promise<C.Hold | undefined> {
+    if (hold?.kind !== "job") return hold;
+    const other = await em.findOne(TicketSchema, byIdOrKey(hold.ticketKey), { fields: ["id", "key"] });
+    if (!other) throw new NotFoundException(`No job ${hold.ticketKey}`);
+    if (other.id === t.id) throw new BadRequestException("A job cannot wait for itself");
+    return { kind: "job", ticketKey: other.key, ticketId: other.id };
+  }
+
+  /** The person leaves with the job still open: it stays as it is, and every surface says the visit ended. */
+  async endVisit(id: string, input: C.EndVisit, actor: C.Actor, uow?: Uow): Promise<C.Ticket> {
+    return this.mutate(id, uow, (t, emit) => {
+      if (!OPEN_TICKET_STATUSES.includes(t.status)) throw new BadRequestException(`Ticket ${t.key} is ${t.status}`);
+      if (t.status === "in_progress") {
+        emit(makeEvent("ticket.status_changed", actor, { ...keys(t), from: t.status, to: "acknowledged" }));
+        t.status = "acknowledged";
+      }
+      t.visitEndedAt = new Date();
+      emit(makeEvent("ticket.visit_ended", actor, { ...keys(t), note: input.note?.trim() || null }));
     });
   }
 

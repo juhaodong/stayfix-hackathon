@@ -4,6 +4,7 @@ export * from "./team.js";
 export * from "./conversation.js";
 export * from "./case.js";
 export * from "./ticket.js";
+export * from "./job-phase.js";
 export * from "./events.js";
 export * from "./commands.js";
 export * from "./stream.js";

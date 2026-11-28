@@ -1,5 +1,5 @@
 import { defineEntity, p, type InferEntity } from "@mikro-orm/core";
-import type { Actor, PlanDepartment, CaseStatus, DecisionKind, DecisionStatus, HandoverKind, PlaybookProgress, Priority, Severity, SuggestedChange, SuggestionStatus, TeamKind, TicketScope, TicketStatus } from "@stayfix/contracts";
+import type { Actor, PlanDepartment, CaseStatus, DecisionKind, DecisionStatus, HandoverKind, Hold, PlaybookProgress, Priority, Severity, SuggestedChange, SuggestionStatus, TeamKind, TicketScope, TicketStatus } from "@stayfix/contracts";
 import { PersonSchema } from "./people.js";
 import { UnitSchema } from "./places.js";
 import { ConversationSchema } from "./rooms.js";
@@ -94,6 +94,12 @@ export const TicketSchema = defineEntity({
     /** Who the plan gives it to, by name (a cleaner, a technician company). */
     assignees: p.json<string[]>().default([]),
     reservation: () => p.manyToOne(ReservationSchema).nullable(),
+    /** On hold: what it waits for. */
+    hold: p.json<Hold>().nullable(),
+    /** The status it had when put on hold, to go back to when what it waits for is done. */
+    heldFrom: p.string().$type<TicketStatus>().nullable(),
+    /** The person left with it still open; cleared when the work starts again or ends. */
+    visitEndedAt: p.datetime().nullable(),
     createdBy: p.json<Actor>(),
     createdAt: p.datetime().onCreate(() => new Date()),
     updatedAt: p.datetime().onCreate(() => new Date()).onUpdate(() => new Date()),

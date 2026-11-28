@@ -4,6 +4,7 @@ import { ConversationMode, MessageRole } from "./conversation.js";
 import { DecisionKind } from "./decision.js";
 import { DocumentStatus } from "./document.js";
 import { SuggestionStatus } from "./suggestion.js";
+import { Hold } from "./job-phase.js";
 import { Actor, HandoverKind, Priority, TicketScope, TicketStatus } from "./ticket.js";
 
 /**
@@ -102,7 +103,11 @@ export const DomainEvent = z.discriminatedUnion("type", [
     to: TicketStatus,
     /** Why, when the system knows it: reopened because the guest said it is not fixed. */
     cause: z.enum(["guest_not_fixed"]).optional(),
+    /** Put on hold: what it waits for. */
+    hold: Hold.optional(),
   }),
+  /** The person left with the job still open (the work goes on another visit); the status stays. */
+  z.object({ ...base, type: z.literal("ticket.visit_ended"), ...ticketKeys, note: z.string().nullable() }),
   z.object({ ...base, type: z.literal("ticket.priority_changed"), ...ticketKeys, from: Priority, to: Priority }),
   z.object({ ...base, type: z.literal("ticket.scope_changed"), ...ticketKeys, from: TicketScope, to: TicketScope, reason: z.string() }),
   z.object({ ...base, type: z.literal("ticket.eta_set"), ...ticketKeys, eta: z.iso.datetime() }),

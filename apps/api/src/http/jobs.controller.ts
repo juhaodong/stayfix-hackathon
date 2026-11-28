@@ -100,6 +100,15 @@ export class JobsController {
     return this.view((await this.tickets.assign(key, parse(C.AssignTicket, body), actor)).id);
   }
 
+  /** The person leaves with the job still open (it goes on another visit). */
+  @Post("jobs/:key/visit-ended")
+  @HttpCode(200)
+  @Access.owns("ticket", "key", "job")
+  @Access.external("a job given to them")
+  async visitEnded(@Param("key") key: string, @Body() body: unknown, @CurrentActor() actor: C.Actor) {
+    return this.view((await this.tickets.endVisit(key, parse(C.EndVisit, body ?? {}), actor)).id);
+  }
+
   @Post("jobs/:key/set-eta")
   @HttpCode(200)
   @Access.owns("ticket", "key", "job")

@@ -2,6 +2,7 @@ import { z } from "zod";
 import { CaseStatus, Severity } from "./case.js";
 import { ConversationMode, MessageAudience } from "./conversation.js";
 import { TeamKind } from "./team.js";
+import { Hold } from "./job-phase.js";
 import { HandoverKind, Priority, TicketScope, TicketStatus } from "./ticket.js";
 
 /** Inputs to the api's write endpoints. Validated in the browser and again in the api. */
@@ -26,7 +27,10 @@ export type CreateTicket = z.infer<typeof CreateTicket>;
 export const SetGuestFacing = z.object({ guestFacing: z.boolean() });
 export type SetGuestFacing = z.infer<typeof SetGuestFacing>;
 
-export const ChangeTicketStatus = z.object({ to: TicketStatus, reason: z.string().optional() });
+export const ChangeTicketStatus = z.object({ to: TicketStatus, reason: z.string().optional(), hold: Hold.optional() });
+
+export const EndVisit = z.object({ note: z.string().trim().max(1000).optional() });
+export type EndVisit = z.infer<typeof EndVisit>;
 export type ChangeTicketStatus = z.infer<typeof ChangeTicketStatus>;
 /**
  * `POST /jobs/:key/move`: a status change; on hold it may carry what the fix costs,

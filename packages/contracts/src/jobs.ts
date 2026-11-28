@@ -3,6 +3,7 @@ import { z } from "zod";
 import { BoardScope } from "./console.js";
 import { TeamKind } from "./team.js";
 import { Priority, TicketStatus } from "./ticket.js";
+import { JobPhaseView } from "./job-phase.js";
 
 /**
  * The Board page: every job (ticket) as a card in a column by its state, and the same jobs
@@ -55,6 +56,8 @@ export const BoardJob = z.object({
   guestWaitingSince: z.iso.datetime().nullable(),
   /** On hold: the reason given (null when none was given). */
   holdReason: z.string().nullable(),
+  /** The phase every surface names the job by (`jobPhase`). */
+  phase: JobPhaseView.optional(),
   doneAt: z.iso.datetime().nullable(),
   /** Who runs the apartment (Arbio, or a partner such as Isar Homes). */
   manager: z.object({ id: z.string(), name: z.string() }).nullable(),

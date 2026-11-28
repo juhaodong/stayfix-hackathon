@@ -43,7 +43,8 @@ names or contacts.
   limit, a lead on a refund above the manager's limit.
 - Nothing changes a case or job except a **DomainEvent** (`packages/contracts/src/events.ts`), stored
   append-only in `domain_event`. Timelines, the room's team lines and the guest's status line read that log.
-- Ticket status moves follow `TICKET_TRANSITIONS` in `@stayfix/contracts`.
+- Ticket status moves follow `TICKET_TRANSITIONS` in `@stayfix/contracts`. Every surface names a job by
+  `jobPhase` (`contracts/job-phase.ts`); a hold carries what it waits for (`Hold`: part, job, owner, other).
 - Every domain event type has a row in `EVENT_SUBJECT` (`http/access.ts`); a test checks the table.
 
 ## api conventions

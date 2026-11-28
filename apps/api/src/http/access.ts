@@ -172,6 +172,7 @@ export const EVENT_SUBJECT = {
   "ticket.eta_set": "ticket",
   "ticket.due_set": "ticket",
   "ticket.eta_missed": "ticket",
+  "ticket.visit_ended": "ticket",
   "ticket.assigned": "ticket",
   "ticket.comment": "ticket",
   "ticket.guest_facing_changed": "ticket",
