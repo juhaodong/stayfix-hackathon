@@ -13,6 +13,32 @@ permissions:
   contents: read
 
 jobs:
+  changes:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      pull-requests: read
+    outputs:
+      api: ${{ steps.filter.outputs.api }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: dorny/paths-filter@ceb8a2b8f2d89434be7ff52d3de7ec3738c5cc9d # v4.0.3
+        id: filter
+        with:
+          filters: |
+            api:
+              - 'apps/api/**'
+              - 'packages/**'
+              - 'data/**'
+              - 'deploy/**'
+              - 'pnpm-lock.yaml'
+              - 'package.json'
+              - '.nvmrc'
+              - '.github/workflows/ci.yml'
+
   check:
     runs-on: ubuntu-latest
     timeout-minutes: 30
@@ -22,6 +48,8 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+          # A pull request checks only the packages it changes (and what depends on them): turbo needs the base's history.
+          fetch-depth: ${{ github.event_name == 'pull_request' && '0' || '1' }}
       - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
@@ -33,10 +61,27 @@ jobs:
           key: turbo-${{ runner.os }}-${{ github.sha }}
           restore-keys: turbo-${{ runner.os }}-
       - run: pnpm install --frozen-lockfile --filter "!@stayfix/demo-video"
-      - run: pnpm typecheck --cache-dir=.turbo
-      - run: pnpm build --cache-dir=.turbo
+      - name: Scope to the changed packages
+        id: scope
+        if: github.event_name == 'pull_request'
+        env:
+          BASE: ${{ github.base_ref }}
+        run: |
+          if git merge-base "origin/$BASE" HEAD > /dev/null 2>&1; then
+            echo "filter=--filter=...[origin/$BASE]" >> "$GITHUB_OUTPUT"
+          else
+            echo "No merge base with origin/$BASE: checking every package."
+          fi
+      - run: pnpm typecheck --cache-dir=.turbo $SCOPE
+        env:
+          SCOPE: ${{ steps.scope.outputs.filter }}
+      - run: pnpm build --cache-dir=.turbo $SCOPE
+        env:
+          SCOPE: ${{ steps.scope.outputs.filter }}
 
   api-image:
+    needs: changes
+    if: github.event_name == 'push' || needs.changes.outputs.api == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
