@@ -1,4 +1,6 @@
 import { mkdirSync, mkdtempSync, writeFileSync } from "node:fs";
+import { DemoController } from "../src/seed/demo.controller.js";
+import { markScene } from "../src/seed/seed-state.js";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
@@ -30,8 +32,8 @@ afterAll(async () => {
 
 describe("frozen situations", () => {
   it("seed fine from an empty or missing folder", async () => {
-    expect(await restoreReplays(orm, { timezone: pack.meta.timezone, dir: folder({}) })).toEqual({ restored: [], skipped: [] });
-    expect(await restoreReplays(orm, { timezone: pack.meta.timezone, dir: pathToFileURL("/nonexistent-replays/") })).toEqual({ restored: [], skipped: [] });
+    expect(await restoreReplays(orm, { timezone: pack.meta.timezone, dir: folder({}) })).toEqual({ restored: [], skipped: [], already: [] });
+    expect(await restoreReplays(orm, { timezone: pack.meta.timezone, dir: pathToFileURL("/nonexistent-replays/") })).toEqual({ restored: [], skipped: [], already: [] });
   });
 
   it("put the rows back ending just before now, their spacing kept, and skip a stay the pack does not have or a file that does not parse", async () => {
@@ -57,7 +59,9 @@ describe("frozen situations", () => {
       "notes.txt": "ignored",
     });
 
-    expect(await restoreReplays(orm, { timezone: pack.meta.timezone, now, dir })).toEqual({ restored: ["S01"], skipped: ["S98", "S99"] });
+    expect(await restoreReplays(orm, { timezone: pack.meta.timezone, now, dir })).toEqual({ restored: ["S01"], skipped: ["S98", "S99"], already: [] });
+    // Again: it is in already, and nothing is written twice.
+    expect(await restoreReplays(orm, { timezone: pack.meta.timezone, now, dir })).toEqual({ restored: [], skipped: ["S98", "S99"], already: ["S01"] });
     // The last message lands 3 minutes before now; the conversation opened a minute before it.
     const minutesAgo = (d: Date) => Math.round((now.getTime() - d.getTime()) / 60_000);
 
@@ -107,5 +111,23 @@ describe("frozen situations", () => {
     const tuesday = await latest();
     expect(tuesday.toISOString().slice(0, 10)).toBe(new Date(now.getTime() - 5 * 60_000).toISOString().slice(0, 10));
     expect(Math.abs(now.getTime() - 4 * 60_000 - tuesday.getTime())).toBeLessThan(2 * 60_000);
+  });
+
+  it("come in only on request: the Board's import adds them once, and after a story reset leaves the story's apartment alone", async () => {
+    await seedBase(orm);
+    expect(await orm.em.fork().count(CaseSchema, {})).toBe(0);
+    // The import reads only the ORM.
+    const demo = new (DemoController as unknown as new (orm: MikroORM) => DemoController)(orm);
+    const first = await demo.importReplays();
+    expect(first.imported.length).toBeGreaterThan(10);
+    const cases = await orm.em.fork().count(CaseSchema, {});
+    expect(await demo.importReplays()).toMatchObject({ imported: [], already: first.imported });
+    expect(await orm.em.fork().count(CaseSchema, {})).toBe(cases);
+    await seedBase(orm);
+    await markScene(orm.em, "story");
+    const story = await demo.importReplays();
+    expect(story.imported).not.toContain("S01");
+    expect(story.imported).not.toContain("S12");
+    expect(await orm.em.fork().count(CaseSchema, { reservation: "rsv-3eeb36b503f1" })).toBe(0);
   });
 });

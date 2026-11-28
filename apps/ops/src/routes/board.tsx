@@ -18,6 +18,7 @@ import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 
 import { BoardError, BoardLoading } from "@/components/board/states";
+import { ImportDemoData } from "@/components/board/import-demo-data";
 import { JobHoldDialog } from "@/components/jobs/hold-dialog";
 import { MySharingBar } from "@/components/jobs/location-sharing";
 import { UndoToast } from "@/components/jobs/undo-toast";
@@ -245,6 +246,7 @@ function Board() {
             </button>
           ))}
         </div>
+        <ImportDemoData />
         <span className="flex-1" />
         {compact && !searching && !filters.text ? null : searching || filters.text ? (
           <div className="relative w-56">

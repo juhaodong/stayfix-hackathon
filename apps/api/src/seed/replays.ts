@@ -3,12 +3,13 @@
  * they were, without a model. Dates move by whole weeks from the week the run was recorded in, as the
  * stays do; within its day each replay keeps its own spacing and slides so its last move is at the time
  * of day a few minutes to about two hours before now, staggered. A file that does not parse, whose stay is not in the pack, or
- * whose rows do not fit, is skipped with a warning.
+ * whose rows do not fit, is skipped with a warning; one already in (its conversation or case is there)
+ * is left as it is, so importing twice adds nothing.
  */
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import type { MikroORM } from "@mikro-orm/postgresql";
 import { z } from "zod";
-import { ReservationSchema } from "../entities/index.js";
+import { CaseSchema, ConversationSchema, ReservationSchema } from "../entities/index.js";
 import { localInstant } from "../domain/stays.js";
 import { packClock, shiftDay, weeksShift } from "./pack.js";
 
@@ -106,9 +107,10 @@ export function readReplays(dir: URL = REPLAYS): ReplayFile[] {
 export async function restoreReplays(
   orm: MikroORM,
   { timezone, now = new Date(), dir, skip = [] }: { timezone: string; now?: Date; dir?: URL; skip?: readonly string[] },
-): Promise<{ restored: string[]; skipped: string[] }> {
+): Promise<{ restored: string[]; skipped: string[]; already: string[] }> {
   const restored: string[] = [];
   const skipped: string[] = [];
+  const already: string[] = [];
   const files = readReplays(dir);
   const live = files.flatMap((f) => ("replay" in f && !skip.includes(f.replay.situation) ? [f.replay.situation] : []));
   for (const f of files) {
@@ -124,6 +126,13 @@ export async function restoreReplays(
     if (!(await em.findOne(ReservationSchema, replay.refs.reservationResourceId))) {
       console.warn(`replay ${file}: stay ${replay.refs.reservationResourceId} is not in the pack, skipped`);
       skipped.push(replay.situation);
+      continue;
+    }
+    const ids = (rows: Record<string, unknown>[]) => rows.flatMap((r) => (typeof r.id === "string" ? [r.id] : []));
+    const there =
+      (await em.count(ConversationSchema, { id: { $in: ids(replay.rows.conversation) } })) + (await em.count(CaseSchema, { id: { $in: ids(replay.rows.guest_case) } }));
+    if (there) {
+      already.push(replay.situation);
       continue;
     }
     const shift = weeksShift(replay.snapshot, now);
@@ -161,5 +170,5 @@ export async function restoreReplays(
     for (const [seq, table] of [["case_key_seq", "guest_case"], ["ticket_key_seq", "ticket"]] as const)
       await db.execute(`select setval('${seq}', greatest((select last_value from ${seq}), coalesce((select max(substring(key from '[0-9]+$')::int) from "${table}"), 0)))`);
   }
-  return { restored, skipped };
+  return { restored, skipped, already };
 }

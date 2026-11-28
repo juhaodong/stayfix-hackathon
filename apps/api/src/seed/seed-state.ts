@@ -23,6 +23,19 @@ export async function markSeeded(em: EntityManager) {
   await fork.upsert(SeedStateSchema, { id: DEMO, finishedAt: new Date() });
 }
 
+const STORY = "scene:story";
+
+/** The last reset set the story scene: what is imported later leaves the story's apartment alone. */
+export async function markScene(em: EntityManager, scene: "snapshot" | "story") {
+  const fork = em.fork();
+  if (scene === "story") await fork.upsert(SeedStateSchema, { id: STORY, finishedAt: new Date() });
+  else await fork.nativeDelete(SeedStateSchema, { id: STORY });
+}
+
+export async function isStoryScene(em: EntityManager): Promise<boolean> {
+  return (await em.fork().count(SeedStateSchema, { id: STORY })) > 0;
+}
+
 export async function isSeeded(em: EntityManager): Promise<boolean> {
   return (await em.fork().count(SeedStateSchema, { id: DEMO })) > 0;
 }

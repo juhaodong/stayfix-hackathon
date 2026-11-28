@@ -128,7 +128,7 @@ Sign-in is mocked: the console sends `x-staff-id` / `x-staff-name`, the owner po
 
 ```bash
 pnpm install
-pnpm db:up && pnpm db:migrate && pnpm db:seed   # local Postgres, schema, mock data + demo work
+pnpm db:up && pnpm db:migrate && pnpm db:seed   # local Postgres, schema, mock data + demo work (no replayed situations)
 pnpm dev                                        # all apps + package watchers
 pnpm typecheck
 pnpm db:test:init && pnpm test                  # api tests use a separate stayfix_test database (TEST_DB_NAME overrides)
