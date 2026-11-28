@@ -5,6 +5,7 @@ narration voiced with Gradium TTS, a Remotion edit, an original music bed, a lou
 The story and shot list are in `../SCRIPT.md`.
 
 ```bash
+pnpm db:up                  # the local Postgres container, if it is not running yet
 demo/video/stack.sh up      # own database (stayfix_video) and ports: api 3500, guest 5573, ops 5574, owner 5575, field 5576
 pnpm demo:video             # record, voice, edit, mix → demo/video/out/stayfix-demo.mp4 (+ a 720p preview)
 VIDEO_SKIP_RECORD=1 pnpm demo:video   # re-edit the takes already recorded (after a narration or timeline change)
