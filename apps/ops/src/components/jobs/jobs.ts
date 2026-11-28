@@ -1,4 +1,4 @@
-import { TICKET_TRANSITIONS, type JobCard as Job, type JobsQuery, type JobsView, type Priority, type TicketStatus } from "@stayfix/contracts";
+import { phaseDay, TICKET_TRANSITIONS, type JobCard as Job, type JobsQuery, type JobsView, type Priority, type TicketStatus } from "@stayfix/contracts";
 import { queryOptions } from "@tanstack/react-query";
 
 import { api, retryWhileUnreachable } from "@/lib/api";
@@ -165,4 +165,23 @@ export function holdLine(j: Pick<Job, "facts">, now: Date): string {
   const since = j.facts.onHold?.since;
   const days = since ? Math.floor((now.getTime() - new Date(since).getTime()) / 86_400_000) : 0;
   return days >= 1 ? `${reason} · ${days} d` : reason;
+}
+
+/** The chip on a job that cannot move: what holds it ("Blocked by SF-207", "Waits for: part, arrives Mon"); null when nothing does. */
+export function holdChip(j: Pick<Job, "status" | "hold" | "holdReason" | "blockedBy">, now: Date, timeZone = Intl.DateTimeFormat().resolvedOptions().timeZone): string | null {
+  if (j.blockedBy) return `Blocked by ${j.blockedBy.key}`;
+  if (j.status !== "blocked") return null;
+  const h = j.hold;
+  switch (h?.kind) {
+    case "part":
+      return `Waits for: ${h.part}${h.arrives ? `, arrives ${phaseDay(h.arrives, now, timeZone)}` : ""}`;
+    case "job":
+      return `Blocked by ${h.ticketKey}`;
+    case "owner":
+      return "Waits for: the owner's OK";
+    case "other":
+      return `Waits for: ${h.text}`;
+    default:
+      return j.holdReason ? `On hold: ${j.holdReason}` : "On hold";
+  }
 }
