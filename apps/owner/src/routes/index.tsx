@@ -35,7 +35,7 @@ const CURRENT = { refetchOnWindowFocus: "always", refetchOnReconnect: "always", 
 
 /** The owner portal: one page — what needs your OK, your apartments, recent work. */
 function Portal() {
-  const { owner: ownerId = "o_weber" } = Route.useSearch();
+  const { owner: ownerId = "7744564f62565b04b93a2314" } = Route.useSearch();
   const navigate = useNavigate({ from: "/" });
   // The mock sign-in list never changes: asked once.
   const owners = useQuery({ queryKey: ["owners"], queryFn: () => api<OwnerListItem[]>("/owners"), staleTime: Infinity });

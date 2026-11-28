@@ -13,7 +13,7 @@ const clock = at("19:55");
 const card = (c: Partial<CaseCard> & Pick<CaseCard, "caseId" | "title" | "place">): CaseCard => ({
   origin: "guest",
   guestName: null,
-  managerId: "m_arbio",
+  managerId: "7f3c2a10-5b8e-4c61-9d2f-0a1b2c3d4e5f",
   stage: "in_progress",
   line: "",
   needsYou: null,

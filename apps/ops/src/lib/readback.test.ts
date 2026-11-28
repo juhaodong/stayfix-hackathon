@@ -22,7 +22,7 @@ function serve(routes: Record<string, () => unknown>) {
   );
 }
 const job = (id: string, title: string, createdAt: number) => ({ id, title, createdAt: new Date(createdAt).toISOString() });
-const add = { kind: "create", body: { title: "Check the radiator valve", team: "maintenance", scope: { kind: "unit", unitId: "u1" }, caseId: "c1" } } as const;
+const add = { kind: "create", body: { title: "Check the radiator valve", team: "property_management", scope: { kind: "unit", unitId: "u1" }, caseId: "c1" } } as const;
 
 afterEach(() => vi.unstubAllGlobals());
 

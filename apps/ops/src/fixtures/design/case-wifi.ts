@@ -26,7 +26,7 @@ const card: CaseCard = {
   title: "Wi-Fi not working",
   place: "VIE-NEU-101",
   guestName: "Anna Nguyen",
-  managerId: "m_arbio",
+  managerId: "7f3c2a10-5b8e-4c61-9d2f-0a1b2c3d4e5f",
   stage: "in_progress",
   line: "",
   needsYou: { reason: "guest_waiting", since: at("19:12"), headline: "Anna Nguyen asked for a person", body: "Anna wrote at 19:12: “Still not working, and my call starts at 9.”" },
@@ -45,7 +45,7 @@ const suggestion: Extract<FixCallout, { kind: "suggestion" }> = {
     id: "sug_router",
     caseId: CASE_ID,
     ticketId: null,
-    change: { kind: "create", title: "Check router at VIE-NEU-101", description: "", team: "maintenance", priority: "p2", scope: "unit" },
+    change: { kind: "create", title: "Check router at VIE-NEU-101", description: "", team: "property_management", priority: "p2", scope: "unit" },
     reason: "Suggested by Fixie · Maintenance Vienna · nobody yet",
     status: "pending",
     createdBy: { type: "agent", agentId: "dispatcher" },
@@ -63,7 +63,7 @@ export const VIEW: CaseView = {
   title: "Wi-Fi not working",
   origin: "guest",
   place: { unitCode: "VIE-NEU-101", label: "VIE-NEU-101", address: "Neubaugasse 7, 1070 Vienna", city: "Vienna", buildingId: "b_vie_neu" },
-  managerId: "m_arbio",
+  managerId: "7f3c2a10-5b8e-4c61-9d2f-0a1b2c3d4e5f",
   conversationId: CONV,
   mode: "agent",
   caseStatus: "in_progress",
@@ -185,8 +185,8 @@ const work = (later: boolean): CaseWork => ({
       { kind: "confirm", key: "confirm", state: "todo", at: null, title: "Is it fixed?", detail: "When the job is done, Fixie asks Anna: “Is the Wi-Fi working again?”" },
     ],
     jobs: [
-      { templateId: "wifi_comms", title: "Wi-Fi down at VIE-NEU-101", team: "guest_comms", opened: true, ticketKey: "SF-813", whyNot: null, suggested: false, line: "Guest communication · within 30 min · SF-813, late" },
-      { templateId: "check_router", title: "Check router at VIE-NEU-101", team: "maintenance", opened: false, ticketKey: null, whyNot: "only when it happens again within 30 days (first time)", suggested: true, line: "Maintenance · not opened: only when it happens again within 30 days (first time). Fixie suggests it in Next jobs." },
+      { templateId: "wifi_comms", title: "Wi-Fi down at VIE-NEU-101", team: "guest_communication", opened: true, ticketKey: "SF-813", whyNot: null, suggested: false, line: "Guest communication · within 30 min · SF-813, late" },
+      { templateId: "check_router", title: "Check router at VIE-NEU-101", team: "property_management", opened: false, ticketKey: null, whyNot: "only when it happens again within 30 days (first time)", suggested: true, line: "Maintenance · not opened: only when it happens again within 30 days (first time). Fixie suggests it in Next jobs." },
     ],
     tips: ["Business guest with a call → offer a mobile hotspot code or a nearby café with good Wi-Fi right away.", "Check the provider’s outage page before sending anyone."],
   },
@@ -269,7 +269,7 @@ export const REFUND_PAPER: Document = {
 };
 
 export const STAY: CaseStay = {
-  booking: { code: "BK-48213", channel: "booking" },
+  booking: { code: "BK-48213", channel: "bookingcom" },
   checkIn: at("15:00"),
   checkOut: at("11:00", "2025-12-01"),
   arrivedAt: at("16:10"),
@@ -298,10 +298,10 @@ export const APARTMENT: CaseApartment = {
     { ticketKey: "SF-801", title: "Dripping kitchen tap", team: "Maintenance Vienna", person: "Tom Weber", status: "acknowledged", when: "tomorrow 10:00" },
     { ticketKey: "SF-820", title: "Pre-arrival check", team: "Cleaning Vienna", person: null, status: "todo", when: "before Tuesday" },
   ],
-  managedBy: { id: "m_arbio", name: "Arbio", kind: "first_party", city: "Vienna", escalation: { id: "jonas", name: "Jonas Becker", role: "ops lead" } },
+  managedBy: { id: "7f3c2a10-5b8e-4c61-9d2f-0a1b2c3d4e5f", name: "Arbio", kind: "first_party", city: "Vienna", escalation: { id: "jonas", name: "Jonas Becker", role: "ops lead" } },
   teams: [
-    { teamId: "t_comms", name: "Guest communication", kind: "guest_comms", lead: { id: "jonas", name: "Jonas Becker" }, onDuty: { id: "lena", name: "Lena Meyer" }, open: 4, late: 0, inGroup: true },
-    { teamId: "t_maint_vie", name: "Maintenance Vienna", kind: "maintenance", lead: { id: "ali", name: "Ali Demir" }, onDuty: { id: "tom", name: "Tom Weber" }, open: 3, late: 1, inGroup: false },
+    { teamId: "t_comms", name: "Guest communication", kind: "guest_communication", lead: { id: "jonas", name: "Jonas Becker" }, onDuty: { id: "lena", name: "Lena Meyer" }, open: 4, late: 0, inGroup: true },
+    { teamId: "t_maint_vie", name: "Maintenance Vienna", kind: "property_management", lead: { id: "ali", name: "Ali Demir" }, onDuty: { id: "tom", name: "Tom Weber" }, open: 3, late: 1, inGroup: false },
     { teamId: "t_clean_vie", name: "Cleaning Vienna", kind: "cleaning", lead: null, onDuty: { id: "sofia", name: "Sofia Leitner" }, open: 2, late: 0, inGroup: false },
   ],
 };

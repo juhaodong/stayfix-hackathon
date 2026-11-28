@@ -11,12 +11,12 @@ const at = (day: string, hhmm: string) => new Date(`2026-11-${day}T${hhmm}:00+01
 export const clock = at("27", "19:55");
 
 const TEAM: Record<string, { id: string; kind: TeamKind }> = {
-  "Local team Berlin": { id: "t_local_berlin", kind: "local_ops" },
-  "Maintenance Berlin": { id: "t_maint_berlin", kind: "maintenance" },
-  "Guest communication": { id: "t_comms", kind: "guest_comms" },
+  "Local team Berlin": { id: "t_local_berlin", kind: "property_management" },
+  "Maintenance Berlin": { id: "t_maint_berlin", kind: "property_management" },
+  "Guest communication": { id: "t_comms", kind: "guest_communication" },
   "Cleaning Berlin": { id: "t_clean_berlin", kind: "cleaning" },
-  "Isar Homes Maintenance": { id: "t_maint_munich", kind: "maintenance" },
-  "Building services": { id: "t_building_berlin", kind: "maintenance" },
+  "Isar Homes Maintenance": { id: "t_maint_munich", kind: "property_management" },
+  "Building services": { id: "t_building_berlin", kind: "property_management" },
 };
 const PEOPLE: Record<string, string> = {
   lena: "Lena Meyer",
@@ -81,7 +81,7 @@ const DONE: { k: string; t: string; who: string; at: string; apt: string; b: str
   { k: "SF-803", t: "Answer Paul about late check-out", who: "lena", at: at("27", "08:20"), apt: "VIE-NEU-101", b: "vie", team: "Guest communication" },
 ];
 
-const ARBIO = { id: "m_arbio", name: "Arbio" };
+const ARBIO = { id: "7f3c2a10-5b8e-4c61-9d2f-0a1b2c3d4e5f", name: "Arbio" };
 const ISAR = { id: "m_isar", name: "Isar Homes" };
 
 function card(r: Row): JobCard {

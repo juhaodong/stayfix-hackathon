@@ -185,7 +185,7 @@ function One({ m, meta, guest, guestName }: { m: Message; meta: boolean; guest: 
     ) : (
       <Mine meta={`You · ${time}`} text={m.text} english={m.textEn ? { text: m.textEn, lang: m.lang } : undefined} />
     );
-  const who = m.role === "guest" ? (guest ?? "Guest") : m.role === "agent" || m.author?.id === "fixie" ? "Fixie" : firstName(m.author?.name ?? "A colleague");
+  const who = m.role === "guest" ? (guest ?? "Guest") : m.isAutomation && m.sentBy ? m.sentBy : m.role === "agent" || m.author?.id === "fixie" ? "Fixie" : firstName(m.author?.name ?? "A colleague");
   const fixie = m.role === "agent" || m.author?.id === "fixie";
   return (
     // The sender's avatar beside the first message of a run; later ones keep its room.

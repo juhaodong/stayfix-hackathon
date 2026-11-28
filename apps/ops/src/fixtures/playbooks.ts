@@ -40,7 +40,7 @@ const hob: Playbook = {
   intake: [q("lock_symbol", "Does the display show a key symbol or the letter L?"), q("kitchen_power", "Do other things in the kitchen have power?")],
   selfServe: { fallbackSteps: ["Hold the key symbol for 4 seconds until it beeps.", "Then turn on a ring."], maxRounds: 1 },
   escalateWhen: [{ kind: "self_serve_failed" }, { kind: "guest_requests_human" }],
-  tickets: [{ id: "fix_hob", team: "maintenance", title: "Hob will not turn on at {unit.code}", description: "", priority: "p3", slaMinutes: 240, scope: "reservation", guestFacing: true }],
+  tickets: [{ id: "fix_hob", team: "property_management", title: "Hob will not turn on at {unit.code}", description: "", priority: "p3", slaMinutes: 240, scope: "reservation", guestFacing: true }],
   guestComms: {
     paperStatement: "You reported a problem with the apartment.",
     acknowledge: "Sorry about the hob. Let's get it working.",

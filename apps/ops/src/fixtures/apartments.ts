@@ -12,7 +12,7 @@ import { withScenario } from "./scenario";
  * design's sample data, and BER-KRZ-101's page and tabs. Another apartment's page is a 404.
  */
 export const managers: Manager[] = [
-  { id: "m_arbio", name: "Arbio", kind: "first_party" },
+  { id: "7f3c2a10-5b8e-4c61-9d2f-0a1b2c3d4e5f", name: "Arbio", kind: "first_party" },
   { id: "m_isar", name: "Isar Homes GmbH", kind: "third_party" },
 ];
 

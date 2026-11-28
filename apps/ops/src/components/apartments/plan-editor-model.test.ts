@@ -4,7 +4,7 @@ import { describe, expect, it } from "vitest";
 
 import { chainWalls, floorSize, forSaving, insidePoint, outerCentreLine, placeOpening, snapFurniture, snapWallPoint, turn, unnamedAreas, withoutWall } from "./plan-editor-model";
 
-const seed = (JSON.parse(readFileSync(new URL("../../../../../data/floor_plans.json", import.meta.url), "utf8")) as { id: string; shapes: unknown }[]).find((f) => f.id === "fp_ber_krz_101")!;
+const seed = (JSON.parse(readFileSync(new URL("../../../../../data/stayfix/floor_plans.json", import.meta.url), "utf8")) as { id: string; shapes: unknown }[]).find((f) => f.id === "fpl-a80ad1790001")!;
 const seeded = FloorShapes.parse(seed.shapes);
 
 /** Clicks of the inner-wall tool, as the editor turns them into a wall. */
@@ -14,7 +14,7 @@ function innerWall(walls: PlanWall[], a: Point, b: Point): PlanWall {
   return chainWalls([from, to], false, "inner", [`i${walls.length}`])[0]!;
 }
 
-describe("redrawing BER-KRZ-101 from empty", () => {
+describe("redrawing the seed's apartment floor from empty", () => {
   it("the inside corners and four inner walls give the seed's walls and its five rooms", () => {
     // The outer wall drawn along its inside face: 0/9 × 0/6, closed.
     const corners: Point[] = [[0, 0], [9, 0], [9, 6], [0, 6]].map((p, i, all) => snapWallPoint(p as Point, [], { prev: i ? (all[i - 1] as Point) : undefined, toWalls: false }));
@@ -43,11 +43,11 @@ describe("redrawing BER-KRZ-101 from empty", () => {
     const rooms = seeded.rooms.map((r) => ({ id: r.id, name: r.name, label: r.label }));
     const found = findRooms({ walls, rooms });
     expect(found.rooms.map((r) => [r.name, r.area])).toEqual([
-      ["Living + kitchen", 15.4],
-      ["Bedroom 1", 15.4],
+      ["Living room with kitchen", 15.4],
+      ["Bedroom", 15.4],
       ["Bathroom", 7.2],
       ["Hallway", 5.9],
-      ["Bedroom 2", 8.5],
+      ["Gallery", 8.5],
     ]);
     expect(found.gaps).toEqual([]);
     // What the editor saves passes the stored shape.

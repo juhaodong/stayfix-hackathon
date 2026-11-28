@@ -43,11 +43,13 @@ export type Persona = {
   org: string;
 };
 export const PERSONAS: Persona[] = [
-  { id: "lena", name: "Lena Meyer", role: "Guest communication", team: "guest_comms", scope: null, org: "Arbio" },
-  { id: "jonas", name: "Jonas Becker", role: "Operations lead", team: null, scope: null, org: "Arbio" },
-  { id: "katrin", name: "Katrin Huber", role: "Property manager", team: null, scope: "m_isar", org: "Isar Homes" },
-  // A technician of Maintenance Berlin: takes, times, holds and finishes jobs in the case's group.
-  { id: "tom", name: "Tom Weber", role: "Technician", team: "maintenance", scope: null, org: "Arbio" },
+  { id: "80204b2637f39f058f9823c3", name: "Lena Hartmann", role: "Guest Communication", team: "guest_communication", scope: null, org: "Arbio" },
+  { id: "8f743b3dd2a2a18bd68c8663", name: "Jonas Albrecht", role: "Property Manager Berlin", team: "property_management", scope: null, org: "Arbio" },
+  { id: "326e4d325e96b1ed479694dd", name: "Priya Menon", role: "Guest Experience", team: "guest_experience", scope: null, org: "Arbio" },
+  // Field Ops Berlin: takes, times, holds and finishes jobs in the case's group.
+  { id: "ee1603d1d91df0af67ac0065", name: "Sophie Wendt", role: "Field Ops Berlin", team: "property_management", scope: null, org: "Arbio" },
+  // A cleaner of the cleaning partner: an external partner, sees only the jobs given to her.
+  { id: "85ff793cc76fd28735c18e50", name: "Olena Shevchenko", role: "Cleaner, CleanCrew Berlin", team: "cleaning", scope: null, org: "CleanCrew Berlin" },
 ];
 const PERSONA_KEY = "stayfix-ops-persona";
 const stored = typeof localStorage === "undefined" ? null : localStorage.getItem(PERSONA_KEY);

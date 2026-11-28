@@ -131,7 +131,7 @@ export function addRule(p: Playbook): DraftPatch & { key: string } {
 export function addJob(p: Playbook): DraftPatch & { key: string } {
   const like = p.tickets.find((t) => !t.when) ?? p.tickets[0];
   const id = `job_${Date.now().toString(36)}`;
-  const job: TicketTemplate = { id, team: like?.team ?? "maintenance", title: "A new job", description: "What the team does.", priority: "p3", slaMinutes: 240, scope: like?.scope ?? "reservation" };
+  const job: TicketTemplate = { id, team: like?.team ?? "property_management", title: "A new job", description: "What the team does.", priority: "p3", slaMinutes: 240, scope: like?.scope ?? "reservation" };
   return { key: id, patch: { tickets: [...p.tickets, job] }, why: "Added a job" };
 }
 

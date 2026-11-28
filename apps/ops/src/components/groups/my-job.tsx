@@ -17,7 +17,7 @@ type Job = NonNullable<NonNullable<PanelCase["group"]>["jobs"]>[number];
  * The viewer's jobs in the case that are the work itself: not guest communication's (that is
  * answering the guest), not the hand-over, not cancelled — the same rule as the api's `worksOnCase`.
  */
-const minePlain = (d: PanelCase) => (d.group?.jobs ?? []).filter((j) => j.assignee === ME.name && j.team !== "guest_comms" && j.status !== "cancelled");
+const minePlain = (d: PanelCase) => (d.group?.jobs ?? []).filter((j) => j.assignee === ME.name && j.team !== "guest_communication" && j.status !== "cancelled");
 
 /** The viewer works on this case (also once their job is done): they speak to everyone by default, as the api lets them. */
 export const worksOnCase = (d: PanelCase) => minePlain(d).length > 0;

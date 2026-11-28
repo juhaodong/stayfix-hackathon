@@ -1,4 +1,5 @@
 import { placeOf, placeSentence, type FloorPlanView } from "@stayfix/contracts";
+import { CHANNEL_LABEL } from "@stayfix/contracts";
 import type { CaseApartment, CaseDocuments, CaseStay, CaseView, CaseWork, Document, DocumentSummary, FixCallout, PlaybookProgress, Severity, StatusMark, TeamNote, TicketStatus } from "@stayfix/contracts";
 import { ChevronRightIcon, CloseIcon } from "@stayfix/ui/compound/icon";
 import { markerIcon, PlanDrawing } from "@stayfix/ui/compound/floor-plan";
@@ -442,7 +443,7 @@ export function PaperSheet({ doc, guestFirst, inset = "drawer", onBack, onSend, 
 
 // ── Stay ─────────────────────────────────────────────────────────────────────────────────────
 
-const CHANNEL: Record<CaseStay["booking"]["channel"], string> = { airbnb: "Airbnb", booking: "Booking.com", direct: "Direct", expedia: "Expedia" };
+const CHANNEL: Record<CaseStay["booking"]["channel"], string> = CHANNEL_LABEL;
 const CHARGE: Record<CaseStay["extras"][number]["charge"], string> = { now: "charged now", on_check_out: "charged on check-out", with_booking: "with the booking" };
 const at = (iso: string) => `${fullDay(iso)}, ${clock(iso)}`;
 

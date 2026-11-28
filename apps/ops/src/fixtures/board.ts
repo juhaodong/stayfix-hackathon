@@ -13,7 +13,7 @@ export const NOW = at("22:50");
 const card = (c: Partial<CaseCard> & Pick<CaseCard, "caseId" | "title" | "place" | "stage" | "line">): CaseCard => ({
   origin: "guest",
   guestName: null,
-  managerId: "m_arbio",
+  managerId: "7f3c2a10-5b8e-4c61-9d2f-0a1b2c3d4e5f",
   needsYou: null,
   answering: "ai",
   closedAt: null,
@@ -130,13 +130,13 @@ export const CARDS = {
 
 /** Which teams work on each case, and who is in its room: enough to answer "Mine" and "My team". */
 const TEAMS: Record<string, TeamKind[]> = {
-  case_wifi: ["guest_comms"],
-  case_lift: ["maintenance"],
-  case_water: ["maintenance", "guest_comms", "local_ops"],
-  case_bath: ["cleaning", "local_ops"],
-  case_keypad: ["maintenance"],
-  case_dish: ["maintenance"],
-  case_heat: ["maintenance"],
+  case_wifi: ["guest_communication"],
+  case_lift: ["property_management"],
+  case_water: ["property_management", "guest_communication", "property_management"],
+  case_bath: ["cleaning", "property_management"],
+  case_keypad: ["property_management"],
+  case_dish: ["property_management"],
+  case_heat: ["property_management"],
 };
 const PEOPLE: Record<string, string[]> = { case_wifi: ["lena"], case_lift: ["lena"], case_water: ["lena"] };
 
@@ -153,7 +153,7 @@ const CALM: Partial<Record<keyof typeof CARDS, Partial<CaseCard>>> = {
 
 export function fixtureBoard(q: BoardQuery, viewerId: string, scenario: "default" | "calm" | "empty"): BoardView {
   if (scenario === "empty") return { now: NOW, needsYou: [], onTrack: [], closedToday: [], chatting: [] };
-  const managerOf = (place: string) => (place.startsWith("MUC-") ? "m_isar" : "m_arbio");
+  const managerOf = (place: string) => (place.startsWith("MUC-") ? "m_isar" : "7f3c2a10-5b8e-4c61-9d2f-0a1b2c3d4e5f");
   const cards = Object.entries(CARDS).map(([k, c]) => (scenario === "calm" ? { ...c, ...CALM[k as keyof typeof CARDS] } : c));
   const shown = cards.filter(
     (c) =>

@@ -3,9 +3,9 @@ import type { FloorPlanView } from "@stayfix/contracts";
 import type { FixtureRoute } from "@/lib/fixture-api";
 
 /**
- * The floor plan's fixtures: BER-KRZ-101's floors as the seed draws them (`data/floor_plans.json`,
- * the rooms worked out by the api), answered for any apartment's `/plan` so the Plan tab and the team
- * panel's Plan section draw under `VITE_FIXTURES=1` and in the design harness.
+ * The floor plan's fixtures: a sample apartment floor and its courtyard, with the rooms worked out as the
+ * api does, answered for any apartment's `/plan` so the Plan tab and the team panel's Plan section draw
+ * under `VITE_FIXTURES=1` and in the design harness.
  */
 const PLAN: FloorPlanView = {
  "code": "BER-KRZ-101",

@@ -15,7 +15,7 @@ describe("a refusal's reason", () => {
 });
 
 describe("the key of a command", () => {
-  const add = { kind: "create", body: { title: "Fix the lamp", team: "maintenance", scope: "case", caseId: "c1" } } as never;
+  const add = { kind: "create", body: { title: "Fix the lamp", team: "property_management", scope: "case", caseId: "c1" } } as never;
   it("is the same for the same act until it is answered, another act has another", () => {
     const a = actKey(add);
     expect(actKey(add)).toBe(a);
