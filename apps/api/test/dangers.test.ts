@@ -356,7 +356,7 @@ describe("one unit of work: the guest gets the safety text even when it fails", 
     });
     const reply = await say(chat, conv.id, "There is a strong gas odour in the hallway");
     // Nothing could be stored: both messages in this reply, with Vienna's numbers.
-    expect(reply).toBe(`${gasSafety("en", "122", "128")}\n\n${nextMessage(GAS_EN, null)}`);
+    expect(reply).toBe(`${gasSafety("en", "122", "128")}\n\n${GAS_EN.unreachable}`);
     // Opened, escalated and told together: nothing half-done.
     expect(await s.cases.openCaseOf(conv.id)).toBeNull();
     expect(await visible(s, conv.id)).toEqual([]);
@@ -381,7 +381,7 @@ describe("one unit of work: the guest gets the safety text even when it fails", 
     expect(dropped(chunks)).toBe(true);
     const c = (await s.cases.openCaseOf(conv.id))!;
     expect(c.status).toBe("triage");
-    expect((await visible(s, conv.id)).map((m) => m.text)).toEqual([gasSafety("es"), nextMessage(GAS.danger!.texts.es, null)]);
+    expect((await visible(s, conv.id)).map((m) => m.text)).toEqual([gasSafety("es"), GAS.danger!.texts.es.unreachable]);
     // The next message, whatever it says: escalated, and the safety message with who answers.
     expect(await say(chat, conv.id, "Gracias")).toBe(gasSafety("es"));
     expect((await s.cases.get(c.id)).status).toBe("escalated");

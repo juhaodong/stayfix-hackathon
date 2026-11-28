@@ -103,8 +103,8 @@ describe("open_case on a danger playbook", () => {
     const stuck = await orm.em.fork().findOneOrFail(CaseSchema, { conversation: conv.id });
     expect(stuck.status).toBe("triage");
     expect(await s.tickets.list({ caseId: stuck.id })).toHaveLength(0);
-    expect((await messages()).filter((m) => m.audience === "everyone" && m.role === "agent").map((m) => m.text)).toEqual([SAFETY, NEXT]);
-    expect(s.workflow.takeRaised(conv.id)).toMatchObject({ caseId: null, messages: [{ text: SAFETY }, { text: NEXT }] });
+    expect((await messages()).filter((m) => m.audience === "everyone" && m.role === "agent").map((m) => m.text)).toEqual([SAFETY, GAS_EN.unreachable]);
+    expect(s.workflow.takeRaised(conv.id)).toMatchObject({ caseId: null, messages: [{ text: SAFETY }, { text: GAS_EN.unreachable }] });
 
     await s.conversations.post(conv.id, { role: "guest", text: "ok I am outside", audience: "everyone" }, { type: "guest" });
     const reply = await s.workflow.dangerTurn(conv.id, "ok I am outside", { type: "agent", agentId: "concierge" });
