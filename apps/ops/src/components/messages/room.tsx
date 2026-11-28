@@ -36,7 +36,10 @@ export function Room({
   jobTitles,
   worker = false,
   quietSend = false,
+  speakToGuest = false,
 }: {
+  /** The box starts on everyone (the guest too) for whoever opens it: a conversation without a case. */
+  speakToGuest?: boolean;
   /** A pinned card above holds the panel's filled button: Send is outlined (DESIGN.md principle 4). */
   quietSend?: boolean;
   /** The viewer has a job of this case (a technician): they speak to everyone by default. */
@@ -156,7 +159,7 @@ export function Room({
   // The box starts on everyone (the guest too) for whoever answers the guest and for someone with a
   // job of the case; for anyone else on a team note (the lead's decision): transparent means
   // the group sees everything said in it, not that every keystroke goes to the guest.
-  const defaultTeam = !(answeringMe || worker);
+  const defaultTeam = !(answeringMe || worker || speakToGuest);
   const onTeam = compose.toTeam ?? defaultTeam;
   const answer = () => {
     updateCompose(conversationId, { toTeam: false });

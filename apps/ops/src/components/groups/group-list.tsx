@@ -57,13 +57,12 @@ export function rowsOf(b: BoardView): GroupRow[] {
       (c): GroupRow => ({
         key: c.conversationId,
         open: { conversationId: c.conversationId },
-        title: c.topic,
-        place: c.place,
+        title: "Answered by Fixie",
+        place: `${c.guestName} · ${c.place}`,
         guest: c.guestName,
         activity: c.activity,
         at: c.activity?.last?.at ?? new Date(0).toISOString(),
         line: c.line,
-        muted: true,
       }),
     ),
   ].sort(latest);
