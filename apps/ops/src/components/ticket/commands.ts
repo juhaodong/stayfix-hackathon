@@ -193,6 +193,10 @@ export async function markFixed(qc: QueryClient, ticketId: string, opts: { keepa
 export async function landed(c: Command, before: Before): Promise<boolean> {
   try {
     switch (c.kind) {
+      case "reopen": {
+        const t = await api<JobView>(`/jobs/${c.ticketId}`);
+        return t.status === "todo";
+      }
       case "visit_ended": {
         const t = await api<JobView>(`/jobs/${c.ticketId}`);
         const since = onServerClock(before.at);
