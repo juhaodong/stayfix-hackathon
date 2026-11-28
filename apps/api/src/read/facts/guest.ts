@@ -8,7 +8,8 @@ import {
 type DomainEventRow,
 type Message
 } from "../../entities/index.js";
-import * as S from "../case-view/sentences.js";
+import { firstName } from "../../domain/names.js";
+import { noteSentence, quote } from "../../domain/text.js";
 
 /**
  * The console's read models: the board of cases and
@@ -215,11 +216,11 @@ export function urgentDetailOf(fixieNotes: string[], guestMessages: string[], gu
       .map((x) => x.trim())
       .reverse()
       .find((x) => URGENT_CUE.test(x));
-    if (hit) return S.noteSentence(hit);
+    if (hit) return noteSentence(hit);
   }
   const said = [...guestMessages].reverse().find((t) => URGENT_CUE.test(t));
   if (!said) return null;
-  return `${guestName ? S.firstName(guestName) : "The guest"} wrote: ${S.quote(said)}`;
+  return `${guestName ? firstName(guestName) : "The guest"} wrote: ${quote(said)}`;
 }
 
 /** The guest's words say they no longer need anything ("nvm, I don't need it", "alles gut, danke"). */

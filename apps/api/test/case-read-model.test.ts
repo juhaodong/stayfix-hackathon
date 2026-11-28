@@ -4,7 +4,7 @@
  * change what they name.
  */
 import { RefundsService } from "../src/domain/refunds.service.js";
-import { DecidersService } from "../src/http/deciders.js";
+import { DecidersService } from "../src/domain/deciders.js";
 import type { MikroORM } from "@mikro-orm/postgresql";
 import * as C from "@stayfix/contracts";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";

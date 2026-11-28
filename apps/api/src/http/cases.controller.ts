@@ -7,7 +7,7 @@ import { RelocationService } from "../domain/relocation.service.js";
 import { CurrentActor } from "./actor.js";
 import { parse } from "./zod.js";
 import { Access } from "./access.js";
-import { checked } from "./case-view.controller.js";
+import { checked } from "../domain/case-lock.js";
 import { EventBus } from "../domain/event-bus.js";
 
 @Controller("cases")

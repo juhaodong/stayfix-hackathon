@@ -28,10 +28,9 @@ type Case,type Team,
 type Ticket
 } from "../../entities/index.js";
 import { routedScope, teamFor } from "../../domain/routing.js";
-import * as S from "../case-view/sentences.js";
 import { loadTeams } from "../../domain/people.js";
 import type { CaseFacts, Viewer } from "./types.js";
-import { CLOSED, solvedByFixie, ticketHistory } from "./work.js";
+import { CLOSED, NOT_FIXED_MARK, solvedByFixie, ticketHistory } from "./work.js";
 import { first, guestQuote, reportOf, unansweredSince, afterQuestion, guestWords, pulledInOf, urgentDetailOf } from "./guest.js";
 import { closedByMove, releasedByMove } from "./moves.js";
 
@@ -79,7 +78,7 @@ export async function loadFacts(em: EntityManager, cases: Case[], now: Date): Pr
     em.find(OwnerSchema, { id: { $in: [...new Set(tickets.flatMap((t) => (approvalOf(t) ? [approvalOf(t)!.ownerId] : [])))] } }),
     em.find(UnitSchema, { building: { $in: [...new Set(units.map((u) => u.building.id))] } }, { fields: ["id", "building"] }),
     // The question "Ask <worker>" posts after the guest said it is not fixed, team only.
-    em.find(MessageSchema, { conversation: { $in: convIds }, audience: "team", role: "staff", text: { $like: `%${S.NOT_FIXED_MARK}%` } }, { fields: ["conversation", "text", "createdAt"], orderBy: MESSAGE_ORDER }),
+    em.find(MessageSchema, { conversation: { $in: convIds }, audience: "team", role: "staff", text: { $like: `%${NOT_FIXED_MARK}%` } }, { fields: ["conversation", "text", "createdAt"], orderBy: MESSAGE_ORDER }),
   ]);
   // Visible messages for everything else; Fixie's team notes only for the guest's urgent detail.
   const messages = allMessages.filter((m) => m.audience === "everyone");

@@ -3,7 +3,7 @@ import type * as C from "@stayfix/contracts";
 import { OPEN_TICKET_STATUSES } from "@stayfix/contracts";
 import { HANDOVER_STEP } from "../../domain/case-workflow.service.js";
 import { isOpenWork, waitedForOf } from "../../domain/tickets.service.js";
-import * as S from "../case-view/sentences.js";
+import { firstName } from "../../domain/names.js";
 
 /**
  * The console's read models: the board of cases and
@@ -89,14 +89,14 @@ export const NOW_WINDOW_MS = 4 * 3_600_000;
 export const LEAD_GUEST_WAIT_MS = 20 * 60_000;
 
 /** The owner is asked or has said no: a hold that waits for a decision, not for a time. */
-export const holdForDecision = (t: TicketFacts) => !!t.ownerApproval && (t.ownerApproval.status === "pending" || S.declinedNow(t));
+export const holdForDecision = (t: TicketFacts) => !!t.ownerApproval && (t.ownerApproval.status === "pending" || declinedNow(t));
 
 /** Same name: by id, full name or the first name the seed uses. */
 export function samePerson(a: { id?: string | null; name: string }, viewer: Viewer): boolean {
   if (!viewer.staffId && !viewer.name) return false;
   if (a.id && a.id === viewer.staffId) return true;
   if (!viewer.name) return false;
-  return a.name === viewer.name || a.name === S.firstName(viewer.name) || S.firstName(a.name) === viewer.name;
+  return a.name === viewer.name || a.name === firstName(viewer.name) || firstName(a.name) === viewer.name;
 }
 
 /**
@@ -106,7 +106,7 @@ export function samePerson(a: { id?: string | null; name: string }, viewer: View
 export function isMine(t: Pick<TicketFacts, "assignee" | "assigneeId"> | undefined, viewer: Viewer): boolean {
   if (t?.assigneeId) return !!viewer.staffId && t.assigneeId === viewer.staffId;
   if (!t?.assignee || !viewer.name) return false;
-  return t.assignee === viewer.name || t.assignee === S.firstName(viewer.name);
+  return t.assignee === viewer.name || t.assignee === firstName(viewer.name);
 }
 
 /**
@@ -408,3 +408,17 @@ export function notDoneBy(
   if (t.slaBreachedAt || (t.dueAt && t.dueAt < now)) return true;
   return (!!t.dueAt && t.dueAt > next.checkIn) || (!!t.eta && t.eta > next.checkIn);
 }
+
+/**
+ * The owner's no is the reason for a block only while it is the latest thing that happened to it:
+ * the decision came after the ticket was blocked (it was blocked to ask the owner). A later block
+ * ("Part arrives Friday") has its own reason.
+ */
+export function declinedNow(t: TicketFacts | undefined): boolean {
+  const a = t?.ownerApproval;
+  if (!a || a.status !== "declined" || !a.decidedAt) return false;
+  return !t!.blockedAt || Date.parse(a.decidedAt) >= t!.blockedAt.getTime();
+}
+
+/** The team note that says the guest found it still broken after it was marked done; found by this text. */
+export const NOT_FIXED_MARK = "still does not work after it was marked done";

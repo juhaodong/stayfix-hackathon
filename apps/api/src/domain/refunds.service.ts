@@ -5,7 +5,7 @@ import type { AssistantAsker, NotAvailable, ProposedRefund } from "@stayfix/agen
 import type * as C from "@stayfix/contracts";
 import { REFUND_TERMS } from "@stayfix/contracts";
 import { CaseSchema, DecisionSchema, ReservationChargeSchema, ReservationSchema, TicketSchema, type Decision } from "../entities/index.js";
-import { DecidersService } from "../http/deciders.js";
+import { DecidersService } from "./deciders.js";
 import { HANDOVER_STEP } from "./case-workflow.service.js";
 import { CasesService } from "./cases.service.js";
 import { ConversationsService } from "./conversations.service.js";

@@ -1,5 +1,4 @@
 import { Body,ConflictException,Controller,Delete,Get,NotFoundException,Optional,Param,Post,Query } from "@nestjs/common";
-import { LockMode } from "@mikro-orm/core";
 import { EntityManager } from "@mikro-orm/postgresql";
 import * as C from "@stayfix/contracts";
 import { z } from "zod";
@@ -10,9 +9,10 @@ import { CaseWorkflowService } from "../domain/case-workflow.service.js";
 import { CasesService } from "../domain/cases.service.js";
 import { ConversationsService } from "../domain/conversations.service.js";
 import { RelocationService } from "../domain/relocation.service.js";
-import { CaseSchema, ReservationSchema, PersonSchema } from "../entities/index.js";
-import { CaseViewService, caseVersion, CHANGED_SINCE_READ } from "../read/case-view/service.js";
-import { EventBus, type Uow } from "../domain/event-bus.js";
+import { CaseSchema, PersonSchema } from "../entities/index.js";
+import { CaseViewService } from "../read/case-view/service.js";
+import { EventBus } from "../domain/event-bus.js";
+import { checked } from "../domain/case-lock.js";
 import type { Viewer } from "../read/facts.js";
 import { TranslationService } from "../translate/translation.service.js";
 import { Access, AccessService } from "./access.js";
@@ -209,23 +209,4 @@ export class CaseViewController {
     if (!row) throw new NotFoundException(`No case ${caseId}`);
     return row.conversation.id;
   }
-}
-
-/**
- * A command that acts on what the person read (`BasedOn`): its version counted and the write
- * done in one transaction under the locks, so two writers on the same reading cannot both pass. The
- * locks follow the order of the refund's send and the move: the stay first, then the case, so
- * a move or a close never waits on the case while a send holds the stay. Without `basedOn` nothing is
- * checked and nothing is locked here (the command takes its own locks).
- */
-export function checked<T>(bus: EventBus, caseId: string, basedOn: number | undefined, write: (uow: Uow) => Promise<T>): Promise<T> {
-  if (basedOn === undefined) return bus.run(write);
-  return bus.run(async (uow) => {
-    const stayId = (await uow.em.fork().findOne(CaseSchema, caseId, { fields: ["reservation"] }))?.reservation?.id;
-    if (stayId) await uow.em.findOne(ReservationSchema, stayId, { lockMode: LockMode.PESSIMISTIC_WRITE });
-    const row = await uow.em.findOne(CaseSchema, caseId, { lockMode: LockMode.PESSIMISTIC_WRITE });
-    if (!row) throw new NotFoundException(`No case ${caseId}`);
-    if ((await caseVersion(uow.em, caseId, row.conversation.id)) !== basedOn) throw new ConflictException(CHANGED_SINCE_READ);
-    return write(uow);
-  });
 }

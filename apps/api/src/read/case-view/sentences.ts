@@ -10,7 +10,9 @@ import { languageNameOf } from "@stayfix/agents";
 import { doneInChat } from "../../domain/routing.js";
 import { clockTime } from "../../domain/time.js";
 import { guestStaysNow } from "../../domain/stays.js";
-import { endSentence } from "../../domain/text.js";
+import { endSentence, noteSentence, quote } from "../../domain/text.js";
+import { declinedNow, NOT_FIXED_MARK } from "../facts/work.js";
+export { declinedNow, NOT_FIXED_MARK, noteSentence, quote };
 import type * as C from "@stayfix/contracts";
 import { PERSON_CALL_WORDS } from "@stayfix/playbook";
 import type { CaseFacts, TicketFacts } from "../facts/types.js";
@@ -166,13 +168,6 @@ export function askedWhat(question: string, guest: string): string {
   return `whether ${who} is ${m[3]}`;
 }
 
-/** A guest's words, short enough for one sentence. */
-export function quote(text: string, max = 90): string {
-  const flat = text.replace(/\s+/g, " ").trim();
-  if (flat.length <= max) return `“${flat}”`;
-  const cut = flat.slice(0, max);
-  return `“${cut.slice(0, cut.lastIndexOf(" ") > 40 ? cut.lastIndexOf(" ") : max).replace(/[,.;:!?]$/, "")}…”`;
-}
 
 /**
  * The guest's words from the sentence that mentions money: "I want a refund." is what the row
@@ -211,16 +206,6 @@ function talkingTo(f: CaseFacts, guest: string): string {
   return `${f.conversation.assigneeName ? firstName(f.conversation.assigneeName) : "A colleague"} is talking to ${guest}.`;
 }
 
-/**
- * The owner's no is the reason for a block only while it is the latest thing that happened to it:
- * the decision came after the ticket was blocked (it was blocked to ask the owner). A later block
- * ("Part arrives Friday") has its own reason.
- */
-export function declinedNow(t: TicketFacts | undefined): boolean {
-  const a = t?.ownerApproval;
-  if (!a || a.status !== "declined" || !a.decidedAt) return false;
-  return !t!.blockedAt || Date.parse(a.decidedAt) >= t!.blockedAt.getTime();
-}
 
 /** The owner said no, in their words. */
 function ownerDeclined(t: TicketFacts): string {
@@ -764,15 +749,6 @@ export function currentStepDetail(f: CaseFacts, stage: C.CaseStage, main: Ticket
 
 const lowerFirst = (s: string) => (s ? s[0]!.toLowerCase() + s.slice(1) : s);
 
-/**
- * "gas valve is dead.." → "Gas valve is dead.": first letter upper case, exactly one full stop (a
- * question, an exclamation or a trailing "…" keeps its own mark: `endSentence`). Null when the note is only punctuation ("...").
- */
-export const noteSentence = (note: string): string | null => {
-  const t = note.trim();
-  if (!/[\p{L}\p{N}]/u.test(t)) return null;
-  return endSentence(`${t[0]!.toUpperCase()}${t.slice(1)}`);
-};
 
 
 /** Beside the current step: "arrives 23:09" ("done by 19:15" for work in the chat), "since 19:40", "6 minutes over", "due tomorrow 12:00". */
@@ -1062,7 +1038,6 @@ export function guestSuggestionSentence(f: Pick<CaseFacts, "tickets">, s: C.Tick
 export const whoTakes = (t: Pick<TicketFacts, "title">) => `Who takes “${t.title}”?`;
 
 /** What every "Ask <worker>" question says about the job: how the api finds it again in the room. */
-export const NOT_FIXED_MARK = "still does not work after it was marked done";
 export const notFixedMark = (t: Pick<TicketFacts, "title">) => `“${t.title}” ${NOT_FIXED_MARK}`;
 
 /** What someone might call a job's people in an @mention: the assignee's first name, the team kind, the team's name. */
