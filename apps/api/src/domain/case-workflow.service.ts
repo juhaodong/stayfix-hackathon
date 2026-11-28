@@ -1,4 +1,5 @@
 import { roomOf } from "./room.js";
+import { firstName } from "./names.js";
 import { LockMode } from "@mikro-orm/core";
 import { moneyUndecided } from "./refund-ask.js";
 import { approvalOf } from "./decisions.js";
@@ -214,6 +215,7 @@ export function fixedGuestLines(): string[] {
   for (const t of [g.resolvedConfirmed, g.resolvedByStaff, g.timeWithdrawn, g.etaMissedNoRole, g.inProgressInChat, g.escalatedInChat, g.ticketAcknowledgedInChat, g.etaSetInChat, g.resolvedCheckInChat]) add(t);
   // the chat job's line, the hold in its parts, "not fixed", the approval, the answers to a tap, a close without the answer.
   add(ASSIGNED_IN_CHAT);
+  add(PASSED_TO_TEAM);
   for (const why of [g.holdForApproval, g.holdGeneric]) for (const gone of [g.holdTimeGone, null]) add([why, gone, g.holdNext].filter(Boolean).join(" "));
   for (const t of [g.notFixedBackInChat, g.notFixedBackLocal, g.notFixedNoJob, g.approvedNoTime, g.newTime, g.newTimeInChat, g.closedUnconfirmed, g.answerNoted, g.answerAfterClosed, g.answerWhileOpen]) add(t, { was: "11:00" });
   // While Fixie answers, the reply to "No" starts with the apology.
@@ -1274,7 +1276,7 @@ export class CaseWorkflowService {
    */
   private async personLine(em: EntityManager, c: LoadedCase): Promise<string> {
     const answering = await em.findOne(ConversationMemberSchema, { conversation: c.conversation.id, kind: "staff", answering: true, leftAt: null }, { populate: ["staff"] });
-    return answering?.staff ? `${answering.staff.name.split(" ")[0]} from our team will answer you here.` : PASSED_TO_TEAM;
+    return answering?.staff ? `${firstName(answering.staff.name)} from our team will answer you here.` : PASSED_TO_TEAM;
   }
 
   /**
