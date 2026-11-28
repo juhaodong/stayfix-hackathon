@@ -61,7 +61,7 @@ export async function loadGuestGroupFacts(em: EntityManager, caseId: string): Pr
 }
 
 /** A kind of job as the guest names its person (`GuestRole`). */
-const GUEST_ROLE: Record<C.TeamKind, C.GuestRole> = { guest_communication: "support", property_management: "technician", guest_experience: "support", central_ops: "support", finops: "support", cleaning: "cleaner" };
+export const GUEST_ROLE: Record<C.TeamKind, C.GuestRole> = { guest_communication: "support", property_management: "technician", guest_experience: "support", central_ops: "support", finops: "support", cleaning: "cleaner" };
 
 /**
  * The group as the guest sees it. Members by first name and role: the guest, Fixie, the

@@ -1,6 +1,8 @@
 import { z } from "zod";
 import { TeamKind } from "./team.js";
 import { TicketStatus } from "./ticket.js";
+import { Hold, JobPhaseView } from "./job-phase.js";
+import { PlanDepartment } from "./world.js";
 import { JobVisit } from "./visit.js";
 
 /**
@@ -40,6 +42,8 @@ export const GroupEvent = z.object({
   text: z.string(),
   calloutKey: z.string().optional(),
   documentId: z.string().optional(),
+  /** A job's phase changed: drawn as the job's update line (team only). */
+  job: z.object({ ticketId: z.string(), key: z.string(), title: z.string(), department: PlanDepartment.optional(), phase: JobPhaseView }).optional(),
 });
 export type GroupEvent = z.infer<typeof GroupEvent>;
 
@@ -65,6 +69,17 @@ export const CaseGroup = z.object({
         blockReason: z.string().nullable(),
         /** The visit booked for it: the group's job card shows it. */
         visit: JobVisit.nullable().optional(),
+        description: z.string().optional(),
+        department: PlanDepartment.optional(),
+        priority: z.enum(["p1", "p2", "p3", "p4"]).optional(),
+        assigneeId: z.string().nullable().optional(),
+        /** Who has it is an outside company or cleaner. */
+        external: z.boolean().optional(),
+        guestFacing: z.boolean().optional(),
+        hold: Hold.nullable().optional(),
+        /** On hold: the status it had before, where "Back on" returns it. */
+        heldFrom: TicketStatus.nullable().optional(),
+        phase: JobPhaseView.optional(),
       }),
     )
     .optional(),

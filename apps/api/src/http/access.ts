@@ -292,7 +292,8 @@ export class AccessService {
 
   /**
    * Whether an external partner may see `kind` by id: a job given to them; a case, its room and its stay
-   * when one of its jobs is theirs; an apartment while a job of theirs there is open. Nothing else.
+   * when one of its jobs is theirs, a photo said to everyone in that room; an apartment while a
+   * job of theirs there is open. Nothing else.
    */
   async externalVisible(personId: string, kind: Owned, id: string): Promise<boolean> {
     const em = this.em.fork();
@@ -311,6 +312,11 @@ export class AccessService {
       case "conversation": {
         const cases = await em.find(CaseSchema, { conversation: id }, { fields: ["id"] });
         return cases.some((c) => mine.some((t) => t.case?.id === c.id));
+      }
+      case "attachment": {
+        const a = await em.findOne(AttachmentSchema, { id, ownerKind: "message" }, { fields: ["id", "ownerId"] });
+        const m = a ? await em.findOne(MessageSchema, { id: a.ownerId, audience: "everyone" }, { fields: ["id", "conversation"] }) : null;
+        return !!m && (await this.externalVisible(personId, "conversation", m.conversation.id));
       }
       case "reservation":
         return mine.some((t) => t.scope.kind === "reservation" && t.scope.reservationId === id);

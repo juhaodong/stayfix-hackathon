@@ -173,6 +173,8 @@ export class AssistantService {
   @OnEvent(DOMAIN_EVENT, { async: true, promisify: true })
   async onMessage(e: DomainEvent): Promise<void> {
     if (e.type !== "message.received" || e.role !== "staff" || e.actor.type !== "staff") return;
+    // Cleaners and technicians never run Fixie: its tools see the whole organisation.
+    if (await this.access?.isExternal(e.actor.staffId)) return;
     const privateTo = e.privateTo;
     const mode: "private" | "group" | "team" = privateTo ? "private" : e.internal ? "team" : "group";
     // Whether the asker was told Fixie is working: then they are also told how that ended.

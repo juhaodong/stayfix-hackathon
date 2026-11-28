@@ -1,4 +1,5 @@
 /** Loading the facts: the cases' facts and the viewer, in a handful of queries. */
+import { EXTERNAL_TYPES } from "@stayfix/contracts";
 import { roomOf } from "../../domain/room.js";
 import { closeWithoutAnswerAllowed } from "../../domain/case-workflow.service.js";
 import { approvalOf } from "../../domain/decisions.js";
@@ -203,6 +204,12 @@ export async function loadFacts(em: EntityManager, cases: Case[], now: Date, doc
           // lowered it, because the neighbour let the guest in, said it is not any more).
           urgent: !!t.playbookStep && playbook?.tickets.find((x) => x.id === t.playbookStep)?.priority === "p1" && t.priority === "p1",
           priority: t.priority,
+          department: t.department,
+          assigneeExternal: !!t.assignee && (EXTERNAL_TYPES as readonly string[]).includes(t.assignee.type),
+          scheduledDate: t.scheduledDate ?? null,
+          scheduledTime: t.scheduledTime ?? null,
+          hold: t.status === "blocked" ? (t.hold ?? null) : null,
+          visitEndedAt: t.visitEndedAt ?? null,
         };
       }),
       suggestions: suggestions.filter((s) => s.case.id === c.id).map(toSuggestionDto),

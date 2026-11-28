@@ -5,6 +5,7 @@ import { CaseGroup, GroupActivity } from "./group.js";
 import { TicketSuggestion } from "./suggestion.js";
 import { TeamKind } from "./team.js";
 import { HandoverKind, OwnerApproval } from "./ticket.js";
+import { WaitingFor } from "./job-phase.js";
 
 /**
  * Read models for the ops console v2. A case is the only object
@@ -335,6 +336,9 @@ export type FixLine = z.infer<typeof FixLine>;
  */
 export const PanelCase = z.object({
   card: CaseCard,
+  /** Who or what the case waits for, most pressing first (`CaseView.waitingFor`). */
+  waitingFor: z.array(WaitingFor).optional(),
+  now: z.string().optional(),
   /** The view's `basedOn`: the checked commands send it back. */
   basedOn: z.number().int().optional(),
   conversationId: z.string(),

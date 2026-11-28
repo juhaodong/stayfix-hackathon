@@ -39,6 +39,9 @@ export const genericGuestComms = {
    */
   holdForApproval: "This needs an approval before the work can go on.",
   holdGeneric: "This is on hold for now.",
+  /** A part is on its way; `{day}`: the day it arrives ("Monday 30 November"), when the team said one. */
+  holdForPart: "A part is needed and arrives on {day}.",
+  holdForPartNoDay: "A part is needed and has been ordered.",
   holdTimeGone: "The time we gave you no longer holds.",
   holdNext: "I'll write to you here when I know more.",
   /**

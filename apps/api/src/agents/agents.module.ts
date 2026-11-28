@@ -6,6 +6,6 @@ import { OutsideWorldService } from "./outside-world.service.js";
 @Module({
   imports: [ReadModule],
   providers: [AgentsService, OutsideWorldService],
-  exports: [AgentsService],
+  exports: [AgentsService, OutsideWorldService],
 })
 export class AgentsModule {}

@@ -89,6 +89,8 @@ export const DayBlock = z.object({
   /** The case the viewer comes from: drawn chosen. */
   current: z.boolean().optional(),
   caseId: z.string().nullable().optional(),
+  /** For a visit: its job (`SF-123`). */
+  jobKey: z.string().optional(),
 });
 export type DayBlock = z.infer<typeof DayBlock>;
 
