@@ -3,6 +3,7 @@ import { z } from "zod";
 import { localInstant } from "../domain/stays.js";
 import {
   CityRecord,
+  Equipment,
   EmailRecord,
   KnowledgeRecord,
   PackConversation,
@@ -39,6 +40,7 @@ const DATA_FILES = [
   "stayfix/overlay.json",
   "stayfix/floor_plans.json",
   "stayfix/vacant_units.json",
+  "stayfix/appliances.json",
 ] as const;
 type DataFile = (typeof DATA_FILES)[number];
 
@@ -81,6 +83,23 @@ const readVacant = () => VacantUnits.parse(file("stayfix/vacant_units.json"));
 /** The demo apartments a new guest gets first, in this order. */
 export const VACANT_DEMO_UNIT_IDS: readonly string[] = readVacant().units.map((u) => u.resourceId);
 
+/**
+ * What the pack leaves out about its apartments' appliances: a model and how to use it (`set`, by the
+ * equipment's id), and the appliances a flat has that the pack does not list (`add`, by the unit's id).
+ */
+const Appliances = z.object({
+  set: z.record(z.string(), Equipment.pick({ brand: true, model: true, instructions: true }).partial()),
+  add: z.record(z.string(), z.array(Equipment)),
+});
+
+function withAppliances(units: UnitRecord[]): UnitRecord[] {
+  const a = Appliances.parse(file("stayfix/appliances.json"));
+  return units.map((u) => ({
+    ...u,
+    equipmentAndAmenities: [...u.equipmentAndAmenities.map((e) => ({ ...e, ...(a.set[e.resourceId] ?? {}) })), ...(a.add[u.resourceId] ?? [])],
+  }));
+}
+
 export function readPack() {
   const places = z.array(PlaceRecord).parse(file("properties.json"));
   const vacant = readVacant();
@@ -91,7 +110,7 @@ export function readPack() {
     cities: places.filter((p): p is CityRecord => p.layer === "city"),
     properties: places.filter((p): p is PropertyRecord => p.layer === "property"),
     buildings: places.filter((p): p is BuildingRecord => p.layer === "building"),
-    units: [...z.array(UnitRecord).parse(file("units.json")), ...vacant.units],
+    units: [...withAppliances(z.array(UnitRecord).parse(file("units.json"))), ...vacant.units],
     reservations: z.array(ReservationRecord).parse(file("reservations.json")),
     conversations: z.array(PackConversation).parse(file("conversations.json")),
     knowledge: z.array(KnowledgeRecord).parse(file("knowledge.json")),
