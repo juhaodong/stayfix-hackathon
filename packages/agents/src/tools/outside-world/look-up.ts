@@ -58,6 +58,9 @@ export interface OutsideWorldSearchLog {
   error?: string;
 }
 
+/** How long a search for the same thing near the same apartment is answered from the last result. */
+export const OUTSIDE_WORLD_CACHE_MS = 6 * 60 * 60 * 1000;
+
 export interface LookUpOutsideWorldDeps {
   client: TavilyClient;
   /** The run's apartment (from the bound conversation or case); null: no apartment, no search. */
@@ -95,8 +98,9 @@ const WHEN_TO_SEARCH = `- Search (look_up_outside_world) only for facts about th
 /** For the guest-facing concierge: when to search and how to pass it on. */
 export const OUTSIDE_WORLD_GUEST_POLICY = `Looking up the area around the apartment:
 ${WHEN_TO_SEARCH}
+- A question about a place nearby (somewhere to wash clothes, a pharmacy, a supermarket, a cash machine, food late at night) is not a problem to report: look it up and answer it yourself with two or three options, each with its name, street, opening hours and how far it is when the result says so. Open no case and call no colleague for it.
 - When the fix takes longer than today (a part arrives another day, the technician comes tomorrow) and the guest is without something basic meanwhile (hot water, heating, a washing machine, internet), offer a practical option nearby in that same turn: look it up, then name one or two places with their street and, if the result says so, when they open. A hotel for tonight: say where one is; never book it, and never say who pays: a colleague from our team decides about costs, so offer to ask them (call_colleague, money) if the guest wants to go.
-- To the guest: a short practical answer in their language, no links, no web page names. Say it is what the place or the provider publishes ("the provider reports…", "according to their website…"), not a promise from us. If the search found nothing useful, say you will ask the team instead of guessing.`;
+- To the guest: a short practical answer in their language, no links, no web page names. Say it is what the place or the provider publishes ("the provider reports…", "according to their website…"), not a promise from us. Only if the search found nothing useful, say you will ask the team instead of guessing.`;
 
 /** For staff-side agents: the same, and cite the sources. */
 export const OUTSIDE_WORLD_STAFF_POLICY = `Looking up the area around the apartment:
@@ -168,6 +172,8 @@ export function lookUpOutsideWorld(deps: LookUpOutsideWorldDeps) {
   const maxSources = deps.maxSources ?? 4;
   const maxPerRun = deps.maxPerRun ?? 2;
 
+  const cache = new Map<string, { at: number; found: OutsideWorldFound }>();
+
   return async (input: { purpose: OutsideWorldPurpose; query: string }, context?: unknown): Promise<OutsideWorldResult> => {
     if (!deps.client.enabled) return { ok: false, code: "disabled", reason: deps.client.disabledReason ?? "Outside-world lookup is off." };
     const place = await deps.placeOf(context);
@@ -183,6 +189,10 @@ export function lookUpOutsideWorld(deps: LookUpOutsideWorldDeps) {
     }
 
     const request = buildSearch(input.purpose, input.query, place);
+    // An outage changes by the hour; places and opening hours do not.
+    const key = input.purpose === "outage" ? null : request.query.toLowerCase();
+    const kept = key ? cache.get(key) : undefined;
+    if (kept && at.getTime() - kept.at < OUTSIDE_WORLD_CACHE_MS) return kept.found;
     try {
       const response = await deps.client.search(request);
       const fetchedAt = at.toISOString();
@@ -201,6 +211,7 @@ export function lookUpOutsideWorld(deps: LookUpOutsideWorldDeps) {
       flagged ||= !!answer?.flagged;
       const found: OutsideWorldFound = { ok: true, purpose: input.purpose, searchedFor: request.query, answer: answer?.text || null, sources, flagged, untrusted: UNTRUSTED_NOTE };
       await record({ query: request.query, ok: true, sources, answer: found.answer, flagged });
+      if (key && sources.length) cache.set(key, { at: at.getTime(), found });
       return found;
     } catch (error) {
       const code = error instanceof TavilyError ? error.code : "unavailable";

@@ -92,7 +92,8 @@ It expects, in that project and region:
 - Secret Manager secrets, readable by the Cloud Run service account:
   `stayfix-database-url` (`postgres://stayfix:<password>@%2Fcloudsql%2F<project>%3A<region>%3Astayfix-db/stayfix`),
   `stayfix-secret-key` (`openssl rand -hex 32`), `stayfix-gemini-key` (a Gemini API key),
-  `stayfix-demo-reset-token` (`openssl rand -hex 24`) and `stayfix-gradium-key` (a Gradium API key, for phone calls).
+  `stayfix-demo-reset-token` (`openssl rand -hex 24`), `stayfix-gradium-key` (a Gradium API key, for phone calls) and `stayfix-tavily-key` (a Tavily API key, for Fixie's
+  look-ups of places and outages near the apartment).
 
 Set `CORS_ORIGINS` on the service once the front ends have their URLs
 (`gcloud run services update stayfix-api --update-env-vars ...`).
