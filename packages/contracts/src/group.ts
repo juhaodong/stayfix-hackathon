@@ -1,6 +1,8 @@
 import { z } from "zod";
 import { TeamKind } from "./team.js";
 import { TicketStatus } from "./ticket.js";
+import { JobPhaseView } from "./job-phase.js";
+import { PlanDepartment } from "./world.js";
 import { JobVisit } from "./visit.js";
 
 /**
@@ -40,6 +42,8 @@ export const GroupEvent = z.object({
   text: z.string(),
   calloutKey: z.string().optional(),
   documentId: z.string().optional(),
+  /** A job's phase changed: drawn as the job's update line (team only). */
+  job: z.object({ ticketId: z.string(), key: z.string(), title: z.string(), department: PlanDepartment.optional(), phase: JobPhaseView }).optional(),
 });
 export type GroupEvent = z.infer<typeof GroupEvent>;
 

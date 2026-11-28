@@ -41,5 +41,18 @@ Each run writes `apps/simulator/runs/<time>/`: per situation a transcript (`S01.
 and the judge's notes; and `grid.mp4` (3840 wide), every recording tiled with its situation on top and
 its verdict burned in when that run ends. The grid needs `ffmpeg` and `ffprobe` on the path.
 
+## Freeze for the seed
+
+`--freeze` writes a situation's rows after its run to `data/stayfix/replays/<situation>.json`, which the
+seed restores after the pack import: the conversation and its members, the run's messages (not the
+pack's), cases, jobs, decisions, suggestions and their domain events, columns by database name. Times
+are in the pack's frame: the run is moved to end at the pack's 10:00 snapshot. It reads the local
+database (`DATABASE_URL`).
+
+```bash
+pnpm simulate S02 S03 --reset --freeze --max-turns 1 --no-video   # the 10:00 state: Fixie has seen the opening
+pnpm simulate S01 --reset --freeze --max-turns 0 --keep-colleague  # the seed as it is, before the run
+```
+
 Models: `SIM_PERSONA_MODEL` (default the translator's, `STAYFIX_TRANSLATE_MODEL`) and
 `SIM_JUDGE_MODEL` (default `STAYFIX_MODEL`), both via `GOOGLE_GENERATIVE_AI_API_KEY`.

@@ -5,12 +5,16 @@ export type GradiumConfig = { apiKey: string; host: string; voiceId: string; lan
 
 type ServerMessage = { type: string; [k: string]: unknown };
 
+/** A session that is not ready by then has failed: the call ends instead of waiting in silence. */
+const READY_WITHIN_MS = 10_000;
+
 /** One Gradium WebSocket: messages sent before `ready` wait for it, as the protocol requires. */
 class Session {
   private readonly ws: WebSocket;
   private readonly pending: string[] = [];
   private ready = false;
   private closed = false;
+  private readonly readyTimer: ReturnType<typeof setTimeout>;
 
   constructor(
     url: string,
@@ -20,6 +24,7 @@ class Session {
     private readonly onError: (e: Error) => void,
   ) {
     this.ws = new WebSocket(url, { headers: { "x-api-key": apiKey } });
+    this.readyTimer = setTimeout(() => this.fail(new Error("gradium: not ready in time")), READY_WITHIN_MS);
     this.ws.on("open", () => this.ws.send(JSON.stringify({ type: "setup", ...setup })));
     this.ws.on("message", (data) => this.receive(data.toString()));
     this.ws.on("error", (e) => this.fail(e instanceof Error ? e : new Error(String(e))));
@@ -38,6 +43,7 @@ class Session {
     }
     if (m.type === "ready") {
       this.ready = true;
+      clearTimeout(this.readyTimer);
       for (const p of this.pending.splice(0)) this.ws.send(p);
       return;
     }
@@ -61,6 +67,7 @@ class Session {
   close() {
     if (this.closed) return;
     this.closed = true;
+    clearTimeout(this.readyTimer);
     if (this.ws.readyState === WebSocket.CONNECTING) this.ws.once("open", () => this.ws.close(1000));
     else this.ws.close(1000);
   }

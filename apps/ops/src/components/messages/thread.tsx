@@ -1,10 +1,10 @@
 import { PlanMessageCard } from "@/components/apartments/plan-message-card";
 import type { AttachmentRef, GroupEvent, Message } from "@stayfix/contracts";
-import { TEAM_ONLY_SURFACE, TeamOnly } from "@/components/shell/status";
+import { Status, TEAM_ONLY_SURFACE, TeamOnly } from "@/components/shell/status";
 import { FixieLine } from "./fixie-line";
 import { ChatText } from "./rich-text";
 import { cn } from "@stayfix/ui/lib/utils";
-import { DocumentIcon, ImageIcon, LockIcon } from "@stayfix/ui/compound/icon";
+import { BroomIcon, ChevronDownIcon, DocumentIcon, ImageIcon, LockIcon, RepairIcon } from "@stayfix/ui/compound/icon";
 import { useLayoutEffect, useRef, useState, type ReactNode } from "react";
 
 import { PersonAvatar } from "@stayfix/ui/compound/person-avatar";
@@ -37,9 +37,12 @@ export function Thread({
   events = [],
   decision,
   onPaper,
+  onJob,
   jobTitles,
   onShare,
 }: {
+  /** Opens a job's detail in Work (its key). */
+  onJob?: (key: string) => void;
   messages: Message[];
   /** The group's work events, placed among the messages by time. */
   events?: GroupEvent[];
@@ -87,7 +90,7 @@ export function Thread({
   }, []);
   const guest = guestName ? firstName(guestName) : null;
 
-  const items: ({ kind: "one"; m: Message; meta: boolean } | { kind: "team"; notes: Message[] } | { kind: "private"; m: Message; question?: Message } | { kind: "event"; e: GroupEvent })[] = [];
+  const items: ({ kind: "one"; m: Message; meta: boolean } | { kind: "team"; notes: Message[] } | { kind: "private"; m: Message; question?: Message } | { kind: "event"; e: GroupEvent } | { kind: "jobs"; events: GroupEvent[] })[] = [];
   // A guest's group never shows the team's lines (they are in the Work drawer); see `chatLines`.
   const inGroup = chatLines(messages, !!guestName);
   // Fixie's team-only lines that only retell a job's move are said once, as the event; the
@@ -101,7 +104,11 @@ export function Thread({
   );
   timeline.forEach((x) => {
     if ("e" in x) {
-      items.push({ kind: "event", e: x.e });
+      if (x.e.kind === "paper") return;
+      const last = items.at(-1);
+      if (x.e.job && last?.kind === "jobs" && last.events[0]!.job!.ticketId === x.e.job.ticketId) last.events.push(x.e);
+      else if (x.e.job) items.push({ kind: "jobs", events: [x.e] });
+      else items.push({ kind: "event", e: x.e });
       return;
     }
     const m = x.m;
@@ -141,6 +148,8 @@ export function Thread({
           <PrivateNote key={it.m.id} m={it.m} onShare={it.m.role === "agent" && onShare ? () => onShare(shareText(it.question, it.m)) : undefined} />
         ) : it.kind === "team" ? (
           <TeamNotes key={it.notes[0]!.id} notes={it.notes} told={told} guest={guest} />
+        ) : it.kind === "jobs" ? (
+          <JobUpdates key={`${it.events[0]!.job!.ticketId}:${it.events[0]!.at}`} events={it.events} guest={guest} told={(e) => guestSaw(said, e)} onJob={onJob} />
         ) : it.kind === "event" ? (
           <Event key={`${it.e.kind}:${it.e.at}:${it.e.text}`} e={it.e} decision={decision} onPaper={onPaper} />
         ) : (
@@ -162,7 +171,7 @@ export function Thread({
 }
 
 function One({ m, meta, guest, guestName }: { m: Message; meta: boolean; guest: string | null; guestName: string | null }) {
-  const time = clock(m.createdAt);
+  const time = m.communicationType === "phone" ? `${clock(m.createdAt)} · on the phone` : clock(m.createdAt);
   // A line the guest saw from StayFix: a notice (several lines, a building notice) as the card they got.
   if (m.role === "system")
     return m.text.includes("\n") ? (
@@ -360,6 +369,67 @@ function Event({ e, decision, onPaper }: { e: GroupEvent; decision?: (key: strin
     <p className="m-0 max-w-[92%] self-center text-center text-sm text-muted-foreground">
       {e.text} · {clock(e.at)}
     </p>
+  );
+}
+
+/** What the guest read right after a job's update: the first message to everyone within three minutes. */
+function guestSaw(messages: readonly Message[], e: GroupEvent): Message | undefined {
+  const at = Date.parse(e.at);
+  return messages.find((m) => !m.internal && !m.privateTo && (m.role === "agent" || m.role === "staff") && Date.parse(m.createdAt) >= at - 1_000 && Date.parse(m.createdAt) - at < 3 * 60_000);
+}
+
+/**
+ * A job's updates in the group, team only: one line per phase change (icon, key, title, phase,
+ * time) with what the guest read under it. Updates of the same job in a row fold into one line.
+ */
+function JobUpdates({ events, guest, told, onJob }: { events: GroupEvent[]; guest: string | null; told: (e: GroupEvent) => Message | undefined; onJob?: (key: string) => void }) {
+  const [open, setOpen] = useState(false);
+  const [first, ...rest] = events;
+  return (
+    <div className="ml-11 flex max-w-[680px] flex-col gap-2 self-stretch">
+      <JobLine e={first!} guest={guest} told={told(first!)} onJob={onJob} />
+      {rest.length > 0 &&
+        (open ? (
+          rest.map((e) => <JobLine key={e.at} e={e} guest={guest} told={told(e)} onJob={onJob} />)
+        ) : (
+          <button type="button" onClick={() => setOpen(true)} className="flex cursor-pointer items-center gap-2 self-start rounded-lg text-left text-sm text-muted-foreground outline-none hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50">
+            <ChevronDownIcon aria-hidden="true" />
+            {first!.job!.key} · {rest.length === 1 ? "1 more update" : `${rest.length} more updates`} · {rest.map((e) => `${e.job!.phase.label} ${clock(e.at)}`).join(", ")}
+          </button>
+        ))}
+    </div>
+  );
+}
+
+function JobLine({ e, guest, told, onJob }: { e: GroupEvent; guest: string | null; told?: Message; onJob?: (key: string) => void }) {
+  const j = e.job!;
+  const Icon = j.department === "housekeeping" ? BroomIcon : RepairIcon;
+  return (
+    <button
+      type="button"
+      title={e.text}
+      onClick={() => onJob?.(j.key)}
+      className="flex w-full cursor-pointer items-start gap-3 rounded-xl border border-border bg-background px-3 py-2 text-left outline-none hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring/50"
+    >
+      <span aria-hidden="true" className="flex size-7 shrink-0 items-center justify-center rounded-lg bg-muted">
+        <Icon />
+      </span>
+      <span className="flex min-w-0 flex-1 flex-col">
+        <span className="flex flex-wrap items-center gap-2">
+          <span className="text-muted-foreground tabular-nums">{j.key}</span>
+          <span className="min-w-0 truncate font-medium">{j.title}</span>
+          <Status tone={j.phase.tone === "attention" ? "attention" : j.phase.tone === "hold" ? "hold" : j.phase.tone === "done" ? "done" : "open"} size="compact">
+            {j.phase.tone === "done" ? j.phase.label.replace(/^✓\s*/, "") : j.phase.label}
+          </Status>
+        </span>
+        {told && (
+          <span className="mt-0.5 text-sm text-muted-foreground">
+            {guest ?? "The guest"} sees: “{told.guestText ?? told.text}”
+          </span>
+        )}
+      </span>
+      <span className="shrink-0 text-sm text-muted-foreground tabular-nums">{clock(e.at)}</span>
+    </button>
   );
 }
 

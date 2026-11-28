@@ -28,6 +28,7 @@ export type Options = {
   staffId: string | null;
   reset: boolean;
   keepColleague: boolean;
+  freeze: boolean;
 };
 
 const HELP = `pnpm simulate [S01 S03 … | all] [options]
@@ -48,6 +49,8 @@ const HELP = `pnpm simulate [S01 S03 … | all] [options]
   --fast               type instantly (default types like a person)
   --reset              reset the demo data first (POST /demo/reset; wipes the database)
   --keep-colleague     leave a chat the seed gave to a colleague with them (default: hand it back to Fixie)
+  --freeze             after each run, write its rows to data/stayfix/replays/<situation>.json for the seed
+                       (times moved so the run ends at the pack's 10:00); --max-turns 0 freezes the seed as it is
 `;
 
 export function parseOptions(argv: string[]): Options {
@@ -73,7 +76,9 @@ export function parseOptions(argv: string[]): Options {
     staffId: null,
     reset: false,
     keepColleague: false,
+    freeze: false,
   };
+  let guestGiven = !!process.env.SIM_GUEST_URL;
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i]!;
     const next = () => {
@@ -87,7 +92,10 @@ export function parseOptions(argv: string[]): Options {
     } else if (a === "--") continue;
     else if (a === "--api") o.apiUrl = next();
     else if (a === "--remote") o.remote = true;
-    else if (a === "--guest") o.guestUrl = next();
+    else if (a === "--guest") {
+      o.guestUrl = next();
+      guestGiven = true;
+    }
     else if (a === "--parallel") o.parallel = Number(next());
     else if (a === "--max-turns") o.maxTurns = Number(next());
     else if (a === "--driver") {
@@ -103,6 +111,7 @@ export function parseOptions(argv: string[]): Options {
     else if (a === "--fast") o.typingDelayMs = 0;
     else if (a === "--reset") o.reset = true;
     else if (a === "--keep-colleague") o.keepColleague = true;
+    else if (a === "--freeze") o.freeze = true;
     else if (a === "--staff") o.staffId = next();
     else if (a === "--screen") o.screen = dims(next(), a);
     else if (a.startsWith("--")) throw new Error(`unknown option ${a}\n\n${HELP}`);
@@ -111,6 +120,7 @@ export function parseOptions(argv: string[]): Options {
   o.apiUrl = o.apiUrl.replace(/\/$/, "");
   const host = new URL(o.apiUrl).hostname;
   if (!o.remote && !["localhost", "127.0.0.1", "[::1]"].includes(host)) throw new Error(`${o.apiUrl} is not on this machine: pass --remote to play guests against it`);
+  if (o.remote && o.driver === "ui" && !guestGiven) throw new Error("a remote api with the guest app needs --guest: a guest app built against that same api");
   o.guestUrl = o.guestUrl.replace(/\/$/, "");
   return o;
 }

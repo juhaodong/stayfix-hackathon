@@ -1,0 +1,179 @@
+{
+  "situation": "S08",
+  "snapshot": "2026-11-28T10:00:00+01:00",
+  "refs": {
+    "reservationResourceId": "rsv-e4c67947410e"
+  },
+  "rows": {
+    "conversation": [
+      {
+        "id": "b54829af-6419-4083-ae03-7e2adf916358",
+        "reservation_id": "rsv-e4c67947410e",
+        "channel": "app_chat",
+        "mode": "agent",
+        "language": "en",
+        "external_id": "980691",
+        "external_reservation_id": "95253682",
+        "source": "channel_manager",
+        "channel_type": "expedia",
+        "created_at": "2026-11-26T21:15:00.000Z"
+      }
+    ],
+    "conversation_member": [
+      {
+        "id": "cmb-c8451db93c00",
+        "conversation_id": "b54829af-6419-4083-ae03-7e2adf916358",
+        "kind": "guest",
+        "staff_id": null,
+        "agent_id": null,
+        "role": null,
+        "answering": false,
+        "joined_at": "2026-11-26T21:15:00.000Z",
+        "left_at": null
+      }
+    ],
+    "message": [
+      {
+        "id": "msg-4e69a6eccfb4",
+        "conversation_id": "b54829af-6419-4083-ae03-7e2adf916358",
+        "role": "guest",
+        "text": "Hi, just confirming everything is in order for our stay starting on December 3rd. Looking forward to receiving the check-in details then!",
+        "audience": "everyone",
+        "private_to": null,
+        "sources": null,
+        "parts": null,
+        "attachments": null,
+        "author": null,
+        "kind": null,
+        "cause": null,
+        "round": "msg-4e69a6eccfb4",
+        "round_at": "245",
+        "lang": null,
+        "text_en": null,
+        "guest_text": null,
+        "rule_line": false,
+        "as_written": false,
+        "filled_values": null,
+        "chip": null,
+        "sent_by": null,
+        "is_automation": false,
+        "external_id": null,
+        "communication_type": null,
+        "is_incoming": null,
+        "sent_via_channel_manager": null,
+        "attachment_notes": null,
+        "answers_message_id": null,
+        "created_at": "2026-11-28T08:59:54.386Z"
+      },
+      {
+        "id": "msg-8d0294730336",
+        "conversation_id": "b54829af-6419-4083-ae03-7e2adf916358",
+        "role": "agent",
+        "text": "Hi Robert, yes, everything is in order for your stay at Kanalblick Work and Stay for 2 guests. Your check-in is on Thu 3 Dec, 15:00, and check-out is on Sun 6 Dec, 11:00. You will receive your check-in details two days before arrival, and feel free to reach out if you have any questions in the meantime.",
+        "audience": "everyone",
+        "private_to": null,
+        "sources": null,
+        "parts": null,
+        "attachments": null,
+        "author": null,
+        "kind": null,
+        "cause": null,
+        "round": "msg-4e69a6eccfb4",
+        "round_at": null,
+        "lang": null,
+        "text_en": null,
+        "guest_text": null,
+        "rule_line": false,
+        "as_written": false,
+        "filled_values": null,
+        "chip": null,
+        "sent_by": null,
+        "is_automation": false,
+        "external_id": null,
+        "communication_type": null,
+        "is_incoming": null,
+        "sent_via_channel_manager": null,
+        "attachment_notes": null,
+        "answers_message_id": null,
+        "created_at": "2026-11-28T08:59:59.998Z"
+      }
+    ],
+    "guest_case": [],
+    "ticket": [],
+    "decision": [],
+    "ticket_suggestion": [],
+    "domain_event": [
+      {
+        "id": "evt-7c8ea1ff6876",
+        "type": "message.received",
+        "at": "2026-11-28T08:59:54.387Z",
+        "actor": {
+          "type": "guest"
+        },
+        "ticket_id": null,
+        "case_id": null,
+        "conversation_id": "b54829af-6419-4083-ae03-7e2adf916358",
+        "payload": {
+          "at": "2026-11-28T08:59:54.387Z",
+          "id": "evt-7c8ea1ff6876",
+          "role": "guest",
+          "type": "message.received",
+          "actor": {
+            "type": "guest"
+          },
+          "audience": "everyone",
+          "internal": false,
+          "messageId": "msg-4e69a6eccfb4",
+          "conversationId": "b54829af-6419-4083-ae03-7e2adf916358"
+        }
+      },
+      {
+        "id": "evt-8cbb626cc421",
+        "type": "conversation.language_changed",
+        "at": "2026-11-28T08:59:54.388Z",
+        "actor": {
+          "type": "guest"
+        },
+        "ticket_id": null,
+        "case_id": null,
+        "conversation_id": "b54829af-6419-4083-ae03-7e2adf916358",
+        "payload": {
+          "at": "2026-11-28T08:59:54.388Z",
+          "id": "evt-8cbb626cc421",
+          "type": "conversation.language_changed",
+          "actor": {
+            "type": "guest"
+          },
+          "language": "en",
+          "conversationId": "b54829af-6419-4083-ae03-7e2adf916358"
+        }
+      },
+      {
+        "id": "evt-d95650f0c78e",
+        "type": "message.received",
+        "at": "2026-11-28T09:00:00.000Z",
+        "actor": {
+          "type": "agent",
+          "agentId": "concierge"
+        },
+        "ticket_id": null,
+        "case_id": null,
+        "conversation_id": "b54829af-6419-4083-ae03-7e2adf916358",
+        "payload": {
+          "at": "2026-11-28T09:00:00.000Z",
+          "id": "evt-d95650f0c78e",
+          "role": "agent",
+          "type": "message.received",
+          "actor": {
+            "type": "agent",
+            "agentId": "concierge"
+          },
+          "audience": "everyone",
+          "internal": false,
+          "messageId": "msg-8d0294730336",
+          "conversationId": "b54829af-6419-4083-ae03-7e2adf916358"
+        }
+      }
+    ]
+  }
+}

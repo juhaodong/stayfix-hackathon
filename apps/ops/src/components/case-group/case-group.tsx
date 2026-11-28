@@ -328,8 +328,10 @@ function TopRow({ d, drawer, waitingPapers, onClose }: { d: PanelCase; drawer: R
     .split(" · ")
     .filter((x) => x !== d.card.place)
     .join(" · ");
-  const tone = d.statusTone === "waiting" ? "attention" : d.statusTone === "stuck" ? "hold" : d.closed ? "done" : "open";
-  const line = [`${d.card.place}${d.card.caseKey ? ` · ${d.card.caseKey}` : ""}`, d.card.title, rest, d.status].filter(Boolean).join(" · ");
+  const waits = d.closed ? undefined : d.waitingFor?.[0];
+  const tone = waits ? (waits.you ? "attention" : "open") : d.statusTone === "waiting" ? "attention" : d.statusTone === "stuck" ? "hold" : d.closed ? "done" : "open";
+  const word = waits?.label ?? d.status;
+  const line = [`${d.card.place}${d.card.caseKey ? ` · ${d.card.caseKey}` : ""}`, d.card.title, rest, word].filter(Boolean).join(" · ");
   return (
     <header className="flex min-h-16 shrink-0 items-center gap-3 border-b border-border px-6 py-3 @[640px]:px-10">
       {/* A phone shows one panel: back to the list. */}
@@ -353,7 +355,7 @@ function TopRow({ d, drawer, waitingPapers, onClose }: { d: PanelCase; drawer: R
           {rest && <span className="text-muted-foreground"> · {rest}</span>}
         </p>
         <span className="shrink-0 @max-[479px]:hidden">
-          <Status tone={tone}>{d.status}</Status>
+          <Status tone={tone}>{word}</Status>
         </span>
       </div>
       {/* Who is in the group: their avatars; one button, it opens the people menu (add someone, join, leave). */}
@@ -548,6 +550,7 @@ function GroupRoom({ d }: { d: PanelCase }) {
         return c ? <Callout c={c} d={d} primary={false} /> : null;
       }}
       onPaper={(id) => panel.openDoc(id)}
+      onJob={(key) => panel.openJob(key)}
       jobTitles={d.jobTitles}
       worker={worksOnCase(d)}
       quietSend={!!pinnedPrimary(d)}
