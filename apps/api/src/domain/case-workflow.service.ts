@@ -23,7 +23,7 @@ import { EventBus, makeEvent, type Uow } from "./event-bus.js";
 import { toReservationDto, toUnitDto } from "./mappers.js";
 import { currentSecret, guestDoorCode, logAccess, noteGivenToStay } from "./access-codes.js";
 import { staysNow, doorCodeWindowOpen, NO_NIGHTS, OFF_STATES, partyOf } from "./stays.js";
-import { appliancesOfUnit, buildingViewOf, guestUnitOf, PLACE_POPULATE, UNIT_PLACE, unitTimeZone } from "./places.js";
+import { appliancesOfUnit, buildingViewOf, doorKindOf, guestUnitOf, PLACE_POPULATE, UNIT_PLACE, unitTimeZone } from "./places.js";
 import { withoutClockAsides } from "../dispatcher/reason.js";
 import { clockTime, localTimeLabel, timeZoneOf } from "./time.js";
 import { etaMissed, HANDOVER_STEP, TicketsService, waitedForOf } from "./tickets.service.js";
@@ -1776,6 +1776,7 @@ export class CaseWorkflowService {
       guestText: guestMessages.map((m) => m.text).join("\n"),
       nextCheckIn: next?.checkInAt ?? null,
       previousSameTypeCases: earlier.map((e) => e.createdAt),
+      doorKind: doorKindOf(c.unit),
     };
   }
 

@@ -1,5 +1,5 @@
 import type { EntityManager } from "@mikro-orm/postgresql";
-import { appliancesOf, resolveUnit, type AccessStep, type Appliance, type BuildingView, type CheckInStep, type GuestSafeContext, type ResolvedUnit, type UnitView } from "@stayfix/contracts";
+import { appliancesOf, resolveUnit, type AccessStep, type DoorKind, type Appliance, type BuildingView, type CheckInStep, type GuestSafeContext, type ResolvedUnit, type UnitView } from "@stayfix/contracts";
 import { newId } from "./ids.js";
 import { knownTimeZoneOf, timeZoneOf } from "./time.js";
 import { UnitSchema, type Building, type BuildingManagement, type City, type Property, type Unit } from "../entities/index.js";
@@ -127,6 +127,13 @@ export function buildingViewOf(b: Building): BuildingView {
  * The apartment as the concierge may know it: guest-safe only. No team notes, no owner or contacts, no
  * equipment notes; codes only as the caller passes them (from check-in day, the Wi-Fi only while staying).
  */
+/** How the apartment door is locked, from its primary access steps. */
+export function doorKindOf(u: Unit): DoorKind {
+  const steps = resolvedOf(u).checkInSteps.filter((s) => s.lock.classification === "primary");
+  if (steps.some((s) => s.lock.type === "smart_lock")) return "smart_lock";
+  return steps.some((s) => s.lock.storageType || s.accessMethods.some((m) => m.type === "key_box")) ? "key_box" : "physical_key";
+}
+
 export function guestUnitOf(u: Unit, secrets: { wifi: string | null; door: string | null; keybox?: string | null }): GuestSafeContext["unit"] {
   const r = resolvedOf(u);
   const steps = r.checkInSteps.filter((s) => s.lock.classification === "primary" && s.lock.isVisible);
@@ -141,6 +148,7 @@ export function guestUnitOf(u: Unit, secrets: { wifi: string | null; door: strin
     wifi: { ssid: r.wifi?.ssid ?? "", password: secrets.wifi, routerLocation: r.wifi?.routerLocation ?? null, instructions: r.wifi?.instructions ?? null },
     access: {
       type: steps.some((s) => s.lock.type === "smart_lock") ? "smart_lock" : steps.some((s) => s.lock.storageType) ? "keybox" : "keypad",
+      door: doorKindOf(u),
       instructions: (() => {
         const all = accessStepsOf({ checkInSteps: steps });
         return all.length === 1 ? all[0]!.text : all.map((s, i) => `${i + 1}. ${s.title}: ${s.text}`).join("\n");

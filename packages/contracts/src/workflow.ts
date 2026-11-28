@@ -1,3 +1,4 @@
+import { DoorKind } from "./door.js";
 import { z } from "zod";
 import { GuestChip } from "./conversation.js";
 import { GuestGroup, GuestRole } from "./group.js";
@@ -81,7 +82,7 @@ export const GuestSafeContext = z.object({
     locationInBuilding: z.string().nullable().optional(),
     /** The password only while the guest stays (check-in passed, check-out to come), else null. */
     wifi: z.object({ ssid: z.string(), password: z.string().nullable(), routerLocation: z.string().nullable().optional(), instructions: z.string().nullable().optional() }),
-    access: z.object({ type: z.string(), instructions: z.string(), code: z.string().nullable(), keyboxCode: z.string().nullable().optional() }),
+    access: z.object({ type: z.string(), door: DoorKind.optional(), instructions: z.string(), code: z.string().nullable(), keyboxCode: z.string().nullable().optional() }),
     /** Getting in, gate to apartment door, from every layer of the building. Which code a step needs, never the code. */
     checkInSteps: z.array(z.object({ title: z.string(), text: z.string(), code: z.enum(["door", "keybox", "wifi"]).nullable() })).optional(),
     appliances: z.array(z.object({ kind: z.string(), model: z.string().optional(), location: z.string().optional(), selfHelpSteps: z.array(z.string()), status: EquipmentStatus.optional() })),

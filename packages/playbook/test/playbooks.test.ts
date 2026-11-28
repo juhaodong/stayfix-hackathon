@@ -45,6 +45,12 @@ describe("new playbooks", () => {
     expect(followUps(pb("no_heating"), night).map((f) => f.template.id)).toEqual(["heater_drop"]);
   });
 
+  it("lost key: behind a smart lock Fixie gives the code; a key that is gone goes to a person", () => {
+    expect(decide(pb("lost_key"), { ...base, doorKind: "smart_lock" }).escalate).toBe(false);
+    expect(decide(pb("lost_key"), { ...base, doorKind: "key_box" }).escalate).toBe(true);
+    expect(decide(pb("lost_key"), base).escalate).toBe(true);
+  });
+
   it("early check-in and late check-out: settled by Fixie, a person only when asked for", () => {
     expect(pb("early_checkin").settle?.changes).toEqual(["late_check_out", "early_check_in"]);
     expect(decide(pb("early_checkin"), base).escalate).toBe(false);
