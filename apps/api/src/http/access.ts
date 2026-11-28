@@ -1,4 +1,5 @@
 import { EntityManager } from "@mikro-orm/postgresql";
+import { verifyGuestToken } from "../domain/guest-token.js";
 import {
   type CallHandler,
   type CanActivate,
@@ -50,7 +51,7 @@ export type Rule =
   | { how: "keep"; kind: Kept; path?: string }
   | { how: "handler"; reason: string }
   | { how: "none"; reason: string }
-  | { how: "guest"; reason: string }
+  | { how: "guest"; reason: string; conversation?: Pick }
   | { how: "external"; reason: string }
   | { how: "owner"; reason: string }
   | { how: "public"; reason: string };
@@ -102,6 +103,11 @@ export const Access = {
    * conversation's guest may see (their own conversation by its id, the guest audience, an everyone photo).
    */
   guest: (reason: string): MethodDecorator => add({ how: "guest", reason }),
+  /**
+   * The guest app's routes for one conversation (`:id`): without a staff id they need the guest-session
+   * token of that conversation (`x-guest-token`, or `?gt=` where a request cannot send headers).
+   */
+  guestOf: (reason: string): MethodDecorator => add({ how: "guest", reason, conversation: (req) => req.params.id }),
   /**
    * A cleaner or a technician (an external partner, signed in) may call it: every id the route addresses
    * must be theirs (`AccessService.externalVisible`: their jobs, those jobs' cases, rooms, stays and
@@ -521,6 +527,12 @@ export class AccessGuard implements CanActivate {
     const caller = callerOf(req);
     if (caller !== "staff") {
       if (!rules.some((r) => OPEN_TO[caller].includes(r.how))) throw new UnauthorizedException(caller === "owner" ? "Owners cannot do this" : "Sign in as a colleague to do this");
+      if (caller === "anyone") {
+        const token = req.header("x-guest-token") ?? (typeof req.query.gt === "string" ? req.query.gt : undefined);
+        const claims = verifyGuestToken(token);
+        for (const r of rules)
+          if (r.how === "guest" && r.conversation && claims?.conversationId !== r.conversation(req)) throw new UnauthorizedException("Open the guest app again: this guest session has ended");
+      }
       return true;
     }
     const staffId = staffIdOf(req)!;

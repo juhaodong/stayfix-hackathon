@@ -3,7 +3,7 @@ import type { GuestCaseView, GuestChip, GuestPresence, GuestSnapshot, GuestStrea
 import { useQueryClient } from "@tanstack/react-query";
 import { DefaultChatTransport, type UIMessage } from "ai";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { API_URL, api, ApiError } from "./api";
+import { API_URL, api, ApiError, guestHeaders, withGuestToken } from "./api";
 import { outbox, type RoundEnd } from "./outbox";
 import { retryingRead, type ReadResult } from "./retry";
 import { setLanguage, t } from "./i18n";
@@ -134,7 +134,7 @@ export function useGuestConversation(conversationId: string) {
     loader.current = snapshot;
     snapshot.now();
     const connect = () => {
-      es = new EventSource(`${API_URL}/stream/conversations/${conversationId}`);
+      es = new EventSource(withGuestToken(`${API_URL}/stream/conversations/${conversationId}`));
       es.onopen = () => {
         wait = 1000;
         open = true;
@@ -201,7 +201,7 @@ export function useGuestConversation(conversationId: string) {
   // The screen's own message of this turn is stored: what the guest writes next may go now,
   // and the api reads it together with this one when it arrives before the reply starts.
   const [turnStored, setTurnStored] = useState(false);
-  const transport = useMemo(() => new DefaultChatTransport({ api: `${API_URL}/conversations/${conversationId}/chat` }), [conversationId]);
+  const transport = useMemo(() => new DefaultChatTransport({ api: `${API_URL}/conversations/${conversationId}/chat`, headers: () => guestHeaders() }), [conversationId]);
   const chat = useChat({
     id: conversationId,
     transport,
