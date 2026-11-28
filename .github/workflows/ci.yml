@@ -32,7 +32,7 @@ jobs:
           path: .turbo
           key: turbo-${{ runner.os }}-${{ github.sha }}
           restore-keys: turbo-${{ runner.os }}-
-      - run: pnpm install --frozen-lockfile
+      - run: pnpm install --frozen-lockfile --filter "!@stayfix/demo-video"
       - run: pnpm typecheck --cache-dir=.turbo
       - run: pnpm build --cache-dir=.turbo
 
