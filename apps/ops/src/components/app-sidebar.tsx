@@ -30,6 +30,7 @@ import { toast } from "sonner";
 
 import { PersonAvatar } from "@stayfix/ui/compound/person-avatar";
 
+import { AlertsPrompt } from "@/components/shell/notifications";
 import { FixieAvatar } from "@/components/fixie/fixie-avatar";
 import { actionFailed, api, ApiError, ME, PERSONAS, switchPersona } from "@/lib/api";
 import { LocationSwitch, useMyTeamName } from "@/components/jobs/location-sharing";
@@ -77,6 +78,7 @@ export function AppSidebar() {
         );
       })}
       <span className="flex-1" />
+      <AlertsPrompt />
       <button type="button" aria-pressed={!!panel.fixie} onClick={panel.toggleFixie} className={cn(item, panel.fixie ? on : off, "font-medium")}>
         <FixieAvatar className="size-[22px]" />
         Ask Fixie
