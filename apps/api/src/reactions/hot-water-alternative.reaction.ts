@@ -19,8 +19,9 @@ const concierge: Actor = { type: "agent", agentId: "concierge" };
 /** The problems that leave a guest without hot water. */
 const WITHOUT_HOT_WATER = new Set(["no_hot_water", "no_heating"]);
 const QUERY = "public swimming pool with showers";
-/** Fixie's team note that claims the case's one offer; it goes again when the offer could not be made. */
+/** Fixie's team note that claims the case's one offer; reworded (and so released) when no offer could be made. */
 const CLAIM = "Fixie is looking up a place nearby to shower while the part is on its way.";
+const NOTHING = "Fixie looked for a place nearby to shower but had nothing to offer.";
 
 const localDate = (d: Date, timeZone: string) => new Intl.DateTimeFormat("en-CA", { timeZone }).format(d);
 const dayOf = (date: string) => new Date(`${date}T12:00:00Z`).toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long", timeZone: "UTC" });
@@ -30,7 +31,7 @@ const dayOf = (date: string) => new Date(`${date}T12:00:00Z`).toLocaleDateString
  * with no day yet) while they stay, Fixie looks up one place nearby to shower, once per case. To the
  * guest while Fixie answers them (checked like every reply of Fixie's); while a colleague does, only
  * to that colleague, privately, to share if it helps. The claim is a team note written under the
- * case's lock, so two holds make one search; it is taken back when nothing could be offered. Off
+ * case's lock, so two holds make one search; when nothing could be offered it says so and a later hold may try again. Off
  * when the concierge runs on rules. Reacts to a job's status and writes messages only, so it can't
  * trigger itself.
  */
@@ -64,7 +65,7 @@ export class HotWaterAlternativeReaction {
         this.log.warn(`no hot-water alternative offered for ${c.id}: ${String(err).slice(0, 200)}`);
         return false;
       });
-      if (!offered) await this.em.fork().nativeDelete(MessageSchema, { id: claim });
+      if (!offered) await this.em.fork().nativeUpdate(MessageSchema, { id: claim }, { text: NOTHING });
     } catch (err) {
       this.log.warn(`no hot-water alternative offered for ${e.ticketId}: ${String(err).slice(0, 200)}`);
     }
