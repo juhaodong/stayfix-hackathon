@@ -1,6 +1,6 @@
-import { KIND_NOUN, kindsIn, type GuestCaseView, type GuestChip, type GuestSafeContext, type MessagePart, type WhereIsFound, type WhereIsResult } from "@stayfix/contracts";
+import { KIND_NOUN, kindsIn, type GuestCaseView, type GuestChip, type GuestSafeContext, type MessagePart, type WhereIsFound, type WhereIsResult, type QuickReply } from "@stayfix/contracts";
 import { asksForMoney, fill, getPlaybook, moneyAskOf, normaliseForSignals, PERSON_CALL_WORDS, playbookBySignals, playbooks, selfHelpSkipped, type Playbook } from "@stayfix/playbook";
-import type { ConciergeDeps, ConversationScope } from "./deps.js";
+import type { ConciergeDeps, ConversationScope, VisitAction, VisitTalk } from "./deps.js";
 import { hasPageMark, withoutPageMarks } from "./page-marks.js";
 import { guestWordsForCase } from "./case-words.js";
 import { nextIntakeQuestion, type Said } from "./intake.js";
@@ -21,6 +21,8 @@ export interface ScriptedTurn {
   sources?: { fileId: string; page?: number }[];
   /** A plan card to send with the reply (where_is). */
   parts?: MessagePart[];
+  /** Buttons under the reply: the times offered, the key's answers. */
+  replies?: QuickReply[];
 }
 
 /** The guest asks where something is: "where is", "where's", "wo ist", "où est", "dónde", "dove", "dov'è", "waar is". */
@@ -280,6 +282,9 @@ async function rulesTurn(deps: ConciergeDeps, scope: ConversationScope, text: st
       : `A colleague from our team decides about ${about}, so I can't promise anything myself. ${r.guestMessage ?? "They will answer you here."}`;
     return { activities: ["Checking your apartment…", "Asking a colleague…"], reply: line };
   }
+  // The guest answers about their visit: a time offered, the key, none of them.
+  const visit = paper ? null : await visitTurn(deps, scope, text);
+  if (visit) return visit;
   // "What is the door code?" / "the Wi-Fi password?" is a question, not a problem: answered from
   // the stay, by its rule, and no case opens. "The code doesn't work" is still the locked-out problem.
   const asked = accessAsked(text);
@@ -598,4 +603,112 @@ export async function manualTip(deps: ConciergeDeps, scope: ConversationScope, t
   const best = scored.sort((a, b) => b.n - a.n || a.i - b.i).slice(0, 2).sort((a, b) => a.i - b.i);
   if (!best.length || best[0]!.n < 2) return null;
   return { text: `The apartment's manual says: ${best.map((s) => s.x).join(" ")}`, source: { fileId: hit.fileId, ...(hit.page !== null ? { page: hit.page } : {}) } };
+}
+
+// Visits
+
+const ORDINALS: [RegExp, number][] = [
+  [/\b(first|1st|the 1|number 1|option 1|erste[nrs]?)\b/i, 0],
+  [/\b(second|2nd|the 2|number 2|option 2|zweite[nrs]?)\b/i, 1],
+  [/\b(third|3rd|the 3|number 3|option 3|dritte[nrs]?)\b/i, 2],
+];
+const NONE_FITS = /\b(none of (these|them|those)|neither|no time (works|fits)|(doesn'?t|don'?t|do not|does not|won'?t) (work|suit) for me|keine?r? (davon|passt))\b/i;
+const CHANGE_TIME = /\b(change|move|reschedul\w*|another|other|different|later|earlier)\b.*\b(time|visit|slot|appointment|day)\b|\b(come|be here)\s+(later|earlier|another day|tomorrow instead)\b|\bcan (he|she|they|the \w+) come (later|earlier)\b|andere[nrs]? (zeit|termin)|später/i;
+/**
+ * The answer about the key, only as the whole message: "yes", "ok", "use the key", "I'll be in",
+ * "no", "only when I'm in". "I'm locked out, the key doesn't work" or "no hot water now either" is no
+ * answer: it goes the normal way. A tap comes as its id (`metadata.reply`) and never needs these.
+ */
+const ENTRY_KEY = /^(yes|yeah|yep|sure|ok|okay|fine|ja|klar|yes please|yes ok|ok yes|with the key|yes with the key|use the key|yes use the key|yes (he|she|they) may come in|(he|she|they) may come in|come in|ja mit dem schlüssel|mit dem schlüssel)$/;
+const ENTRY_IN = /^(i'?ll be (in|home|there)|i will be (in|home|there)|i'?m (in|home)|i am (in|home)|ich bin (da|zu hause))$/;
+const ENTRY_NO = /^(no|nope|nein|no thanks|no only when i'?m (in|home|there)|only when i'?m (in|home|there)|not without me|no not without me)$/;
+/** The message as an answer: lower case, no punctuation, one space. */
+const answerWords = (text: string) => text.toLowerCase().replace(/(?<!\d)[.:]|[.:](?!\d)|[,!?;]+/g, " ").replace(/\s+/g, " ").trim();
+const wordCount = (text: string) => answerWords(text).split(" ").filter(Boolean).length;
+
+/** Every word a message that only answers about the visit can hold: times, days, the visit's own words, thanks. */
+const VISIT_WORDS = new Set(
+  (
+    "the a an one ones option number first second third last 1st 2nd 3rd at on by from to until till after before around about between or " +
+    "please pls thanks thank you thx ok okay sure yes yeah yep fine great perfect good best works work suits suit fits fit for me us that is would be will " +
+    "i i'm im i'll ill i've am we we're we'll can could may he she they someone somebody technician person come comes coming here there home in out away " +
+    "instead later earlier another other different change move reschedule rearrange time times slot slots visit appointment day days " +
+    "morning afternoon evening noon today tomorrow week next none of these them those neither no not don't doesn't do does won't any am pm " +
+    "monday tuesday wednesday thursday friday saturday sunday mon tue tues wed thu thur thurs fri sat sun " +
+    "january february march april may june july august september october november december jan feb mar apr jun jul aug sep sept oct nov dec " +
+    "die der das den dem erste ersten erster erstes zweite zweiten zweiter zweites dritte dritten dritter drittes um uhr am bitte danke gerne passt passen " +
+    "gut keine keiner keines davon heute morgen übermorgen andere anderen anderer anderes termin zeit später früher ja nein " +
+    "montag dienstag mittwoch donnerstag freitag samstag sonntag mo di mi do fr sa so " +
+    "merci gracias grazie por favor per favore s'il vous plaît plait"
+  ).split(" "),
+);
+const TIME_TOKEN = /^(\d{1,2}([:.]\d{2})?(am|pm|h|uhr)?|\d{1,2}(st|nd|rd|th)|\d{4})$/;
+
+/** The message holds nothing but words an answer about the visit uses (an offered time's label counts as such). */
+function onlyVisitWords(text: string, offered: string[]): boolean {
+  let t = text.toLowerCase();
+  for (const label of offered) t = t.split(label.toLowerCase()).join(" ");
+  const tokens = t.replace(/[’‘]/g, "'").split(/[^\p{L}\p{N}':.]+|(?<=\d)[–—-](?=\d)/u).map((w) => w.replace(/^[':.]+|[':.]+$/g, "")).filter(Boolean);
+  return tokens.every((w) => VISIT_WORDS.has(w) || TIME_TOKEN.test(w));
+}
+
+/** Which time offered the guest's words name: a label as shown, its clock time, or first / second / third. */
+export function pickedTime(text: string, offered: string[]): number | null {
+  const t = text.trim().toLowerCase();
+  const exact = offered.findIndex((label) => label.toLowerCase() === t);
+  if (exact >= 0) return exact;
+  // Only a clock time ("10:00", "10 am", "10 uhr"), never a number inside a sentence ("locked out for 10 minutes").
+  const times = [...t.matchAll(/\b(\d{1,2})(?::(\d{2})\s*(am|pm)?|\s*(am|pm|uhr))\b/g)].map((m) => {
+    let h = Number(m[1]);
+    const ap = m[3] ?? m[4];
+    if (ap === "pm" && h < 12) h += 12;
+    return `${String(h).padStart(2, "0")}:${m[2] ?? "00"}`;
+  });
+  const byClock = offered.map((label, i) => ({ i, start: /(\d{2}:\d{2})–/.exec(label)?.[1] })).filter((x) => x.start && times.includes(x.start));
+  if (byClock.length === 1) return byClock[0]!.i;
+  // The same clock time on two days: the day the guest names ("today", "Monday", "the 30th").
+  if (byClock.length > 1) {
+    const named = byClock.filter(({ i }) => {
+      const day = offered[i]!.split(",")[0]!.toLowerCase();
+      const [first, date] = day.split(" ");
+      return t.includes(first!.slice(0, 3)) || (!!date && new RegExp(`\\b${date}(st|nd|rd|th)?\\b`).test(t));
+    });
+    if (named.length === 1) return named[0]!.i;
+  }
+  const ord = ORDINALS.find(([re]) => re.test(t));
+  return ord && ord[1] < offered.length ? ord[1] : null;
+}
+
+/** The guest's words about the visit, as an action; null when they are about something else. */
+export function visitActionOf(text: string, state: VisitTalk): VisitAction | null {
+  // Only a message that says nothing but the answer: anything else in it (a problem in any language,
+  // a lock-out, a question about the codes) sends the whole message the normal way.
+  if (ACCESS_PROBLEM.test(text) || accessAsked(text) || classify(text)) return null;
+  const words = wordCount(text);
+  const a = answerWords(text);
+  if (state.entryAsked && words <= 6) {
+    if (ENTRY_NO.test(a)) return { kind: "entry", answer: "no" };
+    if (ENTRY_IN.test(a)) return { kind: "entry", answer: "in" };
+    if (ENTRY_KEY.test(a)) return { kind: "entry", answer: "key" };
+  }
+  if (words > 12 || !onlyVisitWords(text, state.offered)) return null;
+  // A time named with its day ("Mon 30 Nov at 08:00 works for me") takes a few more words.
+  if (state.offered.length && words <= 8) {
+    if (NONE_FITS.test(text)) return { kind: "none" };
+    const i = pickedTime(text, state.offered);
+    if (i !== null) return { kind: "pick", choice: i };
+  }
+  if ((state.booked || state.offered.length) && CHANGE_TIME.test(text)) return { kind: "none" };
+  return null;
+}
+
+async function visitTurn(deps: ConciergeDeps, scope: ConversationScope, text: string): Promise<ScriptedTurn | null> {
+  if (!deps.visit || !deps.visitAction) return null;
+  const state = await deps.visit(scope);
+  if (!state) return null;
+  const action = visitActionOf(text, state);
+  if (!action) return null;
+  const r = await deps.visitAction(scope, action);
+  if (!r) return null;
+  return { activities: ["Checking the times…"], reply: r.guestMessage, ...(r.replies?.length ? { replies: r.replies } : {}) };
 }

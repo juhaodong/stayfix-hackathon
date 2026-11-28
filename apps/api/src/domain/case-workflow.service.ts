@@ -1,3 +1,4 @@
+import { guestVisitOf } from "./visits/guest-visit.js";
 import { roomOf } from "./room.js";
 import { firstName } from "./names.js";
 import { LockMode } from "@mikro-orm/core";
@@ -575,7 +576,8 @@ export class CaseWorkflowService {
       stepsHandedAt: c.stepsHandedAt ?? null,
       saidSinceSteps,
     });
-    const view: C.GuestCaseView = { caseId, playbookId: c.playbookId ?? FALLBACK_PLAYBOOK_ID, status: c.status, stage, guestStatus: c.guestStatus ?? null, eta: eta?.toISOString() ?? null, etaLocal, openedAt: c.createdAt.toISOString(), statusIsEscalation, ...facts, ...(c.guestStatusAsWritten ? { guestStatusAsWritten: true } : {}), ...(unconfirmed ? { closedUnconfirmed: true } : {}) };
+    const booked = !over ? await guestVisitOf(em, caseId) : null;
+    const view: C.GuestCaseView = { caseId, playbookId: c.playbookId ?? FALLBACK_PLAYBOOK_ID, status: c.status, stage, guestStatus: c.guestStatus ?? null, eta: eta?.toISOString() ?? null, etaLocal, openedAt: c.createdAt.toISOString(), statusIsEscalation, ...facts, ...(c.guestStatusAsWritten ? { guestStatusAsWritten: true } : {}), ...(unconfirmed ? { closedUnconfirmed: true } : {}), ...(booked ? { visit: booked } : {}) };
     // The values filled into the status line, from the same read as the line (never in the DTO: they are the guest's own).
     statusValuesOf.set(view, c.guestStatusValues ?? []);
     return view;

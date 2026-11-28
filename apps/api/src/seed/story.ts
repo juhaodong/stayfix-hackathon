@@ -9,7 +9,7 @@ import type { Actor } from "@stayfix/contracts";
 import type { ConversationsService } from "../domain/conversations.service.js";
 import { guestUnitOf, UNIT_PLACE } from "../domain/places.js";
 import { localInstant } from "../domain/stays.js";
-import { ConversationSchema, MessageSchema, ReservationSchema } from "../entities/index.js";
+import { AttachmentSchema, ConversationSchema, MessageSchema, ReservationSchema } from "../entities/index.js";
 import { DEMO } from "./demo.js";
 
 const ZONE = "Europe/Berlin";
@@ -40,7 +40,9 @@ export async function seedStory(orm: MikroORM, conversations: ConversationsServi
   r.lifecycleState = "during_stay";
 
   const conversation = await em.findOneOrFail(ConversationSchema, { reservation: r.id }, { orderBy: { createdAt: "desc" } });
-  for (const m of await em.find(MessageSchema, { conversation: conversation.id })) em.remove(m);
+  const thread = await em.find(MessageSchema, { conversation: conversation.id }, { fields: ["id"] });
+  await em.nativeDelete(AttachmentSchema, { ownerKind: "message", ownerId: { $in: thread.map((m) => m.id) } });
+  for (const m of thread) em.remove(m);
   conversation.mode = "agent";
   await em.flush();
 
