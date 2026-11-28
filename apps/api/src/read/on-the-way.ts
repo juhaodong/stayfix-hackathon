@@ -8,6 +8,9 @@ import { GUEST_ROLE } from "./guest-group.js";
 import { metres } from "./job-view.js";
 
 type Point = { lat: number; lng: number };
+
+/** The guest sees the position to about 100 m: enough to watch someone approach, not to follow them. */
+const coarse = (deg: number) => Math.round(deg * 1000) / 1000;
 type Location = Pick<StaffLocation, "lat" | "lng" | "at" | "onTheWayTo" | "onTheWayUntil">;
 
 /**
@@ -15,7 +18,7 @@ type Location = Pick<StaffLocation, "lat" | "lng" | "at" | "onTheWayTo" | "onThe
  * holds (`stillOnTheWay`), they share their location, and the position is recent. Null otherwise.
  */
 export function onTheWayFrom(
-  job: Pick<Ticket, "id" | "status" | "eta" | "team" | "assignee">,
+  job: Pick<Ticket, "id" | "status" | "eta" | "team" | "assignee" | "guestFacing">,
   person: { id: string; name: string; shareLocation: boolean } | null,
   location: Partial<Location> | null,
   destination: Point | null,
@@ -28,7 +31,7 @@ export function onTheWayFrom(
   return {
     firstName: person.name.split(" ")[0]!,
     role: GUEST_ROLE[job.team],
-    position: here,
+    position: { lat: coarse(here.lat), lng: coarse(here.lng) },
     destination,
     distanceM: Math.round(metres(here, destination)),
     at: location.at.toISOString(),

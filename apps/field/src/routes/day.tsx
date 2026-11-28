@@ -4,7 +4,7 @@ import { Skeleton } from "@stayfix/ui/core/components/ui/skeleton";
 import { cn } from "@stayfix/ui/lib/utils";
 import { useQuery } from "@tanstack/react-query";
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 
 import { PageTitle, QuietButton, ROW } from "@/components/ui";
 import { dayQuery, failed, jobsQuery } from "@/lib/api";
@@ -12,15 +12,22 @@ import { isoDate } from "@/lib/jobs";
 
 export const Route = createFileRoute("/day")({ component: Day });
 
-const DAY = 86_400_000;
+/** Today in `timeZone` (the person's shifts), else on the phone's clock: "2026-11-28". */
+const todayIn = (timeZone: string | undefined) => (timeZone ? new Intl.DateTimeFormat("en-CA", { timeZone }).format(new Date()) : isoDate(new Date()));
+/** Calendar arithmetic on "YYYY-MM-DD", free of any time zone. */
+const addDays = (date: string, days: number) => new Date(Date.parse(`${date}T00:00:00Z`) + days * 86_400_000).toISOString().slice(0, 10);
 
 function Day() {
-  const [day, setDay] = useState(() => new Date());
-  const date = isoDate(day);
+  const [offset, setOffset] = useState(0);
+  const [zone, setZone] = useState<string>();
+  const date = addDays(todayIn(zone), offset);
   const { data, error } = useQuery(dayQuery(date));
   const { data: jobs } = useQuery(jobsQuery());
-  const title = new Intl.DateTimeFormat("en-GB", { weekday: "long", day: "numeric", month: "long" }).format(day);
-  const move = (days: number) => setDay((d) => new Date(d.getTime() + days * DAY));
+  useEffect(() => {
+    if (data?.timeZone && data.timeZone !== zone) setZone(data.timeZone);
+  }, [data?.timeZone, zone]);
+  const title = new Intl.DateTimeFormat("en-GB", { weekday: "long", day: "numeric", month: "long", timeZone: "UTC" }).format(new Date(`${date}T00:00:00Z`));
+  const move = (days: number) => setOffset((o) => o + days);
   const range = (b: DayBlock) => {
     const f = new Intl.DateTimeFormat("en-GB", { hour: "2-digit", minute: "2-digit", timeZone: data?.timeZone });
     return `${f.format(new Date(b.start))}–${f.format(new Date(b.end))}`;

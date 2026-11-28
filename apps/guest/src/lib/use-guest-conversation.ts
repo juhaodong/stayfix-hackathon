@@ -170,6 +170,7 @@ export function useGuestConversation(conversationId: string) {
         const at = Date.now();
         setNotesSeen((n) => [...n, ...notes.map((note, i) => ({ ...note, at: new Date(at + i).toISOString() }))]);
       } else if (e.type === "on_the_way") {
+        caseSeq.current += 1;
         setCaseView((v) => (v && v.caseId === e.caseId ? { ...v, onTheWay: e.onTheWay } : v));
       } else if (e.type === "language") {
         setLanguage(e.language);

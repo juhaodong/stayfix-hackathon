@@ -30,11 +30,12 @@ export const onTheWayEnds = (mark: OnTheWayMark & { onTheWayUntil: Date }, job: 
 
 /**
  * Their "On my way" still holds for this job: it is the job they tapped it for, still theirs, accepted and
- * not started, someone comes to the apartment (not work done in the chat), and the time has not run out.
+ * not started, a guest waits for it (turning that off ends it for good), someone comes to the apartment
+ * (not work done in the chat), and the time has not run out.
  */
-export function stillOnTheWay(job: Pick<Ticket, "id" | "status" | "eta" | "team" | "assignee">, staffId: string, mark: OnTheWayMark | null, now: Date): boolean {
+export function stillOnTheWay(job: Pick<Ticket, "id" | "status" | "eta" | "team" | "assignee" | "guestFacing">, staffId: string, mark: OnTheWayMark | null, now: Date): boolean {
   if (!mark?.onTheWayTo || !mark.onTheWayUntil || mark.onTheWayTo !== job.id) return false;
-  if (job.assignee?.id !== staffId || job.status !== "acknowledged" || doneInChat(job)) return false;
+  if (job.assignee?.id !== staffId || job.status !== "acknowledged" || !job.guestFacing || doneInChat(job)) return false;
   return now.getTime() <= onTheWayEnds({ ...mark, onTheWayUntil: mark.onTheWayUntil }, job).getTime();
 }
 
