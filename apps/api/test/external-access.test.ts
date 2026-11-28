@@ -166,8 +166,9 @@ describe.each([
     const x = theirs();
     const job = await get(`/jobs/${x.jobKey}`, x.who);
     expect(job.status).toBe(200);
-    const d = job.body as { conversation: { audience: string }[]; timeline: { type: string }[]; related: unknown[] };
+    const d = job.body as { conversation: { audience: string }[]; timeline: { type: string }[]; related: unknown[]; ownerApproval: unknown };
     expect(d.related).toEqual([]);
+    expect(d.ownerApproval).toBeNull();
     expect(d.conversation.every((m) => m.audience === "everyone")).toBe(true);
     expect(d.timeline.every((e) => e.type.startsWith("ticket.") && !/decision|cost|suggestion/.test(e.type))).toBe(true);
     const events = (await get(`/jobs/${x.jobKey}/timeline`, x.who)).body as { type: string }[];
