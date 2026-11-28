@@ -76,7 +76,8 @@ export class HotWaterAlternativeReaction {
     return this.bus.run(async (uow) => {
       const c = await uow.em.findOneOrFail(CaseSchema, caseId, { lockMode: LockMode.PESSIMISTIC_WRITE });
       // This case's claims, less those that ended with nothing to offer: one still standing holds it.
-      const since = { conversation: c.conversation.id, audience: "team" as const, createdAt: { $gte: c.createdAt } };
+      // Only Fixie's own notes count: a colleague who types the same words claims or releases nothing.
+      const since = { conversation: c.conversation.id, audience: "team" as const, role: "agent" as const, author: { id: FIXIE_MEMBER.id }, createdAt: { $gte: c.createdAt } };
       const claimed = await uow.em.count(MessageSchema, { ...since, text: CLAIM });
       const released = await uow.em.count(MessageSchema, { ...since, text: NOTHING });
       if (claimed > released) return false;
