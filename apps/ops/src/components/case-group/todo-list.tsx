@@ -4,29 +4,23 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuGroup, DropdownMenuItem,
 import { PersonAvatar } from "@stayfix/ui/compound/person-avatar";
 import { cn } from "@stayfix/ui/lib/utils";
 import { useQuery } from "@tanstack/react-query";
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { toast } from "sonner";
 
+import { Callout } from "@/components/case/fix-tab";
 import { RefundDecision } from "@/components/case/refund-callout";
 import { boardJobsQuery } from "@/components/jobs/jobs";
 import { PrimaryButton, QuietButton, TextButton } from "@/components/shell/buttons";
 import { DayTimePicker, localOf, nextSlot } from "@/components/shell/day-time";
-import { GROUP_TITLE } from "@/components/shell/rows";
 import { useCaseCommand } from "@/components/ticket/commands";
 import { ME } from "@/lib/api";
-import { firstName, TEAM_LABEL } from "@/lib/format";
+import { clock, firstName, TEAM_LABEL } from "@/lib/format";
 import { usePanel } from "@/lib/panel";
 import { teamsQuery } from "@/lib/queries-docs";
 
 type Job = NonNullable<NonNullable<PanelCase["group"]>["jobs"]>[number];
 type Suggestion = Extract<FixCallout, { kind: "suggestion" }>;
 
-const DOT: Record<string, string> = {
-  attention: "bg-primary",
-  hold: "bg-foreground",
-  done: "border border-muted-foreground bg-transparent",
-  open: "bg-muted-foreground",
-};
 
 /** Open jobs per person, from the Board's own read (cached when the Board was open). */
 function useLoad(): Map<string, number> {
@@ -46,37 +40,51 @@ const loadWord = (n: number | undefined) => (!n ? "No open jobs" : n === 1 ? "1 
 export function TodoList({ d, closed }: { d: PanelCase; closed: boolean }) {
   const jobs = (d.group?.jobs ?? []).filter((j) => j.status !== "done" && j.status !== "cancelled");
   const done = (d.group?.jobs ?? []).filter((j) => j.status === "done").length;
-  const suggested = d.fix.callouts.filter((c): c is Suggestion => c.kind === "suggestion" && c.suggestion.change.kind === "create");
+  const suggested = closed ? [] : d.fix.callouts.filter((c): c is Suggestion => c.kind === "suggestion");
   const ids = new Set(jobs.map((j) => j.ticketId));
-  const ordered = jobs.filter((j) => !j.parentId || !ids.has(j.parentId)).flatMap((p) => [p, ...jobs.filter((c) => c.parentId === p.ticketId)]);
+  const rank = (j: Job) => (needsSomeone(j) ? 0 : j.status === "blocked" ? 2 : 1);
+  const ordered = jobs
+    .filter((j) => !j.parentId || !ids.has(j.parentId))
+    .sort((a, b) => rank(a) - rank(b))
+    .flatMap((p) => [p, ...jobs.filter((c) => c.parentId === p.ticketId)]);
   const { data: teams } = useQuery(teamsQuery);
   const load = useLoad();
   // Every open refund is decided here, whoever proposed it (the guest's ask, a colleague, Fixie).
   const refunds = closed ? [] : d.refunds.filter((r) => r.status === "open");
   const guest = d.card.guestName ? firstName(d.card.guestName) : "the guest";
   return (
-    <section aria-label="To do" className="flex flex-col gap-1">
-      <h3 className={cn(GROUP_TITLE, "flex items-baseline gap-2")}>
+    // The Work tab's anchor: its own surface, the jobs in the primary weight, suggestions after them.
+    <section aria-label="To do" className="flex flex-col gap-3 rounded-2xl border border-border bg-background p-4 shadow-sm">
+      <h3 className="flex items-baseline gap-2 text-lg font-semibold">
         To do
-        {done > 0 && <span className="text-sm font-normal text-muted-foreground">{done} done</span>}
+        <span className="text-sm font-normal text-muted-foreground">{[ordered.length ? `${ordered.length} open` : null, done ? `${done} done` : null].filter(Boolean).join(" · ")}</span>
       </h3>
       {ordered.length === 0 && suggested.length === 0 && refunds.length === 0 && <p className="text-base text-muted-foreground">Nothing open.</p>}
       {refunds.map((r) => (
-        <div key={r.id} className="mb-2 rounded-xl border border-border px-4 py-3">
+        <div key={r.id} className="rounded-xl border-l-4 border-primary bg-tint/40 px-4 py-3">
           <RefundDecision refund={r} guest={guest} primary={false} />
         </div>
       ))}
-      <ul className="m-0 flex list-none flex-col p-0">
-        {ordered.map((j) => (
-          <TodoLine key={j.ticketId} d={d} job={j} sub={!!j.parentId && ids.has(j.parentId)} teams={teams ?? []} load={load} closed={closed} />
-        ))}
-        {suggested.map((s) => (
-          <SuggestedLine key={s.suggestion.id} s={s} />
-        ))}
-      </ul>
+      {ordered.length > 0 && (
+        <ul className="m-0 flex list-none flex-col gap-2 p-0">
+          {ordered.map((j) => (
+            <TodoLine key={j.ticketId} d={d} job={j} sub={!!j.parentId && ids.has(j.parentId)} teams={teams ?? []} load={load} closed={closed} />
+          ))}
+        </ul>
+      )}
+      {suggested.length > 0 && (
+        <ul className="m-0 mt-1 flex list-none flex-col gap-1.5 p-0" aria-label="Fixie suggests">
+          {suggested.map((s) => (
+            <SuggestedLine key={s.suggestion.id} s={s} d={d} />
+          ))}
+        </ul>
+      )}
     </section>
   );
 }
+
+/** Nobody has the job yet, or its phase asks for a person now. */
+const needsSomeone = (j: Job) => !j.assignee || j.phase?.tone === "attention";
 
 function TodoLine({ d, job, sub, teams, load, closed }: { d: PanelCase; job: Job; sub: boolean; teams: Team[]; load: Map<string, number>; closed: boolean }) {
   const panel = usePanel();
@@ -91,55 +99,89 @@ function TodoLine({ d, job, sub, teams, load, closed }: { d: PanelCase; job: Job
   ].filter((p) => p.id !== ME.id);
   const assign = (id: string, name: string) =>
     cmd.mutate({ kind: "assignee", ticketId: job.ticketId, body: { assigneeId: id }, name }, { onSuccess: () => toast.success(id === ME.id ? `${job.ticketKey} is yours` : `${firstName(name)} has ${job.ticketKey}`) });
-  const tone = job.phase?.tone ?? "open";
-  return (
-    <li className="group/todo flex flex-col">
-      <div className={cn("relative flex min-h-10 items-center gap-3 rounded-lg px-2 hover:bg-muted/60 focus-within:bg-muted/60", sub && "ml-6")}>
-        <span aria-hidden="true" className={cn("size-2 shrink-0 rounded-full", DOT[tone] ?? DOT.open)} />
-        <button type="button" onClick={() => panel.openJob(job.ticketKey)} className="min-w-0 flex-1 cursor-pointer truncate text-left text-base outline-none focus-visible:underline" title={`${job.ticketKey} · ${job.phase?.label ?? job.status}`}>
-          {job.title}
-          <span className="ml-2 text-sm text-muted-foreground">{job.phase?.label ?? ""}</span>
-        </button>
-        {!closed && (
-          <span className="invisible absolute inset-y-0 right-10 flex items-center gap-1 rounded-lg bg-muted pl-2 group-hover/todo:visible group-focus-within/todo:visible has-[[aria-expanded=true]]:visible">
-            <DropdownMenu>
-              <DropdownMenuTrigger render={<QuietButton size="sm" />}>{job.assigneeId ? "Reassign" : "Assign"}</DropdownMenuTrigger>
-              <DropdownMenuContent align="end" className="min-w-80">
-                {job.assigneeId !== ME.id && (
-                  <>
-                    <DropdownMenuItem className="text-base" onClick={() => assign(ME.id, ME.name)}>
-                      Take it
-                      <span className="ml-auto text-sm text-muted-foreground">{loadWord(load.get(ME.id))}</span>
-                    </DropdownMenuItem>
-                    <DropdownMenuSeparator />
-                  </>
-                )}
-                <DropdownMenuGroup>
-                  <DropdownMenuLabel className="text-sm text-muted-foreground">{job.team ? TEAM_LABEL[job.team] : "Team"}</DropdownMenuLabel>
-                  {people.length === 0 && <DropdownMenuItem disabled className="text-base">Nobody else on the team</DropdownMenuItem>}
-                  {people.map((p) => (
-                    <DropdownMenuItem key={p.id} className="flex items-center gap-2 text-base" onClick={() => assign(p.id, p.name)}>
-                      <PersonAvatar name={p.name} className="size-5" />
-                      <span className="min-w-0 truncate">{p.name}</span>
-                      <span className="ml-auto shrink-0 text-sm text-muted-foreground">{p.note}</span>
-                    </DropdownMenuItem>
-                  ))}
-                </DropdownMenuGroup>
-              </DropdownMenuContent>
-            </DropdownMenu>
-            <QuietButton size="sm" aria-expanded={timing} onClick={() => setTiming((x) => !x)}>
-              Time
-            </QuietButton>
-            <QuietButton size="sm" onClick={() => panel.openJob(job.ticketKey)}>
-              Open
-            </QuietButton>
-          </span>
+  const need = needsSomeone(job);
+  const quiet = !need && job.status === "blocked";
+  const assignMenu = (trigger: ReactNode) => (
+    <DropdownMenu>
+      <DropdownMenuTrigger render={trigger as React.ReactElement} />
+      <DropdownMenuContent align="end" className="min-w-80">
+        {job.assigneeId !== ME.id && (
+          <>
+            <DropdownMenuItem className="text-base" onClick={() => assign(ME.id, ME.name)}>
+              Take it
+              <span className="ml-auto text-sm text-muted-foreground">{loadWord(load.get(ME.id))}</span>
+            </DropdownMenuItem>
+            <DropdownMenuSeparator />
+          </>
         )}
-        <Assignee job={job} teams={teams} load={load} />
+        <DropdownMenuGroup>
+          <DropdownMenuLabel className="text-sm text-muted-foreground">{job.team ? TEAM_LABEL[job.team] : "Team"}</DropdownMenuLabel>
+          {people.length === 0 && (
+            <DropdownMenuItem disabled className="text-base">
+              Nobody else on the team
+            </DropdownMenuItem>
+          )}
+          {people.map((p) => (
+            <DropdownMenuItem key={p.id} className="flex items-center gap-2 text-base" onClick={() => assign(p.id, p.name)}>
+              <PersonAvatar name={p.name} className="size-5" />
+              <span className="min-w-0 truncate">{p.name}</span>
+              <span className="ml-auto shrink-0 text-sm text-muted-foreground">{p.note}</span>
+            </DropdownMenuItem>
+          ))}
+        </DropdownMenuGroup>
+      </DropdownMenuContent>
+    </DropdownMenu>
+  );
+  return (
+    <li
+      className={cn(
+        "group/todo flex flex-col rounded-xl",
+        need ? "border-l-4 border-primary bg-tint/40" : "border border-border",
+        quiet && "bg-muted/40",
+        sub && "ml-6",
+      )}
+    >
+      <div className="flex flex-col gap-1.5 px-3 py-3">
+        <div className="flex items-center gap-3">
+          <button
+            type="button"
+            onClick={() => panel.openJob(job.ticketKey)}
+            className={cn("min-w-0 flex-1 cursor-pointer truncate text-left text-base font-semibold outline-none hover:underline focus-visible:underline", quiet && "font-medium text-muted-foreground")}
+            title={`${job.ticketKey} · open the job`}
+          >
+            {job.title}
+          </button>
+          {job.assignee ? <Assignee job={job} teams={teams} load={load} /> : <span role="img" aria-label="Nobody yet" title="Nobody yet" className="size-6 shrink-0 rounded-full border border-dashed border-input" />}
+        </div>
+        <div className="flex min-h-8 flex-wrap items-center gap-2 text-sm">
+          {need ? (
+            <span className="font-semibold text-primary">{job.assignee ? job.phase?.label : "Needs someone"}</span>
+          ) : (
+            <span className="text-muted-foreground">{job.phase?.label ?? job.status}</span>
+          )}
+          {job.eta && <span className="text-muted-foreground tabular-nums">· {clock(job.eta)}</span>}
+          {!closed && (
+            <span className={cn("ml-auto flex items-center gap-2", !need && "invisible group-hover/todo:visible group-focus-within/todo:visible has-[[aria-expanded=true]]:visible")}>
+              {job.assignee ? (
+                assignMenu(<TextButton className="text-sm">{job.assigneeId === ME.id ? "Hand over" : "Change"}</TextButton>)
+              ) : (
+                <>
+                  <QuietButton size="sm" disabled={cmd.isPending} onClick={() => assign(ME.id, ME.name)}>
+                    Take it
+                  </QuietButton>
+                  {assignMenu(<QuietButton size="sm">Assign</QuietButton>)}
+                </>
+              )}
+              <TextButton className="text-sm" aria-expanded={timing} onClick={() => setTiming((x) => !x)}>
+                {job.eta ? "Time" : "Set time"}
+              </TextButton>
+            </span>
+          )}
+        </div>
       </div>
       {timing && (
         <form
-          className={cn("flex flex-wrap items-center gap-2 px-2 pt-1 pb-3", sub && "ml-6")}
+          className="flex flex-wrap items-center gap-2 border-t border-border px-3 pt-2 pb-3"
           onSubmit={(e) => {
             e.preventDefault();
             cmd.mutate({ kind: "eta", ticketId: job.ticketId, body: { eta: new Date(when).toISOString() } }, { onSuccess: () => (setTiming(false), toast.success(`${job.ticketKey}: time set`)) });
@@ -187,24 +229,37 @@ function Assignee({ job, teams, load }: { job: Job; teams: Team[]; load: Map<str
   );
 }
 
-/** A job Fixie suggests: dashed, with Create and Not now on hover. */
-function SuggestedLine({ s }: { s: Suggestion }) {
+/**
+ * Something Fixie suggests: dashed, one line (a job's title, or what it would do), why in the hover;
+ * Create or Do it and Not now on hover. A move of the guest opens its own card, which asks the guest first.
+ */
+function SuggestedLine({ s, d }: { s: Suggestion; d: PanelCase }) {
   const cmd = useCaseCommand();
+  const [open, setOpen] = useState(false);
+  const change = s.suggestion.change;
+  const guest = d.card.guestName ? firstName(d.card.guestName) : "the guest";
+  const plain = s.title.replace(/^Fixie suggests\s+/i, "");
+  const title = change.kind === "create" ? change.title : change.kind === "relocate" ? `Move ${guest} to ${change.unitCode}` : plain.charAt(0).toUpperCase() + plain.slice(1);
   const decide = (decision: "accept" | "dismiss") =>
-    cmd.mutate({ kind: "suggestion", suggestionId: s.suggestion.id, body: { decision } }, { onSuccess: () => decision === "accept" && toast.success("Job created") });
+    cmd.mutate({ kind: "suggestion", suggestionId: s.suggestion.id, body: { decision } }, { onSuccess: () => decision === "accept" && toast.success(change.kind === "create" ? "Job created" : "Done") });
+  if (open)
+    return (
+      <li className="rounded-xl border border-dashed border-input px-4 py-3">
+        <Callout c={s} d={d} primary={false} />
+      </li>
+    );
   return (
-    <li className="group/todo relative mt-1 flex min-h-10 items-center gap-3 rounded-lg border border-dashed border-input px-2 text-muted-foreground">
-      <span aria-hidden="true" className="size-2 shrink-0 rounded-full border border-dashed border-muted-foreground" />
-      <span className="min-w-0 flex-1 truncate text-base" title={s.body}>
-        <span className="text-foreground">{s.suggestion.change.kind === "create" ? s.suggestion.change.title : s.title}</span>
-        <span className="ml-2 text-sm">suggested by Fixie</span>
+    <li className="group/todo relative flex min-h-10 items-center gap-2 rounded-lg border border-dashed border-input px-3 text-sm text-muted-foreground">
+      <span className="shrink-0">Fixie suggests</span>
+      <span className="min-w-0 flex-1 truncate text-foreground/80" title={s.body}>
+        {title}
       </span>
-      <span className="invisible absolute inset-y-0 right-2 flex items-center gap-1 rounded-lg bg-background pl-2 group-hover/todo:visible group-focus-within/todo:visible">
-        <QuietButton size="sm" disabled={cmd.isPending} onClick={() => decide("accept")}>
-          Create
+      <span className="invisible absolute inset-y-0 right-2 flex items-center gap-1 bg-background pl-2 group-hover/todo:visible group-focus-within/todo:visible">
+        <QuietButton size="sm" disabled={cmd.isPending} onClick={() => (change.kind === "relocate" ? setOpen(true) : decide("accept"))}>
+          {change.kind === "create" ? "Create" : "Do it"}
         </QuietButton>
-        <TextButton disabled={cmd.isPending} onClick={() => decide("dismiss")}>
-          Not now
+        <TextButton className="text-sm" disabled={cmd.isPending} onClick={() => decide("dismiss")}>
+          {change.kind === "create" ? "Dismiss" : "Not now"}
         </TextButton>
       </span>
     </li>

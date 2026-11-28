@@ -1,3 +1,4 @@
+import { cn } from "@stayfix/ui/lib/utils";
 import type { Message } from "@stayfix/contracts";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
@@ -57,9 +58,7 @@ export function TeamNotes({ conversationId }: { conversationId: string }) {
                 <span className="text-sm text-muted-foreground">
                   <span className="font-medium">{who}</span> · {clock(m.createdAt)}
                 </span>
-                <div className="text-base whitespace-pre-wrap">
-                  <ChatText text={m.text} />
-                </div>
+                <LongNote text={m.text} />
                 <WebSources sources={(m.parts ?? []).flatMap((p) => (p.type === "web" ? [p] : []))} />
               </div>
             </li>
@@ -91,5 +90,23 @@ export function TeamNotes({ conversationId }: { conversationId: string }) {
         </QuietButton>
       </form>
     </section>
+  );
+}
+
+/** A long note (a web look-up) shows two lines, with "more" for the rest. */
+function LongNote({ text }: { text: string }) {
+  const [open, setOpen] = useState(false);
+  const long = text.length > 180 || text.split("\n").length > 2;
+  return (
+    <div className="flex flex-col items-start gap-1">
+      <div className={cn("text-base whitespace-pre-wrap", long && !open && "line-clamp-2")}>
+        <ChatText text={text} />
+      </div>
+      {long && (
+        <button type="button" onClick={() => setOpen((x) => !x)} className="cursor-pointer rounded-md text-sm text-muted-foreground outline-none hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50">
+          {open ? "less" : "more"}
+        </button>
+      )}
+    </div>
   );
 }

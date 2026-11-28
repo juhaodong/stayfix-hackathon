@@ -17,7 +17,7 @@ import { clock, firstName, languageName, TEAM_LABEL } from "@/lib/format";
 
 import { AutoText } from "./chat";
 import { Face } from "./people";
-import { IB, ICON_16, Kv, LINKED, Mark, OnlyYourTeam, PRow, QB, ROW_BUTTON, RowText, Sect, TEAM_SURFACE, TEXT_BASE } from "./ui";
+import { IB, ICON_16, Kv, LINKED, Mark, PRow, QB, ROW_BUTTON, RowText, Sect, TEAM_SURFACE, TEXT_BASE } from "./ui";
 import { dateWord, dayWord, euros, eurosShort, fullDay } from "./words";
 
 // ── The panel and its tabs ────────────────────────────────────────────────────────────────────
@@ -301,7 +301,6 @@ export function WorkTab({ work, view, inset = "drawer", on = {} }: { work: CaseW
   const lead = work.callouts.find((c) => c.kind !== "suggestion" && c.kind !== "nothing_needed");
   return (
     <div className={TAB_BODY[inset]}>
-      <OnlyYourTeam />
       {lead && <WorkDecision callout={lead} onTake={on.take} onAsk={on.ask} />}
       <WorkSteps work={work} guestFirst={guestFirst} onAction={on.action} />
       <PlaybookSection progress={work.playbook} guestFirst={guestFirst} />
@@ -324,10 +323,9 @@ const at = (iso: string) => `${fullDay(iso)}, ${clock(iso)}`;
  * (an owner never sees a guest's name or contact); payment, extras, refunds and the other cases of
  * this stay.
  */
-export function StayTab({ stay, guest, inset = "drawer", onCase, bare = false, decisions = [] }: { stay: CaseStay; guest: NonNullable<CaseView["guest"]>; inset?: "drawer" | "card"; onCase?: (id: string) => void; /** The host already says "Only your team sees this." */ bare?: boolean; /** The case's refund decisions: an open one the viewer may decide carries its buttons here. */ decisions?: Decision[] }) {
+export function StayTab({ stay, guest, inset = "drawer", onCase, decisions = [] }: { stay: CaseStay; guest: NonNullable<CaseView["guest"]>; inset?: "drawer" | "card"; onCase?: (id: string) => void; bare?: boolean; /** The case's refund decisions: an open one the viewer may decide carries its buttons here. */ decisions?: Decision[] }) {
   return (
     <div className={TAB_BODY[inset]}>
-      {!bare && <OnlyYourTeam />}
       <Sect title={`${guest.name} · ${stay.guests} ${stay.guests === 1 ? "guest" : "guests"}`}>
         <Kv
           rows={[
@@ -628,10 +626,9 @@ export function ApartmentPlan({ plan, onOpen }: { plan: FloorPlanView; onOpen?: 
   );
 }
 
-export function ApartmentTab({ apt, now, inset = "drawer", onAdd, plan, onOpenPlan, onJob, bare = false }: { apt: CaseApartment; now: Date; inset?: "drawer" | "card"; onAdd?: (staffId: string) => void; plan?: FloorPlanView; onOpenPlan?: (markerId: string | null) => void; /** Opens a schedule line's job. */ onJob?: (item: ScheduleItem) => void; bare?: boolean }) {
+export function ApartmentTab({ apt, now, inset = "drawer", onAdd, plan, onOpenPlan, onJob }: { apt: CaseApartment; now: Date; inset?: "drawer" | "card"; onAdd?: (staffId: string) => void; plan?: FloorPlanView; onOpenPlan?: (markerId: string | null) => void; /** Opens a schedule line's job. */ onJob?: (item: ScheduleItem) => void; bare?: boolean }) {
   return (
     <div className={TAB_BODY[inset]}>
-      {!bare && <OnlyYourTeam />}
       <ApartmentPlace apt={apt} now={now} onJob={onJob} />
       {plan && plan.floors.length > 0 && <ApartmentPlan plan={plan} onOpen={onOpenPlan} />}
       <ApartmentTeams apt={apt} onAdd={onAdd} />

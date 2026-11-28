@@ -293,7 +293,6 @@ function DrawerBody({ d, caseId, tab, waitingRefunds, onTab, onClose, autoFocusC
         </QuietButton>
       </div>
       <div id="case-tabpanel" role="tabpanel" aria-labelledby={`case-tab-${tab}`} className={cn("min-h-0 flex-1 overflow-y-auto", SCROLL)}>
-        <p className="px-6 pt-4 text-sm text-muted-foreground">Only your team sees this.</p>
         {tab === "fix" ? (
           <WorkPanel d={d} notes={d.card.origin === "guest" ? <TeamNotes conversationId={d.conversationId} /> : undefined} />
         ) : tab === "playbook" ? (
@@ -484,8 +483,7 @@ function Pinned({ d, onOpenWork }: { d: PanelCase; onOpenWork: () => void }) {
   const forViewer = d.card.next !== "other" && d.card.next !== "none";
   let card: ReactNode = null;
   if (closed) card = canReopen ? <ClosedLine onReopen={reopen} busy={reopening} /> : null;
-  // The board's own choice: a guest waiting is what the board shows the
-  // case by; other needs are the callout the api leads with; else the viewer's own job.
+  // Only what waits for a decision is pinned: a guest who waits is the header's chip and the line by the box.
   // Someone with an open job of the case (a technician) sees their job first: it is what they do here.
   else if (mine) card = <MyJob d={d} job={mine} />;
   // What the guest wrote after "is it fixed?" waits for this decision, not for a reply: "It is
@@ -495,10 +493,8 @@ function Pinned({ d, onOpenWork }: { d: PanelCase; onOpenWork: () => void }) {
   else if (forViewer && (need === "refund" || need === "guest_waiting") && refundAsk) card = <Callout key={calloutKey(refundAsk)} c={refundAsk} d={d} primary />;
   // A refund someone proposed from the room (a colleague, Fixie) with no guest's ask behind it: its own card.
   else if (openRefund && waitsForMe(openRefund)) card = <RefundDecision refund={openRefund} guest={d.card.guestName ? firstName(d.card.guestName) : "the guest"} primary />;
-  else if (forViewer && (need === "guest_waiting" || need === "refund")) card = <Need d={d} />;
   // Who takes a job is decided in the to-do (Work), not in a card over the chat.
   else if (lead && lead.kind !== "nothing_needed" && lead.kind !== "suggestion" && lead.kind !== "unassigned") card = <Callout key={calloutKey(lead)} c={lead} d={d} primary />;
-  else if (forViewer && need) card = <Need d={d} />;
   if (!card) return null;
   // A slim bar in the timeline's column: the need and, on its right, the way to Work, which has
   // the whole picture (the steps, the next jobs). At most about half the panel: the timeline stays in view.
@@ -512,26 +508,6 @@ function Pinned({ d, onOpenWork }: { d: PanelCase; onOpenWork: () => void }) {
           </QuietButton>
         )}
       </div>
-    </div>
-  );
-}
-
-/**
- * The board's need, as its top card says it (a guest waits for an answer): the headline and the
- * sentence. A guest's answer is the box's (Fixie's draft is in it).
- */
-function Need({ d }: { d: PanelCase }) {
-  const need = d.card.needsYou!;
-  const quote = need.quote ? `What the guest wrote: ${need.quote.original}` : undefined;
-  // The board's headline names the case and its place, which the header says already: then the sentence
-  // is the line (said once). A headline that says more ("Anna Nguyen asked for a person") leads it.
-  const says = need.headline.startsWith(d.card.title) ? null : need.headline;
-  return (
-    <div className="flex items-center gap-4">
-      <p className="line-clamp-2 min-w-0 flex-1" title={quote}>
-        {says && <span className="font-semibold">{says} · </span>}
-        <span className={says ? "text-muted-foreground" : undefined}>{need.body}</span>
-      </p>
     </div>
   );
 }
