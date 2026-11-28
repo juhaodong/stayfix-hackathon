@@ -394,7 +394,8 @@ export class AccessService {
       const managers = await this.managersOf("case", [...new Set(items.flatMap((x) => of(x).caseIds ?? []))]);
       return items.flatMap((x) => {
         const caseIds = (of(x).caseIds ?? []).filter((id) => inside(partner, managers.get(id)));
-        return caseIds.length ? [{ ...x, caseIds }] : [];
+        // `finding` is written from every manager's cases: a partner reads only how many are theirs.
+        return caseIds.length ? [{ ...x, caseIds, finding: `Seen in ${caseIds.length === 1 ? "one" : caseIds.length} of your cases.` }] : [];
       });
     }
     const managers = await this.managersOf(kind, items.map((x) => of(x).id));
