@@ -1,4 +1,5 @@
 import type { FixCallout, PanelCase, Team } from "@stayfix/contracts";
+import { IdeaIcon } from "@stayfix/ui/compound/icon";
 import { HoverCard, HoverCardContent, HoverCardTrigger } from "@stayfix/ui/core/components/ui/hover-card";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuGroup, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from "@stayfix/ui/core/components/ui/dropdown-menu";
 import { PersonAvatar } from "@stayfix/ui/compound/person-avatar";
@@ -35,7 +36,7 @@ const loadWord = (n: number | undefined) => (!n ? "No open jobs" : n === 1 ? "1 
 
 /**
  * The case's to-do at the top of Work: one line per open job (its phase as a dot, the title, who has
- * it as a face or an empty circle), then the jobs Fixie suggests, dashed. A line's actions show on
+ * it as a face or an empty circle), then what Fixie suggests, on a grey ground. A line's actions show on
  * hover or focus: assign (with each person's load, "Take it" for the viewer), set a time, open it.
  */
 export function TodoList({ d, closed }: { d: PanelCase; closed: boolean }) {
@@ -209,7 +210,7 @@ function TodoLine({ d, job, sub, teams, load, closed }: { d: PanelCase; job: Job
 
 /** Who has the job: their face (a card with their team, load and where the job stands on hover), or an empty circle. */
 function Assignee({ job, teams, load }: { job: Job; teams: Team[]; load: Map<string, number> }) {
-  if (!job.assignee) return <span role="img" aria-label="Nobody yet" title="Nobody yet" className="size-6 shrink-0 rounded-full border border-dashed border-input" />;
+  if (!job.assignee) return <span role="img" aria-label="Nobody yet" title="Nobody yet" className="size-6 shrink-0 rounded-full border border-input" />;
   const team = job.assigneeId ? teams.find((t) => t.people?.some((p) => p.id === job.assigneeId)) : undefined;
   const lead = !!team && team.leadId === job.assigneeId;
   return (
@@ -237,7 +238,7 @@ function Assignee({ job, teams, load }: { job: Job; teams: Team[]; load: Map<str
 }
 
 /**
- * Something Fixie suggests: dashed, one line (a job's title, or what it would do), why in the hover;
+ * Something Fixie suggests: one grey line with the mark and a title (a job's, or what it would do), why in the hover;
  * Create or Do it and Not now on hover. A move of the guest opens its own card, which asks the guest first.
  */
 function SuggestedLine({ s, d }: { s: Suggestion; d: PanelCase }) {
@@ -251,17 +252,18 @@ function SuggestedLine({ s, d }: { s: Suggestion; d: PanelCase }) {
     cmd.mutate({ kind: "suggestion", suggestionId: s.suggestion.id, body: { decision } }, { onSuccess: () => decision === "accept" && toast.success(change.kind === "create" ? "Job created" : "Done") });
   if (open)
     return (
-      <li className="rounded-xl border border-dashed border-input px-4 py-3">
+      <li className="rounded-xl bg-muted px-4 py-3">
         <Callout c={s} d={d} primary={false} />
       </li>
     );
   return (
-    <li className="group/todo relative flex min-h-10 items-center gap-2 rounded-lg border border-dashed border-input px-3 text-sm text-muted-foreground">
+    <li className="group/todo relative flex min-h-10 items-center gap-2 rounded-lg bg-muted px-3 text-sm text-muted-foreground">
+      <IdeaIcon aria-hidden="true" className="shrink-0" />
       <span className="shrink-0">Fixie suggests</span>
       <span className="min-w-0 flex-1 truncate text-foreground/80" title={s.body}>
         {title}
       </span>
-      <span className="invisible absolute inset-y-0 right-2 flex items-center gap-1 bg-background pl-2 group-hover/todo:visible group-focus-within/todo:visible">
+      <span className="invisible absolute inset-y-0 right-2 flex items-center gap-1 bg-muted pl-2 group-hover/todo:visible group-focus-within/todo:visible">
         <QuietButton size="sm" disabled={cmd.isPending} onClick={() => (change.kind === "relocate" ? setOpen(true) : decide("accept"))}>
           {change.kind === "create" ? "Create" : "Do it"}
         </QuietButton>
