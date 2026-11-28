@@ -143,15 +143,15 @@ const STATES = DESIGN
   { name: "Board: map", who: JONAS, url: "/board?mode=map", scope: LEFT },
   { name: "Apartments", who: LENA, url: "/apartments", scope: LEFT },
   { name: "an apartment", who: LENA, url: APARTMENT && `/apartments/${APARTMENT}`, scope: LEFT },
-  // The floor plan and its drawing editor: the seed's BER-KRZ-101 has a plan.
-  { name: "an apartment's plan", who: JONAS, url: DESIGN ? null : "/apartments/BER-KRZ-101?section=plan", scope: LEFT },
-  { name: "the plan's drawing editor", who: JONAS, url: DESIGN ? null : "/apartments/BER-KRZ-101?section=plan", prepare: drawing(), scope: LEFT },
-  { name: "the drawing editor: furniture", who: JONAS, url: DESIGN ? null : "/apartments/BER-KRZ-101?section=plan", prepare: drawing("Furniture"), scope: LEFT },
-  { name: "the drawing editor: the tracing underlay", who: JONAS, url: DESIGN ? null : "/apartments/BER-KRZ-101?section=plan", prepare: drawing("Tracing underlay"), scope: LEFT },
+  // The floor plan and its drawing editor: Lindenhof Loft 31 (LST-7304) has a plan.
+  { name: "an apartment's plan", who: JONAS, url: DESIGN ? null : "/apartments/LST-7304?section=plan", scope: LEFT },
+  { name: "the plan's drawing editor", who: JONAS, url: DESIGN ? null : "/apartments/LST-7304?section=plan", prepare: drawing(), scope: LEFT },
+  { name: "the drawing editor: furniture", who: JONAS, url: DESIGN ? null : "/apartments/LST-7304?section=plan", prepare: drawing("Furniture"), scope: LEFT },
+  { name: "the drawing editor: the tracing underlay", who: JONAS, url: DESIGN ? null : "/apartments/LST-7304?section=plan", prepare: drawing("Tracing underlay"), scope: LEFT },
   {
     name: "the drawing editor: a piece of furniture chosen",
     who: JONAS,
-    url: DESIGN ? null : "/apartments/BER-KRZ-101?section=plan",
+    url: DESIGN ? null : "/apartments/LST-7304?section=plan",
     prepare: async (page) => {
       await drawing()(page);
       // The seed's double bed in bedroom 1 (x 7–9, y 0.9–2.5 m): click its middle through the drawing's transform.
