@@ -17,7 +17,6 @@ const CONCIERGE: Actor = { type: "agent", agentId: "concierge" };
 const staffActor = (c: Caller): Actor => ({ type: "staff", staffId: c.id, name: c.name });
 
 export const HANDED_OVER = "A colleague will join this call shortly. Please stay on the line.";
-const SECRETS_FOR_MS = 30_000;
 export const SORRY = "Sorry, I couldn't answer that just now. Could you say it again?";
 
 /** The call on record: its lines are the conversation's messages (line "phone"), its moments are events, and the team gets a summary. */
@@ -105,12 +104,9 @@ export class FixieCallConcierge implements CallConcierge {
 
   /** Every stored door code and Wi-Fi password, longest first: none is ever said aloud. */
   private secrets: string[] = [];
-  private secretsAt = 0;
 
   private async loadSecrets() {
-    if (Date.now() - this.secretsAt < SECRETS_FOR_MS) return;
     this.secrets = (await allSecrets(this.em.fork())).filter((s) => s.length >= 4).sort((a, b) => b.length - a.length);
-    this.secretsAt = Date.now();
   }
 
   unsaid(phrase: string): string {
