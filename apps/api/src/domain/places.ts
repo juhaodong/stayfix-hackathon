@@ -127,9 +127,11 @@ export function buildingViewOf(b: Building): BuildingView {
  * The apartment as the concierge may know it: guest-safe only. No team notes, no owner or contacts, no
  * equipment notes; codes only as the caller passes them (from check-in day, the Wi-Fi only while staying).
  */
-/** How the apartment door is locked, from its primary access steps. */
+/** How the apartment door is locked: its own primary step, else the other primary steps. */
 export function doorKindOf(u: Unit): DoorKind {
-  const steps = resolvedOf(u).checkInSteps.filter((s) => s.lock.classification === "primary");
+  const primary = resolvedOf(u).checkInSteps.filter((s) => s.lock.classification === "primary");
+  const door = primary.filter((s) => s.accessPoint === "apartment_door");
+  const steps = door.length ? door : primary;
   if (steps.some((s) => s.lock.type === "smart_lock")) return "smart_lock";
   return steps.some((s) => s.lock.storageType || s.accessMethods.some((m) => m.type === "key_box")) ? "key_box" : "physical_key";
 }
