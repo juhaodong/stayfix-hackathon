@@ -1,10 +1,10 @@
 /**
  * After a guest was moved to another apartment, the concierge knows it. The move and the last
  * case's outcome are facts in its context, and the moved case's own problem opens again for the new
- * apartment only on the guest's confirmation (the rules ask; the model passes confirmedInNewApartment).
+ * apartment only on the guest's confirmation (the model passes confirmedInNewApartment).
  */
 import type { MikroORM } from "@mikro-orm/postgresql";
-import { MOVED_QUESTION, NOT_OPENED_AFTER_MOVE, NOT_OPENED_ON_THANKS, onlyThanks, refusedAfterMove, scriptedTurn } from "@stayfix/agents";
+import { NOT_OPENED_AFTER_MOVE, NOT_OPENED_ON_THANKS, onlyThanks, refusedAfterMove } from "@stayfix/agents";
 import type { Actor } from "@stayfix/contracts";
 import { readUIMessageStream, type UIMessageChunk } from "ai";
 import { afterAll, beforeAll, beforeEach, expect, it } from "vitest";
@@ -28,7 +28,7 @@ beforeAll(async () => {
 afterAll(async () => {
   await orm?.close();
 });
-/** A clean database with a boiler in u1; a test that runs both concierges calls it again in between. */
+/** A clean database with a boiler in u1 and another in u2. */
 async function fresh() {
   await resetDb(orm);
   const em = orm.em.fork();
@@ -93,18 +93,6 @@ const report: Tool = { name: "report_progress", input: { selfServeFailed: false,
 const call = (t: Tool): Step => ({ tools: [t] });
 const say = (text: string): Step => ({ text });
 
-/** A moved guest whose turns run on the rules concierge; `say` stores both sides like the chat does. */
-async function rulesGuest(playbookId = "no_hot_water") {
-  await fresh();
-  const g = await movedGuest(undefined, playbookId);
-  const said = async (text: string) => {
-    await g.s.conversations.post(g.conv.id, { role: "guest", text, audience: "everyone" }, { type: "guest" });
-    const turn = await scriptedTurn(g.agents.deps.concierge, g.scope, text, await g.s.conversations.messages(g.conv.id, { includeInternal: false }));
-    await g.s.conversations.post(g.conv.id, { role: "agent", text: turn.reply, audience: "everyone" }, agent);
-    return turn.reply;
-  };
-  return { ...g, say: said };
-}
 
 /** A moved guest whose turns run on the mock model, which plays `steps` across the turns. */
 async function modelGuest(steps: Step[], playbookId = "no_hot_water") {
@@ -131,35 +119,16 @@ it("refusedAfterMove: only the moved case's own type, only without the confirmat
 
 // A: moved out of an "other" case, the guest still reaches a colleague.
 for (const text of ["Can I talk to someone?", "The fridge is leaking"]) {
-  it(`A: moved out of an "other" case, "${text}" ends in a case and a ticket (rules and model)`, async () => {
-    const rules = await rulesGuest("other");
-    await rules.say(text);
-    const r = await newCase(rules);
-    expect(r.c).toMatchObject({ unitId: "u2" });
-    expect(r.tickets).toBeGreaterThan(0);
-
+  it(`A: moved out of an "other" case, "${text}" ends in a case and a ticket`, async () => {
     const model = await modelGuest([call(open("other")), call(text.includes("someone") ? askPerson : report), say("A colleague will reply here.")], "other");
     expect(await model.say(text)).toBe("A colleague will reply here.");
-    expect((await newCase(model)).tickets).toBeGreaterThan(0);
+    const r = await newCase(model);
+    expect(r.c).toMatchObject({ unitId: "u2" });
+    expect(r.tickets).toBeGreaterThan(0);
   });
 }
 
 // B: the old problem in the new apartment: asked first, opened on yes.
-for (const yes of ["Yes", "Yes, here too", "yes, in the new one"]) {
-  it(`B (rules): the old problem named after the move → our question → "${yes}" → a case for the new apartment with its first steps`, async () => {
-    const g = await rulesGuest();
-    const question = await g.say("The hot water doesn't work here either");
-    expect(question.startsWith(MOVED_QUESTION)).toBe(true);
-    expect(question).toContain("The repair in Unit u1 goes on without you.");
-    expect((await newCase(g)).c).toBeNull();
-    const reply = await g.say(yes);
-    expect((await newCase(g)).c).toMatchObject({ playbookId: "no_hot_water", unitId: "u2" });
-    // The new apartment's own first step, never the old one's.
-    expect(reply).toContain("Turn the red knob to 60.");
-    expect(reply).not.toContain("Press reset once.");
-  });
-}
-
 it("B (model): a careless first open_case is refused; after the guest's yes the call with confirmedInNewApartment opens", async () => {
   const g = await modelGuest([
     call(open("no_hot_water")),
@@ -185,26 +154,14 @@ it("B (model): a careful model asks first and opens with the flag on yes", async
 // C: words that fit the old apartment never open a case for the new one.
 const OLD_APARTMENT = ["is the boiler still broken?", "Thanks! Also, will the boiler be fixed for the next guests?", "When will the boiler work again?", "Is the boiler fixed? I'm here now, thanks"];
 for (const text of OLD_APARTMENT) {
-  it(`C: "${text}" → no case and no reset steps (rules and a careless model)`, async () => {
-    const rules = await rulesGuest();
-    expect(await rules.say(text)).not.toMatch(/reset|red knob/i);
-    expect((await newCase(rules)).c).toBeNull();
-
+  it(`C: "${text}" → no case (a careless model)`, async () => {
     const model = await modelGuest([call(open("no_hot_water")), say("The repair there goes on without you.")]);
     await model.say(text);
     expect((await newCase(model)).c).toBeNull();
   });
 }
 
-it('C: "is the boiler still broken?" → "No, I mean the old apartment" → no case, no ticket (rules and a careless model)', async () => {
-  const rules = await rulesGuest();
-  const before = await rules.ticketCount();
-  await rules.say("is the boiler still broken?");
-  const answer = await rules.say("No, I mean the old apartment");
-  expect(answer).toBe("Alright, Anna: there's nothing you need to do. The repair in Unit u1 goes on without you.");
-  expect((await newCase(rules)).c).toBeNull();
-  expect(await rules.ticketCount()).toBe(before);
-
+it('C: "is the boiler still broken?" → "No, I mean the old apartment" → no case, no ticket (a careless model)', async () => {
   const model = await modelGuest([call(open("no_hot_water")), say("Do you mean your new apartment?"), call(open("no_hot_water")), call(report), say("Nothing for you to do.")]);
   const ticketsBefore = await model.ticketCount();
   await model.say("is the boiler still broken?");
@@ -214,17 +171,13 @@ it('C: "is the boiler still broken?" → "No, I mean the old apartment" → no c
 });
 
 // D: a person, whatever else the message mentions.
-it("D: \"I want to talk to someone about the boiler\" is handed over (rules, careful and careless model)", async () => {
+it("D: \"I want to talk to someone about the boiler\" is handed over (careful and careless model)", async () => {
   const text = "I want to talk to someone about the boiler";
-  const rules = await rulesGuest();
-  expect(await rules.say(text)).not.toMatch(/reset|red knob/i);
-  const r = await newCase(rules);
-  expect(r.c).toMatchObject({ playbookId: "other", unitId: "u2" });
-  expect(r.tickets).toBeGreaterThan(0);
-
   const careful = await modelGuest([call(open("other")), call(askPerson), say("A colleague will reply here.")]);
   await careful.say(text);
-  expect((await newCase(careful)).tickets).toBeGreaterThan(0);
+  const r = await newCase(careful);
+  expect(r.c).toMatchObject({ playbookId: "other", unitId: "u2" });
+  expect(r.tickets).toBeGreaterThan(0);
 
   const careless = await modelGuest([call(open("no_hot_water")), call(open("other")), call(askPerson), say("A colleague will reply here.")]);
   await careless.say(text);
@@ -232,51 +185,31 @@ it("D: \"I want to talk to someone about the boiler\" is handed over (rules, car
   expect((await newCase(careless)).tickets).toBeGreaterThan(0);
 });
 
-// The earlier scenarios.
 for (const text of ["Can I talk to someone?", "Kann ich mit jemandem sprechen?"]) {
-  it(`after a move, "${text}" reaches a colleague (rules and model)`, async () => {
-    const rules = await rulesGuest();
-    await rules.say(text);
-    const r = await newCase(rules);
-    expect(r.c).toMatchObject({ playbookId: "other", unitId: "u2" });
-    expect(r.tickets).toBeGreaterThan(0);
-
+  it(`after a move, "${text}" reaches a colleague`, async () => {
     const model = await modelGuest([call(open("other")), call(askPerson), say("OK, I'm on it.")]);
     expect(await model.say(text)).toBe("OK, I'm on it.");
-    expect((await newCase(model)).tickets).toBeGreaterThan(0);
+    const r = await newCase(model);
+    expect(r.c).toMatchObject({ playbookId: "other", unitId: "u2" });
+    expect(r.tickets).toBeGreaterThan(0);
   });
 }
 
 for (const text of ["The fridge is leaking", "Where do I park?"]) {
-  it(`after a move, "${text}" opens a case (rules and model)`, async () => {
-    const rules = await rulesGuest();
-    await rules.say(text);
-    expect((await newCase(rules)).c).toMatchObject({ unitId: "u2" });
+  it(`after a move, "${text}" opens a case`, async () => {
     const model = await modelGuest([call(open("other")), call(report), say("OK, I'm on it.")]);
     await model.say(text);
     expect((await newCase(model)).c).toMatchObject({ playbookId: "other", unitId: "u2" });
   });
 }
 
-it("after a move, a thank-you gets a thank-you from the rules, and no case", async () => {
-  const rules = await rulesGuest();
-  expect(await rules.say("Thanks!")).toMatch(/^You're welcome, Anna!/);
-  expect((await newCase(rules)).c).toBeNull();
-});
-
-it("after a move, a photo-only message is answered (rules and model)", async () => {
+it("after a move, a photo-only message is answered", async () => {
   const photo = [{ mediaType: "image/png", data: Buffer.from([0x89, 0x50, 0x4e, 0x47]) }];
-  const rules = await movedGuest();
-  expect(await drain(rules.chat.turn(rules.conv.id, "", photo))).toMatch(/^Thanks for the photo!/);
-  expect((await newCase(rules)).c).toBeNull();
-
-  await fresh();
   const { model } = scriptedModel([{ text: "Thanks for the photo. What's wrong?" }]);
   const g = await movedGuest(model);
   expect(await drain(g.chat.turn(g.conv.id, "", photo))).toBe("Thanks for the photo. What's wrong?");
   expect((await newCase(g)).c).toBeNull();
 });
-
 it("the context note says where the guest was moved from, when (local time) and how the last case ended; nothing of ours in the history", async () => {
   const { model, prompts } = scriptedModel([{ text: "You're welcome!" }]);
   const { conv, chat, tickets, move } = await movedGuest(model);
@@ -307,10 +240,9 @@ it("a conversation that was never moved has no movedFrom and opens cases as befo
   const stay = await agents.deps.concierge.stayContext(scope);
   expect(stay).not.toHaveProperty("movedFrom");
   expect(stay).not.toHaveProperty("lastCase");
-  await s.conversations.post(conv.id, { role: "guest", text: "Where do I park?", audience: "everyone" }, { type: "guest" });
-  await scriptedTurn(agents.deps.concierge, scope, "Where do I park?");
-  // Unchanged: a question without a move still goes to a colleague as an "other" case.
-  expect(await s.cases.openCaseOf(conv.id)).toMatchObject({ playbookId: "other" });
+  await s.conversations.post(conv.id, { role: "guest", text: "There's no hot water", audience: "everyone" }, { type: "guest" });
+  expect(await agents.deps.concierge.openCase(scope, { playbookId: "no_hot_water", summary: "No hot water" })).not.toMatchObject({ opened: false });
+  expect(await s.cases.openCaseOf(conv.id)).toMatchObject({ playbookId: "no_hot_water", unitId: "u1" });
 });
 
 it("the copilot's facts say the case ended with a move, and its rules draft does not say it is sorted", async () => {
@@ -329,66 +261,24 @@ it("the copilot's facts say the case ended with a move, and its rules draft does
   expect(facts).toContain("The case ended with a move, not a fix: the guest was moved from Unit u1 to Unit u2");
 });
 
-/** The rules have asked MOVED_QUESTION about the hot water in the new apartment. */
-async function askedRules() {
-  const g = await rulesGuest();
-  expect((await g.say("The hot water doesn't work here either")).startsWith(MOVED_QUESTION)).toBe(true);
-  return g;
-}
-
 // E: right after our question, a different problem is a message like any other.
 for (const text of ["the fridge is leaking", "there are cockroaches", "No, but the fridge is leaking"]) {
-  it(`E: right after our question, "${text}" opens its own case, never "nothing you need to do" (rules and model)`, async () => {
-    const g = await askedRules();
-    const reply = await g.say(text);
-    expect(reply).not.toContain("nothing you need to do");
-    const r = await newCase(g);
-    expect(r.c).toMatchObject({ unitId: "u2" });
-    expect(r.c?.playbookId).not.toBe("no_hot_water");
-    expect(r.tickets).toBeGreaterThan(0);
-
+  it(`E: right after our question, "${text}" opens its own case`, async () => {
     const model = await modelGuest([say("Do you mean your new apartment?"), call(open("other")), call(report), say("A colleague will reply here.")]);
     await model.say("The hot water doesn't work here either");
     await model.say(text);
-    expect((await newCase(model)).c).toMatchObject({ playbookId: "other", unitId: "u2" });
+    const r = await newCase(model);
+    expect(r.c).toMatchObject({ playbookId: "other", unitId: "u2" });
+    expect(r.tickets).toBeGreaterThan(0);
   });
 }
 
-// F: a yes or a no by how the message begins.
-for (const text of ["Yes, there's no hot water here either", "Yes, it's still cold", "Ja", "Genau", "Ja, hier auch", "stimmt"]) {
-  it(`F: "${text}" to our question is a yes: a case for the new apartment (rules)`, async () => {
-    const g = await askedRules();
-    expect(await g.say(text)).not.toMatch(new RegExp(`^${MOVED_QUESTION}`));
-    expect((await newCase(g)).c).toMatchObject({ playbookId: "no_hot_water", unitId: "u2" });
-  });
-}
-for (const text of ["No", "Nein", "nope, all good", "I mean the old apartment", "The previous one"]) {
-  it(`F: "${text}" to our question is a no: no case (rules)`, async () => {
-    const g = await askedRules();
-    expect(await g.say(text)).toBe("Alright, Anna: there's nothing you need to do. The repair in Unit u1 goes on without you.");
-    expect((await newCase(g)).c).toBeNull();
-  });
-}
+// F: the guest's yes in their own language.
 it('F (model): "Ja" with confirmedInNewApartment opens the case', async () => {
   const g = await modelGuest([say("Meinen Sie Ihre neue Wohnung?"), call(open("no_hot_water", { confirmedInNewApartment: true })), say("Ok.")]);
   await g.say("Kein Warmwasser hier");
   await g.say("Ja");
   expect((await newCase(g)).c).toMatchObject({ playbookId: "no_hot_water", unitId: "u2" });
-});
-
-// G: a question about the old repair gets our question (which says the repair goes on), not "You're welcome".
-for (const text of ["ok, and will the boiler be fixed?", "When will the boiler work again?", "Thanks! Also, will the boiler be fixed for the next guests?"]) {
-  it(`G: "${text}" gets our question, not a thank-you (rules)`, async () => {
-    const g = await rulesGuest();
-    const reply = await g.say(text);
-    expect(reply.startsWith(MOVED_QUESTION)).toBe(true);
-    expect(reply).toContain("The repair in Unit u1 goes on without you.");
-    expect((await newCase(g)).c).toBeNull();
-  });
-}
-it('G: a plain "Thanks a lot!" still gets the thank-you (rules)', async () => {
-  const g = await rulesGuest();
-  expect(await g.say("Thanks a lot!")).toMatch(/^You're welcome, Anna!/);
 });
 
 // H: the flag on a thank-you opens nothing.
@@ -401,46 +291,7 @@ it("H (model): confirmedInNewApartment on a thank-you is refused, with the reaso
   for (const t of ["Yes", "Yes, thanks", "Thanks, but the hot water doesn't work here either", "Thanks! Will the boiler be fixed?"]) expect(onlyThanks(t), t).toBe(false);
 });
 
-// I: a bare yes right after the steps is not "it works".
-it("I (rules): after the yes opened the case with steps, a second bare \"Yes\" asks to try them; the case stays open", async () => {
-  const g = await askedRules();
-  expect(await g.say("Yes")).toContain("Turn the red knob to 60.");
-  const opened = (await newCase(g)).c!;
-  expect(await g.say("Yes")).toBe("Please try the steps above first, Anna, and tell me whether it worked.");
-  expect((await g.s.cases.get(opened.id)).status).not.toMatch(/resolved|closed/);
-  await g.say("It works now, thanks");
-  expect((await g.s.cases.get(opened.id)).status).toBe("resolved");
-});
-
-// J: "I meant the old apartment" wins over a yes-word at the start; a negated yes is no yes.
-for (const text of ["Right, I meant the old apartment", "Sure, it was the old one", "Yes the old one", "Right, but it's the previous flat I mean", "Stimmt nicht"]) {
-  it(`J: "${text}" to our question opens nothing (rules)`, async () => {
-    const g = await askedRules();
-    const reply = await g.say(text);
-    expect(reply).toBe("Alright, Anna: there's nothing you need to do. The repair in Unit u1 goes on without you.");
-    expect((await newCase(g)).c).toBeNull();
-  });
-}
-it('J: "Right, I meant the old apartment" then "No, I mean the old one": no case, no ticket (rules)', async () => {
-  const g = await askedRules();
-  const before = await g.ticketCount();
-  await g.say("Right, I meant the old apartment");
-  await g.say("No, I mean the old one");
-  expect((await newCase(g)).c).toBeNull();
-  expect(await g.ticketCount()).toBe(before);
-});
-
-// 1: a no followed by content is handled as a message.
-it('"No. The fridge is leaking" to our question opens the fridge\'s case (rules)', async () => {
-  const g = await askedRules();
-  expect(await g.say("No. The fridge is leaking")).not.toContain("nothing you need to do");
-  const r = await newCase(g);
-  expect(r.c).toMatchObject({ unitId: "u2" });
-  expect(r.c?.playbookId).not.toBe("no_hot_water");
-  expect(r.tickets).toBeGreaterThan(0);
-});
-
-// 2: what is only thanks.
+// What is only thanks.
 it("onlyThanks: a yes or a place is more than thanks; German thanks is thanks", () => {
   for (const t of ["Thanks, yes please", "Thank you, it's happening here as well", "Thanks, yes in the new apartment"]) expect(onlyThanks(t), t).toBe(false);
   for (const t of ["Danke", "Vielen Dank", "Dankeschön", "Thanks a lot!"]) expect(onlyThanks(t), t).toBe(true);
@@ -454,20 +305,3 @@ it('H (model): the flag on "Danke" is refused; on "Thanks, yes in the new apartm
   expect((await newCase(h)).c).toMatchObject({ playbookId: "no_hot_water", unitId: "u2" });
 });
 
-// 3: the bare-yes guard is only for the turn after a case opened through our question; main is unchanged.
-it("a never-moved conversation: a bare \"yes\" after the first steps confirms the fix (rules)", async () => {
-  const s = services(orm);
-  const agents = new AgentsService(s.cases, s.tickets, s.workflow);
-  const conv = await s.conversations.findOrStart({ reservationId: "r1", channel: "app_chat" });
-  const scope = { conversationId: conv.id, reservationId: "r1" };
-  const said = async (text: string) => {
-    await s.conversations.post(conv.id, { role: "guest", text, audience: "everyone" }, { type: "guest" });
-    const turn = await scriptedTurn(agents.deps.concierge, scope, text, await s.conversations.messages(conv.id, { includeInternal: false }));
-    await s.conversations.post(conv.id, { role: "agent", text: turn.reply, audience: "everyone" }, agent);
-    return turn.reply;
-  };
-  expect(await said("There's no hot water")).toContain("Press reset once.");
-  const c = (await s.cases.openCaseOf(conv.id))!;
-  expect(await said("yes")).toMatch(/^Great, glad that worked/);
-  expect((await s.cases.get(c.id)).status).toBe("resolved");
-});

@@ -188,7 +188,11 @@ describe("the guest's answer counts by rule, on the job the question was about",
     await r.settle();
     await r.tap("Yes, it works", "confirm_yes");
     expect((await r.s.cases.get(r.c.id)).status).toBe("resolved");
-    expect((await r.visible()).at(-1)).toMatchObject({ kind: "update", text: genericGuestComms.resolvedConfirmed });
+    // Resolved: the room goes back to Fixie.
+    expect((await r.visible()).slice(-2)).toMatchObject([
+      { kind: "update", text: genericGuestComms.resolvedConfirmed },
+      { role: "system", text: "Fixie is back to help." },
+    ]);
   });
 
   it("a double tap reopens once", async () => {
@@ -508,7 +512,7 @@ describe("is it fixed: more cases", () => {
     await r.tap("No, still not working", "confirm_no");
     const agents = new AgentsService(r.s.cases, r.s.tickets, r.s.workflow);
     const out = await agents.deps.concierge.confirmFixed({ conversationId: r.conv.id, reservationId: "r1" });
-    expect(out.refused).toMatch(/^Not closed/);
+    expect(out.refused).toMatch(/^Nothing was closed/);
     expect((await r.s.cases.get(r.c.id)).status).not.toBe("resolved");
   });
 
@@ -519,7 +523,7 @@ describe("is it fixed: more cases", () => {
     await r.settle();
     expect((await r.s.tickets.get(r.fix!.id)).status).toBe("todo");
     expect(res.tickets.some((t) => t.team === "guest_communication")).toBe(true);
-    expect(res.guestMessage).toBe(`${BACK} Lena from our team will answer you here.`);
+    expect(res.guestMessage).toBe(`${BACK} I've passed this to our team, and a colleague will answer you here.`);
     expect((await r.s.conversations.get(r.conv.id)).members.some((m) => m.id === "lena")).toBe(true);
   });
 

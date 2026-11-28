@@ -1,13 +1,13 @@
 import type { MikroORM } from "@mikro-orm/postgresql";
-import { ON_THE_WAY_AFTER_MS, ON_THE_WAY_FRESH_MS, ON_THE_WAY_MAX_MS, type Actor, type GuestStreamEvent } from "@stayfix/contracts";
+import { ON_THE_WAY_AFTER_MS, ON_THE_WAY_FRESH_MS, ON_THE_WAY_MAX_MS, ORGANISATION_ID, type Actor, type GuestStreamEvent } from "@stayfix/contracts";
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { onTheWayDeadline, StaffLocationService } from "../src/domain/staff-location.service.js";
-import { BuildingSchema, ReservationSchema, StaffLocationSchema, StaffSchema } from "../src/entities/index.js";
+import { BuildingSchema, ReservationSchema, StaffLocationSchema } from "../src/entities/index.js";
 import { onTheWayFrom } from "../src/read/on-the-way.js";
 import { OwnerPortalService } from "../src/read/owner-portal.service.js";
 import { wireDemoListeners } from "../src/seed/listeners.js";
 import { StreamService } from "../src/stream/stream.service.js";
-import { createTeam, createTestOrm, resetDb, services } from "./db.js";
+import { createTeam, createTestOrm, resetDb, services, testReservation } from "./db.js";
 
 const concierge: Actor = { type: "agent", agentId: "concierge" };
 const tom = { type: "staff", staffId: "tom", name: "Tom Weber" } as const;
@@ -21,7 +21,7 @@ const inHalfAnHour = () => ({ eta: new Date(Date.now() + 30 * MIN).toISOString()
 const wait = { timeout: 5_000, interval: 20 };
 
 describe("what the guest sees of the person coming", () => {
-  const job = { id: "tkt_1", status: "acknowledged" as const, eta: new Date(NOW.getTime() + 30 * MIN), team: "maintenance" as const, assignee: { id: "tom" } };
+  const job = { id: "tkt_1", status: "acknowledged" as const, eta: new Date(NOW.getTime() + 30 * MIN), team: "property_management" as const, guestFacing: true, assignee: { id: "tom" } };
   const person = { id: "tom", name: "Tom Weber", type: "Employee" as const, shareLocation: true };
   const location = { ...TOM_AT, at: new Date(NOW.getTime() - 30_000), onTheWayTo: "tkt_1", onTheWayUntil: new Date(NOW.getTime() + 90 * MIN) };
 
@@ -47,7 +47,7 @@ describe("what the guest sees of the person coming", () => {
   it("ends when they arrive, the job is cancelled, done, on hold or given to someone else, or for work done in the chat", () => {
     for (const status of ["in_progress", "cancelled", "done", "blocked", "todo"] as const) expect(onTheWayFrom({ ...job, status }, person, location, HOME, NOW)).toBeNull();
     expect(onTheWayFrom({ ...job, assignee: { id: "erik" } }, person, location, HOME, NOW)).toBeNull();
-    expect(onTheWayFrom({ ...job, team: "guest_comms" }, person, location, HOME, NOW)).toBeNull();
+    expect(onTheWayFrom({ ...job, team: "guest_communication" }, person, location, HOME, NOW)).toBeNull();
   });
 
   it("ends at the deadline fixed at the tap: an hour after the time they gave then, three hours after the tap at most", () => {
@@ -88,23 +88,23 @@ describe("the guest's stream", () => {
   beforeEach(async () => {
     await resetDb(orm);
     const em = orm.em.fork();
-    await createTeam(em, { manager: "m_arbio", id: "t_c", kind: "guest_comms", name: "Guest Communication", city: null, people: [{ id: "lena", name: "Lena Meyer" }], onDutyId: "lena" });
-    await createTeam(em, { manager: "m_arbio", id: "t_m", kind: "maintenance", name: "Maintenance Berlin", city: "Berlin", people: [{ id: tom.staffId, name: tom.name }, { id: erik.staffId, name: erik.name }] });
+    await createTeam(em, { manager: ORGANISATION_ID, id: "t_c", kind: "guest_communication", name: "Guest Communication", city: null, people: [{ id: "lena", name: "Lena Meyer" }], onDutyId: "lena" });
+    await createTeam(em, { manager: ORGANISATION_ID, id: "t_m", kind: "property_management", name: "Property Management Berlin", city: "Berlin", people: [{ id: tom.staffId, name: tom.name }, { id: erik.staffId, name: erik.name }] });
     await em.nativeUpdate(BuildingSchema, { id: "b1" }, HOME);
     const day = 86_400_000;
-    em.create(ReservationSchema, { id: "r2", code: "R-2", unit: "u2", guest: { name: "Mei Other", email: "mei@example.com", language: "en" }, checkIn: new Date(Date.now() - day), checkOut: new Date(Date.now() + 2 * day), guests: 1, channel: "direct", status: "in_house", purpose: "leisure" });
+    em.create(ReservationSchema, testReservation({ id: "r2", externalId: "R-2", unit: "u2", guest: "Mei Other", email: "mei@example.com", checkInAt: new Date(Date.now() - day), checkOutAt: new Date(Date.now() + 2 * day), guests: 1 }));
     await em.flush();
   });
 
   async function noHotWater(reservationId: string) {
     const s = services(orm);
-    const settle = wireDemoListeners({ orm, emitter: s.emitter, conversations: s.conversations, tickets: s.tickets, workflow: s.workflow, owners: s.owners });
+    const settle = wireDemoListeners({ orm, emitter: s.emitter, conversations: s.conversations, tickets: s.tickets, workflow: s.workflow });
     const conv = await s.conversations.findOrStart({ reservationId, channel: "app_chat" });
     await s.conversations.post(conv.id, { role: "guest", text: "No hot water in the shower.", audience: "everyone" }, { type: "guest" });
     const c = await s.cases.open({ conversationId: conv.id, playbookId: "no_hot_water", summary: "No hot water" }, concierge);
     await s.workflow.escalate({ caseId: c.id, selfServeFailed: true, selfServeRounds: 1, guestRequestedHuman: false }, concierge);
     await settle();
-    const repair = (await s.tickets.list({ caseId: c.id })).find((t) => t.guestFacing && t.team === "maintenance")!;
+    const repair = (await s.tickets.list({ caseId: c.id })).find((t) => t.guestFacing && t.team === "property_management")!;
     const locations = new StaffLocationService(orm.em, s.emitter);
     const streams = new StreamService(s.emitter, orm.em, s.workflow, s.cases, s.conversations);
     return { s, settle, conv, repair, locations, streams };
@@ -149,7 +149,7 @@ describe("the guest's stream", () => {
     await w.s.tickets.changeStatus(w.repair.id, { to: "in_progress" }, tom);
     await w.settle(300);
     await vi.waitFor(() => expect(seen.findLast((e) => e.type === "case")).toMatchObject({ case: { onTheWay: null } }), wait);
-    await vi.waitFor(async () => expect((await orm.em.fork().findOneOrFail(StaffLocationSchema, { staff: tom.staffId })).onTheWayTo).toBeNull(), wait);
+    await vi.waitFor(async () => expect((await orm.em.fork().findOneOrFail(StaffLocationSchema, { person: tom.staffId })).onTheWayTo).toBeNull(), wait);
     expect(await w.locations.mine(tom.staffId)).toMatchObject({ onTheWay: false, onTheWayTo: null });
     sub.unsubscribe();
   });
@@ -182,7 +182,7 @@ describe("the guest's stream", () => {
     const sub = w.streams.guest$(w.conv.id).subscribe((e) => seen.push(e));
     await w.locations.setSharing(tom.staffId, { on: false });
     await vi.waitFor(() => expect(seen.findLast((e) => e.type === "on_the_way")).toMatchObject({ onTheWay: null }), wait);
-    expect(await orm.em.fork().count(StaffLocationSchema, { staff: tom.staffId })).toBe(0);
+    expect(await orm.em.fork().count(StaffLocationSchema, { person: tom.staffId })).toBe(0);
     await w.locations.setSharing(tom.staffId, { on: true });
     await w.locations.report(tom.staffId, TOM_AT);
     expect(await shown(w)).toBeNull();
@@ -193,7 +193,7 @@ describe("the guest's stream", () => {
     const w = await noHotWater("r1");
     await accepted(w, tom);
     await w.locations.startOnTheWay(tom.staffId, w.repair.key);
-    await orm.em.fork().nativeUpdate(StaffLocationSchema, { staff: tom.staffId }, { onTheWayUntil: new Date(Date.now() - MIN) });
+    await orm.em.fork().nativeUpdate(StaffLocationSchema, { person: tom.staffId }, { onTheWayUntil: new Date(Date.now() - MIN) });
     await w.s.tickets.setEta(w.repair.id, { eta: new Date(Date.now() + 2 * 3_600_000).toISOString() }, tom);
     await w.settle();
     await w.locations.report(tom.staffId, TOM_AT);
@@ -212,7 +212,7 @@ describe("the guest's stream", () => {
     const later = new Date(Date.now() + ON_THE_WAY_MAX_MS + MIN);
     await w.locations.dropOffDuty(later);
     await vi.waitFor(() => expect(seen.findLast((e) => e.type === "on_the_way")).toMatchObject({ onTheWay: null }), wait);
-    expect((await orm.em.fork().findOneOrFail(StaffLocationSchema, { staff: tom.staffId })).onTheWayTo).toBeNull();
+    expect((await orm.em.fork().findOneOrFail(StaffLocationSchema, { person: tom.staffId })).onTheWayTo).toBeNull();
     await w.s.tickets.setEta(w.repair.id, inHalfAnHour(), tom);
     await w.settle();
     await w.locations.report(tom.staffId, TOM_AT);
@@ -264,8 +264,9 @@ describe("the guest's stream", () => {
     const annaSees = JSON.stringify([seen, await anna.streams.guestSnapshot(anna.conv.id)]);
     expect(annaSees).not.toContain("Erik");
     expect(annaSees).not.toContain(String(ERIK_AT.lng));
+    expect(annaSees).not.toContain("13.422");
     expect(seen.filter((e) => e.type === "on_the_way").every((e) => e.type === "on_the_way" && e.onTheWay?.firstName === "Tom")).toBe(true);
-    expect(await shown(mei)).toMatchObject({ firstName: "Erik", position: ERIK_AT });
+    expect(await shown(mei)).toMatchObject({ firstName: "Erik", position: { lat: 52.491, lng: 13.422 } });
   });
 
   it("is nobody's to see but that guest's: not the owner's, not a guest without a case", async () => {

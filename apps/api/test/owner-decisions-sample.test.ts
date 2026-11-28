@@ -1,12 +1,15 @@
 /**
- * An owner's three decisions on Kanalblick Work and Stay, made on their own days (`onDay`), so the papers,
- * the events and the trace agree: the owner portal shows each decision with its cost approval.
+ * An owner's three decisions on Kanalblick Work and Stay, made on their own days (`onDay`), so the decision,
+ * the events and the trace agree: the owner portal and the owner's decisions show each on its day.
  */
 import type { MikroORM } from "@mikro-orm/postgresql";
 import type { Actor } from "@stayfix/contracts";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { DocumentSchema } from "../src/documents/document.entity.js";
-import { CaseSchema, DecisionSchema, TicketSchema, UnitSchema } from "../src/entities/index.js";
+import { CaseSchema, DecisionSchema, EventSchema, TicketSchema, UnitSchema } from "../src/entities/index.js";
+import { DecisionsService } from "../src/decisions/decisions.service.js";
+import { RefundsService } from "../src/domain/refunds.service.js";
+import { AccessService } from "../src/http/access.js";
+import { DecidersService } from "../src/domain/deciders.js";
 import { OwnerPortalService } from "../src/read/owner-portal.service.js";
 import { CAST } from "../src/seed/cast.js";
 import { onDay } from "../src/seed/clock.js";
@@ -20,7 +23,7 @@ const TZ = "Europe/Berlin";
 let orm: MikroORM;
 let ownerId: string;
 const berlinDay = (d: Date) => new Intl.DateTimeFormat("en-CA", { timeZone: TZ }).format(d);
-const daysAgo = (n: number) => berlinDay(new Date(Date.now() - n * 86_400_000));
+const daysAgo = (n: number) => berlinDay(localAt(-n, 12));
 
 /** A day from today (in Berlin) at this hour, Berlin time. */
 function localAt(daysFromToday: number, hour: number): Date {
@@ -33,16 +36,15 @@ function localAt(daysFromToday: number, hour: number): Date {
 }
 
 const SAMPLE = [
-  { title: "Replace the washing machine", amountEur: 1180, eur: "€1,180", days: 55, outcome: "approved", paper: "signed", then: "done" },
-  { title: "New sofa bed", amountEur: 920, eur: "€920", days: 37, outcome: "declined", paper: "declined", then: "cancel" },
-  { title: "New kitchen worktop", amountEur: 1450, eur: "€1,450", days: 15, outcome: "approved", paper: "signed", then: "fit" },
+  { title: "Replace the washing machine", amountEur: 1180, days: 55, outcome: "approved", then: "done" },
+  { title: "New sofa bed", amountEur: 920, days: 37, outcome: "declined", then: "cancel" },
+  { title: "New kitchen worktop", amountEur: 1450, days: 15, outcome: "approved", then: "fit" },
 ] as const;
 
 beforeAll(async () => {
   orm = await createTestOrm();
   await seedBase(orm);
   const s = services(orm);
-  // With the cases service the papers are written by rule, as in the api and `pnpm db:seed`.
   const settle = wireDemoListeners({ orm, emitter: s.emitter, conversations: s.conversations, tickets: s.tickets, workflow: s.workflow, cases: s.cases });
   await seedDemo({ orm, conversations: s.conversations, cases: s.cases, tickets: s.tickets, workflow: s.workflow, owners: s.owners, settle });
 
@@ -82,7 +84,7 @@ afterAll(async () => {
 });
 
 describe("an owner's three decisions at Kanalblick Work and Stay", () => {
-  it("are made on their own days: the decision, its events, its one cost approval and the trace say that day", async () => {
+  it("are made on their own days: the decision, its events and the trace say that day", async () => {
     const em = orm.em.fork();
     for (const r of SAMPLE) {
       const t = await em.findOneOrFail(TicketSchema, { title: r.title });
@@ -91,31 +93,31 @@ describe("an owner's three decisions at Kanalblick Work and Stay", () => {
       expect(berlinDay(d.askedAt)).toBe(daysAgo(r.days));
       expect(berlinDay(d.decidedAt!)).toBe(daysAgo(r.days));
       expect(berlinDay(t.createdAt)).toBe(daysAgo(r.days));
-      // One cost approval, written for exactly this request (its ref is how the portal matches them).
-      const papers = await em.find(DocumentSchema, { kind: "cost_approval", ref: { $like: `${t.id}@%` } });
-      expect(papers).toHaveLength(1);
-      expect(papers[0]).toMatchObject({ ref: `${t.id}@${d.askedAt.toISOString()}`, status: r.paper });
-      expect(berlinDay(papers[0]!.createdAt)).toBe(daysAgo(r.days));
+      const events = await em.find(EventSchema, { ticketId: t.id, type: { $in: ["decision.requested", "decision.decided"] } }, { orderBy: { at: "asc" } });
+      expect(events.map((e) => e.type)).toEqual(["decision.requested", "decision.decided"]);
+      for (const e of events) expect(berlinDay(e.at)).toBe(daysAgo(r.days));
       // The playbook's trace started that day too (it is written with the case's events).
       const c = await em.findOneOrFail(CaseSchema, t.case!.id);
       expect(c.playbookTrace?.startedAt && berlinDay(new Date(c.playbookTrace.startedAt))).toBe(daysAgo(r.days));
     }
   });
 
-  it("the owner portal serves each cost approval; the worktop (still open) shows with its paper", async () => {
-    const portal = new OwnerPortalService(orm.em);
+  it("the owner reads all three decisions; the portal shows the worktop (still open) with its approval", async () => {
     const em = orm.em.fork();
+    const s = services(orm);
+    const deciders = new DecidersService(orm.em);
+    const refunds = new RefundsService(orm.em, s.bus, s.conversations, s.cases, s.tickets, deciders);
+    const decisions = new DecisionsService(orm.em, s.owners, refunds, new OwnerPortalService(orm.em), new AccessService(orm.em), deciders);
+    const rows = await decisions.list("mine", { type: "owner", ownerId, name: "Owner" }, null);
     for (const r of SAMPLE) {
       const t = await em.findOneOrFail(TicketSchema, { title: r.title });
-      const paper = await em.findOneOrFail(DocumentSchema, { kind: "cost_approval", ref: { $like: `${t.id}@%` } });
-      await expect(portal.paper(ownerId, paper.id)).resolves.toMatchObject({ id: paper.id, title: `Cost approval, ${r.eur}` });
+      expect(rows.find((d) => d.ticketId === t.id), r.title).toMatchObject({ kind: "owner_cost", status: "decided", outcome: r.outcome, amountCents: r.amountEur * 100, about: r.title });
     }
     // The portal lists what is open or moved in the last 30 days: the worktop (decided 15 days ago, its
-    // fitting time given today) with its decision and paper. The washing machine and the sofa bed are older.
-    const overview = await portal.overview(ownerId);
+    // fitting time given today) with its decision. The washing machine and the sofa bed are older.
+    const overview = await new OwnerPortalService(orm.em).overview(ownerId);
     const worktop = [...overview.recent, ...overview.awaitingApproval].find((v) => v.title === "New kitchen worktop")!;
     expect(worktop.approval).toMatchObject({ status: "approved", amountEur: 1450 });
-    expect(worktop.papers?.map((p) => p.title)).toContain("Cost approval, €1,450");
     expect(overview.recent.map((v) => v.title)).not.toContain("New sofa bed");
   });
 });

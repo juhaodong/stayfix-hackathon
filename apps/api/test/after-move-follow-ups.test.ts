@@ -10,7 +10,6 @@ import { DispatcherAgentService } from "../src/dispatcher/dispatcher-agent.servi
 import { DOMAIN_EVENT } from "../src/domain/event-bus.js";
 import { SuggestionsService } from "../src/domain/suggestions.service.js";
 import { EventSchema, SuggestionSchema, TeamSchema, TicketSchema, UnitSchema } from "../src/entities/index.js";
-import { caseToWrite } from "../src/documents/documents.service.js";
 import { ConversationsController } from "../src/http/conversations.controller.js";
 import { scriptedModel } from "./mock-model.js";
 import { ReservationSchema } from "../src/entities/index.js";
@@ -20,10 +19,7 @@ import { ApartmentsService } from "../src/read/apartments.service.js";
 import { JobViewService } from "../src/read/job-view.js";
 import { CaseViewService } from "../src/read/case-view/service.js";
 import { wireDemoListeners } from "../src/seed/listeners.js";
-import { emptyUntil, guestNamesOf, inHouseInBuilding, loadCase, stayingIn } from "../src/documents/record.js";
-import { KINDS } from "../src/documents/kinds.js";
 import { OwnerPortalService } from "../src/read/owner-portal.service.js";
-import { GuestController } from "../src/http/guest.controller.js";
 
 const concierge: Actor = { type: "agent", agentId: "concierge" };
 const dispatcher: Actor = { type: "agent", agentId: "dispatcher" };
@@ -345,15 +341,11 @@ it("a check created after the repair already has a time follows it", async () =>
   expect(check!.dueAt).toBe(new Date(eta.getTime() + 30 * 60_000).toISOString());
 });
 
-it("a due time moved by the rule asks the papers again", () => {
-  expect(caseToWrite({ type: "ticket.due_set", caseId: "case_1", ticketId: "t", dueAt: new Date().toISOString(), reason: "x", id: "e", at: new Date().toISOString(), actor: { type: "system" } })).toBe("case_1");
-});
-
 it("a move closes no hand-over, ever: the person called for money, Fixie's reply, “yes please”, the move", async () => {
   const w = await declinedWithSuggestions();
   // The guest asks for tonight's money back; the concierge calls a person and answers.
   await w.s.conversations.post(w.conv.id, { role: "guest", text: "Can I get tonight's money back?", audience: "everyone" }, { type: "guest" });
-  await w.s.workflow.escalate({ caseId: w.c.id, selfServeFailed: true, selfServeRounds: 2, guestRequestedHuman: true, handoverKind: "money" }, concierge);
+  await w.s.workflow.escalate({ caseId: w.c.id, selfServeFailed: true, selfServeRounds: 2, guestRequestedHuman: true, handover: { kind: "money" } }, concierge);
   await w.done();
   await w.s.conversations.post(w.conv.id, { role: "agent", text: "Lena will answer you here.", audience: "everyone" }, concierge);
   await w.s.conversations.post(w.conv.id, { role: "guest", text: "yes please", audience: "everyone" }, { type: "guest" });
@@ -436,39 +428,25 @@ it("a partner's apartment: the partner's guest communication decides, Arbio's pe
   await w.s.cases.acceptHold(w.c.id, { ticketId: w.fix.id }, { type: "staff", staffId: "katrin", name: "Katrin Brandt" });
 });
 
-it("Ben checked in by the clock (still “upcoming”): the papers, the apartment page, the owner portal and the guest app all see him", async () => {
+it("Ben checked in by the clock (still “upcoming”): the apartment page and the owner portal see him", async () => {
   const w = await declinedWithSuggestions();
   await move(w, jonas);
+  const apartment = () => new ApartmentsService(orm.em, new JobViewService(orm.em, w.s.conversations), w.cb).detail("U1");
   // Before: nobody there until Ben arrives.
-  let rec = (await loadCase(orm.em.fork(), w.c.id))!;
-  expect(stayingIn(rec, new Date())).toBeNull();
-  expect(emptyUntil(rec, new Date())).toBe(tomorrowAt(16).toISOString());
+  expect((await apartment()).tonight?.guestName).not.toBe("Ben Next");
+  expect((await new OwnerPortalService(orm.em).overview("o1")).units.find((u) => u.code === "U1")?.occupied).toBe(false);
   // The clock moves, the status does not.
   await orm.em.fork().nativeUpdate(ReservationSchema, { id: "r2" }, { checkInAt: new Date(Date.now() - 60_000) });
   expect((await orm.em.fork().findOneOrFail(ReservationSchema, "r2")).lifecycleState).toBe("confirmed");
-  const now = new Date();
-  rec = (await loadCase(orm.em.fork(), w.c.id))!;
-  // The repair order names who is in the apartment; nobody says it is empty.
-  expect(stayingIn(rec, now)?.guest.fullName).toBe("Ben Next");
-  expect(emptyUntil(rec, now)).toBeNull();
-  const order = KINDS.repair_order.render(rec, { status: "sent", serial: 1, writtenAt: now, sentAt: now, signedAt: null } as never, new Map());
-  expect(JSON.stringify(order.body)).toContain("Ben Next, 2 guests.");
-  // Ben gets the building notice; the privacy check knows his name.
-  expect(inHouseInBuilding(rec, now).map((r) => r.id)).toContain("r2");
-  expect(guestNamesOf(rec, now)).toContain("Ben Next");
-  // The apartment's page and the owner portal: someone is staying.
-  const apt = await new ApartmentsService(orm.em, new JobViewService(orm.em, w.s.conversations), w.cb).detail("U1");
-  expect(apt.tonight?.guestName).toBe("Ben Next");
-  const portal = await new OwnerPortalService(orm.em).overview("o1");
-  expect(portal.units.find((u) => u.code === "U1")?.occupied).toBe(true);
-  // Ben opens the guest app for the apartment.
-  const session = await new GuestController(orm.em, w.s.conversations, w.s.workflow).session({ unitCode: "U1" });
-  expect(session.reservationId).toBe("r2");
+  expect((await apartment()).tonight?.guestName).toBe("Ben Next");
+  expect((await new OwnerPortalService(orm.em).overview("o1")).units.find((u) => u.code === "U1")?.occupied).toBe(true);
 });
 
 it("a guest who left early or cancelled is not staying, whatever the dates say", async () => {
+  const apartment = () => new ApartmentsService(orm.em, new JobViewService(orm.em, services(orm).conversations), new CaseViewService(orm.em)).detail("U1");
+  expect((await apartment()).tonight?.guestName).toBe("Anna Test");
   await orm.em.fork().nativeUpdate(ReservationSchema, { id: "r1" }, { lifecycleState: "completed" });
-  await expect(new GuestController(orm.em, services(orm).conversations, services(orm).workflow).session({ unitCode: "U1" })).rejects.toThrow();
+  expect((await apartment()).tonight?.guestName).not.toBe("Anna Test");
   const portal = await new OwnerPortalService(orm.em).overview("o1");
   expect(portal.units.find((u) => u.code === "U1")?.occupied).toBe(false);
 });
@@ -496,7 +474,7 @@ it("a finished repair keeps its floor: the check never falls back before it ende
   expect(last).toMatchObject({ reason: expect.stringMatching(/^After “.+” \(done \d\d:\d\d\), before the next guests arrive\.$/) });
 });
 
-it("a capped due time says the repair comes after the check; eta_set comes before due_set, and both ask the papers", async () => {
+it("a capped due time says the repair comes after the check; eta_set comes before due_set", async () => {
   const w = await hotWater();
   const check = (await w.s.tickets.list({ caseId: w.c.id })).find((t) => t.playbookStep === "precheck_next_arrival")!;
   await orm.em.fork().nativeUpdate(TicketSchema, { id: check.id }, { createdAt: new Date(Date.now() - 23.9 * 3_600_000), dueAt: new Date(Date.now() + 6 * 60_000) });
@@ -507,10 +485,9 @@ it("a capped due time says the repair comes after the check; eta_set comes befor
   expect((await w.s.tickets.get(check.id)).dueAt).toBe(tomorrowAt(14).toISOString());
   const dueSet = (await w.s.tickets.timeline(check.id)).find((e) => e.type === "ticket.due_set")!;
   expect(dueSet).toMatchObject({ reason: "Before the next guests arrive (16:00). “" + w.fix.title + "” is expected at 15:00, after this check." });
-  // The order in the log: the repair's time, then the check's due time; each asks the papers again.
+  // The order in the log: the repair's time, then the check's due time.
   const log = await orm.em.fork().find(EventSchema, { caseId: w.c.id, type: { $in: ["ticket.eta_set", "ticket.due_set"] } }, { orderBy: { at: "asc" } });
   expect(log.map((e) => e.type)).toEqual(["ticket.eta_set", "ticket.due_set"]);
-  for (const e of log) expect(caseToWrite(e.payload)).toBe(w.c.id);
   // The lead reads the news.
   const jon = await rowOf(w)(viewer);
   expect(jon.card.needsYou).toMatchObject({ reason: "check_before_repair", body: `“${w.fix.title}” is expected tomorrow at 15:00, after the check before the next guests (tomorrow 14:00). They arrive tomorrow at 16:00.` });

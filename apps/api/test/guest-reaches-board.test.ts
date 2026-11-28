@@ -12,6 +12,7 @@ import { TeamsService } from "../src/read/teams.service.js";
 import { wireDemoListeners } from "../src/seed/listeners.js";
 import { createTeam, createTestOrm, recordingBus, resetDb, services } from "./db.js";
 import { shortWhen } from "./day-word.js";
+import { scriptedModel } from "./mock-model.js";
 
 const concierge: Actor = { type: "agent", agentId: "concierge" };
 const lena = { type: "staff", staffId: "lena", name: "Lena Meyer" } as const;
@@ -168,7 +169,7 @@ describe("who waits does not depend on a time window", () => {
 });
 
 describe("hand the room back to Fixie when the case is over", () => {
-  async function withConcierge() {
+  async function withConcierge(model: ReturnType<typeof scriptedModel>["model"]) {
     const s = services(orm);
     const running: Promise<void>[] = [];
     const settleAll = wireDemoListeners({ orm, emitter: s.emitter, conversations: s.conversations, tickets: s.tickets, workflow: s.workflow });
@@ -178,7 +179,7 @@ describe("hand the room back to Fixie when the case is over", () => {
       while (running.length) await Promise.all(running.splice(0));
       await settleAll();
     };
-    const chat = new ChatService(new AgentsService(s.cases, s.tickets, s.workflow), s.conversations);
+    const chat = new ChatService(new AgentsService(s.cases, s.tickets, s.workflow, model), s.conversations);
     const say = async (convId: string, text: string) => {
       const reader = chat.turn(convId, text).getReader();
       while (!(await reader.read()).done);
@@ -188,7 +189,8 @@ describe("hand the room back to Fixie when the case is over", () => {
   }
 
   it("after a move: Fixie answers again; a thank-you needs nobody", async () => {
-    const { s, settle, say, cb } = await withConcierge();
+    const { model } = scriptedModel([{ text: "You're welcome, Anna! Enjoy the new apartment." }]);
+    const { s, settle, say, cb } = await withConcierge(model);
     const conv = await s.conversations.findOrStart({ reservationId: "r1", channel: "app_chat" });
     await s.conversations.post(conv.id, { role: "guest", text: "There is no hot water in the shower.", audience: "everyone" }, guest);
     const c = await s.cases.open({ conversationId: conv.id, playbookId: "no_hot_water", summary: "No hot water" }, concierge);

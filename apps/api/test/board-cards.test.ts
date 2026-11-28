@@ -368,25 +368,6 @@ it("6. names the person who blocked a job", async () => {
   expect(lines.some((l) => l.startsWith("On “"))).toBe(false);
 });
 
-it("3. the rules concierge, with nothing left to ask, says once that the team has it", async () => {
-  const { scriptedTurn } = await import("@stayfix/agents");
-  const p = getPlaybook("noise_at_night")!;
-  const openedAt = "2026-11-26T09:00:00.000Z";
-  const asked = p.intake.flatMap((q, i) => [
-    { role: "agent", text: q.question, createdAt: `2026-11-26T09:0${i + 1}:00.000Z` },
-    { role: "guest", text: "Yes.", createdAt: `2026-11-26T09:0${i + 1}:30.000Z` },
-  ]);
-  const active = { caseId: "c", playbookId: "noise_at_night", status: "self_serve" as const, stage: "working" as const, guestStatus: "A colleague is looking into it.", eta: null, openedAt };
-  const deps = {
-    stayContext: async () => ({ reservation: { guestName: "Anna Test" }, unit: { code: "U1", name: "U1", appliances: [] }, activeCase: active }),
-    reportProgress: async () => ({ escalated: false, guestMessage: null, case: active }),
-  } as unknown as Parameters<typeof scriptedTurn>[0];
-  const first = await scriptedTurn(deps, { conversationId: "x", reservationId: "r" }, "Hmm.", asked);
-  expect(first.reply).toBe("Thank you, that's everything we need. A colleague is looking into it.");
-  const again = await scriptedTurn(deps, { conversationId: "x", reservationId: "r" }, "Hmm.", [...asked, { role: "agent", text: first.reply, createdAt: "2026-11-26T09:30:00.000Z" }]);
-  expect(again.reply).toBe("A colleague is looking into it.");
-});
-
 it("8. leaves Fixie's room lines out of the dispatcher's brief", async () => {
   const { s, settle, c, fix } = await hotWater();
   await s.tickets.assign(fix.id, { assignee: "Tom Weber" }, tom);

@@ -1,6 +1,6 @@
 /**
- * Dangers end to end: a smell of gas and water coming through the ceiling, with the rules concierge and
- * with the model (mock). Every danger message is the playbook's own text in the guest's language,
+ * Dangers end to end: a smell of gas and water coming through the ceiling, without a model and with
+ * the model (mock). Every danger message is the playbook's own text in the guest's language,
  * posted by rule and as written (never translated); the case is opened, escalated and told in one unit
  * of work, and the guest gets the safety text even when that fails; the model's own words never reach
  * the guest in a turn where it opens a danger; "still there" comes before "false alarm"; a danger
@@ -121,7 +121,7 @@ async function say(chat: ChatService, conversationId: string, text: string, chip
 const textOf = (chunks: UIMessageChunk[]) => chunks.flatMap((c) => (c.type === "text-delta" ? [c.delta] : [])).join("");
 const dropped = (chunks: UIMessageChunk[]) => chunks.some((c) => (c.type as string) === "data-drop-reply");
 
-function rules() {
+function noModel() {
   const s = services(orm);
   const agents = new AgentsService(s.cases, s.tickets, s.workflow);
   expect(agents.hasModel).toBe(false);
@@ -145,7 +145,7 @@ const job = async (s: ReturnType<typeof services>, caseId: string, step: string)
 
 describe("the safety message, then who answers, then the intake", () => {
   it("a smell of gas (English, Berlin): line by line, posted as written; who answers is a second message; the first question after the guest's next message", async () => {
-    const { s, chat, cb, streams } = rules();
+    const { s, chat, cb, streams } = noModel();
     const conv = await s.conversations.findOrStart({ reservationId: "r1", channel: "app_chat" });
     const reply = await say(chat, conv.id, "There's a strong smell of gas in the kitchen");
     expect(reply).toBe(gasSafety("en"));
@@ -153,7 +153,7 @@ describe("the safety message, then who answers, then the intake", () => {
     expect(reply.split("\n")).toEqual(expect.arrayContaining(["• Don't use your phone inside the apartment.", "• Warn your neighbours by knocking on their door, not by ringing.", "Fire brigade: 112", "Write to me here again once you are outside."]));
     const ours = await visible(s, conv.id);
     expect(ours.map((m) => m.text)).toEqual([gasSafety("en"), nextMessage(GAS_EN, "Lena")]);
-    expect(ours.at(-1)!.text).toBe("I've asked the team to send someone. I'll tell you here as soon as someone is on the way.\nLena from our team will answer you here.");
+    expect(ours.at(-1)!.text).toBe("I've asked the team to send someone. I'll tell you here as soon as someone is on the way.\nA team member will answer you here.");
     expect(ours.every((m) => m.asWritten)).toBe(true);
     const c = (await s.cases.openCaseOf(conv.id))!;
     expect(c).toMatchObject({ playbookId: "gas_smell", status: "escalated", severity: "critical" });
@@ -178,7 +178,7 @@ describe("the safety message, then who answers, then the intake", () => {
   });
 
   it("a smell of gas (German, Vienna): fire brigade 122 and gas emergency 128, Vienna's team", async () => {
-    const { s, chat, cb } = rules();
+    const { s, chat, cb } = noModel();
     const conv = await s.conversations.findOrStart({ reservationId: "r_vie", channel: "app_chat" });
     const reply = await say(chat, conv.id, "Ich rieche Gas in der Küche, es ist ganz stark");
     expect(reply).toBe(gasSafety("de", "122", "128"));
@@ -193,7 +193,7 @@ describe("the safety message, then who answers, then the intake", () => {
   });
 
   it("a smell of gas in Munich: Germany's 112, Munich's team", async () => {
-    const { s, chat, cb } = rules();
+    const { s, chat, cb } = noModel();
     const conv = await s.conversations.findOrStart({ reservationId: "r_muc", channel: "app_chat" });
     expect(await say(chat, conv.id, "I smelt gas when I came in")).toBe(gasSafety("en"));
     const c = (await s.cases.openCaseOf(conv.id))!;
@@ -202,7 +202,7 @@ describe("the safety message, then who answers, then the intake", () => {
   });
 
   it("water through the ceiling (German, then English): electricity first, the stop valve from the apartment's data, the intake one by one", async () => {
-    const { s, chat } = rules();
+    const { s, chat } = noModel();
     const conv = await s.conversations.findOrStart({ reservationId: "r1", channel: "app_chat" });
     const reply = await say(chat, conv.id, "Hilfe, Wasser kommt durch die Decke im Bad!");
     expect(reply).toBe(waterSafety("de", "Der Absperrhahn ist unter der Küchenspüle."));
@@ -220,7 +220,7 @@ describe("the safety message, then who answers, then the intake", () => {
   });
 
   it("no danger: a plain denial, gas without a smell, a tap or a wall boiler; a denial in a longer report is a danger", async () => {
-    const { s, chat } = rules();
+    const { s, chat } = withModel([{ tools: [{ name: "open_case", input: { playbookId: "no_hot_water", summary: "No hot water" } }] }, { text: "Let's look at the boiler." }]);
     const conv = await s.conversations.findOrStart({ reservationId: "r1", channel: "app_chat" });
     await say(chat, conv.id, "There's no hot water in the shower");
     const water = (await s.cases.openCaseOf(conv.id))!;
@@ -238,7 +238,7 @@ describe("the safety message, then who answers, then the intake", () => {
 
 describe("in an open danger case", () => {
   it("'still there' comes before a false alarm, and 'not a false alarm' is none", async () => {
-    const { s, chat } = rules();
+    const { s, chat } = noModel();
     const conv = await s.conversations.findOrStart({ reservationId: "r1", channel: "app_chat" });
     await say(chat, conv.id, "I smell gas in the kitchen!");
     const repeat = `${GAS_EN.repeat}\n\n${gasSafety("en")}`;
@@ -259,7 +259,7 @@ describe("in an open danger case", () => {
   });
 
   it("the false-alarm question asks what they noticed inside: a no is thanked and noted, a yes repeats; a status update between does not close the question", async () => {
-    const { s, chat } = rules();
+    const { s, chat } = noModel();
     const conv = await s.conversations.findOrStart({ reservationId: "r1", channel: "app_chat" });
     await say(chat, conv.id, "It reeks of gas");
     const c = (await s.cases.openCaseOf(conv.id))!;
@@ -278,7 +278,7 @@ describe("in an open danger case", () => {
   });
 
   it("a neighbour's flat is no false alarm: it is noted for the team", async () => {
-    const { s, chat } = rules();
+    const { s, chat } = noModel();
     const conv = await s.conversations.findOrStart({ reservationId: "r1", channel: "app_chat" });
     await say(chat, conv.id, "Gas smell in the hallway");
     expect(await say(chat, conv.id, "It was the neighbours' flat, the smell comes from there")).not.toBe(GAS_EN.falseAlarm);
@@ -286,14 +286,14 @@ describe("in an open danger case", () => {
   });
 
   it("water: the neighbours' pipe with water still pouring is no false alarm", async () => {
-    const { s, chat } = rules();
+    const { s, chat } = noModel();
     const conv = await s.conversations.findOrStart({ reservationId: "r1", channel: "app_chat" });
     await say(chat, conv.id, "Water is pouring from the ceiling");
     expect(await say(chat, conv.id, "It was the neighbours' pipe, water is still pouring through the ceiling")).toBe(`${WATER_EN.repeat}\n\n${waterSafety("en", "The stop valve is under the kitchen sink.")}`);
   });
 
   it("while the job is in progress, and after it was marked done: 'I still smell it' repeats; after done the job comes back (also by the chip)", async () => {
-    const { s, chat } = rules();
+    const { s, chat } = noModel();
     const conv = await s.conversations.findOrStart({ reservationId: "r1", channel: "app_chat" });
     await say(chat, conv.id, "It stinks of gas in here");
     const c = (await s.cases.openCaseOf(conv.id))!;
@@ -317,7 +317,7 @@ describe("in an open danger case", () => {
   });
 
   it("an intake answer that names the danger again is noted with the new fact, and the text is said again", async () => {
-    const { s, chat } = rules();
+    const { s, chat } = noModel();
     const conv = await s.conversations.findOrStart({ reservationId: "r1", channel: "app_chat" });
     await say(chat, conv.id, "Gas smell in the flat");
     expect(await say(chat, conv.id, "ok")).toBe(GAS_EN.intake[0]);
@@ -326,7 +326,7 @@ describe("in an open danger case", () => {
   });
 
   it("while a colleague answers the chat: only the safety message and its repeat; answers are still noted", async () => {
-    const { s, chat } = rules();
+    const { s, chat } = noModel();
     const conv = await s.conversations.findOrStart({ reservationId: "r1", channel: "app_chat" });
     await say(chat, conv.id, "I smell gas");
     await s.conversations.post(conv.id, { role: "staff", text: "Hi Anna, Lena here. Are you outside?", audience: "everyone" }, { type: "staff", staffId: "lena", name: "Lena Meyer" });
@@ -345,7 +345,7 @@ describe("in an open danger case", () => {
 
 describe("one unit of work: the guest gets the safety text even when it fails", () => {
   it("the database is down: the playbook's text is streamed with the country's numbers, nothing half-done, and the danger is raised on the next message", async () => {
-    const { s, chat } = rules();
+    const { s, chat } = noModel();
     const conv = await s.conversations.findOrStart({ reservationId: "r_vie", channel: "app_chat" });
     const post = s.conversations.post.bind(s.conversations);
     // The database refuses every write of Fixie's for now.
@@ -572,7 +572,7 @@ describe("data and papers", () => {
 });
 
 it("a building-wide job from a case asks the owner of the case's apartment", async () => {
-  const { s, chat } = rules();
+  const { s, chat } = noModel();
   const conv = await s.conversations.findOrStart({ reservationId: "r2", channel: "app_chat" });
   await say(chat, conv.id, "A pipe burst in the kitchen");
   const c = (await s.cases.openCaseOf(conv.id))!;
@@ -591,8 +591,10 @@ describe("closing, streaming and the safety text", () => {
     return j;
   };
 
+  const confirmsFixed = () => withModel([{ tools: [{ name: "confirm_fixed", input: {} }] }, { text: "Glad it's safe again." }]);
+
   it("'it is gone' answers 'is everything all right?': the case closes, nothing reopens, nobody is sent out again", async () => {
-    const { s, chat } = rules();
+    const { s, chat } = confirmsFixed();
     const conv = await s.conversations.findOrStart({ reservationId: "r1", channel: "app_chat" });
     await say(chat, conv.id, "I smell gas");
     const c = (await s.cases.openCaseOf(conv.id))!;
@@ -613,7 +615,7 @@ describe("closing, streaming and the safety text", () => {
     }
     // Water: "the water has stopped coming through the ceiling" is the answer.
     await resetDbKeepingSetup();
-    const w = rules();
+    const w = confirmsFixed();
     const wc = await w.s.conversations.findOrStart({ reservationId: "r1", channel: "app_chat" });
     await say(w.chat, wc.id, "Water is coming through the ceiling");
     const leak = (await w.s.cases.openCaseOf(wc.id))!;
@@ -628,7 +630,7 @@ describe("closing, streaming and the safety text", () => {
   });
 
   it("'Still waiting' is not 'still there': nothing repeats, nothing reopens; 'Es tropft noch' is", async () => {
-    const { s, chat } = rules();
+    const { s, chat } = confirmsFixed();
     const conv = await s.conversations.findOrStart({ reservationId: "r1", channel: "app_chat" });
     await say(chat, conv.id, "I smell gas");
     const c = (await s.cases.openCaseOf(conv.id))!;
@@ -659,30 +661,6 @@ describe("closing, streaming and the safety text", () => {
     expect((await notes(s, conv.id)).some((x) => x.includes("It's fine now") && /Nothing was changed/.test(x))).toBe(true);
   });
 
-  it("the hot water and the gas in rules mode: the hot water's yes closes the hot water only; 'It's fine now' closes nothing", async () => {
-    const { s, chat } = rules();
-    const conv = await s.conversations.findOrStart({ reservationId: "r1", channel: "app_chat" });
-    await say(chat, conv.id, "Hi, there's no hot water in the shower");
-    await say(chat, conv.id, "Still not working");
-    const water = (await s.cases.openCaseOf(conv.id))!;
-    expect(await say(chat, conv.id, "Now it smells of gas near the boiler")).toBe(gasSafety("en"));
-    const gas = (await s.cases.openCaseOf(conv.id))!;
-    expect(gas.playbookId).toBe("gas_smell");
-    await say(chat, conv.id, "We're outside");
-    await say(chat, conv.id, "Yes, all of us");
-    await confirmStage(s, water.id, "fix_boiler");
-    const gasJob = await job(s, gas.id, "gas_check");
-    await s.tickets.assign(gasJob.id, { assignee: "Tom Weber" }, tom);
-    await s.tickets.changeStatus(gasJob.id, { to: "acknowledged" }, tom);
-    await s.workflow.syncGuestStatus(gas.id, { type: "system" });
-    await say(chat, conv.id, "Yes, it's hot now, thanks!");
-    expect((await s.cases.get(water.id)).status).toBe("resolved");
-    expect((await s.cases.get(gas.id)).status).not.toBe("resolved");
-    const reply = await say(chat, conv.id, "It's fine now");
-    expect((await s.cases.get(gas.id)).status).not.toBe("resolved");
-    expect(reply).not.toMatch(/glad/i);
-  });
-
   it("the model's reply streams: the first sentence arrives long before the turn ends", async () => {
     const { s, chat } = withModel([{ text: "The boiler is the white box in the bathroom. Press reset once. Wait two minutes. Then run the hot tap. Tell me how it goes.", delayMs: 40 }]);
     const conv = await s.conversations.findOrStart({ reservationId: "r1", channel: "app_chat" });
@@ -708,17 +686,15 @@ describe("closing, streaming and the safety text", () => {
     expect((await visible(s, conv.id)).map((m) => m.text).join(" ")).not.toContain("Great, glad");
   });
 
-  it("the database down: the safety text reaches the guest with 112, from the words alone", async () => {
-    const { s, chat } = rules();
+  it("the database down: the guest gets the fixed line with 112, in the language of their words", async () => {
+    const { s, chat } = noModel();
     const conv = await s.conversations.findOrStart({ reservationId: "r_vie", channel: "app_chat" });
     const spy = vi.spyOn(s.conversations, "post").mockRejectedValue(new Error("connection refused"));
-    const reply = await say(chat, conv.id, "There is a strong smell of gas");
-    expect(reply).toBe(`${gasSafety("en", null as never)}\n\n${nextMessage(GAS_EN, null)}`);
-    expect(reply).toContain("Once you are outside, call:\nEmergency: 112");
+    expect(await say(chat, conv.id, "There is a strong smell of gas")).toBe("Sorry, I can't answer right now. A colleague will reply here. In an emergency, call 112.");
     spy.mockRestore();
     // The conversation cannot be read: the same.
     const spy2 = vi.spyOn(s.workflow, "dangerTurn").mockRejectedValue(new Error("connection refused"));
-    expect(await say(chat, conv.id, "Ich rieche Gas")).toContain("Rufen Sie an, sobald Sie draußen sind:\nNotruf: 112");
+    expect(await say(chat, conv.id, "Ich rieche Gas in der Küche, es ist ganz stark")).toBe("Entschuldigung, ich kann gerade nicht antworten. Jemand aus unserem Team meldet sich hier. Im Notfall rufen Sie die 112 an.");
     spy2.mockRestore();
   });
 
@@ -728,7 +704,7 @@ describe("closing, streaming and the safety text", () => {
     em.create(UnitSchema, legacyUnit({ id: "u_ch", code: "ZRH-1", name: "Unit Zurich", building: "b_ch", owner: "o1", manager: "7f3c2a10-5b8e-4c61-9d2f-0a1b2c3d4e5f", city: "Zurich", floor: 1, bedrooms: 1, maxGuests: 2, access: { type: "keypad", instructions: "Type the code." }, wifi: { ssid: "t" }, appliances: [], houseRules: [], notes: null }));
     em.create(ReservationSchema, legacyReservation({ id: "r_ch", code: "R-CH", unit: "u_ch", guest: { name: "Eva Test", email: "eva@example.com", language: "en" }, checkIn: new Date(Date.now() - 86_400_000), checkOut: new Date(Date.now() + 86_400_000), guests: 1, channel: "direct", status: "in_house", purpose: "leisure" }));
     await em.flush();
-    const { s, chat } = rules();
+    const { s, chat } = noModel();
     const conv = await s.conversations.findOrStart({ reservationId: "r_ch", channel: "app_chat" });
     const reply = await say(chat, conv.id, "It smells of gas");
     expect(reply).toContain("Once you are outside, call:\nEmergency: 112");
@@ -741,7 +717,7 @@ describe("closing, streaming and the safety text", () => {
   });
 
   it("the language: the conversation's first; a short Spanish message by the profile, a short French one by its words", async () => {
-    const { s, chat } = rules();
+    const { s, chat } = noModel();
     const em = orm.em.fork();
     (await em.findOneOrFail(ReservationSchema, "r2")).guest = legacyReservation({ id: "r2", unit: "u1", guest: { name: "Ben Test", email: "r2@example.com", language: "es" }, checkIn: new Date(), checkOut: new Date() }).guest;
     await em.flush();
@@ -752,7 +728,7 @@ describe("closing, streaming and the safety text", () => {
   });
 
   it("a job a person adds to a danger case gets the generic lines, delivered like any rule line, not as written", async () => {
-    const { s, chat } = rules();
+    const { s, chat } = noModel();
     const conv = await s.conversations.findOrStart({ reservationId: "r_vie", channel: "app_chat" });
     await say(chat, conv.id, "Ich rieche Gas in der Küche, es ist ganz stark");
     const c = (await s.cases.openCaseOf(conv.id))!;
@@ -768,7 +744,7 @@ describe("closing, streaming and the safety text", () => {
 
 describe("the words of the problem", () => {
   it("a danger case opened and closed before the hot water does not cut its words ('it smells of gas, and the boiler shows F28')", async () => {
-    const { s, chat } = rules();
+    const { s, chat } = noModel();
     const conv = await s.conversations.findOrStart({ reservationId: "r1", channel: "app_chat" });
     await say(chat, conv.id, "It smells of gas, and the boiler shows F28");
     const gas = (await s.cases.openCaseOf(conv.id))!;

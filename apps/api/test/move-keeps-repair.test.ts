@@ -1,10 +1,10 @@
 /**
- * The apartment's problem stays when its guest moves out. "Still not working, can we
- * move?" during the steps asks for the repair and a person; a move out of a case whose work never
- * opened (the guest was still trying the steps) opens that work for the old apartment first.
+ * The apartment's problem stays when its guest moves out. The steps failing and a move asked for
+ * open the repair and a person's job; asking for a move alone opens no repair; a move out of a case
+ * whose work never opened (the guest was still trying the steps) opens that work for the old apartment first.
  */
 import type { MikroORM } from "@mikro-orm/postgresql";
-import { scriptedTurn } from "@stayfix/agents";
+import { conversationContext } from "@stayfix/agents";
 import type { Actor } from "@stayfix/contracts";
 import { afterAll, beforeAll, beforeEach, expect, it } from "vitest";
 import { AgentsService } from "../src/agents/agents.service.js";
@@ -12,7 +12,6 @@ import { CaseSchema, TicketSchema, UnitSchema } from "../src/entities/index.js";
 import { scopeUnitIds } from "../src/domain/tickets.service.js";
 import { createTestOrm, resetDb, services, equipmentOf } from "./db.js";
 
-const agent: Actor = { type: "agent", agentId: "concierge" };
 const lena: Actor = { type: "staff", staffId: "lena", name: "Lena Meyer" };
 
 let orm: MikroORM;
@@ -29,39 +28,42 @@ beforeEach(async () => {
   await em.flush();
 });
 
-/** No hot water at u1: the rules concierge opens the case and hands over the steps. */
+type Tool = { execute: (input: unknown, ctx?: unknown) => Promise<unknown> };
+
+/** No hot water at u1: the concierge opens the case and the guest is trying the steps. */
 async function guestTryingSteps() {
   const s = services(orm);
   const agents = new AgentsService(s.cases, s.tickets, s.workflow);
+  const tools = (await agents.mastra.getAgent("concierge").listTools()) as Record<string, Tool>;
   const conv = await s.conversations.findOrStart({ reservationId: "r1", channel: "app_chat" });
   const scope = { conversationId: conv.id, reservationId: "r1" };
-  const say = async (text: string) => {
-    await s.conversations.post(conv.id, { role: "guest", text, audience: "everyone" }, { type: "guest" });
-    const turn = await scriptedTurn(agents.deps.concierge, scope, text, await s.conversations.messages(conv.id, { includeInternal: false }));
-    await s.conversations.post(conv.id, { role: "agent", text: turn.reply, audience: "everyone" }, agent);
-    return turn.reply;
-  };
-  await say("There's no hot water");
+  const ctx = { requestContext: conversationContext(scope) };
+  const call = (name: string, input: object = {}) => tools[name]!.execute(input, ctx);
+  await s.conversations.post(conv.id, { role: "guest", text: "There's no hot water", audience: "everyone" }, { type: "guest" });
+  await call("open_case", { playbookId: "no_hot_water", summary: "No hot water" });
+  await call("report_progress", { selfServeFailed: false, selfServeRounds: 0, guestRequestedHuman: false });
+  await agents.deps.concierge.markStepsHanded?.(scope);
   const c = (await s.cases.openCaseOf(conv.id))!;
   expect(c.status).toBe("self_serve");
-  return { s, conv, c, say };
+  return { s, conv, c, call };
 }
 
 const openJobsOf = async (caseId: string) => (await orm.em.fork().find(TicketSchema, { case: caseId, status: { $nin: ["done", "cancelled"] } })).map((t) => ({ team: t.team, template: t.playbookStep, units: scopeUnitIds(t.scope) }));
 
 it("“Still not working, we have a baby, can we move?” asks for the repair and a person, not only the move", async () => {
-  const { c, say } = await guestTryingSteps();
-  const reply = await say("Still not working, we have a baby, can we move?");
-  expect(reply).toMatch(/technician/i);
-  expect(reply).toMatch(/decides about a move/);
+  const { c, call } = await guestTryingSteps();
+  const progress = (await call("report_progress", { selfServeFailed: true, selfServeRounds: 1, guestRequestedHuman: false, note: "Still no hot water; a baby; asks to move" })) as Record<string, any>;
+  expect(progress.escalated).toBe(true);
+  expect(progress.guestMessage).toMatch(/technician/i);
+  await call("call_colleague", { kind: "needs_answer", reason: "Guest r1 asks to move to another apartment; they have a baby." });
   const jobs = await openJobsOf(c.id);
   expect(jobs).toEqual(expect.arrayContaining([expect.objectContaining({ team: "property_management", template: "fix_boiler" }), expect.objectContaining({ team: "guest_communication" })]));
   expect((await orm.em.fork().findOneOrFail(CaseSchema, c.id)).status).toBe("escalated");
 });
 
 it("a bare “can we move?” during the steps still only asks a person (no repair from a question)", async () => {
-  const { c, say } = await guestTryingSteps();
-  await say("Can we move to another apartment?");
+  const { c, call } = await guestTryingSteps();
+  await call("call_colleague", { kind: "needs_answer", reason: "Guest r1 asks to move to another apartment." });
   expect((await openJobsOf(c.id)).map((j) => j.team)).toEqual(["guest_communication"]);
 });
 

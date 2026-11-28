@@ -133,7 +133,7 @@ describe("the Files tab over http", () => {
     const r = await call("GET", `/apartments/${LOFT_CODE}/files`, LENA);
     expect(r.status).toBe(200);
     const rows = r.body.files as { id: string; kind: string; fixieMayUse: boolean | null; note: string | null; badge: string; subtitle: string }[];
-    expect(rows.map((f) => f.kind)).toEqual(["manual", "house_rules", "check_in", "floor_plan", "photos", "contract"]);
+    expect(rows.map((f) => f.kind)).toEqual(["manual", "manual", "manual", "house_rules", "check_in", "floor_plan", "photos", "other", "other", "other", "contract"]);
     expect(rows[0]).toMatchObject({ id: VAILLANT, badge: "PDF", subtitle: "16 pages · boiler", fixieMayUse: true });
     expect(rows.find((f) => f.kind === "contract")).toMatchObject({ fixieMayUse: null, note: "Never: not for guests" });
     expect(rows.find((f) => f.kind === "check_in")).toMatchObject({ note: "No codes: they come from the stay", fixieMayUse: false });
@@ -186,13 +186,13 @@ describe("the Files tab over http", () => {
     expect((await call("PATCH", `/files/${id}`, LENA, { fixieMayUse: false })).status).toBe(404);
 
     expect((await call("PATCH", `/files/${v2.body.id}`, LENA, { fixieMayUse: false })).status).toBe(204);
-    expect(await files.search(LOFT, "rinse aid lid", { guestSafe: true })).toEqual([]);
+    expect((await files.search(LOFT, "rinse aid lid", { guestSafe: true })).some((h) => h.fileId === v2.body.id)).toBe(false);
     expect((await files.search(LOFT, "rinse aid lid", { guestSafe: false }))[0]?.fileId).toBe(v2.body.id);
 
     expect((await call("DELETE", `/files/${v2.body.id}`, LENA)).status).toBe(204);
     list = (await call("GET", `/apartments/${LOFT_CODE}/files`, LENA)).body.files;
     expect(list.some((f) => f.id === v2.body.id)).toBe(false);
-    expect(await files.search(LOFT, "rinse aid lid", { guestSafe: false })).toEqual([]);
+    expect((await files.search(LOFT, "rinse aid lid", { guestSafe: false })).some((h) => h.fileId === v2.body.id)).toBe(false);
 
     const events = await orm.em.fork().find(EventSchema, { type: "unit.changed" });
     const fileEvents = events.filter((e) => (e.payload as { change?: string }).change === "file");
@@ -276,16 +276,20 @@ describe("a reply that used the manual", () => {
     expect(forGuest).not.toHaveProperty("sources");
   });
 
-  it("the rules concierge quotes the manual too, and the team reads the citation in the case", async () => {
+  it("in a boiler case the team reads the reply's citation in the case, the Documents tab and the Files tab", async () => {
     const s = services(orm);
     const files = new ApartmentFilesService(orm.em, s.bus);
-    const agents = new AgentsService(s.cases, s.tickets, s.workflow, undefined, undefined, undefined, undefined, undefined, undefined, files);
+    const { model } = scriptedModel([
+      { tools: [{ name: "open_case", input: { playbookId: "no_hot_water", summary: "Heating cold, low pressure" } }] },
+      { tools: [{ name: "look_up_apartment_file", input: { question: "boiler pressure low" } }] },
+      { text: "The pressure should be between 1 and 2 bar. Open the filling valve slowly until it is back in that range." },
+    ]);
+    const agents = new AgentsService(s.cases, s.tickets, s.workflow, model, undefined, undefined, undefined, undefined, undefined, files);
     const chat = new ChatService(agents, s.conversations);
     const conv = await s.conversations.findOrStart({ reservationId: await stayInLoft(), channel: "app_chat" });
     await drain(chat.turn(conv.id, "The heating is cold and the boiler pressure shows 0.5 bar"));
 
     const reply = await orm.em.fork().findOneOrFail(MessageSchema, { conversation: conv.id, role: "agent" }, { orderBy: { createdAt: "desc" } });
-    expect(reply.text).toContain("The apartment's manual says:");
     expect(reply.text).toContain("between 1 and 2 bar");
     expect(reply.sources).toEqual([{ fileId: VAILLANT, page: 12 }]);
 
@@ -311,7 +315,7 @@ describe("a reply that used the manual", () => {
 
 /**
  * A file answers only a case about its subject (getting in never reads a manual), and no file title or page
- * mark ever stands in what the guest gets, on the rules path or the model path.
+ * mark ever stands in what the guest gets.
  */
 describe("only the case's subject, and never a title or a page in a guest's text", () => {
   const loftStays = async () => (await orm.em.fork().find(ReservationSchema, { unit: LOFT, lifecycleState: { $ne: "cancelled" } }, { orderBy: { checkInAt: "asc" } })).map((r) => r.id);
@@ -407,34 +411,6 @@ describe("only the case's subject, and never a title or a page in a guest's text
     }
   });
 
-  it("rules: a locked-out guest gets the lock's steps and no manual; nothing a guest gets names a file or a page", async () => {
-    const s = services(orm);
-    const files = new ApartmentFilesService(orm.em, s.bus);
-    const agents = new AgentsService(s.cases, s.tickets, s.workflow, undefined, undefined, undefined, undefined, undefined, undefined, files);
-    const chat = new ChatService(agents, s.conversations);
-    const conv = await s.conversations.findOrStart({ reservationId: (await loftStays())[0]!, channel: "app_chat" });
-    const chunks = await drainAll(chat.turn(conv.id, "I'm locked out, the door code doesn't work and the door does not open"));
-    const reply = await orm.em.fork().findOneOrFail(MessageSchema, { conversation: conv.id, role: "agent" }, { orderBy: { createdAt: "desc" } });
-    expect((await orm.em.fork().findOneOrFail(CaseSchema, { conversation: conv.id })).playbookId).toBe("locked_out");
-    expect(reply.text).not.toContain("manual");
-    expect(reply.text).not.toMatch(/drum|washing/i);
-    expect(reply.sources ?? []).toEqual([]);
-    await expectNoFileMarks(await guestSees(conv.id, chunks));
-  });
-
-  it("rules: a boiler question still quotes page 12 for the team; the guest's text has no title or page", async () => {
-    const s = services(orm);
-    const files = new ApartmentFilesService(orm.em, s.bus);
-    const agents = new AgentsService(s.cases, s.tickets, s.workflow, undefined, undefined, undefined, undefined, undefined, undefined, files);
-    const chat = new ChatService(agents, s.conversations);
-    const conv = await s.conversations.findOrStart({ reservationId: (await loftStays())[1]!, channel: "app_chat" });
-    const chunks = await drainAll(chat.turn(conv.id, "No hot water and the boiler pressure shows 0.5 bar"));
-    const reply = await orm.em.fork().findOneOrFail(MessageSchema, { conversation: conv.id, role: "agent" }, { orderBy: { createdAt: "desc" } });
-    expect(reply.text).toContain("between 1 and 2 bar");
-    expect(reply.sources).toEqual([{ fileId: VAILLANT, page: 12 }]);
-    await expectNoFileMarks(await guestSees(conv.id, chunks));
-  });
-
   it("model: in a lockout the look-up finds nothing; in a boiler case the model reads the words only; the guest never gets a title or a page", async () => {
     const s = services(orm);
     const files = new ApartmentFilesService(orm.em, s.bus);
@@ -458,9 +434,9 @@ describe("only the case's subject, and never a title or a page in a guest's text
       { text: "The pressure should be between 1 and 2 bar. Press the reset button once and wait two minutes." },
     ]);
     const a2 = new AgentsService(s.cases, s.tickets, s.workflow, boiler.model, undefined, undefined, undefined, undefined, undefined, files);
-    // The boiler case of the rules' test above is open in this stay: the model's look-up is about it.
     const c2 = await s.conversations.findOrStart({ reservationId: stays[1]!, channel: "app_chat" });
     const chunks2 = await drainAll(new ChatService(a2, s.conversations).turn(c2.id, "No hot water, the boiler pressure is low"));
+    expect((await orm.em.fork().findOneOrFail(MessageSchema, { conversation: c2.id, role: "agent" }, { orderBy: { createdAt: "desc" } })).sources).toEqual([{ fileId: VAILLANT, page: 12 }]);
     // What the tool gave the model (its result in the prompt), not the stay's own note (which lists the appliances' models).
     const toolResult = JSON.stringify((boiler.prompts[2] as { role: string }[]).filter((m) => m.role === "tool"));
     expect(toolResult).toContain("between 1 and 2 bar");
