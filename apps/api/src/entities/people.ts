@@ -21,6 +21,8 @@ export const PersonSchema = defineEntity({
     attributes: p.json<PersonAttributes>(),
     contacts: p.json<PersonContact[]>(),
     status: p.string(),
+    /** What they sign in with: their email from the pack's contacts (or our data). Unique among people who sign in. */
+    email: p.string().nullable().unique(),
     /** A photo; null: the console draws an illustrated face from the first name. */
     avatarUrl: p.string().nullable(),
     /** When they work and when they are on call. Empty: no set hours. */

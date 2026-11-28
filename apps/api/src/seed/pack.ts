@@ -38,6 +38,8 @@ export const Overlay = z.object({
   buildings: z.record(z.string(), z.object({ name: z.string(), district: z.string().nullable(), entrance: z.string().nullable() })),
   unitCodes: z.record(z.string(), z.object({ keybox: z.string().optional() })),
   positions: z.record(z.string(), z.object({ lat: z.number(), lng: z.number() })),
+  /** Emails for people who sign in and have none in the pack (the cleaners). */
+  emails: z.record(z.string(), z.email()),
 });
 export type Overlay = z.infer<typeof Overlay>;
 
