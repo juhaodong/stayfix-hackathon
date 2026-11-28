@@ -6,11 +6,11 @@ import type { Cam, Pane, Placed, Plan } from "./plan-types";
 export const FPS = 30;
 const W = 1920;
 const H = 1080;
-const INK = "#181818";
-const MUTED = "#6a6a6a";
-const PAPER = "#f4f3ef";
-const TEAL = "#157377";
-const FONT = "'Geist Variable', ui-sans-serif, system-ui, sans-serif";
+export const INK = "#181818";
+export const MUTED = "#6a6a6a";
+export const PAPER = "#f4f3ef";
+export const TEAL = "#157377";
+export const FONT = "'Geist Variable', ui-sans-serif, system-ui, sans-serif";
 const XFADE = 8;
 
 const clamp = { extrapolateLeft: "clamp", extrapolateRight: "clamp" } as const;
@@ -96,7 +96,7 @@ const Tag: React.FC<{ text: string }> = ({ text }) => (
   <div style={{ position: "absolute", right: 56, top: 44, padding: "8px 18px", borderRadius: 999, background: "rgba(24,24,24,0.78)", color: "#fff", fontFamily: FONT, fontSize: 22, fontWeight: 500 }}>{text}</div>
 );
 
-const Wordmark: React.FC<{ size?: number; color?: string }> = ({ size = 34, color = INK }) => (
+export const Wordmark: React.FC<{ size?: number; color?: string }> = ({ size = 34, color = INK }) => (
   <div style={{ display: "flex", alignItems: "center", gap: size * 0.4, fontFamily: FONT, fontWeight: 700, fontSize: size, color, letterSpacing: -0.5 }}>
     <div style={{ width: size * 1.15, height: size * 1.15, borderRadius: size * 0.3, background: TEAL, display: "grid", placeItems: "center" }}>
       <div style={{ width: size * 0.42, height: size * 0.42, borderRadius: size * 0.1, border: `${Math.max(2, size * 0.08)}px solid #fff` }} />
@@ -124,12 +124,12 @@ const TitleCard: React.FC<{ words: string[]; dur: number }> = ({ words, dur }) =
   );
 };
 
-const QrCard: React.FC<{ codes: { label: string; url: string; img: string }[] }> = ({ codes }) => {
+export const QrCard: React.FC<{ codes: { label: string; url: string; img: string; shown?: string }[]; heading?: string }> = ({ codes, heading = "Live today. Try it." }) => {
   const frame = useCurrentFrame();
   return (
     <AbsoluteFill style={{ background: PAPER, fontFamily: FONT, color: INK, alignItems: "center" }}>
       <div style={{ marginTop: 110 }}><Wordmark size={46} /></div>
-      <div style={{ marginTop: 26, fontSize: 64, fontWeight: 700, letterSpacing: -1.5 }}>Live today. Try it.</div>
+      <div style={{ marginTop: 26, fontSize: 64, fontWeight: 700, letterSpacing: -1.5 }}>{heading}</div>
       <div style={{ marginTop: 70, display: "flex", gap: 64 }}>
         {codes.map((c, i) => {
           const k = interpolate(frame, [6 + i * 6, 20 + i * 6], [0, 1], { ...clamp, easing: Easing.out(Easing.cubic) });
@@ -139,7 +139,7 @@ const QrCard: React.FC<{ codes: { label: string; url: string; img: string }[] }>
                 <Img src={staticFile(c.img)} style={{ width: 300, height: 300, display: "block" }} />
               </div>
               <div style={{ fontSize: 34, fontWeight: 650 }}>{c.label}</div>
-              <div style={{ fontSize: 22, color: MUTED }}>{c.url.replace(/^https?:\/\//, "")}</div>
+              <div style={{ fontSize: 22, color: MUTED }}>{c.shown ?? c.url.replace(/^https?:\/\//, "")}</div>
             </div>
           );
         })}
