@@ -30,7 +30,7 @@ window.__simBanner = (title, line, bg) => {
   if (!el) {
     el = document.createElement("div");
     el.id = "__sim_banner";
-    el.style.cssText = "position:fixed;left:0;right:0;top:0;z-index:2147483647;padding:6px 12px;font:600 13px/1.35 ui-sans-serif,system-ui,sans-serif;color:#fff;pointer-events:none;box-shadow:0 1px 4px rgba(0,0,0,.25)";
+    el.style.cssText = "position:fixed;left:0;right:0;top:0;z-index:2147483647;padding:8px 14px;font:600 16px/1.35 ui-sans-serif,system-ui,sans-serif;color:#fff;pointer-events:none;box-shadow:0 1px 4px rgba(0,0,0,.25)";
     (document.body || document.documentElement).appendChild(el);
   }
   el.style.background = bg;
@@ -55,7 +55,7 @@ export class GuestAppDriver implements GuestDriver {
     this.context = await this.o.browser.newContext({
       viewport,
       deviceScaleFactor: scale,
-      ...(videoDir ? { recordVideo: { dir: videoDir, size: { width: viewport.width * scale, height: viewport.height * scale } } } : {}),
+      ...(videoDir ? { recordVideo: { dir: videoDir, size: viewport } } : {}),
     });
     await this.context.addInitScript(BANNER_SCRIPT);
     this.page = await this.context.newPage();

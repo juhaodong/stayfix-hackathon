@@ -92,6 +92,12 @@ export async function runSituation(args: { driver: GuestDriver; opts: Options; a
       history: historyOf(pack, s),
     };
 
+    const held = (await api.snapshot(conversationId)).presence;
+    if (held.mode !== "agent" && !opts.keepColleague) {
+      const ok = await api.handBack(conversationId);
+      result.events.push({ at: startedAt, kind: "setup", by: "simulator", text: `${held.staffName ?? "A colleague"} held the chat (${held.mode})`, outcome: ok ? "fired" : "skipped", note: ok ? "handed back to Fixie" : "could not hand it back" });
+    }
+
     await driver.open({ code: stay.code, conversationId, title: `${s.id} · ${s.title}` });
     await say(`${persona.guestName} · booking ${stay.code} · starting`);
 

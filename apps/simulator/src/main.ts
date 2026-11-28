@@ -120,7 +120,6 @@ async function main() {
       .filter((r) => r.result.video)
       .map((r) => ({
         video: r.result.video!,
-        label: `${r.result.id} · ${r.result.title}`,
         verdict: r.verdict ? { text: `${r.verdict.verdict.toUpperCase()} · ${r.verdict.headline}`, color: VERDICT_COLORS[r.verdict.verdict] } : null,
       }));
     process.stdout.write(`composing grid.mp4 from ${tiles.length} recording(s)… `);

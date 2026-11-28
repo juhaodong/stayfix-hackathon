@@ -1,7 +1,7 @@
 import { execFileSync } from "node:child_process";
 import type { Browser } from "playwright";
 
-export type Tile = { video: string; label: string; verdict: { text: string; color: string } | null };
+export type Tile = { video: string; verdict: { text: string; color: string } | null };
 
 const OUT_WIDTH = 3840;
 const OUT_HEIGHT = 2160;
@@ -31,23 +31,22 @@ const escapeHtml = (s: string) => s.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "
 
 async function strip(browser: Browser, file: string, width: number, height: number, text: string, background: string): Promise<void> {
   const page = await browser.newPage({ viewport: { width, height } });
-  const size = Math.round(height * 0.45);
+  const size = Math.round(height * 0.3);
   await page.setContent(
-    `<body style="margin:0"><div style="box-sizing:border-box;width:${width}px;height:${height}px;padding:0 ${Math.round(size * 0.7)}px;display:flex;align-items:center;background:${background};color:#fff;font:600 ${size}px/1.2 ui-sans-serif,system-ui,-apple-system,sans-serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${escapeHtml(text)}</div></body>`,
+    `<body style="margin:0"><div style="box-sizing:border-box;width:${width}px;height:${height}px;padding:0 ${size}px;display:flex;align-items:center;background:${background};color:#fff;font:600 ${size}px/1.25 ui-sans-serif,system-ui,-apple-system,sans-serif"><span style="display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden">${escapeHtml(text)}</span></div></body>`,
   );
   await page.screenshot({ path: file, omitBackground: true });
   await page.close();
 }
 
 /**
- * One MP4 with every run side by side: each tile names its situation, and its verdict appears
- * when that run ends. Shorter runs hold their last frame until the longest is done.
+ * One MP4 with every run side by side (each recording names its situation in its own banner); a
+ * run's verdict appears over its tile when that run ends. Shorter runs hold their last frame until the longest is done.
  */
 export async function composeGrid(browser: Browser, tiles: Tile[], aspect: number, workDir: string, out: string): Promise<void> {
   if (!tiles.length) return;
   const { cols, rows, w, h } = layout(tiles.length, aspect);
-  const labelH = even(h * 0.09);
-  const verdictH = even(h * 0.14);
+  const verdictH = even(h * 0.18);
   const lengths = tiles.map((t) => duration(t.video));
   const total = Math.max(...lengths) + HOLD_SECONDS;
 
@@ -55,13 +54,9 @@ export async function composeGrid(browser: Browser, tiles: Tile[], aspect: numbe
   const filters: string[] = [];
   let n = 0;
   for (const [i, t] of tiles.entries()) {
-    const label = `${workDir}/label-${i}.png`;
-    await strip(browser, label, w, labelH, t.label, "rgba(17,24,39,.82)");
-    inputs.push("-i", t.video, "-loop", "1", "-i", label);
+    inputs.push("-i", t.video);
     const video = n++;
-    const lab = n++;
-    filters.push(`[${video}:v]setpts=PTS-STARTPTS,fps=${FPS},scale=${w}:${h},tpad=stop_mode=clone:stop_duration=${(total - lengths[i]!).toFixed(2)},trim=duration=${total.toFixed(2)}[v${i}]`);
-    filters.push(`[v${i}][${lab}:v]overlay=0:0:shortest=1[l${i}]`);
+    filters.push(`[${video}:v]setpts=PTS-STARTPTS,fps=${FPS},scale=${w}:${h},tpad=stop_mode=clone:stop_duration=${(total - lengths[i]!).toFixed(2)},trim=duration=${total.toFixed(2)}[l${i}]`);
     if (t.verdict) {
       const verdict = `${workDir}/verdict-${i}.png`;
       await strip(browser, verdict, w, verdictH, t.verdict.text, t.verdict.color);

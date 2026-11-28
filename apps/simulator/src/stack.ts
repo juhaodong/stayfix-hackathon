@@ -83,6 +83,12 @@ export class Api {
     return r.body.filter((m) => (m.audience ? m.audience !== "everyone" : !!m.internal) && m.createdAt >= since);
   }
 
+  /** Gives the guest chat back to Fixie, as the colleague the run reads as. */
+  async handBack(conversationId: string): Promise<boolean> {
+    const r = await this.call(`/conversations/${conversationId}/mode`, { method: "PATCH", body: JSON.stringify({ mode: "agent", assigneeId: null }) }, true);
+    return r.status < 300;
+  }
+
   async resetDemo(): Promise<boolean> {
     const res = await fetch(`${this.base}/demo/reset`, { method: "POST", headers: { "x-demo-reset": process.env.DEMO_RESET_TOKEN || "1" } });
     return res.ok;
