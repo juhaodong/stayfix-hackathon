@@ -31,6 +31,10 @@ repo's `.env`, `GRADIUM_API_KEY` plus the model keys the api uses. Nothing here 
 Shot 7 plays a simulator grid (`pnpm simulate all --reset`, see `apps/simulator`): the newest
 `apps/simulator/runs/*/grid.mp4`, or `VIDEO_GRID=<file>`.
 
+For an edit made by hand, `node demo/video/assets.mjs [title closing labels tests]` renders a title card,
+the closing card with the apps' QR codes, shot labels (ProRes 4444 with alpha, plus PNG) and the
+parallel-tests clip (`VIDEO_GRID` and `VIDEO_GRID_SUMMARY` from a simulator run) into `out/assets/`.
+
 Generated files stay in `.work/` and `out/`, which git ignores.
 
 Remotion is free for individuals and teams of up to three; larger companies need a Remotion company licence.
