@@ -51,6 +51,8 @@ export interface NewMessage {
   privateTo?: string;
   /** The files Fixie's answer drew on: team-only, never in the guest's view. */
   sources?: C.MessageSource[];
+  /** Said in a phone call: the line is "phone" and carries the call. */
+  callId?: string;
 }
 
 const sha256 = (data: Buffer) => createHash("sha256").update(data).digest("hex");
@@ -253,6 +255,7 @@ export class ConversationsService {
         ...(input.at ? { createdAt: input.at } : {}),
         chip: input.chip ?? null,
         answersMessageId: input.answersMessageId ?? null,
+        ...(input.callId ? { communicationType: "phone", callId: input.callId } : {}),
         ...(input.lang && input.textEn ? { lang: input.lang, textEn: input.textEn } : {}),
       });
       await em.flush();
