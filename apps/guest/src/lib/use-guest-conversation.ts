@@ -260,7 +260,7 @@ export function useGuestConversation(conversationId: string) {
   });
 
   /** The turn this screen sent last, as typed: moved to the outbox when it was not stored. */
-  const lastTurn = useRef<{ text: string; photos: PendingPhoto[]; after: string | null | "pending"; chip?: GuestChip } | null>(null);
+  const lastTurn = useRef<{ text: string; photos: PendingPhoto[]; after: string | null | "pending"; chip?: GuestChip; reply?: string } | null>(null);
   const storedRef = useRef(storedList);
   storedRef.current = storedList;
   const loadedRef = useRef(loaded);
@@ -273,7 +273,7 @@ export function useGuestConversation(conversationId: string) {
       // The newest stored message before it is tried: where to look for its copy later (null: none known).
       const list = storedRef.current;
       // Not read yet: where to look for its copy is decided by the first read, not guessed.
-      lastTurn.current = { text, photos, after: !loadedRef.current ? "pending" : list.length ? list[list.length - 1]!.createdAt : null, chip };
+      lastTurn.current = { text, photos, after: !loadedRef.current ? "pending" : list.length ? list[list.length - 1]!.createdAt : null, chip, reply };
       // A tapped quick reply carries its id: the api reads the answer, not the words.
       void chat.sendMessage({ text, files: photos.map((p) => ({ type: "file" as const, mediaType: p.mediaType, url: p.url })), ...(chip || reply ? { metadata: { ...(chip ? { chip } : {}), ...(reply ? { reply } : {}) } } : {}) });
     },
@@ -302,7 +302,7 @@ export function useGuestConversation(conversationId: string) {
       lastTurn.current = null;
       chat.setMessages(chatRef.current.filter((m) => m.id !== mine.id && !(m.role === "assistant" && chatRef.current.indexOf(m) > chatRef.current.indexOf(mine))));
       chat.clearError();
-      outbox.adopt(conversationId, turn.text, turn.photos, turn.after, turn.chip);
+      outbox.adopt(conversationId, turn.text, turn.photos, turn.after, turn.chip, turn.reply);
       return;
     }
     setErrorAt(new Date().toISOString());

@@ -30,6 +30,8 @@ export type OutboxItem = {
   afterPending?: boolean;
   /** The quick reply it was tapped as: sent again with it; the api checks it is still offered. */
   chip?: GuestChip;
+  /** The offered reply it was tapped as (its action id): sent again with it. */
+  reply?: string;
 };
 
 /**
@@ -96,9 +98,9 @@ const setItem = (conv: string, id: string, patch: Partial<OutboxItem>) =>
 
 export const outbox = {
   /** `chip`: the quick reply it was tapped as; it goes with the message, and the api decides what it counts for. */
-  enqueue(conv: string, text: string, photos: PendingPhoto[], chip?: GuestChip) {
+  enqueue(conv: string, text: string, photos: PendingPhoto[], chip?: GuestChip, reply?: string) {
     const id = `out-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
-    update(conv, (b) => ({ ...b, noAnswer: false, items: [...b.items, { id, text, photos, state: "waiting", ...(chip ? { chip } : {}) }] }));
+    update(conv, (b) => ({ ...b, noAnswer: false, items: [...b.items, { id, text, photos, state: "waiting", ...(chip ? { chip } : {}), ...(reply ? { reply } : {}) }] }));
   },
   retry(conv: string, id: string) {
     setItem(conv, id, { state: "waiting" });
@@ -109,10 +111,10 @@ export const outbox = {
    * below, with its check: `after` is the newest stored message's time before it was tried (null:
    * nothing was known yet), so a copy that reached the server is found and never sent twice.
    */
-  adopt(conv: string, text: string, photos: PendingPhoto[], after: string | null | "pending", chip?: GuestChip) {
+  adopt(conv: string, text: string, photos: PendingPhoto[], after: string | null | "pending", chip?: GuestChip, reply?: string) {
     const id = `out-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
     const where = after === "pending" ? { afterPending: true } : { after };
-    update(conv, (b) => ({ ...b, items: [...b.items, { id, text, photos, state: "failed", ...where, ...(chip ? { chip } : {}) }] }));
+    update(conv, (b) => ({ ...b, items: [...b.items, { id, text, photos, state: "failed", ...where, ...(chip ? { chip } : {}), ...(reply ? { reply } : {}) }] }));
   },
   /**
    * The thread was read for the first time: a message tried before that is looked for after the newest
@@ -272,7 +274,7 @@ async function send(conv: string, queued: OutboxItem): Promise<void> {
           {
             id: item.id,
             role: "user",
-            ...(item.chip ? { metadata: { chip: item.chip } } : {}),
+            ...(item.chip || item.reply ? { metadata: { ...(item.chip ? { chip: item.chip } : {}), ...(item.reply ? { reply: item.reply } : {}) } } : {}),
             parts: [...(item.text ? [{ type: "text", text: item.text }] : []), ...item.photos.map((p) => ({ type: "file", mediaType: p.mediaType, url: p.url }))],
           },
         ],
