@@ -1,9 +1,11 @@
 import { Agent } from "@mastra/core/agent";
 import type { MastraModelConfig } from "@mastra/core/llm";
+import type { Tool } from "@mastra/core/tools";
 import type { StaffTools } from "../tools/index.js";
+import { OUTSIDE_WORLD_STAFF_POLICY } from "../tools/outside-world/look-up.js";
 
 /** Layer 2: sits next to a guest comms person and suggests the next reply and the next move. */
-export function createCopilot(tools: StaffTools, model: MastraModelConfig) {
+export function createCopilot(tools: StaffTools & { look_up_outside_world?: Tool<any, any, any, any> }, model: MastraModelConfig) {
   return new Agent({
     id: "copilot",
     name: "StayFix Copilot",
@@ -30,11 +32,16 @@ The reply is the colleague's own words to the guest:
 - Times are the apartment's local time, as the facts write them. Never mention the current time
   itself ("it is 23:24"); the colleague knows it.
 
-Be brief. They are mid-conversation. Use bullet points, no preamble.`,
+Be brief. They are mid-conversation. Use bullet points, no preamble.${
+      tools.look_up_outside_world
+        ? `\n\n${OUTSIDE_WORLD_STAFF_POLICY}\n- In the suggested reply to the guest: no links; name the place and its street. Put the sources in the watch-outs.`
+        : ""
+    }`,
     tools: {
       read_playbook: tools.read_playbook,
       get_case_context: tools.get_case_context,
       list_tickets: tools.list_tickets,
+      ...(tools.look_up_outside_world ? { look_up_outside_world: tools.look_up_outside_world } : {}),
     },
   });
 }

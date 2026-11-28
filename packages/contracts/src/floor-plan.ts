@@ -309,7 +309,12 @@ export function kindsIn(text: string): MarkerKind[] {
 }
 
 /** What a message carries besides its text: a plan card Fixie sent, drawn from the marker as it is now. */
-export const MessagePart = z.object({ type: z.literal("plan"), markerId: z.string() });
+export const PlanPart = z.object({ type: z.literal("plan"), markerId: z.string() });
+export type PlanPart = z.infer<typeof PlanPart>;
+/** A web page Fixie read in a search, on a team note. Untrusted third-party content. */
+export const WebSourcePart = z.object({ type: z.literal("web"), title: z.string(), url: z.string(), fetchedAt: z.iso.datetime() });
+export type WebSourcePart = z.infer<typeof WebSourcePart>;
+export const MessagePart = z.discriminatedUnion("type", [PlanPart, WebSourcePart]);
 export type MessagePart = z.infer<typeof MessagePart>;
 
 /**
@@ -319,7 +324,7 @@ export type MessagePart = z.infer<typeof MessagePart>;
  * with an alternative everyone may see. Keys and keyboxes are neither confirmed nor denied: `access`, and
  * Fixie treats the question as one about getting in (the lock-out playbook, or a person).
  */
-export type WhereIsFound = { name: string; kind: MarkerKind; note: string; place: MarkerPlace; sentence: string; card: MessagePart };
+export type WhereIsFound = { name: string; kind: MarkerKind; note: string; place: MarkerPlace; sentence: string; card: PlanPart };
 export type WhereIsResult =
   | ({ status: "found" } & WhereIsFound)
   | { status: "several"; markers: WhereIsFound[] }

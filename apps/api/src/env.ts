@@ -8,7 +8,7 @@ if (existsSync(rootEnv)) process.loadEnvFile(rootEnv);
 // Tests never reach real services and don't depend on local switches, whatever .env holds.
 if (process.env.VITEST) {
   // The secrets' key stays: the tests' setup (test/setup.ts) sets a fixed one before this module loads.
-  for (const k of Object.keys(process.env)) if (/^(ANTHROPIC_|GOOGLE_|OPENAI_|GRADIUM_|STAYFIX_|DEMO_)/.test(k) && k !== "STAYFIX_SECRET_KEY") delete process.env[k];
+  for (const k of Object.keys(process.env)) if (/^(ANTHROPIC_|GOOGLE_|OPENAI_|GRADIUM_|STAYFIX_|DEMO_|TAVILY_)/.test(k) && k !== "STAYFIX_SECRET_KEY") delete process.env[k];
 }
 
 const CONCIERGE_MODES = ["auto", "rules", "model"] as const;
@@ -79,6 +79,8 @@ export const env = {
   demoReset: process.env.DEMO_RESET !== "off",
   /** When set, POST /demo/reset needs `x-demo-reset` equal to it instead of `1`. */
   demoResetToken: process.env.DEMO_RESET_TOKEN || undefined,
+  /** Web search for Fixie and the copilot (outages, nearby places); off without TAVILY_API_KEY. */
+  tavilyKey: process.env.TAVILY_API_KEY || undefined,
   /** Phone calls with Fixie (Gradium speech); off without GRADIUM_API_KEY. */
   gradium: process.env.GRADIUM_API_KEY
     ? {

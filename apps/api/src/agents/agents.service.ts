@@ -17,6 +17,7 @@ import { AssistantFactsService } from "../read/assistant-facts.service.js";
 import { JobViewService } from "../read/job-view.js";
 import { env } from "../env.js";
 import { withLocalTimes, withPlainNow } from "./local-times.js";
+import { OutsideWorldService } from "./outside-world.service.js";
 
 const concierge: Actor = { type: "agent", agentId: "concierge" };
 
@@ -70,6 +71,7 @@ export class AgentsService {
     @Optional() files?: ApartmentFilesService,
     @Optional() floorPlans?: FloorPlanViewService,
     @Optional() knowledge?: KnowledgeService,
+    @Optional() outside?: OutsideWorldService,
   ) {
     const need = <T>(x: T | undefined): T => {
       if (!x) throw new Error("Not available here");
@@ -210,6 +212,15 @@ export class AgentsService {
         // Ask Fixie names guests and apartments: the reservation codes stay out of what it reads.
         present: (value, city) => withLocalTimes(value, { city, drop: ["reservationCode"] }),
       },
+      ...(outside
+        ? {
+            outsideWorld: {
+              client: outside.client,
+              place: (scope) => outside.place(scope.reservationId),
+              record: (scope, entry, agent) => outside.record(scope.conversationId, entry, { type: "agent", agentId: agent }),
+            },
+          }
+        : {}),
     };
     // What the models' tools return: every time also as local text in the apartment's zone (a model
     // reads ISO in UTC, an hour off in Berlin in winter). The rules concierge keeps `deps`.
