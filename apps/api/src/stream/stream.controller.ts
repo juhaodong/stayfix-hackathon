@@ -31,22 +31,32 @@ export class StreamController {
   @Access.external("only events about the partner's own jobs, their cases and rooms")
   async ops(@Req() req: Request): Promise<Observable<MessageEvent>> {
     // A partner's person hears only about their manager's apartments. An EventSource sends no headers: `?staff=`.
-    const partner = await this.access.partnerOf(staffIdOf(req));
-    const external = (await this.access.isExternal(staffIdOf(req))) ? staffIdOf(req)! : undefined;
+    // Who they are is read again for every event: a person can change teams while the stream is open.
+    const me = staffIdOf(req);
+    const scope = async () => ({ partner: await this.access.partnerOf(me), external: (await this.access.isExternal(me)) ? me! : undefined });
     const seen = new Seen();
-    const events$ = partner || external
-      ? this.streams.events$().pipe(
-          concatMap((e) => from(this.access.eventVisible(partner, e, seen, external).catch(() => false)).pipe(map((ok) => (ok ? e : null)))),
-          filter((e) => e !== null),
-        )
-      : this.streams.events$();
+    const events$ = this.streams.events$().pipe(
+      concatMap((e) =>
+        from(
+          scope()
+            .then(({ partner, external }) => (partner || external ? this.access.eventVisible(partner, e, seen, external) : true))
+            .catch(() => false),
+        ).pipe(map((ok) => (ok ? e : null))),
+      ),
+      filter((e) => e !== null),
+    );
     // Fixie working on a team-only "@Fixie": a named SSE event beside the domain events, so a
     // client that does not know it ignores it. A partner's person hears it only for their own rooms.
-    const me = staffIdOf(req);
     const fixie$ = this.streams.fixieActivity$().pipe(
       // A private question: only the colleague who asked is told Fixie is working on it.
       filter((a) => !a.privateTo || a.privateTo === me),
-      concatMap((a) => from(external ? this.access.externalVisible(external, "conversation", a.conversationId).catch(() => false) : partner ? this.access.visible(partner, "conversation", a.conversationId).catch(() => false) : Promise.resolve(true)).pipe(map((ok) => (ok ? a : null)))),
+      concatMap((a) =>
+        from(
+          scope()
+            .then(({ partner, external }) => (external ? this.access.externalVisible(external, "conversation", a.conversationId) : partner ? this.access.visible(partner, "conversation", a.conversationId) : true))
+            .catch(() => false),
+        ).pipe(map((ok) => (ok ? a : null))),
+      ),
       filter((a) => a !== null),
       map((data): MessageEvent => ({ type: FIXIE_ACTIVITY_EVENT, data })),
     );
