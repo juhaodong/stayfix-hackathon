@@ -91,6 +91,7 @@ export const toMessageDto = (m: Message): C.Message => ({
   ...(m.asWritten ? { asWritten: true } : {}),
   ...(m.chip ? { chip: m.chip as C.GuestChip } : {}),
   ...(m.answersMessageId ? { answersMessageId: m.answersMessageId } : {}),
+  ...(m.replies?.length ? { replies: m.replies } : {}),
   createdAt: iso(m.createdAt),
 });
 

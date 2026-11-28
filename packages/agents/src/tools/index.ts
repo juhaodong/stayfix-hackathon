@@ -140,6 +140,38 @@ export function createConciergeTools(deps: AgentDeps["concierge"]) {
     execute: async ({ question }, context) => ({ entries: ((await deps.lookUpKnowledge?.(scopeOf(context), { question })) ?? []).map((h) => ({ title: h.title, text: h.text, about: h.about, writtenAt: h.writtenAt })) }),
   });
 
+  // Visits: the times offered are buttons in the chat; these act on the guest's typed words about them.
+  const visitTimes = createTool({
+    id: "visit_times",
+    description:
+      "The guest's visit: the times the technician offered (buttons in the chat, in order: choice 1, 2), the time booked, and whether we wait for their answer about the key. Read it when the guest talks about a time, a visit or someone coming in.",
+    inputSchema: z.object({}),
+    execute: async (_input, context) => (deps.visit ? ((await deps.visit(scopeOf(context))) ?? { none: "No visit to talk about." }) : { none: "No visit to talk about." }),
+  });
+  const visitAction = (kind: "pick" | "entry" | "none") => async (input: { choice?: number; answer?: "in" | "key" | "no" }, context: unknown) => {
+    if (!deps.visitAction) return { refused: "Not available." };
+    const action = kind === "pick" ? { kind, choice: (input.choice ?? 1) - 1 } : kind === "entry" ? { kind, answer: input.answer ?? "in" } : { kind };
+    return (await deps.visitAction(scopeOf(context as never), action as never)) ?? { refused: "Nothing of this kind is open: say what is true, in your own words." };
+  };
+  const bookVisit = createTool({
+    id: "book_visit",
+    description: "The guest picks one of the times offered (choice: 1 or 2, in the order of visit_times). guestMessage is what to base your reply on.",
+    inputSchema: z.object({ choice: z.number().int().min(1).max(2) }),
+    execute: visitAction("pick") as never,
+  });
+  const setVisitEntry = createTool({
+    id: "set_visit_entry",
+    description: "The guest's answer to whether the technician may come in with the key if they are out: in (they will be in), key (yes, with the key), no (only when they are in: nobody enters without them).",
+    inputSchema: z.object({ answer: z.enum(["in", "key", "no"]) }),
+    execute: visitAction("entry") as never,
+  });
+  const noVisitTimeFits = createTool({
+    id: "no_visit_time_fits",
+    description: "None of the times works for the guest, or they want another: a colleague is pulled in to find one with the technician.",
+    inputSchema: z.object({}),
+    execute: visitAction("none") as never,
+  });
+
   const whereIs = createTool({
     id: "where_is",
     description: `Where something is in the guest's apartment or its building (the fuse box, the main water valve, the boiler, the router, the bins, the first aid kit, an iron), from the floor plan the team keeps. Call it whenever the guest asks where something is, before you answer. kind: the thing, from the guest's words in any language (${Object.entries(KIND_WORDS)
@@ -152,6 +184,10 @@ export function createConciergeTools(deps: AgentDeps["concierge"]) {
   // Keys are the names the model sees; keep them equal to the ids the prompt uses.
   return {
     look_up_apartment_file: lookUpApartmentFile,
+    visit_times: visitTimes,
+    book_visit: bookVisit,
+    set_visit_entry: setVisitEntry,
+    no_visit_time_fits: noVisitTimeFits,
     look_up_knowledge: lookUpKnowledge,
     list_playbooks: listPlaybooks,
     read_playbook: readPlaybook,
@@ -216,5 +252,9 @@ export const CONCIERGE_ACTIVITY: Record<string, string> = {
   look_up_knowledge: "Checking our notes…",
   where_is: "Looking at the plan…",
   look_up_outside_world: "Checking nearby…",
+  visit_times: "Checking the times…",
+  book_visit: "Booking the visit…",
+  set_visit_entry: "Noting your answer…",
+  no_visit_time_fits: "Asking a colleague…",
 };
 export type StaffTools = ReturnType<typeof createStaffTools>;

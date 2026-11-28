@@ -266,6 +266,11 @@ export class StreamService {
       case "ticket.visit_ended":
       // The owner's decision clears the ETA.
       case "decision.decided":
+      // The pinned visit follows.
+      case "appointment.booked":
+      case "appointment.entry_set":
+      case "appointment.missed":
+      case "appointment.cancelled":
         return e.caseId ? { type: "case", case: await this.guestCase(e.caseId) } : null;
       default:
         return null;

@@ -12,6 +12,8 @@ import { KnowledgeService } from "../read/knowledge.service.js";
 import { filesFor } from "../domain/apartment-files.js";
 import { AccessService } from "../http/access.js";
 import { FloorPlanViewService } from "../read/floor-plan.service.js";
+import { ConversationsService } from "../domain/conversations.service.js";
+import { VisitsService } from "../domain/visits/visits.service.js";
 import { ApartmentsService } from "../read/apartments.service.js";
 import { AssistantFactsService } from "../read/assistant-facts.service.js";
 import { JobViewService } from "../read/job-view.js";
@@ -72,6 +74,8 @@ export class AgentsService {
     @Optional() floorPlans?: FloorPlanViewService,
     @Optional() knowledge?: KnowledgeService,
     @Optional() outside?: OutsideWorldService,
+    @Optional() visits?: VisitsService,
+    @Optional() conversations?: ConversationsService,
   ) {
     const need = <T>(x: T | undefined): T => {
       if (!x) throw new Error("Not available here");
@@ -152,6 +156,11 @@ export class AgentsService {
             }
           : {}),
         ...(knowledge ? { lookUpKnowledge: (scope: { reservationId: string }, { question }: { question: string }) => knowledge.forStay(scope.reservationId, question) } : {}),
+        visit: async (scope) => (visits ? visits.talkState(scope.conversationId) : null),
+        visitAction: async (scope, action) => {
+          const say = visits ? await visits.act(scope.conversationId, action, concierge) : null;
+          return say ? { guestMessage: say.text, ...(say.replies ? { replies: say.replies } : {}) } : null;
+        },
         whereIs: (scope, input) => need(floorPlans).whereIs(scope.reservationId, input),
         requestDocument: async (scope, input) => {
           const { doc, outcome } = await need(documents).requestForConversation(scope.conversationId, input.kind, concierge);
@@ -241,6 +250,13 @@ export class AgentsService {
         callPerson: (scope, input) => local(c.callPerson(scope, input), scope.reservationId),
         confirmFixed: (scope) => local(c.confirmFixed(scope), scope.reservationId),
         markStepsHanded: (scope) => c.markStepsHanded!(scope),
+        // A model's reply carries no buttons: Fixie's line with them is posted here, and the model adds nothing about it.
+        visitAction: async (scope, action) => {
+          const r = await c.visitAction!(scope, action);
+          if (!r?.replies?.length || !conversations) return r;
+          await conversations.post(scope.conversationId, { role: "agent", text: r.guestMessage, audience: "everyone", ruleLine: true, replies: r.replies }, concierge);
+          return { guestMessage: "Fixie's message about the visit, with the buttons, is posted in the chat already: add nothing about the visit." };
+        },
       },
       staff: {
         reservationContext: async (reservationId, bound) => {

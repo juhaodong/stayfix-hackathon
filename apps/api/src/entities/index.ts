@@ -19,7 +19,7 @@ import {
 import { KnowledgeEntrySchema, KnowledgeRevisionSchema } from "./knowledge.js";
 import { EmailSchema } from "./mail.js";
 import { ManagerSchema, OwnerSchema, ReservationChargeSchema, ReservationSchema } from "./stays.js";
-import { CaseSchema, DecisionSchema, SuggestionSchema, TicketSchema } from "./cases.js";
+import { AppointmentSchema, CaseSchema, DecisionSchema, SuggestionSchema, TicketSchema } from "./cases.js";
 import { AttachmentSchema, ConversationMemberSchema, ConversationSchema, MessageSchema, TranslationSchema } from "./rooms.js";
 import { EventSchema } from "./platform.js";
 import { PlaybookProposalSchema, PlaybookRevisionSchema } from "../learning/entities.js";
@@ -36,6 +36,7 @@ export * from "./mail.js";
 export * from "./platform.js";
 
 export const entities = [
+  AppointmentSchema,
   CitySchema,
   PropertySchema,
   BuildingManagementSchema,

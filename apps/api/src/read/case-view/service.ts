@@ -7,7 +7,8 @@ import { ANSWERED_BY_REPLY_SQL, answersGuest, GUEST_OR_ANSWER_SQL } from "../../
 import { MESSAGE_ORDER } from "../../domain/message-order.js";
 import { ApartmentFilesReadService } from "../apartment-files.service.js";
 import { EntityManager } from "@mikro-orm/postgresql";
-import { Inject, Injectable, NotFoundException } from "@nestjs/common";
+import { Inject, Injectable, NotFoundException, Optional } from "@nestjs/common";
+import { VisitsService } from "../../domain/visits/visits.service.js";
 import type * as C from "@stayfix/contracts";
 import { OPEN_TICKET_STATUSES } from "@stayfix/contracts";
 import { HANDOVER_STEP } from "../../domain/case-workflow.service.js";
@@ -65,7 +66,13 @@ export class CaseViewService {
   constructor(
     private readonly em: EntityManager,
     @Inject(CASE_DOCUMENTS) private readonly documents: CaseDocuments,
+    @Optional() private readonly visits?: VisitsService,
   ) {}
+
+  private async withVisits(jobs: NonNullable<C.CaseGroup["jobs"]>): Promise<NonNullable<C.CaseGroup["jobs"]>> {
+    const visits = this.visits ? await this.visits.jobVisits(jobs.map((j) => j.ticketId)) : new Map<string, C.JobVisit>();
+    return jobs.map((j) => (visits.has(j.ticketId) ? { ...j, visit: visits.get(j.ticketId)! } : j));
+  }
 
   /** The board's groups, read by `list()` (`GET /cases?scope=`). */
   async board(query: C.BoardQuery, viewer: Viewer, now = new Date()): Promise<C.BoardView> {
@@ -221,7 +228,7 @@ export class CaseViewService {
       group: {
         members: groupMembersOf(f!, await loadTeams(em)),
         events: groupEventsOf(f!, callouts, top.lead),
-        jobs: groupJobsOf(f!, now),
+        jobs: await this.withVisits(groupJobsOf(f!, now)),
       },
       jobTitles: [...new Set(f!.tickets.map((t) => t.title))],
     };

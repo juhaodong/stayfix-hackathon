@@ -1,3 +1,5 @@
+import { turnEnded, turnStarted } from "./turns.js";
+import { VisitsService, type VisitAction } from "../domain/visits/visits.service.js";
 import { Injectable, Logger, Optional } from "@nestjs/common";
 import { turnOptions } from "../agents/turn-options.js";
 import { OnEvent } from "@nestjs/event-emitter";
@@ -157,6 +159,8 @@ export class ChatService {
    * stored as words, never applied, answered "We noted your answer already. …". In process only.
    */
   private readonly staleTaps = new Map<string, "yes" | "no">();
+  /** A visit's quick reply the guest tapped, by message: answered by rule, like "is it fixed?". */
+  private readonly visitTaps = new Map<string, VisitAction>();
   /** A first message after this long without the guest writing starts at once, without the settle. */
   lonelyAfterMs = LONELY_AFTER_MS;
 
@@ -167,6 +171,7 @@ export class ChatService {
     @Optional() private readonly workflow?: CaseWorkflowService,
     @Optional() private readonly cases?: CasesService,
     @Optional() private readonly documents?: DocumentsService,
+    @Optional() private readonly visits?: VisitsService,
   ) {}
 
   /**
@@ -174,7 +179,7 @@ export class ChatService {
    * this conversation now; then it is stored with the message (whose text is what the guest saw), and
    * the concierge reads its meaning, not its words.
    */
-  turn(conversationId: string, text: string, photos: Photo[] = [], chip?: string, call?: { callId: string }): ReadableStream<UIMessageChunk> {
+  turn(conversationId: string, text: string, photos: Photo[] = [], chip?: string, call?: { callId: string }, reply?: string): ReadableStream<UIMessageChunk> {
     return createUIMessageStream({
       execute: async ({ writer }) => {
         // A danger is read from the words first, before any database call: when the database is
@@ -226,6 +231,9 @@ export class ChatService {
           this.storing.set(conversationId, (this.storing.get(conversationId) ?? 1) - 1);
         }
         writer.write({ type: "data-guest-stored", data: { messageId: said.id } });
+        // A visit's button counts only while what it answers is open; else it is the guest's words.
+        const visitTap = reply ? VisitsService.actionOf(reply) : null;
+        if (visitTap && (await this.visits?.talkState(conversationId))) this.visitTaps.set(said.id, visitTap);
         if (isConfirmChip(chip) && tapped !== chip) this.staleTaps.set(said.id, chip === "confirm_yes" ? "yes" : "no");
         await this.serial(conversationId, () => this.round(conversationId, said.id, writer));
       },
@@ -258,10 +266,27 @@ export class ChatService {
   private async answerTaps(conversationId: string, taps: Message[]): Promise<void> {
     for (const tap of taps) {
       await this.conversations.markRead(conversationId, [tap.id], tap.id);
-      if (isConfirmChip(tap.chip) && !this.staleTaps.has(tap.id)) await this.answerByChip(conversationId, tap.chip, tap.id);
+      const visit = this.visitTaps.get(tap.id);
+      this.visitTaps.delete(tap.id);
+      if (visit) await this.answerVisitTap(conversationId, visit, tap.id);
+      else if (isConfirmChip(tap.chip) && !this.staleTaps.has(tap.id)) await this.answerByChip(conversationId, tap.chip, tap.id);
       else await this.workflow?.answerNoted(conversationId, tap.id, this.staleTaps.get(tap.id));
       this.staleTaps.delete(tap.id);
     }
+  }
+
+  /** A visit's button, answered by rule whoever answers the guest; one on something no longer open is "noted already". */
+  private async answerVisitTap(conversationId: string, action: VisitAction, tapId: string): Promise<void> {
+    const say = await this.visits?.act(conversationId, action, concierge).catch((err: Error) => {
+      this.log.warn(`visit tap in ${conversationId}: ${err.message}`);
+      return null;
+    });
+    if (!say) return void (await this.workflow?.answerNoted(conversationId, tapId, undefined));
+    await this.conversations.post(
+      conversationId,
+      { role: "agent", text: say.text, audience: "everyone", ruleLine: true, filledValues: say.values, round: tapId, answersMessageId: tapId, ...(say.replies ? { replies: say.replies } : {}) },
+      concierge,
+    );
   }
 
   private async trustedChip(conversationId: string, chip: string | undefined): Promise<GuestChip | undefined> {
@@ -359,7 +384,7 @@ export class ChatService {
       // A stale tap (not offered when it arrived) counts as one only when there is a question it can be
       // about; while the guest tries the steps alone it is their words.
       for (const m of read0) if (this.staleTaps.has(m.id) && !(await this.workflow?.staleTapHasQuestion(conversationId))) this.staleTaps.delete(m.id);
-      const isTap = (m: Message) => isConfirmChip(m.chip) || this.staleTaps.has(m.id);
+      const isTap = (m: Message) => isConfirmChip(m.chip) || this.staleTaps.has(m.id) || this.visitTaps.has(m.id);
       const taps = read0.filter(isTap);
       const words = read0.filter((m) => !isTap(m));
       await this.answerTaps(conversationId, taps);
@@ -470,6 +495,7 @@ export class ChatService {
     await this.recordMoneyAsk(conversationId, text).catch((err: Error) => this.log.warn(`refund request not recorded in ${conversationId}: ${err.message}`));
     const stop = new AbortController();
     this.inFlight.set(conversationId, stop);
+    turnStarted(conversationId);
     // Fixie's team notes of this turn go out as one note when it ends.
     const release = this.conversations.holdNotes(conversationId);
     try {
@@ -477,6 +503,7 @@ export class ChatService {
       else await this.runTurn(conversationId, text, writer, stop.signal, history, round);
     } finally {
       if (this.inFlight.get(conversationId) === stop) this.inFlight.delete(conversationId);
+      turnEnded(conversationId);
       await release().catch((err: Error) => this.log.warn(`team note after a turn in ${conversationId}: ${err.message}`));
     }
   }
@@ -739,7 +766,7 @@ export class ChatService {
     // The rules know when they give the steps: recorded before the reply is stored.
     if (turn.stepsHanded) await this.agents.deps.concierge.markStepsHanded?.(scope);
     const callId = callOfRound(await this.historyOf(conversationId, opts.history), opts.round);
-    const stored = await this.conversations.post(conversationId, { role: "agent", text: turn.reply, audience: "everyone", ...(opts.round ? { round: opts.round } : {}), ...(turn.sources?.length ? { sources: turn.sources } : {}), ...(turn.parts?.length ? { parts: turn.parts } : {}), ...(callId ? { callId } : {}) }, concierge);
+    const stored = await this.conversations.post(conversationId, { role: "agent", text: turn.reply, audience: "everyone", ...(opts.round ? { round: opts.round } : {}), ...(turn.sources?.length ? { sources: turn.sources } : {}), ...(turn.parts?.length ? { parts: turn.parts } : {}), ...(callId ? { callId } : {}), ...(turn.replies?.length ? { replies: turn.replies } : {}) }, concierge);
     writer.write({ type: "data-agent-stored", data: { messageId: stored.id } });
   }
 

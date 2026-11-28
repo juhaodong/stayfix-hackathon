@@ -4,6 +4,7 @@ import { FieldReportService } from "../domain/field-report.service.js";
 import { OwnersService } from "../domain/owners.service.js";
 import { actorStaffId } from "../domain/people.js";
 import { TicketsService } from "../domain/tickets.service.js";
+import { VisitsService } from "../domain/visits/visits.service.js";
 import { JobViewService } from "../read/job-view.js";
 import { CurrentActor } from "./actor.js";
 import { parse } from "./zod.js";
@@ -21,6 +22,7 @@ export class JobsController {
     private readonly tickets: TicketsService,
     private readonly owners: OwnersService,
     private readonly jobs: JobViewService,
+    private readonly visits: VisitsService,
     private readonly access: AccessService,
     private readonly reports: FieldReportService,
   ) {}
@@ -103,6 +105,7 @@ export class JobsController {
   async move(@Param("key") key: string, @Body() body: unknown, @CurrentActor() actor: C.Actor) {
     const { costEur, ...move } = parse(C.MoveJob, body);
     if (costEur !== undefined && move.to !== "blocked") throw new UnprocessableEntityException("A cost goes with putting the job on hold.");
+    if (move.to === "in_progress") await this.visits.mayStart(key);
     const moved = costEur !== undefined ? await this.owners.holdWithCost(key, { reason: move.reason, hold: move.hold, costEur }, actor) : await this.tickets.changeStatus(key, move, actor);
     return this.view(moved.id);
   }
@@ -174,6 +177,23 @@ export class JobsController {
   @Access.owns("ticket", "key", "job")
   async estimate(@Param("key") key: string, @Body() body: unknown, @CurrentActor() actor: C.Actor) {
     return this.view((await this.owners.estimate(key, parse(C.EstimateCost, body), actor)).id);
+  }
+
+  /** The time(s) the technician offered, recorded by a colleague: a guest staying then is asked which works. */
+  @Post("jobs/:key/visit")
+  @HttpCode(200)
+  @Access.owns("ticket", "key", "job")
+  async recordVisit(@Param("key") key: string, @Body() body: unknown, @CurrentActor() actor: C.Actor) {
+    return this.view((await this.visits.record(key, parse(C.RecordVisit, body), actor)).ticket.id);
+  }
+
+  /** Nobody opened: in with the key the guest allowed, else a colleague finds a new time with the guest. */
+  @Post("jobs/:key/visit-missed")
+  @HttpCode(200)
+  @Access.owns("ticket", "key", "job")
+  @Access.external("a job given to them")
+  async visitMissed(@Param("key") key: string, @Body() body: unknown, @CurrentActor() actor: C.Actor) {
+    return this.view((await this.visits.missed(key, parse(C.VisitMissed, body ?? {}), actor)).ticket.id);
   }
 
   private async view(id: string): Promise<C.JobView> {
