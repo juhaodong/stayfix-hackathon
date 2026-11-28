@@ -1,7 +1,7 @@
 /**
  * The demo's work at the snapshot: where the people who share their location are, the closed cases the
  * playbooks learn from and the Suggestions page's demo. The frozen situations (`data/stayfix/replays`)
- * come in only on request (`POST /demo/replays`, the Board's "Import demo data").
+ * come in only on request (`POST /demo/replays`, the console's "Reset with demo situations").
  */
 import type { MikroORM } from "@mikro-orm/postgresql";
 import type { CaseWorkflowService } from "../domain/case-workflow.service.js";

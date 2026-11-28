@@ -81,7 +81,7 @@ export class DemoController {
   }
 
   /**
-   * "Import demo data" on the Board: the frozen situations, placed just before now. Those already in are
+   * The console's "Reset with demo situations", after the reset: the frozen situations, placed just before now. Those already in are
    * left as they are; after a story reset the story's apartment is left alone.
    */
   @Post("replays")
