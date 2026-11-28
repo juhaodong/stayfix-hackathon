@@ -11,6 +11,8 @@ mkdir -p "$WORK/logs"
 
 ENV_FILE=${ENV_FILE:-$(git rev-parse --path-format=absolute --git-common-dir)/../.env}
 VIDEO_DB=${VIDEO_DB:-stayfix_video}
+# restore drops and recreates this database: never let it point at another one.
+[[ "$VIDEO_DB" =~ ^stayfix_video[a-z0-9_]*$ ]] || { echo "VIDEO_DB must start with stayfix_video (got $VIDEO_DB)" >&2; exit 1; }
 V_API=${VIDEO_API_PORT:-3500}
 V_GUEST=${VIDEO_GUEST_PORT:-5573}
 V_OPS=${VIDEO_OPS_PORT:-5574}
