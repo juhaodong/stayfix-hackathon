@@ -10,7 +10,7 @@ import { FIXIE_MEMBER, OPEN_TICKET_STATUSES } from "@stayfix/contracts";
 import { answerOf, clearLanguageOf, guestLanguage, languageName, languageOf, newFactsOnly, shortTitle } from "@stayfix/agents";
 import { handoverTitle } from "../read/case-view/sentences.js";
 import { describe, selfHelpSkipped, DANGER_LANGS, EU_EMERGENCY, dangerBySignals, saysGone, dangerComms, dangerLangOf, emergencyFor, isDanger, nextMessage, safetyMessage, saysStillThere, FALLBACK_PLAYBOOK_ID, type DangerComms, type DangerFacts, type DangerLang, PERSON_CALL_RANK, PERSON_CALLS, decide, playbooks, dueBeforeArrival, escalatedLine, factsOnly, fill, followUps, genericGuestComms, getPlaybook, instantiateTicket, playbookFor, scopeToWiden, type CaseFacts, type Playbook, type TicketTemplate } from "@stayfix/playbook";
-import { CaseSchema, ConversationSchema, type Conversation, EventSchema, MessageSchema, ReservationSchema, TeamSchema, TicketSchema, UnitSchema, type Case, type Reservation, type Ticket } from "../entities/index.js";
+import { CaseSchema, ConversationMemberSchema, ConversationSchema, type Conversation, EventSchema, MessageSchema, ReservationSchema, TeamSchema, TicketSchema, UnitSchema, type Case, type Reservation, type Ticket } from "../entities/index.js";
 import { doneInChat, teamFor } from "./routing.js";
 import { endedByMove } from "./moves.js";
 import { DEFAULT_CONFIRM_REPLIES, guestViewFacts } from "./guest-view.js";
@@ -102,6 +102,7 @@ export function closeWithoutAnswerAllowed<T extends { role: string; text: string
 
 /** A guest-communication job a colleague has and has not accepted (work done in the chat; the only way here). */
 const ASSIGNED_IN_CHAT = "A colleague has your case and will answer you here.";
+const PASSED_TO_TEAM = "I've passed this to our team, and a colleague will answer you here.";
 const HANDOVER_SLA_MINUTES = 10;
 /** A reopened job with no playbook template (a person added it): due again in an hour. */
 const NOT_FIXED_SLA_MINUTES = 60;
@@ -1267,10 +1268,13 @@ export class CaseWorkflowService {
     return dangerWordsLang(latest) ?? dangerLangOf(conv?.reservation?.guest.preferredLanguage);
   }
 
-  /** What the guest hears when a person is pulled in: who answers, or that the team was told. */
+  /**
+   * What the guest hears when a person is pulled in. A colleague is named only once they answer the
+   * guest; until then nobody has it yet, so the team was told, honestly.
+   */
   private async personLine(em: EntityManager, c: LoadedCase): Promise<string> {
-    const person = await this.onDutyFor(em, c);
-    return person ? `${person.name.split(" ")[0]} from our team will answer you here.` : "The team has been told, and someone will answer you here.";
+    const answering = await em.findOne(ConversationMemberSchema, { conversation: c.conversation.id, kind: "staff", answering: true, leftAt: null }, { populate: ["staff"] });
+    return answering?.staff ? `${answering.staff.name.split(" ")[0]} from our team will answer you here.` : PASSED_TO_TEAM;
   }
 
   /**
