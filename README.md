@@ -30,7 +30,7 @@ pnpm dev
 | owner portal (`apps/owner`) | 5175 |
 | field app (`apps/field`) | 5176 |
 
-Without a model key the guest concierge runs on rules and the whole demo works offline.
+Fixie needs a model key: without one, a guest's message gets a fixed line and a colleague is called in.
 
 The guest app and the playbooks speak English, German, French, Spanish and Italian; guests may write in
 any language. The danger safety net (gas, water coming through) recognises English and German, plus

@@ -1232,18 +1232,6 @@ export class CaseWorkflowService {
     }
   }
 
-  /**
-   * The safety text with no database at all: the guest's message could not be stored or the
-   * conversation not read. The language by the message's words, English otherwise; the emergency number
-   * the EU's 112, since the building's country cannot be read. Nothing is stored.
-   */
-  offlineDanger(playbookId: string, text: string): DangerReply {
-    const p = playbookFor(playbookId);
-    const t = p.danger!.texts[dangerWordsLang(text) ?? "en"];
-    this.log.error(`danger ${playbookId}: the safety text is sent without the database, with 112`);
-    return { caseId: null, messages: [{ text: safetyMessage(t, { fire: null }), messageId: null }, { text: nextMessage(t, null), messageId: null }] };
-  }
-
   /** Posts a danger message as Fixie's, visible to the guest, as written: never translated. */
   private postDanger(c: LoadedCase, text: string, actor: C.Actor, uow?: Uow) {
     return this.conversations.post(c.conversation.id, { role: "agent", text, audience: "everyone", asWritten: true }, actor, uow);

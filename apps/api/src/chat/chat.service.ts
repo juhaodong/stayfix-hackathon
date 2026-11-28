@@ -16,9 +16,7 @@ import {
   intakeState,
   languageName,
   paperRequested,
-  scriptedTurn,
   SentenceGate,
-  truthful,
   TruthNet,
   type Lang,
   type ConversationScope,
@@ -54,8 +52,8 @@ const SETTLE_MAX_MS = 3_000;
 const LONELY_AFTER_MS = 5_000;
 /** At start-up, guest messages left unread this recently get their round. */
 const CATCH_UP_MS = 15 * 60_000;
-const PHOTO_THANKS = "Thanks for the photo! What's the problem? Tell me in a few words and I'll help.";
-const PHOTO_THANKS_CASE = "Thanks for the photo. I've added it to your request so the team can see it.";
+/** Fixie cannot answer (no model, the model failed before a word, the message could not be checked): the team takes the chat. */
+const UNAVAILABLE = "Sorry, I can't answer right now. A colleague will reply here. In an emergency, call 112.";
 
 /**
  * Data parts the guest app understands, besides the agent's text. The stored ids let the app
@@ -198,8 +196,8 @@ export class ChatService {
             said = await this.conversations.post(conversationId, { role: "guest", text, audience: "everyone", photos, ...(tapped ? { chip: tapped } : {}), ...(call ? { callId: call.callId } : {}) }, guest);
           } catch (err) {
             if (!reported) throw err;
-            this.log.error(`danger ${reported.id} in ${conversationId}: the message could not be stored, the playbook's text is sent as it is: ${String(err)}`);
-            this.streamDanger(writer, this.agents.workflow.offlineDanger(reported.id, text));
+            this.log.error(`danger ${reported.id} in ${conversationId}: the message could not be stored: ${String(err)}`);
+            this.streamLine(writer, UNAVAILABLE);
             return;
           }
           // The danger check, for every guest message right here: stored and not yet readable by
@@ -212,8 +210,9 @@ export class ChatService {
             danger = await this.agents.workflow.dangerTurn(conversationId, text, concierge, { chip: tapped });
           } catch (err) {
             if (!reported) throw err;
-            this.log.error(`danger ${reported.id} in ${conversationId}: the check failed, the playbook's text is sent as it is: ${String(err)}`);
-            danger = this.agents.workflow.offlineDanger(reported.id, text);
+            this.log.error(`danger ${reported.id} in ${conversationId}: the check failed: ${String(err)}`);
+            this.streamLine(writer, UNAVAILABLE);
+            return;
           }
           if (danger && (danger.silent || danger.messages.length)) {
             // Taken by the check: its own round, like a tap by rule, so the model's later history
@@ -324,11 +323,6 @@ export class ChatService {
     // The open case; else the latest while its refund is undecided or the guest still stays.
     const caseId = this.documents ? await this.documents.caseForMoneyAsk(conversationId) : (await this.cases.openCaseOf(conversationId))?.id;
     if (caseId) await this.cases.recordRefundRequest(caseId, guest);
-  }
-
-  /** Rules instead of a model: when none is configured, or forced with STAYFIX_CONCIERGE=rules. */
-  private get scripted() {
-    return env.concierge === "rules" || (env.concierge === "auto" && !this.agents.hasModel);
   }
 
   /**
@@ -509,8 +503,8 @@ export class ChatService {
     // Fixie's team notes of this turn go out as one note when it ends.
     const release = this.conversations.holdNotes(conversationId);
     try {
-      if (this.scripted) await this.runScripted(conversationId, text, writer, stop.signal, { history, round });
-      else await this.runTurn(conversationId, text, writer, stop.signal, history, round);
+      if (this.agents.hasModel) await this.runTurn(conversationId, text, writer, stop.signal, history, round);
+      else await this.cannotAnswer(conversationId, writer, { round, reason: "no model is configured" });
     } finally {
       if (this.inFlight.get(conversationId) === stop) this.inFlight.delete(conversationId);
       turnEnded(conversationId);
@@ -672,13 +666,11 @@ export class ChatService {
       const fallback = !said;
       await this.conversations.post(
         conversationId,
-        { role: "system", text: `Fixie could not answer: ${String(reason).slice(0, 300)}${fallback ? " — Fixie answered from the playbook instead." : ""}`, audience: "team" },
+        { role: "system", text: `Fixie could not answer: ${String(reason).slice(0, 300)}`, audience: "team" },
         concierge,
       );
       if (fallback) {
-        // The model is unreachable (network, rate limit, overload): the rules work from the
-        // current state, so they can take this same message.
-        await this.runScripted(conversationId, guestText, writer, takenOver, { continuing: true, history, round });
+        await this.cannotAnswer(conversationId, writer, { round, continuing: true, reason: "the model failed" });
         return;
       }
       writer.write({ type: "error", errorText: APOLOGY });
@@ -725,59 +717,29 @@ export class ChatService {
     if (stored) writer.write({ type: "data-agent-stored", data: { messageId: first!.messageId! } });
   }
 
-  /** The rules concierge: same guest-safe tools, streamed like a model reply. */
-  private async runScripted(conversationId: string, text: string, writer: UIMessageStreamWriter, takenOver: AbortSignal, opts: { continuing?: boolean; history?: Message[]; round?: string } = {}) {
+  /** One fixed line to the guest, streamed like a reply and not stored (the caller stores what it must). */
+  private streamLine(writer: UIMessageStreamWriter, text: string, opts: { started?: boolean } = {}) {
+    const id = newId("txt");
+    if (!opts.started) writer.write({ type: "start" });
+    writer.write({ type: "text-start", id });
+    writer.write({ type: "text-delta", id, delta: text });
+    writer.write({ type: "text-end", id });
+    writer.write({ type: "finish" });
+  }
+
+  /** Fixie cannot answer this turn: the guest gets the fixed line, and a colleague is called in to answer. */
+  private async cannotAnswer(conversationId: string, writer: UIMessageStreamWriter, opts: { round?: string; continuing?: boolean; reason: string }) {
     const conv = await this.conversations.get(conversationId);
     if (conv.mode !== "agent") {
       writer.write({ type: "data-handoff", data: { mode: conv.mode } });
       return;
     }
-    if (!conv.reservationId) return; // no guest, no concierge (the controller refuses it first)
+    if (!conv.reservationId) return;
     const scope: ConversationScope = { conversationId, reservationId: conv.reservationId };
-    // A photo without words: the rules can't read it, but the team will see it.
-    // The rules quote a page themselves (`manualTip`, its sources on the turn): what the look-up kept is not needed.
-    this.agents.takeFileHits(conversationId);
-    const turn = text.trim()
-      ? await scriptedTurn(this.agents.deps.concierge, scope, text, await this.historyOf(conversationId, opts.history))
-      : { activities: [], reply: (await this.agents.deps.concierge.stayContext(scope)).activeCase ? PHOTO_THANKS_CASE : PHOTO_THANKS };
-    this.agents.takeFileHits(conversationId);
-    // A danger case opened in this turn: the rule's messages are the reply.
-    const rule = this.agents.workflow.takeRaised(conversationId);
-    if (rule) {
-      if (opts.round) await this.ruleRound(conversationId, opts.round, rule);
-      this.streamDanger(writer, rule, { started: opts.continuing });
-      return;
-    }
-    // The same net as the model's: the rules' own lines are true already; this catches the rest.
-    turn.reply = truthful(turn.reply, (await this.agents.deps.concierge.stayContext(scope)).activeCase, { names: firstNames(conv.members) }).text;
-    const pause = (ms: number) => new Promise((r) => setTimeout(r, env.test ? 0 : ms));
-    if (!opts.continuing) writer.write({ type: "start" });
-    for (const label of turn.activities) {
-      writer.write({ type: "data-activity", data: { label }, transient: true });
-      await pause(350);
-    }
-    if (takenOver.aborted) {
-      this.stopped(writer, takenOver);
-      return;
-    }
-    const id = newId("txt");
-    writer.write({ type: "text-start", id });
-    for (const word of turn.reply.split(/(?<= )/)) {
-      if (takenOver.aborted) {
-        // A person took over mid-reply: stop, and don't store the half sentence.
-        writer.write({ type: "text-end", id });
-        this.stopped(writer, takenOver);
-        return;
-      }
-      writer.write({ type: "text-delta", id, delta: word });
-      await pause(18);
-    }
-    writer.write({ type: "text-end", id });
-    writer.write({ type: "finish" });
-    // The rules know when they give the steps: recorded before the reply is stored.
-    if (turn.stepsHanded) await this.agents.deps.concierge.markStepsHanded?.(scope);
-    const callId = callOfRound(await this.historyOf(conversationId, opts.history), opts.round);
-    const stored = await this.conversations.post(conversationId, { role: "agent", text: turn.reply, audience: "everyone", ...(opts.round ? { round: opts.round } : {}), ...(turn.sources?.length ? { sources: turn.sources } : {}), ...(turn.parts?.length ? { parts: turn.parts } : {}), ...(callId ? { callId } : {}), ...(turn.replies?.length ? { replies: turn.replies } : {}) }, concierge);
+    await this.agents.deps.concierge.callPerson(scope, { kind: "needs_answer", reason: `Fixie could not answer (${opts.reason}).` }).catch((err: Error) => this.log.warn(`no colleague called in ${conversationId}: ${err.message}`));
+    this.streamLine(writer, UNAVAILABLE, { started: opts.continuing });
+    const callId = callOfRound(await this.historyOf(conversationId), opts.round);
+    const stored = await this.conversations.post(conversationId, { role: "agent", text: UNAVAILABLE, audience: "everyone", ...(opts.round ? { round: opts.round } : {}), ...(callId ? { callId } : {}) }, concierge);
     writer.write({ type: "data-agent-stored", data: { messageId: stored.id } });
   }
 
