@@ -95,10 +95,12 @@ export class StayTimesService {
         if (minutes(input.time) > minutes(allowed.latestCheckOut))
           return no(`the apartment has to be cleaned for the next guest; the latest possible is ${allowed.latestCheckOut}.`, { latestCheckOut: allowed.latestCheckOut });
         const leaveAt = localInstant(r.departureDate, input.time, tz);
+        if (leaveAt.getTime() <= at.getTime()) return no("that time has already passed.", { latestCheckOut: allowed.latestCheckOut });
         cleaning = await this.moveCleaning(em, r, { date: r.departureDate, time: input.time }, "Moved with the guest's later check-out", actor, uow);
+        const booked = r.checkOutAt;
         r.checkOutTime = input.time;
         r.checkOutAt = leaveAt;
-        await moveGuestCodes(em, r.id, { until: leaveAt }, at);
+        await moveGuestCodes(em, r.id, { until: leaveAt, endedAt: booked }, at);
       } else {
         if (allowed.earliestCheckIn === null) return no("the check-in time has already come.");
         if (input.date !== undefined && input.date !== r.arrivalDate) return no("an earlier check-in is on the arrival day only; arriving a day earlier is a new booking.");
@@ -131,10 +133,13 @@ export class StayTimesService {
 
   private async read(em: EntityManager, r: Reservation, at: Date): Promise<C.StayTimesNow> {
     const over = isOff(r.lifecycleState) || at.getTime() >= r.checkOutAt.getTime();
+    // Still in the apartment after the booked time: a later check-out holds while the plan's latest has not passed.
+    const latest = isOff(r.lifecycleState) ? null : (await latestCheckOut(em, r)).until;
+    const latestOpen = latest && localInstant(r.departureDate, latest, unitTimeZone(r.unit)).getTime() > at.getTime() ? latest : null;
     return {
       checkIn: { date: r.arrivalDate, time: r.checkInTime },
       checkOut: { date: r.departureDate, time: r.checkOutTime },
-      latestCheckOut: over ? null : (await latestCheckOut(em, r)).until,
+      latestCheckOut: latestOpen,
       earliestCheckIn: over || at.getTime() >= r.checkInAt.getTime() ? null : (await earliestCheckIn(em, r)).from,
       fixieMay: CHANGES.filter((c) => !!settlingPlaybook(c)),
     };

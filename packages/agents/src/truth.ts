@@ -270,14 +270,29 @@ export class TruthNet {
         `${L}${n}(?:\\s+from\\s+our\\s+team|\\s+aus\\s+unserem\\s+team)?\\s+(?:(?:is|'s|has)\\s+(?:already\\s+)?(?:handling|working\\s+on|looking\\s+(?:at|into)|taking\\s+care|dealing\\s+with|on\\s+it)|(?:still\\s+|already\\s+)?has\\s+(?:(?:already|got)\\s+)?(?:your|the|this)\\s+(?:\\w+\\s+){0,2}(?:request|question|case|file)|(?:kümmert\\s+sich|bearbeitet|ist\\s+(?:schon\\s+)?dabei|hat\\s+(?:bereits\\s+|schon\\s+)?(?:Ihre|deine)\\s+(?:Anfrage|Frage)))[^.!?]*[.!?]?`,
         "iu",
       );
-      const answers = new RegExp(`${L}${n}(?:\\s+from\\s+our\\s+team|\\s+aus\\s+unserem\\s+team)?\\s+(?:will|is\\s+going\\s+to)\\s+(?:answer|reply|respond|get\\s+back)[^.!?]*[.!?]?`, "iu");
+      const answers = new RegExp(
+        `${L}${n}(?:\\s+from\\s+our\\s+team|\\s+aus\\s+unserem\\s+team)?\\s+(?:will|is\\s+going\\s+to)\\s+(?:answer|reply|respond|get\\s+back)[^.!?]*[.!?]?|${L}${n}\\b[^.!?]{0,40}?(?:antwortet|répondra|repondra|responderá|respondera|risponderà|rispondera)[^.!?]*[.!?]?`,
+        "iu",
+      );
       const m = re.exec(sentence) ?? answers.exec(sentence);
       if (!m) continue;
       this.fired++;
       const lang = this.opts.lang ?? languageOf(sentence);
+      const untaken: Record<string, string> = {
+        de: "Ihre Anfrage liegt bei unserem Team; noch hat sie niemand übernommen. Eine Kollegin oder ein Kollege antwortet Ihnen hier.",
+        fr: "Votre demande est chez notre équipe ; personne ne l'a encore prise en charge. Un collègue vous répondra ici.",
+        es: "Su solicitud está con nuestro equipo; nadie la ha asumido todavía. Un compañero le responderá aquí.",
+        it: "La sua richiesta è al nostro team; nessuno l'ha ancora presa in carico. Un collega le risponderà qui.",
+      };
+      const unnamed: Record<string, string> = {
+        de: "Eine Kollegin oder ein Kollege aus unserem Team antwortet Ihnen hier.",
+        fr: "Un collègue de notre équipe vous répondra ici.",
+        es: "Un compañero de nuestro equipo le responderá aquí.",
+        it: "Un collega del nostro team le risponderà qui.",
+      };
       const line = this.active
-        ? ({ de: "Ihre Anfrage liegt bei unserem Team; noch hat sie niemand übernommen. Eine Kollegin oder ein Kollege antwortet Ihnen hier." }[lang as "de"] ?? "Your request is with our team; nobody has taken it yet. A colleague will answer you here.")
-        : ({ de: "Eine Kollegin oder ein Kollege aus unserem Team antwortet Ihnen hier." }[lang as "de"] ?? "A colleague from our team will answer you here.");
+        ? (untaken[lang ?? ""] ?? "Your request is with our team; nobody has taken it yet. A colleague will answer you here.")
+        : (unnamed[lang ?? ""] ?? "A colleague from our team will answer you here.");
       return sentence.slice(0, m.index) + line + sentence.slice(m.index + m[0].length);
     }
     return sentence;

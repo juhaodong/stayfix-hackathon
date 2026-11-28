@@ -1557,20 +1557,21 @@ export class CaseWorkflowService {
   /** escalate() for the guest-facing agent: the case comes from the conversation, the answer is guest-safe. */
   async reportProgress(scope: ConversationScope, input: Omit<C.EscalateCase, "caseId">, actor: C.Actor): Promise<C.GuestSafeProgress> {
     // The case this message answers, when two are open.
-    let open = await this.answeringCaseOf(scope.conversationId);
+    const open = await this.answeringCaseOf(scope.conversationId);
     if (!open) throw new NotFoundException("No open case in this conversation. Open one first.");
-    // The guest's words name another problem no open case has: it gets its own case and its own work.
+    // The guest's words may name another problem no open case has: the model is told, and opens it if so.
     const words = (await this.lastGuestText(scope.conversationId)) ?? "";
     const said = playbookBySignals(words);
     const aboutOpen = open.playbookId && open.playbookId !== FALLBACK_PLAYBOOK_ID && matchedWords(playbookFor(open.playbookId), words).length > 0;
+    let otherProblem: C.GuestSafeProgress["otherProblem"];
     if (said && !aboutOpen && said.id !== open.playbookId && !said.danger && !said.answerOnly && !said.settle && !isDanger(open.playbookId)) {
       const others = await this.cases.list({ conversationId: scope.conversationId });
       if (!others.some((c) => c.playbookId === said.id && c.status !== "resolved" && c.status !== "closed")) {
-        open = await this.cases.open({ conversationId: scope.conversationId, playbookId: said.id, summary: said.title }, actor);
+        otherProblem = { playbookId: said.id, title: said.title, hint: `If the guest reports this as a new problem (not a wish, not part of the open one), open it with open_case ("${said.id}") and handle it as its playbook says; never say a job was asked for it before.` };
       }
     }
     const r = await this.escalate({ ...input, caseId: open.id }, actor);
-    return { escalated: r.escalated, guestMessage: r.guestMessage, case: await this.guestCaseView(open.id) };
+    return { escalated: r.escalated, guestMessage: r.guestMessage, case: await this.guestCaseView(open.id), ...(otherProblem ? { otherProblem } : {}) };
   }
 
   /**
