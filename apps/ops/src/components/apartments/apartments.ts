@@ -1,4 +1,4 @@
-import type { ApartmentRow, CityOption } from "@stayfix/contracts";
+import type { ApartmentRow, CaseList, CityOption, JobCard } from "@stayfix/contracts";
 
 /**
  * What the Apartments list and map say about their rows.
@@ -24,11 +24,12 @@ export function nightsWord(r: Pick<ApartmentRow, "nights">): string {
   return free ? `${free} free` : "Full";
 }
 
-/** One night's hover: "Fri 27 Nov: booked". */
+/** One night's hover: "Fri 27 Nov · booked by Anna Z.", "· free", "· out of use: painting". */
 export function nightTitle(n: ApartmentRow["nights"][number]): string {
   const d = new Date(`${n.date}T12:00:00Z`);
   const day = new Intl.DateTimeFormat("en-GB", { weekday: "short", day: "numeric", month: "short", timeZone: "UTC" }).format(d).replace(",", "");
-  return `${day}: ${n.state === "out" ? "out of use" : n.state}`;
+  const what = n.state === "booked" ? (n.guest ? `booked by ${n.guest}` : "booked") : n.state === "out" ? (n.reason ? `out of use: ${n.reason}` : "out of use") : "free";
+  return `${day} · ${what}`;
 }
 
 /** The open case's second line: the whole building's says so; else who it waits for, as the api says it. */
@@ -128,4 +129,79 @@ export function cityLists(options: CityOption[]): { mine: CityOption[]; all: Cit
   const ownManagers = new Set(mine.flatMap((c) => c.managers.map((m) => m.id)));
   const all = [...options].filter((c) => !c.mine).sort((a, b) => a.city.localeCompare(b.city));
   return { mine, all, partnersOf: (c) => c.managers.filter((m) => !ownManagers.has(m.id)).map((m) => m.name) };
+}
+
+type CaseItem = CaseList["items"][number];
+
+/** Whether a case is at one of these apartments, or at the whole of a building one of them is in (no apartment code). */
+function hereOf(rows: Pick<ApartmentRow, "code" | "building">[]) {
+  const codes = new Set(rows.map((r) => r.code));
+  const buildings = new Set(rows.map((r) => r.building.id));
+  return (code: string | null, buildingId: string | null) => (code ? codes.has(code) : !!buildingId && buildings.has(buildingId));
+}
+
+/** The "Open cases" tab: the open cases at these apartments, what needs someone first, then the longest waiting. */
+export function casesHere(items: CaseItem[], rows: Pick<ApartmentRow, "code" | "building">[]): CaseItem[] {
+  const here = hereOf(rows);
+  const rank = (c: CaseItem) => (c.group === "needs_you" ? 0 : c.group === "waiting" ? 1 : 2);
+  const since = (c: CaseItem) => c.facts?.guestWaitingSince ?? c.needsYou?.since ?? c.waitingFor?.since ?? c.updatedAt;
+  return items
+    .filter((c) => c.group !== "closed" && !!c.placeRef && here(c.placeRef.unitCode, c.placeRef.buildingId))
+    .sort((a, b) => rank(a) - rank(b) || since(a).localeCompare(since(b)));
+}
+
+/** Who handles a case, in a word: Fixie, "Needs someone", or the colleague's name. */
+export function handlerWord(c: Pick<CaseItem, "handler">): string {
+  if (!c.handler) return "";
+  if (c.handler.state === "fixie") return "Fixie";
+  if (c.handler.state === "needs_someone") return "Needs someone";
+  return c.handler.person?.name ?? "";
+}
+
+/** How long the guest or the case has waited: the api's word, else "12 min" / "3 h" from when. */
+export function waitingWord(c: Pick<CaseItem, "sinceWord" | "facts" | "needsYou">, now: Date): string {
+  if (c.sinceWord) return c.sinceWord;
+  const at = c.facts?.guestWaitingSince ?? c.needsYou?.since;
+  if (!at) return "";
+  const min = Math.max(0, Math.round((now.getTime() - Date.parse(at)) / 60_000));
+  return `waiting ${min < 60 ? `${min} min` : `${Math.round(min / 60)} h`}`;
+}
+
+const localDay = (d: Date) => d.toLocaleDateString("en-CA");
+/** A job's day and time in the viewer's clock: the booked visit, else the plan's day, else when it is due. */
+export function jobWhen(j: Pick<JobCard, "visit" | "scheduledDate" | "scheduledTime" | "dueAt">): { day: string; time: string | null } | null {
+  const at = (iso: string) => ({ day: localDay(new Date(iso)), time: new Date(iso).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" }) });
+  if (j.visit) return at(j.visit.start);
+  if (j.scheduledDate) return { day: j.scheduledDate, time: j.scheduledTime ?? null };
+  return j.dueAt ? at(j.dueAt) : null;
+}
+
+export type WorkDay = { key: string; label: string; jobs: JobCard[] };
+
+/**
+ * The "Scheduled maintenance" tab: the open repairs, cleanings and visits at these apartments by day
+ * (Guest Communication's jobs are conversations, not work there). Late first ("Overdue"), then today and
+ * the next six days, then those with no day yet; later days are left out.
+ */
+export function workDays(jobs: JobCard[], rows: Pick<ApartmentRow, "code" | "building">[], now: Date): WorkDay[] {
+  const at = hereOf(rows);
+  // A whole building's job is labelled "Kanalblick (6 apts)" by the api (read/job-view.ts).
+  const here = (j: JobCard) => at(/\(\d+ apts\)$/.test(j.place.label) ? null : j.place.label, j.place.buildingId);
+  const today = localDay(now);
+  const days = Array.from({ length: 7 }, (_, i) => localDay(new Date(now.getTime() + i * 86_400_000)));
+  const label = (d: string, i: number) =>
+    i === 0 ? "Today" : i === 1 ? "Tomorrow" : new Intl.DateTimeFormat("en-GB", { weekday: "short", day: "numeric", month: "short", timeZone: "UTC" }).format(new Date(`${d}T12:00:00Z`)).replace(",", "");
+  const out: WorkDay[] = [{ key: "late", label: "Overdue", jobs: [] }, ...days.map((d, i) => ({ key: d, label: label(d, i), jobs: [] as JobCard[] })), { key: "none", label: "No day set", jobs: [] }];
+  for (const j of jobs) {
+    if (j.status === "done" || j.status === "cancelled" || j.team.kind === "guest_communication" || !here(j)) continue;
+    const when = jobWhen(j);
+    const key = j.facts.late || (when && when.day < today) ? "late" : !when ? "none" : days.includes(when.day) ? when.day : null;
+    if (key) out.find((d) => d.key === key)!.jobs.push(j);
+  }
+  const order = (j: JobCard) => {
+    const w = jobWhen(j);
+    return `${w?.day ?? "9"} ${w?.time ?? "99"}`;
+  };
+  for (const d of out) d.jobs.sort((a, b) => order(a).localeCompare(order(b)) || a.key.localeCompare(b.key, undefined, { numeric: true }));
+  return out.filter((d) => d.jobs.length);
 }

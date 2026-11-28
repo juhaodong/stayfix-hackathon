@@ -1,4 +1,4 @@
-import type { FloorPlanEditView, FloorPlanView, ApartmentAccessView, ApartmentFilesView, ApartmentCalendar, ApartmentDetailsView, ApartmentRow, ApartmentTeamsView, ApartmentView, CityOption } from "@stayfix/contracts";
+import type { BoardQuery, CaseList, FloorPlanEditView, FloorPlanView, ApartmentAccessView, ApartmentFilesView, ApartmentCalendar, ApartmentDetailsView, ApartmentRow, ApartmentTeamsView, ApartmentView, CityOption } from "@stayfix/contracts";
 import { queryOptions } from "@tanstack/react-query";
 
 import { api, retryWhileUnreachable } from "@/lib/api";
@@ -12,6 +12,9 @@ const read = <T>(path: string) => ({ queryFn: ({ signal }: { signal: AbortSignal
 // Every city's rows refetch on any apartment event ("apartments" first in the key); narrowing it to the
 // event's `refs.unitCode` waits for more cities (lib/invalidation.ts).
 export const apartmentRowsQuery = (city: string) => queryOptions({ queryKey: ["apartments", "rows", city], ...read<ApartmentRow[]>(`/apartments?city=${encodeURIComponent(city)}`) });
+/** The open cases the Apartments page's "Open cases" tab filters to its apartments (a case's events refetch "apartments"). */
+export const apartmentCasesQuery = (q: Pick<BoardQuery, "scope" | "team" | "manager">) =>
+  queryOptions({ queryKey: ["apartments", "cases", q], ...read<CaseList>(`/cases?${new URLSearchParams(Object.entries(q).filter(([, v]) => v) as [string, string][])}`) });
 export const apartmentCitiesQuery = () => queryOptions({ queryKey: ["apartments", "cities"], ...read<CityOption[]>(`/apartments/cities`) });
 
 /** One apartment's page: the top, and each tab's part on demand. */
