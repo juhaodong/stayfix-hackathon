@@ -441,6 +441,7 @@ async function problemTurn(deps: ConciergeDeps, scope: ConversationScope, text: 
     }
     activities.push("Looking up what to do…", "Making a note…");
     await deps.openCase(scope, { playbookId: p.id, summary: text.slice(0, 120), ...(confirmedInNewApartment ? { confirmedInNewApartment } : {}) });
+    if (p.answerOnly && !HUMAN.test(text)) return { activities: [], reply: p.answerOnly.rulesReply };
     // The rules read no times: a colleague settles what the model would settle alone.
     if (p.settle) {
       activities.push("Checking what happens next…");
