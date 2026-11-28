@@ -268,6 +268,8 @@ export const ApartmentRow = z.object({
       status: StatusMark,
     })
     .nullable(),
+  /** Every open case of this apartment and of its whole building, newest first. */
+  openCases: z.array(z.object({ key: z.string(), title: z.string() })).optional(),
   /** Someone is staying tonight (first name and last initial only on this list). */
   staying: z.object({ guest: z.string(), until: z.iso.datetime() }).nullable(),
 });

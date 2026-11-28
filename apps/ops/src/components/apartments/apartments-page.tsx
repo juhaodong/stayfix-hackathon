@@ -13,7 +13,7 @@ import { apartmentCitiesQuery, apartmentRowsQuery } from "./queries";
  * the viewer's own city first. Drawn as one panel.
  * `start` sets what the design's frames show (the open city menu).
  */
-export function ApartmentsPanel({ start, onOpen }: { start?: { view?: ApartmentsView; cityMenu?: boolean }; onOpen?: (code: string) => void }) {
+export function ApartmentsPanel({ start, onOpen }: { start?: { view?: ApartmentsView; cityMenu?: boolean }; onOpen?: (code: string, section?: "work" | "cases") => void }) {
   const cities = useQuery(apartmentCitiesQuery()).data;
   const [chosenCity, setCity] = useState<string | null>(null);
   const city = chosenCity ?? cities?.find((c) => c.mine)?.city ?? cities?.[0]?.city ?? null;
@@ -45,7 +45,7 @@ export function ApartmentsPanel({ start, onOpen }: { start?: { view?: Apartments
         onSearch={setSearch}
       />
       {view === "list" ? (
-        <ApartmentTable rows={shown} onOpen={onOpen ? (r: ApartmentRow) => onOpen(r.code) : undefined} />
+        <ApartmentTable rows={shown} onOpen={onOpen ? (r: ApartmentRow, section) => onOpen(r.code, section) : undefined} />
       ) : (
         <div className="flex h-[640px] gap-3">
           <ApartmentCityMap city={city} buildings={buildings} chosen={chosen?.id ?? null} onChoose={setBuilding} />

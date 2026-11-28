@@ -18,7 +18,7 @@ function Apartments() {
   return (
     <div className="flex flex-1 flex-col bg-background">
       <div className={`${PAGE_COLUMN} flex flex-col gap-4 pt-8 pb-12 text-sm leading-[1.5]`}>
-        <ApartmentsPanel onOpen={(code) => void navigate({ to: "/apartments/$code", params: { code } })} />
+        <ApartmentsPanel onOpen={(code, section) => void navigate({ to: "/apartments/$code", params: { code }, search: section ? { section } : {} })} />
       </div>
     </div>
   );

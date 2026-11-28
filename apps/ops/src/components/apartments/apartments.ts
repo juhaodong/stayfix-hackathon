@@ -32,12 +32,6 @@ export function nightTitle(n: ApartmentRow["nights"][number]): string {
   return `${day} · ${what}`;
 }
 
-/** The open case's second line: the whole building's says so; else who it waits for, as the api says it. */
-export function caseLine(c: NonNullable<ApartmentRow["openCase"]>): string {
-  if (c.wholeBuilding) return `${c.title}, whole building`;
-  return c.waitingFor ?? c.status.word;
-}
-
 /** Tonight, in one word: who is there is the row's, not this list's. */
 export function tonightWord(r: Pick<ApartmentRow, "staying" | "nights">): string {
   if (r.staying) return "Staying";

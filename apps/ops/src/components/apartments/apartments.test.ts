@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 
 import { CITIES, ROWS } from "@/fixtures/design/apartments-common";
 
-import { casesHere, handlerWord, waitingWord, workDays, searched, addressLine, buildingFacts, buildingsOf, buildingUrgent, caseLine, citySummary, cityLists, filtered, nightsWord, nightTitle, sizeLine, stateCounts, tonightWord } from "./apartments";
+import { casesHere, handlerWord, waitingWord, workDays, searched, addressLine, buildingFacts, buildingsOf, buildingUrgent, citySummary, cityLists, filtered, nightsWord, nightTitle, sizeLine, stateCounts, tonightWord } from "./apartments";
 
 const row = (code: string) => ROWS.find((r) => r.code === code)!;
 
@@ -19,8 +19,6 @@ describe("the Apartments list's words", () => {
     expect(nightTitle({ date: "2026-11-28", state: "booked", guest: "Anna Z." })).toBe("Sat 28 Nov · booked by Anna Z.");
     expect(nightTitle({ date: "2026-11-28", state: "out", reason: "Painting" })).toBe("Sat 28 Nov · out of use: Painting");
     expect(nightTitle({ date: "2026-11-28", state: "free" })).toBe("Sat 28 Nov · free");
-    expect(caseLine(row("BER-MIT-101").openCase!)).toBe("Lift, whole building");
-    expect(caseLine(row("BER-KRZ-102").openCase!)).toBe("Nobody yet");
     expect([tonightWord(row("BER-KRZ-101")), tonightWord(row("BER-KRZ-204")), tonightWord(row("BER-PBG-101"))]).toEqual(["Staying", "Free", "Out of use"]);
   });
 
