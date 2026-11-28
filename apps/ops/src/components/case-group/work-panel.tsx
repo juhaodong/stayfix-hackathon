@@ -1,4 +1,4 @@
-import type { GroupEvent, Hold, JobPhaseView, Message, PanelCase } from "@stayfix/contracts";
+import { TeamKind, type GroupEvent, type Hold, type JobPhaseView, type Message, type PanelCase } from "@stayfix/contracts";
 import { BroomIcon, ChevronLeftIcon, RepairIcon } from "@stayfix/ui/compound/icon";
 import { cn } from "@stayfix/ui/lib/utils";
 import { useQuery } from "@tanstack/react-query";
@@ -56,7 +56,12 @@ function WorkList({ d, jobs, more }: { d: PanelCase; jobs: Job[]; more: ReactNod
   const closed = isClosed(d);
   const { lead } = fixTop(d, undefined);
   const decision = lead && lead.kind !== "unassigned" && lead.kind !== "nothing_needed" ? lead : undefined;
-  const sorted = [...jobs].sort((a, b) => Number(a.status === "done") - Number(b.status === "done") || (RANK[a.priority ?? "p3"] ?? 2) - (RANK[b.priority ?? "p3"] ?? 2));
+  const order = (a: Job, b: Job) => Number(a.status === "done") - Number(b.status === "done") || (RANK[a.priority ?? "p3"] ?? 2) - (RANK[b.priority ?? "p3"] ?? 2);
+  const ids = new Set(jobs.map((j) => j.ticketId));
+  const sorted = jobs
+    .filter((j) => !j.parentId || !ids.has(j.parentId))
+    .sort(order)
+    .flatMap((p) => [p, ...jobs.filter((c) => c.parentId === p.ticketId).sort(order)]);
   return (
     <div className="flex flex-col gap-8 px-6 pt-4 pb-10">
       <Brief d={d} />
@@ -72,7 +77,7 @@ function WorkList({ d, jobs, more }: { d: PanelCase; jobs: Job[]; more: ReactNod
         <ul className="m-0 flex list-none flex-col p-0">
           {sorted.map((j) => (
             <li key={j.ticketId}>
-              <button type="button" onClick={() => panel.openJob(j.ticketKey)} className={cn(ROW_OPENS, "flex items-start gap-3 py-3 text-left")}>
+              <button type="button" onClick={() => panel.openJob(j.ticketKey)} className={cn(ROW_OPENS, "flex items-start gap-3 py-3 text-left", j.parentId && ids.has(j.parentId) && "pl-12")}>
                 <DeptIcon job={j} className="mt-0.5" />
                 <span className="flex min-w-0 flex-1 flex-col gap-0.5">
                   <span className="font-medium">{j.title}</span>
@@ -193,8 +198,73 @@ function JobDetail({ d, job, onBack }: { d: PanelCase; job: Job; onBack: () => v
         <h4 className={GROUP_TITLE}>What happened</h4>
         <Timeline updates={updates} messages={messages} guest={guest} next={next} />
       </section>
-      {!isClosed(d) && <JobActions job={job} />}
+      {!isClosed(d) && <JobActions job={job} openChildren={(d.group?.jobs ?? []).filter((c) => c.parentId === job.ticketId && c.status !== "done" && c.status !== "cancelled")} />}
+      <SubJobs d={d} job={job} />
     </div>
+  );
+}
+
+/** The job's sub-jobs (each its own job, in the same case) and "Add a sub-job". */
+function SubJobs({ d, job }: { d: PanelCase; job: Job }) {
+  const panel = usePanel();
+  const cmd = useCaseCommand();
+  const children = (d.group?.jobs ?? []).filter((c) => c.parentId === job.ticketId);
+  const [adding, setAdding] = useState(false);
+  const [title, setTitle] = useState("");
+  const [team, setTeam] = useState<TeamKind>(job.team ?? "property_management");
+  const [blocks, setBlocks] = useState(true);
+  const done = children.filter((c) => c.status === "done").length;
+  const save = () =>
+    cmd.mutate(
+      { kind: "create", body: { caseId: d.card.caseId, title: title.trim(), team, scope: { kind: "unit", unitId: d.unitId }, parentId: job.ticketId, blocksParent: blocks } },
+      { onSuccess: () => (setAdding(false), setTitle(""), toast.success(blocks ? `Sub-job added: ${job.ticketKey} waits for it` : "Sub-job added")) },
+    );
+  return (
+    <section className="flex flex-col gap-2">
+      <h4 className={GROUP_TITLE}>{children.length ? `Sub-jobs ${done}/${children.length}` : "Sub-jobs"}</h4>
+      <ul className="m-0 flex list-none flex-col p-0">
+        {children.map((c) => (
+          <li key={c.ticketId}>
+            <button type="button" onClick={() => panel.openJob(c.ticketKey)} className={cn(ROW_OPENS, "flex items-center gap-3 py-2 text-left")}>
+              <DeptIcon job={c} />
+              <span className="flex min-w-0 flex-1 flex-col">
+                <span className="font-medium">{c.title}</span>
+                <span className="text-sm text-muted-foreground">{`${c.ticketKey} · ${c.assignee ?? "Nobody yet"}${c.blocksParent && c.status !== "done" && c.status !== "cancelled" ? ` · Blocks ${job.ticketKey}` : ""}`}</span>
+              </span>
+              <PhaseMark job={c} />
+              <RowChevron />
+            </button>
+          </li>
+        ))}
+      </ul>
+      {!isClosed(d) &&
+        (adding ? (
+          <div className="flex flex-col gap-2 rounded-2xl border border-border p-4">
+            <input autoFocus className={FIELD} placeholder="What needs doing" value={title} onChange={(e) => setTitle(e.target.value)} aria-label="What needs doing" />
+            <select className={FIELD} value={team} onChange={(e) => setTeam(TeamKind.parse(e.target.value))} aria-label="Team">
+              {TeamKind.options.map((t) => (
+                <option key={t} value={t}>
+                  {TEAM_LABEL[t]}
+                </option>
+              ))}
+            </select>
+            <label className="flex items-center gap-2 text-base">
+              <input type="checkbox" checked={blocks} onChange={(e) => setBlocks(e.target.checked)} />
+              Blocks {job.ticketKey} until it is done
+            </label>
+            <div className="flex gap-2">
+              <PrimaryButton size="sm" disabled={!title.trim() || cmd.isPending} onClick={save}>
+                Add the sub-job
+              </PrimaryButton>
+              <QuietButton size="sm" onClick={() => setAdding(false)}>
+                Cancel
+              </QuietButton>
+            </div>
+          </div>
+        ) : (
+          <QuietTextButton onClick={() => setAdding(true)}>Add a sub-job</QuietTextButton>
+        ))}
+    </section>
   );
 }
 
@@ -235,9 +305,9 @@ function Timeline({ updates, messages, guest, next }: { updates: GroupEvent[]; m
 /** Today in the apartment's day, as the `datetime-local` input wants it. */
 const localInput = (d: Date) => new Date(d.getTime() - d.getTimezoneOffset() * 60_000).toISOString().slice(0, 16);
 
-function JobActions({ job }: { job: Job }) {
+function JobActions({ job, openChildren }: { job: Job; openChildren: Job[] }) {
   const cmd = useCaseCommand();
-  const [form, setForm] = useState<"time" | "hold" | null>(null);
+  const [form, setForm] = useState<"time" | "hold" | "close" | null>(null);
   const [time, setTime] = useState(() => localInput(new Date(Date.now() + 2 * 3600_000)));
   const run = (c: Parameters<typeof cmd.mutate>[0], done: string) => cmd.mutate(c, { onSuccess: () => (setForm(null), toast.success(done)) });
   const id = job.ticketId;
@@ -267,13 +337,22 @@ function JobActions({ job }: { job: Job }) {
         {phase === "on_site" && <B onClick={() => run({ kind: "visit_ended", ticketId: id, body: {} }, "The visit ended")}>Visit ended</B>}
         {phase === "on_hold" && <B onClick={() => run({ kind: "status", ticketId: id, body: { to: job.assignee ? "acknowledged" : "todo" } }, "Back on")}>Back on</B>}
         {phase !== "on_hold" && <B onClick={() => setForm(form === "hold" ? null : "hold")}>On hold…</B>}
-        {phase !== "unassigned" && <B primary={phase === "on_site"} onClick={() => run({ kind: "status", ticketId: id, body: { to: "done" } }, job.department === "housekeeping" ? "Done" : "Fixed")}>{job.department === "housekeeping" ? "Mark as done" : "Mark as fixed"}</B>}
+        {phase !== "unassigned" && <B primary={phase === "on_site"} onClick={() => (openChildren.length ? setForm("close") : run({ kind: "status", ticketId: id, body: { to: "done" } }, job.department === "housekeeping" ? "Done" : "Fixed"))}>{job.department === "housekeeping" ? "Mark as done" : "Mark as fixed"}</B>}
         <B onClick={() => run({ kind: "status", ticketId: id, body: { to: "cancelled" } }, "Cancelled")}>Cancel the job</B>
       </div>
       {form === "time" && (
         <div className="flex flex-wrap items-center gap-2">
           <input type="datetime-local" value={time} onChange={(e) => setTime(e.target.value)} className="h-9 rounded-xl border border-input bg-background px-3 text-base" aria-label="Time" />
           <B primary onClick={() => run({ kind: "eta", ticketId: id, body: { eta: new Date(time).toISOString() } }, "Time saved")}>Save the time</B>
+        </div>
+      )}
+      {form === "close" && (
+        <div className="flex flex-col gap-2 rounded-2xl border border-border p-4">
+          <p className="text-base">Close {openChildren.map((c) => c.ticketKey).join(", ")} too?</p>
+          <div className="flex gap-2">
+            <B primary onClick={() => (openChildren.forEach((c) => cmd.mutate({ kind: "status", ticketId: c.ticketId, body: { to: "done" } })), run({ kind: "status", ticketId: id, body: { to: "done" } }, "Closed with its sub-jobs"))}>Close them too</B>
+            <B onClick={() => run({ kind: "status", ticketId: id, body: { to: "done" } }, "Closed")}>Only {job.ticketKey}</B>
+          </div>
         </div>
       )}
       {form === "hold" && <HoldForm busy={cmd.isPending} onHold={(hold) => run({ kind: "status", ticketId: id, body: { to: "blocked", hold } }, "On hold")} />}

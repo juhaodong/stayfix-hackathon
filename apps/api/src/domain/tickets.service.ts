@@ -111,10 +111,13 @@ export class TicketsService {
    * opens a team case first, in the same unit of work.
    */
   /** `opts.dueAt` replaces now + SLA (a follow-up due before the next arrival). */
-  async create(input: C.CreateTicket, actor: C.Actor, uow?: Uow, opts: { dueAt?: Date | null } = {}): Promise<C.Ticket> {
+  async create(input: Omit<C.CreateTicket, "parentId" | "blocksParent"> & Partial<Pick<C.CreateTicket, "parentId" | "blocksParent">>, actor: C.Actor, uow?: Uow, opts: { dueAt?: Date | null } = {}): Promise<C.Ticket> {
     return this.bus.within(uow, async (u) => {
       const { em, emit } = u;
+      const parent = input.parentId ? await em.findOne(TicketSchema, byIdOrKey(input.parentId), { populate: ["case"] }) : null;
+      if (input.parentId && !parent) throw new NotFoundException(`No job ${input.parentId}`);
       const caseId =
+        parent?.case?.id ??
         input.caseId ??
         (
           await this.cases.openTeam(
@@ -156,6 +159,8 @@ export class TicketsService {
         playbookStep: input.playbookStep,
         guestFacing,
         handoverKind: input.playbookStep === HANDOVER_STEP ? (input.handoverKind ?? "asked_for_person") : null,
+        parentId: parent?.id ?? null,
+        blocksParent: !!(parent && input.blocksParent),
         createdBy: actor,
       });
       // The person answering takes it, when they may (a colleague of this job's manager).
@@ -164,7 +169,7 @@ export class TicketsService {
         if (pool.has(by.staffId)) t.assignee = await em.findOneOrFail(PersonSchema, { id: by.staffId });
       }
       await em.flush();
-      emit(makeEvent("ticket.created", actor, keys(t)));
+      emit(makeEvent("ticket.created", actor, { ...keys(t), ...(t.parentId ? { parentId: t.parentId, blocksParent: t.blocksParent } : {}) }));
       if (by) emit(makeEvent("ticket.assigned", by, { ...keys(t), assignee: t.assignee?.name ?? null }));
       // A person added the job a case without a playbook needed: the catch-all's "read the
       // conversation and decide the next step" is done, by them. It is no longer work that

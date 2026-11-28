@@ -83,6 +83,8 @@ export function groupJobsOf(f: Pick<CaseFacts, "tickets" | "timeZone">, now = ne
     guestFacing: t.guestFacing,
     hold: t.hold ?? null,
     phase: phaseOf(t, f.timeZone, now),
+    parentId: t.parentId ?? null,
+    blocksParent: !!t.blocksParent,
   }));
 }
 

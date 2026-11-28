@@ -96,6 +96,10 @@ export const TicketSchema = defineEntity({
     reservation: () => p.manyToOne(ReservationSchema).nullable(),
     /** On hold: what it waits for. */
     hold: p.json<Hold>().nullable(),
+    /** A sub-job's parent job (an id, so parent and child do not load each other). */
+    parentId: p.string().nullable().index(),
+    /** While this sub-job is open, its parent is on hold. */
+    blocksParent: p.boolean().default(false),
     /** The status it had when put on hold, to go back to when what it waits for is done. */
     heldFrom: p.string().$type<TicketStatus>().nullable(),
     /** The person left with it still open; cleared when the work starts again or ends. */

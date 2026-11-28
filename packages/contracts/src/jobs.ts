@@ -58,6 +58,11 @@ export const BoardJob = z.object({
   holdReason: z.string().nullable(),
   /** The phase every surface names the job by (`jobPhase`). */
   phase: JobPhaseView.optional(),
+  /** A sub-job's parent; the job's own sub-jobs; what holds it and what it holds. */
+  parent: z.object({ id: z.string(), key: z.string(), title: z.string() }).nullable().optional(),
+  subJobs: z.array(z.object({ id: z.string(), key: z.string(), title: z.string(), status: TicketStatus, person: z.string().nullable(), blocksParent: z.boolean() })).optional(),
+  blockedBy: z.object({ id: z.string(), key: z.string() }).nullable().optional(),
+  blocks: z.object({ id: z.string(), key: z.string() }).nullable().optional(),
   doneAt: z.iso.datetime().nullable(),
   /** Who runs the apartment (Arbio, or a partner such as Isar Homes). */
   manager: z.object({ id: z.string(), name: z.string() }).nullable(),

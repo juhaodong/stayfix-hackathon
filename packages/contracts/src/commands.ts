@@ -20,6 +20,10 @@ export const CreateTicket = z.object({
   guestFacing: z.boolean().default(false),
   /** Only for the "asked for a person" ticket: why. */
   handoverKind: HandoverKind.optional(),
+  /** A sub-job: the job it belongs to (id or key); it joins that job's case. */
+  parentId: z.string().nullable().default(null),
+  /** While this sub-job is open, its parent is on hold. */
+  blocksParent: z.boolean().default(false),
 });
 export type CreateTicket = z.infer<typeof CreateTicket>;
 

@@ -204,6 +204,8 @@ export async function loadFacts(em: EntityManager, cases: Case[], now: Date, doc
           urgent: !!t.playbookStep && playbook?.tickets.find((x) => x.id === t.playbookStep)?.priority === "p1" && t.priority === "p1",
           priority: t.priority,
           department: t.department,
+          parentId: t.parentId ?? null,
+          blocksParent: t.blocksParent,
           assigneeExternal: !!t.assignee && (EXTERNAL_TYPES as readonly string[]).includes(t.assignee.type),
           scheduledDate: t.scheduledDate ?? null,
           scheduledTime: t.scheduledTime ?? null,

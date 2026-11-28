@@ -108,10 +108,11 @@ export function JobCard({
           aria-label={`${job.key}: ${job.title}. Open its case.`}
           aria-current={open || undefined}
           onClick={() => onOpen(job)}
-          className={cn("absolute inset-0 -z-10 cursor-pointer rounded-2xl border border-border hover:border-input hover:bg-muted/40", open && "border-foreground bg-muted", FOCUS_RING)}
+          className={cn("absolute inset-0 -z-10 cursor-pointer rounded-2xl border border-border hover:border-input hover:bg-muted/40", job.parent && "border-dashed", open && "border-foreground bg-muted", FOCUS_RING)}
         />
       )}
       <div className={cn("pointer-events-none flex flex-col gap-2 p-3", job.case && "border border-transparent")}>
+        {job.parent && !compact && <p className="truncate text-muted-foreground">↳ {job.parent.key} {job.parent.title}</p>}
         <div className="flex min-h-6 items-center gap-2 text-muted-foreground">
           <span className="min-w-0 truncate">
             {job.key}
@@ -154,7 +155,20 @@ export function JobCard({
             Guest waiting {since(job.facts.guestWaitingSince, now)}
           </p>
         )}
-        {!compact && !job.facts.guestWaitingSince && job.status === "blocked" && <p className="text-muted-foreground">{holdLine(job, now)}</p>}
+        {!compact && !job.facts.guestWaitingSince && job.status === "blocked" && <p className="text-muted-foreground">{job.blockedBy ? `Blocked by ${job.blockedBy.key}` : holdLine(job, now)}</p>}
+        {!compact && job.blocks && <p className="text-foreground">Blocks {job.blocks.key}</p>}
+        {!compact && !!job.subJobs?.length && (
+          <div className="flex flex-col gap-1 border-t border-border pt-2 text-muted-foreground">
+            <span>{`Sub-jobs ${job.subJobs.filter((x) => x.status === "done").length}/${job.subJobs.length}`}</span>
+            {job.subJobs.map((x) => (
+              <span key={x.id} className="flex items-center gap-1.5">
+                <StateIcon status={x.status} size={14} />
+                <span className="whitespace-nowrap tabular-nums">{x.key}</span>
+                <span className="min-w-0 truncate text-foreground">{x.title}</span>
+              </span>
+            ))}
+          </div>
+        )}
         {(due || job.facts.late || job.takeable) && (
           <div className="flex min-h-6 items-center gap-2">
             {due && <span className={cn("whitespace-nowrap", job.facts.late ? "font-medium text-foreground" : "text-muted-foreground")}>{compact ? due : `Due ${due}`}</span>}

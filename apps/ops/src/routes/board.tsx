@@ -1,5 +1,5 @@
 import type { JobCard as Job, JobsQuery, BoardScope, Priority, TicketStatus } from "@stayfix/contracts";
-import { CheckIcon, LanesIcon, FilterIcon, MapIcon, SearchIcon, SidebarIcon, SlidersIcon } from "@stayfix/ui/compound/icon";
+import { CheckIcon, LanesIcon, ListIcon, FilterIcon, MapIcon, SearchIcon, SidebarIcon, SlidersIcon } from "@stayfix/ui/compound/icon";
 import {
   DropdownMenu,
   DropdownMenuCheckboxItem,
@@ -24,6 +24,7 @@ import { UndoToast } from "@/components/jobs/undo-toast";
 import { FilterPanel } from "@/components/jobs/filter-panel";
 import { applyFilters, boardJobsQuery, citiesOf, filterCount, NO_FILTERS, personName, PRIORITY_LABEL, teamKey, type Filters, type GroupBy } from "@/components/jobs/jobs";
 import { Lanes } from "@/components/jobs/lanes";
+import { JobList, type SubJobsShown } from "@/components/jobs/job-list";
 import { MapView } from "@/components/jobs/map-view";
 import { ICON_16, IB, QB } from "@/components/case-group/ui";
 import { FOCUS_RING, QuietButton } from "@/components/shell/buttons";
@@ -42,7 +43,7 @@ import { useNow } from "@/lib/use-now";
  * opens its case in the right panel, the same panel Cases uses; the right side is a rail until then.
  * A `/board` link with a ticket or one team's cases lands on Cases.
  */
-type Mode = "lanes" | "map";
+type Mode = "list" | "lanes" | "map";
 /** `group`: a link to the board grouped by team or case (it wins over what this browser kept). */
 /** `kind`: which jobs of the cleaning and repair plan: repairs (the default), cleanings, or both. */
 type Kind = "repairs" | "cleanings" | "all";
@@ -57,7 +58,7 @@ export const Route = createFileRoute("/board")({
   validateSearch: (s: Record<string, unknown>): Search => ({
     ticket: typeof s.ticket === "string" ? s.ticket : undefined,
     teamId: typeof s.teamId === "string" && s.teamId ? s.teamId : undefined,
-    mode: s.mode === "map" ? "map" : undefined,
+    mode: s.mode === "map" || s.mode === "lanes" || s.mode === "list" ? s.mode : undefined,
     city: typeof s.city === "string" && s.city ? s.city : undefined,
     building: typeof s.building === "string" && s.building ? s.building : undefined,
     group: s.group === "team" || s.group === "case" || s.group === "none" ? s.group : undefined,
@@ -79,10 +80,10 @@ const SCOPES: { id: BoardScope; label: string }[] = [
 const GROUP_LABEL: Record<GroupBy, string> = { none: "No grouping", team: "Group by team", case: "Group by case" };
 
 /** What a person chose for the board, kept in this browser. */
-type Prefs = { groupBy: GroupBy; panel: boolean; technicians: boolean };
+type Prefs = { groupBy: GroupBy; panel: boolean; technicians: boolean; mode: Mode; subJobs: SubJobsShown };
 const PREFS_KEY = "stayfix.board";
 function readPrefs(): Prefs {
-  const fallback: Prefs = { groupBy: "none", panel: true, technicians: true };
+  const fallback: Prefs = { groupBy: "none", panel: true, technicians: true, mode: "list", subJobs: "nested" };
   try {
     return { ...fallback, ...(JSON.parse(localStorage.getItem(PREFS_KEY) ?? "{}") as Partial<Prefs>) };
   } catch {
@@ -117,7 +118,8 @@ function Board() {
   const scope = panel.scope ?? "all";
   const search = Route.useSearch();
   const navigate = useNavigate({ from: "/board" });
-  const mode: Mode = search.mode ?? "lanes";
+  const [prefs, setPrefs] = usePrefs();
+  const mode: Mode = search.mode ?? prefs.mode;
   const base = boardQueryFor(scope);
   const kind: Kind = search.kind ?? "repairs";
   const q: JobsQuery = {
@@ -133,7 +135,6 @@ function Board() {
   const now = new Date(useNow(30_000));
 
   const [filters, setFilters] = useState<Filters>(NO_FILTERS);
-  const [prefs, setPrefs] = usePrefs();
   const groupBy: GroupBy = search.group ?? prefs.groupBy;
   const [showDone, setShowDone] = useState(false);
   const [hold, setHold] = useState<Job | null>(null);
@@ -155,7 +156,7 @@ function Board() {
   const cities = data ? citiesOf(data) : [];
   const city = search.city && cities.includes(search.city) ? search.city : (cities[0] ?? "");
 
-  const open = (j: Job) => j.case && panel.openCase(j.case.id);
+  const open = (j: Job) => j.case && (mode === "list" ? panel.openCaseJob(j.case.id, j.key) : panel.openCase(j.case.id));
   const take = (j: Job) => {
     setTakingId(j.id);
     cmd.mutate({ kind: "assignee", ticketId: j.id, body: { assigneeId: ME.id }, name: ME.name }, { onSuccess: () => toast.success(`${j.key} is yours`), onSettled: () => setTakingId(null) });
@@ -199,10 +200,17 @@ function Board() {
         column={BOARD_COLUMN}
         right={
           <div role="tablist" aria-label="Show the jobs as" className="ml-auto inline-flex h-9 gap-[2px] rounded-xl bg-muted p-[2px]">
-            {(["lanes", "map"] as const).map((m) => (
-              <button key={m} type="button" role="tab" aria-selected={mode === m} onClick={() => void navigate({ search: (s) => ({ ...s, mode: m === "map" ? "map" : undefined }) })} className={SEG}>
-                {m === "lanes" ? <LanesIcon style={ICON_16} /> : <MapIcon style={ICON_16} />}
-                {m === "lanes" ? "Lanes" : "Map"}
+            {(["list", "lanes", "map"] as const).map((m) => (
+              <button
+                key={m}
+                type="button"
+                role="tab"
+                aria-selected={mode === m}
+                onClick={() => (setPrefs({ mode: m }), void navigate({ search: (s) => ({ ...s, mode: undefined }) }))}
+                className={SEG}
+              >
+                {m === "list" ? <ListIcon style={ICON_16} /> : m === "lanes" ? <LanesIcon style={ICON_16} /> : <MapIcon style={ICON_16} />}
+                {m === "list" ? "List" : m === "lanes" ? "Lanes" : "Map"}
               </button>
             ))}
           </div>
@@ -264,7 +272,7 @@ function Board() {
             Clear filters
           </QuietButton>
         )}
-        {mode === "lanes" && (
+        {mode !== "map" && (
           <DropdownMenu>
             <DropdownMenuTrigger render={<button type="button" aria-label={`Display: ${GROUP_LABEL[groupBy]}`} title={`Display: ${GROUP_LABEL[groupBy]}`} className={compact ? IB : cn(QB, "gap-2")} />}>
               <SlidersIcon style={ICON_16} />
@@ -292,6 +300,19 @@ function Board() {
                   Case
                 </DropdownMenuRadioItem>
               </DropdownMenuRadioGroup>
+              <DropdownMenuSeparator />
+              <DropdownMenuLabel className="text-sm text-muted-foreground">Sub-jobs</DropdownMenuLabel>
+              <DropdownMenuRadioGroup value={prefs.subJobs} onValueChange={(v) => setPrefs({ subJobs: v as SubJobsShown })}>
+                <DropdownMenuRadioItem value="nested" className="text-base">
+                  Nested under the parent
+                </DropdownMenuRadioItem>
+                <DropdownMenuRadioItem value="rows" className="text-base">
+                  As their own rows
+                </DropdownMenuRadioItem>
+                <DropdownMenuRadioItem value="hidden" className="text-base">
+                  Hidden
+                </DropdownMenuRadioItem>
+              </DropdownMenuRadioGroup>
             </DropdownMenuContent>
           </DropdownMenu>
         )}
@@ -316,6 +337,15 @@ function Board() {
         {!data && !error && !unreachable && <BoardLoading />}
         {unreachable && <CantReach server={read.serverDown} onRetry={() => void refetch()} />}
         {!data && error && !unreachable && <BoardError message={error.message} retrying={isFetching} onRetry={() => void refetch()} />}
+        {data && mode === "list" && (
+          <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-y-auto [scrollbar-width:none]">
+            {all.length === 0 && done.length === 0 ? (
+              <p className="pt-2 text-base text-muted-foreground">No open jobs{scope === "mine" ? " for you" : ""} right now.</p>
+            ) : (
+              <JobList jobs={jobs} doneToday={done} subJobs={prefs.subJobs} now={now} openCaseId={panel.case} onOpen={open} onTake={take} takingId={takingId} />
+            )}
+          </div>
+        )}
         {data && mode === "lanes" && (
           <div className="flex min-h-0 min-w-0 flex-1 gap-4">
             <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-y-auto [scrollbar-width:none]">

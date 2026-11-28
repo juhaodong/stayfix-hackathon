@@ -182,6 +182,10 @@ export class JobViewService {
     ]);
     const v = await loadViewer(em, viewer, query, teams);
 
+    const byId = new Map(rows.map((r) => [r.id, r]));
+    const childrenOf = new Map<string, Ticket[]>();
+    for (const r of rows) if (r.parentId) childrenOf.set(r.parentId, [...(childrenOf.get(r.parentId) ?? []), r]);
+    const open = (r: Ticket) => OPEN_TICKET_STATUSES.includes(r.status);
     const jobs: C.JobCard[] = [];
     // Every job of the viewer's manager, whatever the scope: a technician's job on the map comes only from these.
     const managed = new Map<string, C.JobCard>();
@@ -207,6 +211,10 @@ export class JobViewService {
         guestWaitingSince: t.status !== "done" ? jv.facts.guestWaitingSince : null,
         holdReason: t.status === "blocked" ? (jv.facts.onHold?.reason ?? (t.hold ? holdText(t.hold) : null)) : null,
         phase: phaseOfTicket(t, timeZoneOf(jv.place.city), now, !!jv.facts.waitsForOwner),
+        parent: t.parentId && byId.get(t.parentId) ? { id: t.parentId, key: byId.get(t.parentId)!.key, title: byId.get(t.parentId)!.title } : null,
+        subJobs: (childrenOf.get(t.id) ?? []).map((c) => ({ id: c.id, key: c.key, title: c.title, status: c.status, person: c.assignee?.name ?? null, blocksParent: c.blocksParent })),
+        blockedBy: ((c) => (c ? { id: c.id, key: c.key } : null))((childrenOf.get(t.id) ?? []).find((c) => c.blocksParent && open(c))),
+        blocks: t.parentId && t.blocksParent && open(t) && byId.get(t.parentId) ? { id: t.parentId, key: byId.get(t.parentId)!.key } : null,
         doneAt: t.status === "done" ? (known?.t.doneAt ?? t.updatedAt).toISOString() : null,
         manager: jv.manager ? { id: jv.manager.id, name: jv.manager.name } : null,
         // The facts are the case's: a done job no longer keeps the guest waiting, whatever its case still waits for.

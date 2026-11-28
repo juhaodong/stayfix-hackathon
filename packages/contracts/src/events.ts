@@ -94,7 +94,7 @@ export const DomainEvent = z.discriminatedUnion("type", [
    * done for the guest until that stated time (`eta`, the job's time when it was chosen).
    */
   z.object({ ...base, type: z.literal("case.hold_accepted"), caseId: z.string(), ticketId: z.string(), eta: z.iso.datetime() }),
-  z.object({ ...base, type: z.literal("ticket.created"), ...ticketKeys }),
+  z.object({ ...base, type: z.literal("ticket.created"), ...ticketKeys, parentId: z.string().nullable().optional(), blocksParent: z.boolean().optional() }),
   z.object({
     ...base,
     type: z.literal("ticket.status_changed"),

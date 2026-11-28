@@ -78,6 +78,8 @@ export const CaseGroup = z.object({
         guestFacing: z.boolean().optional(),
         hold: Hold.nullable().optional(),
         phase: JobPhaseView.optional(),
+        parentId: z.string().nullable().optional(),
+        blocksParent: z.boolean().optional(),
       }),
     )
     .optional(),
