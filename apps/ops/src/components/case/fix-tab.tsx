@@ -433,6 +433,18 @@ export function Callout({ c, d, primary }: { c: FixCallout; d: PanelCase; primar
   switch (c.kind) {
     case "nothing_needed":
       return <Box title="Nothing needed from you" body={c.body} />;
+    case "withdrawn": {
+      const Main = primary ? PrimaryButton : QuietButton;
+      return (
+        <Box title={c.title} body={c.body}>
+          <Buttons>
+            <Main disabled={cmd.isPending} onClick={() => cmd.mutate({ kind: "case_status", caseId: d.card.caseId, body: { to: "closed" } }, { onSuccess: () => toast.success("The case is closed") })}>
+              Close the case
+            </Main>
+          </Buttons>
+        </Box>
+      );
+    }
     case "refund_request":
       return <RefundCallout c={c} d={d} primary={primary} box={(children) => <Box title={c.title} body={c.body}>{children}</Box>} />;
     case "owner_approval": {

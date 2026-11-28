@@ -3,7 +3,10 @@ import { useQuery } from "@tanstack/react-query";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { toast } from "sonner";
 
-import { boardQueryFor, FIXTURES } from "@/lib/api";
+import { boardQueryFor, FIXTURES, ME } from "@/lib/api";
+import { chime, setSoundOn, useSoundOn } from "@/lib/chime";
+import { firstName } from "@/lib/format";
+import { unreadCount, useSeen } from "@/lib/seen";
 import { alertsOf, type Alert } from "@/lib/notify";
 import { usePanel } from "@/lib/panel";
 import { PrimaryButton } from "./buttons";
@@ -50,6 +53,33 @@ export function useAlerts() {
   const open = useRef(panel);
   open.current = panel;
   const seen = useRef<Set<string> | null>(readSeen());
+  const read = useSeen();
+  const before = useRef<{ needs: Set<string>; last: Map<string, string> } | null>(null);
+
+  // The chime: a case newly needs someone, or a guest wrote in a case the viewer holds. The tab's
+  // title counts the groups with messages the viewer has not read.
+  useEffect(() => {
+    if (!data) return;
+    const cards = [...data.needsYou, ...(data.waitingForOthers ?? []), ...data.onTrack];
+    const needs = new Set(cards.filter((c) => c.handler?.state === "needs_someone").map((c) => c.caseId));
+    const last = new Map(cards.map((c) => [c.caseId, c.activity?.last?.at ?? ""]));
+    const was = before.current;
+    if (was) {
+      const newlyNeeded = [...needs].some((id) => !was.needs.has(id));
+      const guestWrote = cards.some((c) => {
+        const l = c.activity?.last;
+        return c.handler?.state === "person" && c.handler.person?.id === ME.id && !!l && !!c.guestName && l.who === firstName(c.guestName) && l.at > (was.last.get(c.caseId) ?? "");
+      });
+      if (newlyNeeded || guestWrote) chime();
+    }
+    before.current = { needs, last };
+  }, [data]);
+  useEffect(() => {
+    if (!data) return;
+    const rows = [...data.needsYou, ...(data.waitingForOthers ?? []), ...data.onTrack, ...data.chatting];
+    const unread = rows.filter((r) => r.activity && unreadCount(r.activity.unreadAt, read[r.activity.conversationId]) > 0).length;
+    document.title = unread ? `(${unread}) StayFix Ops` : "StayFix Ops";
+  }, [data, read]);
 
   useEffect(() => {
     if (!data) return;
@@ -124,5 +154,22 @@ export function AlertsPrompt() {
         Turn on
       </PrimaryButton>
     </section>
+  );
+}
+
+/** The chime's switch, kept in this browser. */
+export function SoundToggle() {
+  const on = useSoundOn();
+  if (FIXTURES) return null;
+  return (
+    <button
+      type="button"
+      aria-pressed={on}
+      onClick={() => setSoundOn(!on)}
+      className="mx-1 mb-2 flex cursor-pointer items-center gap-2 rounded-xl px-3 py-2 text-left text-sm text-muted-foreground outline-none hover:bg-muted hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50"
+    >
+      <BellIcon className="size-4 shrink-0" />
+      {on ? "Sound on" : "Sound off"}
+    </button>
   );
 }

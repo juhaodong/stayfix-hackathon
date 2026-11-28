@@ -184,6 +184,16 @@ export type Candidates = { name: string; note: string; id?: string }[];
  * callout agree; the rest keep the order above. Waiting for the owner is a status line for
  * OWNER_REPLY_MS after the ask or the last reminder, and whenever something is above it.
  */
+/** The guest's last words say they are fine now ("nvm, I don't need it", "alles gut, danke"). */
+const NO_LONGER_NEEDED = /\b(nvm|never ?mind|no longer need|(do ?n[o']?t|no) need (it|this|that|anything|help)|not needed anymore|all good|i'?m good|i am good|it'?s fine now|sorted( it)?|forget it|figured it out|works now|brauche? (es |das )?nicht( mehr)?|hat sich erledigt|alles gut|schon gut|non serve( più)?|tutto a posto)\b/i;
+
+function withdrawnOf(f: CaseFacts): C.FixCallout | null {
+  const last = f.lastGuestMessage;
+  if (f.origin !== "guest" || !f.guest || !last || !NO_LONGER_NEEDED.test(last.text)) return null;
+  const guest = S.firstName(f.guest.name);
+  return { kind: "withdrawn", guestName: guest, title: S.withdrawnTitle(guest), body: S.withdrawnBody(guest, last.text) };
+}
+
 export function calloutsOf(
   f: CaseFacts,
   stage: C.CaseStage,
@@ -320,6 +330,8 @@ export function calloutsOf(
     if (hit) led.push(hit);
   }
   out = [...led, ...out.filter((x) => !led.includes(x))];
+  const gone = closed ? null : withdrawnOf(f);
+  if (gone) out.unshift(gone);
   // Waiting for the owner is a state while anything is above it, or in its first minutes.
   out.forEach((x, i) => {
     if (x.kind === "owner_approval" && x.approval.status === "pending") x.quiet = now.getTime() < Date.parse(x.remindAt!) || i > 0;
@@ -410,6 +422,7 @@ export function calloutTitle(c: C.FixCallout): string {
     case "not_fixed":
     case "suggestion":
     case "hold_with_guest":
+    case "withdrawn":
       return c.title;
     case "owner_approval":
       if (c.title) return c.title;
