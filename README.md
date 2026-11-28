@@ -36,6 +36,9 @@ The guest app and the playbooks speak English, German, French, Spanish and Itali
 any language. The danger safety net (gas, water coming through) recognises English and German, plus
 common French, Spanish and Italian words.
 
+The guest app's booking-channel looks are a demo for a hackathon, not affiliated with or endorsed by
+Airbnb, Booking.com, Expedia or WhatsApp; their names and colours belong to their owners.
+
 Tests: `pnpm db:test:init && pnpm test`. Checks: `pnpm typecheck`, `pnpm build`.
 
 Reset a running api to the demo's starting point (needs `DEMO_RESET` on):
