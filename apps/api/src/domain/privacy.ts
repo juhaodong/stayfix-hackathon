@@ -9,9 +9,12 @@ const PHONE = /\+?\d[\d\s\-/().]{5,}\d/g;
 const EMAIL = /[\w.+-]+@[\w-]+(\.[\w-]+)+/g;
 const digits = (s: string) => s.replace(/\D/g, "").length;
 
-/** The parts of guests' names worth looking for: "Anna Test" → ["Anna", "Test"]. */
+/** A name part of one character in a script that writes names that short ("王", "김"); a Latin or Cyrillic initial is not one. */
+const ONE_CHARACTER_NAME = /^[\p{Script=Han}\p{Script=Hangul}\p{Script=Hiragana}\p{Script=Katakana}]$/u;
+
+/** The parts of guests' names worth looking for: "Anna Test" → ["Anna", "Test"], "王 芳" → ["王", "芳"]. */
 export function nameParts(names: (string | null | undefined)[]): string[] {
-  return [...new Set(names.flatMap((n) => (n ?? "").split(/[\s\-,.]+/)).map((w) => w.trim()).filter((w) => w.length >= 2))];
+  return [...new Set(names.flatMap((n) => (n ?? "").split(/[\s\-,.]+/)).map((w) => w.trim()).filter((w) => w.length >= 2 || ONE_CHARACTER_NAME.test(w)))];
 }
 
 const nameRegex = (part: string) => new RegExp(`(^|[^\\p{L}])${part.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}([^\\p{L}]|$)`, "iu");
