@@ -7,7 +7,6 @@ import { ArrowUpIcon, CameraIcon, CloseIcon } from "@stayfix/ui/compound/icon";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 
 import { Bubble, LiveBubble, speakerOf, StoredBubble, Thinking } from "@/components/bubbles";
-import { TalkButton, TalkLevel, TalkLine } from "@/components/hold-to-talk";
 import { CallButton, CallRecord, CallScreen, callsIn } from "@/components/call-screen";
 import { openCase, StatusStrip } from "@/components/case-status";
 import { FixieMark } from "@stayfix/ui/compound/brand";
@@ -26,7 +25,6 @@ import { answersRound, outbox, useOutbox } from "@/lib/outbox";
 import { t, tActivity, useT, type Key } from "@/lib/i18n";
 import { callsQuery, useCall } from "@/lib/use-call";
 import { useGuestConversation } from "@/lib/use-guest-conversation";
-import { useHoldToTalk } from "@/lib/use-hold-to-talk";
 
 export const Route = createFileRoute("/chat")({
   validateSearch: (s: Record<string, unknown>): { call?: 1; write?: 1 } => ({ ...(s.call ? { call: 1 as const } : {}), ...(s.write ? { write: 1 as const } : {}) }),
@@ -124,23 +122,13 @@ function Chat({ session }: { session: GuestSession }) {
     el.style.height = "auto";
     el.style.height = `${el.scrollHeight}px`;
   }, []);
-  // Hold to talk: the words go in the box when the guest lets go (after what is typed); they read them and send.
-  const talk = useHoldToTalk((text, byKeyboard) => {
-    setDraft((before) => (before.trim() ? `${before.trimEnd()} ${text}` : text));
-    // A keyboard user goes on in the box; on a phone the keyboard stays closed so send is in reach.
-    if (byKeyboard) requestAnimationFrame(() => field.current?.focus());
-  }, draft);
   // "Message us" on the reservation page lands here with `?write=1`: straight into the box.
   useEffect(() => {
     if (!writeAsked) return;
     field.current?.focus();
     void navigate({ search: {}, replace: true });
   }, [writeAsked, navigate]);
-  const talking = talk.state.phase !== "idle";
-  // While held, the box shows what is typed and then the words as they are heard (read only); it stays in
-  // place so a phone keyboard that is open does not close and move the bar under the finger.
-  const shownText = talking && talk.state.text ? (draft.trim() ? `${draft.trimEnd()} ${talk.state.text}` : talk.state.text) : draft;
-  useLayoutEffect(fit, [shownText, fit]);
+  useLayoutEffect(fit, [draft, fit]);
   useEffect(() => {
     const el = field.current;
     if (!el) return;
@@ -210,8 +198,6 @@ function Chat({ session }: { session: GuestSession }) {
   }, [conv, c.stored, box.items]);
 
   const submit = (text: string, chip?: GuestChip, reply?: string) => {
-    // Not while the guest holds the microphone: the words still coming would land in an emptied box.
-    if (talking) return;
     const t = text.trim();
     if (!t && !photos.length) return;
     // While Fixie answers (or earlier messages wait), the message waits its turn, out of the box
@@ -270,7 +256,7 @@ function Chat({ session }: { session: GuestSession }) {
         at: offer.createdAt,
         key: `replies-${offer.id}`,
         speaker: speakerOf(offer) ?? "fixie",
-        render: () => <QuickReplies key={`replies-${offer.id}`} replies={offer.replies!} picked={picked} onPick={answer || talking || c.busy || outbox.active(conv) ? undefined : (r) => submit(r.label, undefined, r.id)} />,
+        render: () => <QuickReplies key={`replies-${offer.id}`} replies={offer.replies!} picked={picked} onPick={answer || c.busy || outbox.active(conv) ? undefined : (r) => submit(r.label, undefined, r.id)} />,
       });
       rows.sort((a, b) => a.at.localeCompare(b.at));
     }
@@ -370,7 +356,6 @@ function Chat({ session }: { session: GuestSession }) {
                 key={r.id}
                 type="button"
                 className="h-9 shrink-0 rounded-full bg-muted px-4 text-sm font-medium text-foreground transition-colors outline-none hover:bg-foreground/10 focus-visible:ring-3 focus-visible:ring-ring/50 active:bg-foreground/15 disabled:opacity-50"
-                disabled={talking}
                 onClick={() => submit(r.text, r.id)}
               >
                 {r.text}
@@ -396,7 +381,6 @@ function Chat({ session }: { session: GuestSession }) {
           </div>
         )}
         {photoError && <p className="mb-2 text-sm text-destructive">{photoError}</p>}
-        {talk.supported && <TalkLine state={talk.state} />}
         <form
           className="flex items-end gap-1 rounded-3xl bg-muted p-1 focus-within:ring-2 focus-within:ring-ring/40"
           onSubmit={(e) => {
@@ -405,10 +389,7 @@ function Chat({ session }: { session: GuestSession }) {
           }}
         >
           <input ref={fileInput} type="file" accept="image/*" multiple hidden onChange={(e) => void addPhotos(e.target.files)} />
-          {talking ? (
-            <TalkLevel speaking={talk.state.speaking} />
-          ) : (
-            <Button
+          <Button
               type="button"
               variant="ghost"
               size="icon"
@@ -419,11 +400,9 @@ function Chat({ session }: { session: GuestSession }) {
             >
               <CameraIcon />
             </Button>
-          )}
           <textarea
             ref={field}
-            value={shownText}
-            readOnly={talking}
+            value={draft}
             onChange={(e) => setDraft(e.target.value)}
             onKeyDown={(e) => {
               // Enter sends, also while Fixie answers (queued); not while an input method composes a word.
@@ -433,13 +412,11 @@ function Chat({ session }: { session: GuestSession }) {
               }
             }}
             rows={1}
-            placeholder={talking ? t("talk.listening") : talk.supported ? t("talk.placeholder") : t("message")}
+            placeholder={t("message")}
             aria-label={t("message")}
             className="max-h-40 min-h-10 flex-1 resize-none overflow-y-auto bg-transparent px-1 py-2 text-base leading-6 outline-none placeholder:truncate placeholder:text-muted-foreground"
           />
-          {/* The microphone beside send, where the browser can listen: hold it to talk. */}
-          {talk.supported && <TalkButton talk={talk} />}
-          <Button type="submit" size="icon" className="size-10 shrink-0 rounded-full" disabled={talking || (!draft.trim() && !photos.length)} aria-label={t("send")}>
+          <Button type="submit" size="icon" className="size-10 shrink-0 rounded-full" disabled={!draft.trim() && !photos.length} aria-label={t("send")}>
             <ArrowUpIcon />
           </Button>
         </form>
