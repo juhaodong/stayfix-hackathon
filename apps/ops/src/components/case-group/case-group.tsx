@@ -302,7 +302,7 @@ function DrawerBody({ d, caseId, tab, waitingRefunds, onTab, onClose, autoFocusC
             <WorkHistory caseId={caseId} />
           </>
         ) : tab === "stay" ? (
-          <StayOf caseId={caseId} />
+          <StayOf caseId={caseId} decisions={d.refunds} />
         ) : (
           <ApartmentOf caseId={caseId} />
         )}
@@ -598,11 +598,11 @@ function WorkHistory({ caseId }: { caseId: string }) {
   return <div className="px-6 pt-6 pb-6">{<History items={data.history} />}</div>;
 }
 
-function StayOf({ caseId }: { caseId: string }) {
+function StayOf({ caseId, decisions }: { caseId: string; decisions: PanelCase["refunds"] }) {
   const { data: view } = useQuery(caseViewQuery(caseId));
   const { data } = useQuery(caseStayQuery(caseId));
   if (!data || !view?.guest) return <p className="px-6 pt-4 text-muted-foreground">Loading…</p>;
-  return <StayTab stay={data} guest={view.guest} bare />;
+  return <StayTab stay={data} guest={view.guest} bare decisions={decisions} />;
 }
 
 function ApartmentOf({ caseId }: { caseId: string }) {
