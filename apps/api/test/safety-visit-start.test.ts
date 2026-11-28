@@ -1,10 +1,11 @@
-/** Pins the visit rule on starting a job: `POST /jobs/:key/move` to in_progress refuses a job whose visit nobody was in for. */
+/** Pins the visit rule on starting a job: a move to in_progress refuses a job whose visit nobody was in for; an external partner neither cancels a job nor puts it back to do. */
 import type { MikroORM } from "@mikro-orm/postgresql";
 import { ORGANISATION_ID, type Actor } from "@stayfix/contracts";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { OwnersService } from "../src/domain/owners.service.js";
 import { VisitsService } from "../src/domain/visits/visits.service.js";
 import { JobsController } from "../src/http/jobs.controller.js";
+import { AccessService } from "../src/http/access.js";
 import { JobViewService } from "../src/read/job-view.js";
 import { createTeam, createTestOrm, resetDb, services } from "./db.js";
 
@@ -32,13 +33,14 @@ const afterStay = (days: number) => new Date(Date.now() + days * 86_400_000).toI
 async function world() {
   const s = services(orm);
   const visits = new VisitsService(orm.em, s.bus, s.tickets, s.workflow);
-  const jobs = new JobsController(s.tickets, new OwnersService(orm.em, s.bus, s.tickets), new JobViewService(orm.em, s.conversations), visits, null as never, null as never);
+  const access = { isExternal: async (id: string) => id === "kai" } as unknown as AccessService;
+  const jobs = new JobsController(s.tickets, new OwnersService(orm.em, s.bus, s.tickets), new JobViewService(orm.em, s.conversations), visits, access, null as never);
   const conv = await s.conversations.findOrStart({ reservationId: "r1", channel: "app_chat" });
   const c = await s.cases.open({ conversationId: conv.id, playbookId: "no_hot_water", summary: "No hot water" }, concierge);
   const { tickets } = await s.workflow.escalate({ caseId: c.id, selfServeFailed: true, selfServeRounds: 1, guestRequestedHuman: false }, concierge);
   const fix = tickets.find((t) => t.guestFacing)!;
   await s.tickets.assign(fix.id, { assignee: "Tom Weber" }, tom);
-  const move = (to: "in_progress" | "blocked" | "done" | "acknowledged", extra: object = {}) => jobs.move(fix.key, { to, ...extra }, tom);
+  const move = (to: "in_progress" | "blocked" | "done" | "acknowledged" | "cancelled" | "todo", extra: object = {}, by: Actor = tom) => jobs.move(fix.key, { to, ...extra }, by);
   const status = async () => (await s.tickets.get(fix.id)).status;
   return { s, visits, fix, move, status };
 }
@@ -46,7 +48,6 @@ async function world() {
 describe("starting a job against its visit", () => {
   it("a job with no visit starts", async () => {
     const w = await world();
-    await expect(w.visits.mayStart(w.fix.key)).resolves.toBeUndefined();
     await w.move("in_progress");
     expect(await w.status()).toBe("in_progress");
   });
@@ -65,9 +66,8 @@ describe("starting a job against its visit", () => {
     const before = await w.status();
     const missed = await w.visits.missed(w.fix.key, { entered: false }, tom);
     expect(missed.status).toBe("missed");
-    await expect(w.visits.mayStart(w.fix.key)).rejects.toMatchObject({ status: 422, message: MISSED });
-    await expect(w.visits.mayStart(w.fix.id)).rejects.toMatchObject({ status: 422 });
     await expect(w.move("in_progress")).rejects.toMatchObject({ status: 422, message: MISSED });
+    await expect(w.s.tickets.changeStatus(w.fix.id, { to: "in_progress" }, tom)).rejects.toMatchObject({ status: 422, message: MISSED });
     expect(await w.status()).toBe(before);
   });
 
@@ -99,13 +99,32 @@ describe("starting a job against its visit", () => {
     expect(await w.status()).toBe("in_progress");
   });
 
-  it("TicketsService.changeStatus alone does not read the visit today: the missed job starts", async () => {
+  it("the rule lives in TicketsService.changeStatus: any caller but the system is refused after a missed visit", async () => {
     const w = await world();
     await w.visits.record(w.fix.key, { options: [{ start: afterStay(4) }], personId: "tom" }, tom);
     await w.visits.missed(w.fix.key, { entered: false }, tom);
-    await w.s.tickets.changeStatus(w.fix.id, { to: "in_progress" }, tom);
+    await expect(w.s.tickets.changeStatus(w.fix.id, { to: "in_progress" }, concierge)).rejects.toMatchObject({ status: 422, message: MISSED });
+    await w.s.tickets.changeStatus(w.fix.id, { to: "in_progress" }, { type: "system" });
     expect(await w.status()).toBe("in_progress");
   });
+});
 
-  it.todo("TicketsService.changeStatus to in_progress refuses a job whose visit nobody was in for, in the same transaction as the move");
+describe("an external partner's moves", () => {
+  const kai: Actor = { type: "staff", staffId: "kai", name: "Kai Braun" };
+
+  it("cannot cancel a job or put it back to do: 422, nothing changes", async () => {
+    const w = await world();
+    const before = await w.status();
+    await expect(w.move("cancelled", {}, kai)).rejects.toMatchObject({ status: 422 });
+    await expect(w.move("todo", {}, kai)).rejects.toMatchObject({ status: 422 });
+    expect(await w.status()).toBe(before);
+  });
+
+  it("still moves the job through its work; a colleague of the team may cancel it", async () => {
+    const w = await world();
+    await w.move("in_progress", {}, kai);
+    expect(await w.status()).toBe("in_progress");
+    await w.move("cancelled", { reason: "Not needed" });
+    expect(await w.status()).toBe("cancelled");
+  });
 });
