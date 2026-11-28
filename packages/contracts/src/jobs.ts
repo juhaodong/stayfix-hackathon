@@ -3,7 +3,7 @@ import { z } from "zod";
 import { BoardScope } from "./console.js";
 import { TeamKind } from "./team.js";
 import { Priority, TicketStatus } from "./ticket.js";
-import { JobPhaseView } from "./job-phase.js";
+import { Hold, JobPhaseView } from "./job-phase.js";
 
 /**
  * The Board page: every job (ticket) as a card in a column by its state, and the same jobs
@@ -59,6 +59,8 @@ export const BoardJob = z.object({
   guestWaitingSince: z.iso.datetime().nullable(),
   /** On hold: the reason given (null when none was given). */
   holdReason: z.string().nullable(),
+  /** On hold: what it waits for, when one was given. */
+  hold: Hold.nullable().optional(),
   /** The phase every surface names the job by (`jobPhase`). */
   phase: JobPhaseView.optional(),
   /** A sub-job's parent; the job's own sub-jobs; what holds it and what it holds. */

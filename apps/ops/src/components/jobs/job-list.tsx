@@ -5,10 +5,11 @@ import { cn } from "@stayfix/ui/lib/utils";
 import { useState } from "react";
 
 import { FOCUS_RING, QuietButton } from "@/components/shell/buttons";
+import { Status } from "@/components/shell/status";
 import { firstName } from "@/lib/format";
 
 import { StateIcon } from "./job-card";
-import { byUrgency, COLUMNS, groupsOf, personName, since, type GroupBy } from "./jobs";
+import { byUrgency, COLUMNS, groupsOf, holdChip, personName, since, type GroupBy } from "./jobs";
 
 export type SubJobsShown = "nested" | "rows" | "hidden";
 
@@ -81,7 +82,7 @@ export function JobList({
     const caseGroups = [...byCase.values()].map((list) => ({ list, first: top(list)[0] ?? list[0]! })).sort((a, b) => byUrgency(a.first, b.first));
     const plannedCount = [...planned.values()].reduce((n, l) => n + top(l).length, 0);
     return (
-      <div className="flex flex-col gap-1">
+      <div className="@container flex flex-col gap-1">
         {caseGroups.map(({ list, first }) => {
           const c = first.case!;
           const info = cases.get(c.id);
@@ -116,7 +117,7 @@ export function JobList({
       ? groupsOf(jobs, "team").map((g) => ({ key: g.key, label: g.name, list: g.jobs, icon: null }))
       : COLUMNS.map((col) => ({ key: col.status, label: col.label, list: jobs.filter((j) => j.status === col.status), icon: <StateIcon status={col.status} /> }));
   return (
-    <div className="flex flex-col gap-1">
+    <div className="@container flex flex-col gap-1">
       {sections.map(({ key, label, list, icon }) => {
         if (!list.length) return null;
         return (
@@ -141,7 +142,7 @@ function Fold({ open, onToggle, label, count, hint }: { open: boolean; onToggle:
       {open ? <ChevronDownIcon aria-hidden="true" /> : <ChevronRightIcon aria-hidden="true" />}
       <span className="font-semibold">{label}</span>
       <span className="text-muted-foreground">{count}</span>
-      {hint && <span className="ml-2 text-muted-foreground max-[1023px]:hidden">{hint}</span>}
+      {hint && <span className="ml-2 text-muted-foreground @max-3xl:hidden">{hint}</span>}
     </button>
   );
 }
@@ -153,7 +154,7 @@ function CaseHeader({ place, caseKey, topic, info, jobs, open, onOpen }: { place
       type="button"
       aria-current={open || undefined}
       onClick={onOpen}
-      className={cn("mt-3 flex min-h-11 cursor-pointer items-center gap-3 rounded-xl bg-muted px-3 text-left text-sm hover:bg-muted/70 aria-[current=true]:ring-1 aria-[current=true]:ring-border", FOCUS_RING)}
+      className={cn("mt-3 flex min-h-11 cursor-pointer items-center gap-3 overflow-hidden rounded-xl bg-muted px-3 text-left text-sm hover:bg-muted/70 aria-[current=true]:ring-1 aria-[current=true]:ring-border", FOCUS_RING)}
     >
       {info?.guestName ? <PersonAvatar name={info.guestName} className="size-6 shrink-0" /> : <span aria-hidden="true" className="size-6 shrink-0" />}
       <span className="flex min-w-0 flex-1 items-baseline gap-2">
@@ -164,28 +165,18 @@ function CaseHeader({ place, caseKey, topic, info, jobs, open, onOpen }: { place
         <span className="min-w-0 truncate text-muted-foreground">{topic}</span>
       </span>
       {info?.handler && (
-        <span className={cn("shrink-0 rounded-md px-1.5", info.needsSomeone ? "bg-foreground text-background" : "text-muted-foreground")}>{info.handler}</span>
+        <span className={cn("shrink-0 rounded-md px-2 @max-2xl:hidden", info.needsSomeone ? "bg-foreground text-background" : "text-muted-foreground")}>{info.handler}</span>
       )}
-      <span className="shrink-0 text-muted-foreground">{jobs === 1 ? "1 job" : `${jobs} jobs`}</span>
+      <span className="shrink-0 text-muted-foreground @max-3xl:hidden">{jobs === 1 ? "1 job" : `${jobs} jobs`}</span>
     </button>
   );
-}
-
-/** What a held job waits for, as a chip: "Waits for: part, arrives Mon"; a job it waits for has its own chip. */
-function waitsFor(j: Job): string | null {
-  if (j.status !== "blocked" || j.blockedBy) return null;
-  const label = j.phase?.label ?? "";
-  const part = label.match(/^On hold · part (.+)$/);
-  if (part) return part[1] === "ordered" ? "Waits for: a part" : `Waits for: part, arrives ${part[1]}`;
-  if (/owner/i.test(label)) return "Waits for: the owner's OK";
-  return j.holdReason ? `Waits for: ${j.holdReason.replace(/\.$/, "")}` : "On hold";
 }
 
 function Row({ j, now, child = false, inCase = false, open, onOpen, onTake, taking, showParent = false }: { j: Job; now: Date; child?: boolean; inCase?: boolean; open: boolean; onOpen: (j: Job) => void; onTake: (j: Job) => void; taking: boolean; showParent?: boolean }) {
   const who = personName(j);
   const Dept = j.department === "housekeeping" ? BroomIcon : RepairIcon;
   const subsDone = j.subJobs?.filter((s) => s.status === "done").length ?? 0;
-  const waits = waitsFor(j);
+  const chip = holdChip(j, now);
   const fact = j.facts.guestWaitingSince ? `${j.case ? "Guest" : "Someone"} waiting ${since(j.facts.guestWaitingSince, now)}` : j.facts.late ? "Late" : null;
   return (
     <div
@@ -194,7 +185,7 @@ function Row({ j, now, child = false, inCase = false, open, onOpen, onTake, taki
       aria-current={open || undefined}
       onClick={() => onOpen(j)}
       onKeyDown={(e) => (e.key === "Enter" || e.key === " ") && (e.preventDefault(), onOpen(j))}
-      className={cn("group relative grid min-h-11 cursor-pointer grid-cols-[22px_84px_20px_minmax(0,1fr)_auto] items-center gap-2.5 border-b border-border px-3 text-sm hover:bg-muted/60 aria-[current=true]:bg-muted", FOCUS_RING)}
+      className={cn("group relative grid min-h-11 cursor-pointer grid-cols-[20px_84px_20px_minmax(0,1fr)_auto] items-center gap-2 border-b border-border px-3 text-sm hover:bg-muted/60 aria-[current=true]:bg-muted", FOCUS_RING)}
     >
       <span className={cn("flex size-[18px] items-center justify-center rounded text-xs", j.priority === "p1" ? "bg-foreground font-bold text-background" : "text-muted-foreground")} title={j.priority === "p1" ? "Urgent" : undefined}>
         {j.priority === "p1" ? "!" : j.priority === "p2" ? "↑" : ""}
@@ -208,32 +199,39 @@ function Row({ j, now, child = false, inCase = false, open, onOpen, onTake, taki
         {showParent && j.parent && <span className="shrink-0 text-muted-foreground">↳ {j.parent.key}</span>}
         <span className="truncate font-medium">{j.title}</span>
         {!!j.subJobs?.length && <span className="shrink-0 text-muted-foreground">{`${subsDone} of ${j.subJobs.length} done`}</span>}
-        {j.blockedBy && <span className="shrink-0 rounded-md bg-muted px-1.5 text-foreground">Blocked by {j.blockedBy.key}</span>}
-        {waits && <span className="shrink-0 rounded-md bg-muted px-1.5 text-foreground">{waits}</span>}
-        {j.blocks && <span className="shrink-0 rounded-md bg-muted px-1.5 text-foreground">Blocks {j.blocks.key}</span>}
-        {fact && <span className="shrink-0 text-muted-foreground">{fact}</span>}
+        {chip && (
+          <Status tone="hold" size="compact" className="max-w-80 min-w-0 shrink overflow-hidden">
+            <span className="truncate" title={chip}>
+              {chip}
+            </span>
+          </Status>
+        )}
+        {j.blocks && <span className="shrink-0 whitespace-nowrap text-muted-foreground @max-3xl:hidden">Holds {j.blocks.key}</span>}
+        {fact && <span className="shrink-0 whitespace-nowrap text-muted-foreground @max-3xl:hidden">{fact}</span>}
       </span>
       <span className="flex items-center gap-3 whitespace-nowrap text-muted-foreground">
-        {!inCase && <span className="max-[1279px]:hidden">{[j.case?.key, j.place.label].filter(Boolean).join(" · ")}</span>}
+        {!inCase && <span className="@max-5xl:hidden">{[j.case?.key, j.place.label].filter(Boolean).join(" · ")}</span>}
         <Dept aria-label={j.department === "housekeeping" ? "Cleaning" : "Repair"} />
-        <span className="flex w-44 items-center gap-1.5 overflow-hidden text-foreground max-[1023px]:w-auto">
+        <span className="flex w-44 items-center gap-2 overflow-hidden text-foreground @max-3xl:w-auto">
           {who ? <PersonAvatar name={who} className="size-6 shrink-0" /> : <span aria-hidden="true" className="size-6 shrink-0 rounded-full border border-dashed border-input" />}
-          <span className="truncate max-[1023px]:hidden">{j.mine ? "You" : who ? (j.person ? firstName(who) : who) : "Nobody yet"}</span>
+          <span className="truncate @max-3xl:hidden">{j.mine ? "You" : who ? (j.person ? firstName(who) : who) : "Nobody yet"}</span>
         </span>
-        <span className="w-36 truncate text-right tabular-nums max-[1023px]:hidden">{j.phase?.label ?? ""}</span>
-        {j.takeable && (
-          <QuietButton
-            size="sm"
-            disabled={taking}
-            className="opacity-0 group-hover:opacity-100 focus-visible:opacity-100"
-            onClick={(e) => {
-              e.stopPropagation();
-              onTake(j);
-            }}
-          >
-            Take it
-          </QuietButton>
-        )}
+        <span className="w-36 truncate text-right tabular-nums @max-3xl:hidden">{(chip && j.phase?.phase === "on_hold") || j.phase?.phase === "unassigned" ? "" : (j.phase?.label ?? "")}</span>
+        <span className="flex w-20 justify-end @max-3xl:w-auto">
+          {j.takeable && (
+            <QuietButton
+              size="sm"
+              disabled={taking}
+              className="opacity-0 group-hover:opacity-100 focus-visible:opacity-100"
+              onClick={(e) => {
+                e.stopPropagation();
+                onTake(j);
+              }}
+            >
+              Take it
+            </QuietButton>
+          )}
+        </span>
       </span>
     </div>
   );

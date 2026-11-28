@@ -1,7 +1,7 @@
 import type { JobCard as Job } from "@stayfix/contracts";
 import { describe, expect, it } from "vitest";
 
-import { applyFilters, buildingSummary, byUrgency, citiesOf, countsBy, groupsOf, moveTargets, NO_FILTERS, NOBODY, personName } from "./jobs";
+import { applyFilters, buildingSummary, byUrgency, citiesOf, countsBy, groupsOf, holdChip, moveTargets, NO_FILTERS, NOBODY, personName } from "./jobs";
 
 /** A card from shorthands: `assignee`, `late` and `guestWaitingSince` say the person and the facts too (the Board reads those). */
 const job = (o: Partial<Job> & { key: string }): Job => {
@@ -111,5 +111,16 @@ describe("the Board's rules", () => {
     expect(citiesOf(view)).toEqual(["Berlin", "Vienna"]);
     expect(buildingSummary([job({ key: "SF-1", priority: "p1" }), job({ key: "SF-2", late: true })])).toMatchObject({ count: 2, urgent: true, fact: "1 urgent, nobody yet" });
     expect(buildingSummary([job({ key: "SF-1", status: "blocked", assignee: "Erik Lange" })])).toMatchObject({ urgent: false, fact: "1 on hold" });
+  });
+});
+
+describe("the Board's hold chip", () => {
+  it("says what holds a job", () => {
+    const now = new Date("2026-11-28T12:00:00.000Z");
+    expect(holdChip(job({ key: "SF-1", blockedBy: { id: "x", key: "SF-207" } }), now)).toBe("Blocked by SF-207");
+    expect(holdChip(job({ key: "SF-1", status: "blocked", hold: { kind: "part", part: "pump", orderedBy: null, arrives: "2026-11-30" } }), now, "Europe/Berlin")).toBe("Waits for: pump, arrives Mon");
+    expect(holdChip(job({ key: "SF-1", status: "blocked", hold: { kind: "owner" } }), now)).toBe("Waits for: the owner's OK");
+    expect(holdChip(job({ key: "SF-1", status: "blocked" }), now)).toBe("On hold");
+    expect(holdChip(job({ key: "SF-1" }), now)).toBeNull();
   });
 });
