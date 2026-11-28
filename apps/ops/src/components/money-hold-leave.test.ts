@@ -37,7 +37,7 @@ const mount = (el: ReactNode, qc = new QueryClient()) => {
 const unmount = () => act(() => root?.unmount());
 const button = (label: RegExp) => [...document.querySelectorAll("button")].find((b) => label.test(b.textContent ?? "")) as HTMLButtonElement;
 
-const refund = { id: "dec_1", title: "Refund for Mei", status: "open", decider: "team", waitingFor: [], amountCents: 6_000, alreadyCents: 0, limitCents: 10_000, reason: "No hot water for a night." } as unknown as Decision;
+const refund = { id: "dec_1", title: "Refund for Mei", status: "open", decider: "team", askedBy: { type: "agent", agentId: "concierge" }, waitingFor: [], amountCents: 6_000, alreadyCents: 0, limitCents: 10_000, reason: "No hot water for a night." } as unknown as Decision;
 const callout = { kind: "refund_request", title: "Mei asks for a refund", body: "", guestName: "Mei Rossi", decisionId: "dec_1" } as unknown as Extract<FixCallout, { kind: "refund_request" }>;
 const panelCase = { card: { caseId: "case_1" }, conversationId: "conv_1", refunds: [refund] } as unknown as PanelCase;
 
