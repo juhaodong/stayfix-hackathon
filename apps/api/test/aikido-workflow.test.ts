@@ -10,7 +10,7 @@ import { DecisionsService } from "../src/decisions/decisions.service.js";
 import { RefundsService } from "../src/domain/refunds.service.js";
 import { AppointmentSchema, DecisionSchema, TicketSchema } from "../src/entities/index.js";
 import { AccessService } from "../src/http/access.js";
-import { DecidersService } from "../src/http/deciders.js";
+import { DecidersService } from "../src/domain/deciders.js";
 import { OwnerPortalService } from "../src/read/owner-portal.service.js";
 import { createTestOrm, resetDb, services } from "./db.js";
 
