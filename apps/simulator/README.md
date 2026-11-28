@@ -1,18 +1,23 @@
 # Scenario simulator
 
-Plays the challenge's situations (`data/situations.json`) as AI guests through the real guest app,
-one Chromium window per situation, tiled on the screen, and judges each run.
+Plays the challenge's situations (`data/situations.json`) as AI guests against a running api, many at
+once, judges each run and composes one grid video of all of them.
 
-- **Guest:** a Gemini persona seeded from the situation's "what is going on", the stay's booking and
-  what the guest wrote before. It types into the guest app like a person.
-- **Timed events:** the situation's guest messages become the persona's next beats, in time order;
-  conditional ones ("If he is sent to the key box: …") only when their condition came true in the
-  chat. Other events (calls, emails, device events, …) fire where the api has an entry point
+- **Guest:** a Gemini persona seeded from the situation's "what is going on", the booking and what the
+  guest wrote before. Its first message opens the app chat; after that the situation's guest messages
+  become its next beats, in time order. Conditional ones ("If he is sent to the key box: …") only
+  happen when their condition came true in the chat.
+- **Other timed events** (calls, emails, device events, …) fire where the api has an entry point
   (`src/events.ts`) and are logged as skipped otherwise.
-- **Judge:** a stronger Gemini model reads the transcript, the case, its jobs and the team-only lines
-  against the pack's `HOW_WE_WORK.md`: danger first, no leaked codes or internals, the right
-  escalation, honest times, compensation within limits, the guest's experience. Verdict
-  `pass | partial | fail`, shown on the window and in the summary table.
+- **Drivers** (`src/drivers/`): `ui` (default) types into the guest app in a headless browser and
+  records it; `api` posts straight to the chat endpoint. Every guest-app selector lives in
+  `drivers/guest-app.ts`, so a redesigned app needs only that adapter.
+- **Judge:** a stronger Gemini model reads the run, the case, its jobs and the team-only lines against
+  the pack's `HOW_WE_WORK.md` (danger first, no leaks, the right escalation, honest times, compensation
+  within limits, the guest's experience) and answers `pass | partial | fail`. Messages from before the
+  run (the pack's history, its automatic replies) are context, not Fixie.
+- **Fallback:** when the api notes that the model failed and the rules answered, the run's verdict is
+  `fallback` and the command exits with code 2.
 
 ## Run
 
@@ -22,14 +27,18 @@ With the api and the guest app running (`pnpm dev`):
 pnpm simulate all --reset
 ```
 
-- `S01 S05 S11` instead of `all` picks situations.
-- `--reset` resets the demo data first (`POST /demo/reset`), so every run starts from the snapshot.
-- `--video` records one `.webm` per window; `--parallel 4` runs four windows at a time.
+- `S01 S05 S11` instead of `all` picks situations; `--parallel 4` runs four at a time.
+- `--reset` resets the demo data first (`POST /demo/reset`). The situations use different bookings, so
+  one reset serves the whole batch.
+- `--size 800x500 --scale 2` is the recorded viewport; `--no-video`, `--no-grid` skip recording or
+  the grid; `--driver api` runs without a browser.
+- `--headed` shows the browser windows, tiled on the screen. Never on by default.
 - `--api` / `--guest` point at other servers; `--help` lists everything.
 
-Each run writes `apps/simulator/runs/<time>/`: a transcript (`S01.md`), the raw run (`S01.json`), the
-verdict (`S01.judge.json`), `summary.md` with the table and the judge's notes, and the videos.
+Each run writes `apps/simulator/runs/<time>/`: per situation a transcript (`S01.md`), the raw run
+(`S01.json`), the verdict (`S01.judge.json`) and the recording (`S01.webm`); `summary.md` with the table
+and the judge's notes; and `grid.mp4` (3840 wide), every recording tiled with its situation on top and
+its verdict burned in when that run ends. The grid needs `ffmpeg` and `ffprobe` on the path.
 
 Models: `SIM_PERSONA_MODEL` (default the translator's, `STAYFIX_TRANSLATE_MODEL`) and
 `SIM_JUDGE_MODEL` (default `STAYFIX_MODEL`), both via `GOOGLE_GENERATIVE_AI_API_KEY`.
-`SIM_HOLD_SECONDS` keeps the windows open after the last verdict (default 20).

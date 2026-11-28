@@ -26,6 +26,7 @@ export type Options = {
   judge: boolean;
   staffId: string | null;
   reset: boolean;
+  keepColleague: boolean;
 };
 
 const HELP = `pnpm simulate [S01 S03 … | all] [options]
@@ -44,6 +45,7 @@ const HELP = `pnpm simulate [S01 S03 … | all] [options]
   --staff <id>         staff id for reading the case's jobs (default: first that works)
   --fast               type instantly (default types like a person)
   --reset              reset the demo data first (POST /demo/reset; wipes the database)
+  --keep-colleague     leave a chat the seed gave to a colleague with them (default: hand it back to Fixie)
 `;
 
 export function parseOptions(argv: string[]): Options {
@@ -67,6 +69,7 @@ export function parseOptions(argv: string[]): Options {
     judge: true,
     staffId: null,
     reset: false,
+    keepColleague: false,
   };
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i]!;
@@ -95,6 +98,7 @@ export function parseOptions(argv: string[]): Options {
     else if (a === "--no-judge") o.judge = false;
     else if (a === "--fast") o.typingDelayMs = 0;
     else if (a === "--reset") o.reset = true;
+    else if (a === "--keep-colleague") o.keepColleague = true;
     else if (a === "--staff") o.staffId = next();
     else if (a === "--screen") o.screen = dims(next(), a);
     else if (a.startsWith("--")) throw new Error(`unknown option ${a}\n\n${HELP}`);
