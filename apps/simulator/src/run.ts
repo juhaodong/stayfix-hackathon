@@ -1,4 +1,5 @@
 import { writeFileSync } from "node:fs";
+import { join } from "node:path";
 import type { Options } from "./config.js";
 import type { GuestDriver, Tone } from "./drivers/driver.js";
 import { fire, isGuestBeat, type FiredEvent } from "./events.js";
@@ -154,9 +155,15 @@ export async function runSituation(args: { driver: GuestDriver; opts: Options; a
   return result;
 }
 
+/** A file in the run folder named after a situation; an id that is not a plain name is refused. */
+export function runFile(dir: string, id: string, ext: string): string {
+  if (!/^[A-Za-z0-9_-]+$/.test(id)) throw new Error(`situation id ${JSON.stringify(id)} is not a plain name`);
+  return join(dir, `${id}.${ext}`);
+}
+
 export function writeRun(dir: string, r: RunResult): void {
-  writeFileSync(`${dir}/${r.id}.json`, JSON.stringify(r, null, 2));
-  writeFileSync(`${dir}/${r.id}.md`, transcript(r));
+  writeFileSync(runFile(dir, r.id, "json"), JSON.stringify(r, null, 2));
+  writeFileSync(runFile(dir, r.id, "md"), transcript(r));
 }
 
 /** When the first answer after the guest's message came, once the thread has been quiet a moment; null if none came. */

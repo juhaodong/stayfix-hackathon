@@ -8,7 +8,7 @@ import { composeGrid, type Tile } from "./grid.js";
 import { judge, type Verdict } from "./judge.js";
 import { emptyUsage } from "./llm.js";
 import { loadPack, reservationOf, type Situation } from "./pack.js";
-import { runSituation, writeRun, type RunResult } from "./run.js";
+import { runFile, runSituation, writeRun, type RunResult } from "./run.js";
 import { Api, STAFF_CANDIDATES } from "./stack.js";
 import { placeWindow, screenSize, tile } from "./windows.js";
 
@@ -103,13 +103,13 @@ async function main() {
           console.warn(`${s.id}: judge failed: ${err instanceof Error ? err.message : String(err)}`);
         }
       }
-      if (verdict) writeFileSync(`${dir}/${s.id}.judge.json`, JSON.stringify(verdict, null, 2));
+      if (verdict) writeFileSync(runFile(dir, s.id, "judge.json"), JSON.stringify(verdict, null, 2));
       const verdictLine = verdict ? `${verdict.verdict.toUpperCase()} · ${verdict.headline}` : result.error ? `error · ${result.error}` : "done";
       await driver.status(verdictLine, verdict?.verdict ?? (result.error ? "fail" : "run"));
       await new Promise((r) => setTimeout(r, recording ? 2500 : 0));
       const raw = await driver.close();
       if (raw) {
-        result.video = `${dir}/${s.id}.webm`;
+        result.video = runFile(dir, s.id, "webm");
         renameSync(raw, result.video);
       }
       writeRun(dir, result);
