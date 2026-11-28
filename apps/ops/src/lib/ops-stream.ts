@@ -28,6 +28,8 @@ export function useOpsLive(): Live {
  * The browser retries a dropped stream by itself, but gives up for good after an HTTP error: then
  * this opens a new one, waiting longer each time (1 s, 2 s, 4 s … 30 s).
  */
+const RENEW_MS = 5 * 60_000;
+
 export function useOpsStream(queryClient: QueryClient) {
   useEffect(() => {
     if (FIXTURES) return;
@@ -82,8 +84,18 @@ export function useOpsStream(queryClient: QueryClient) {
       });
     };
     connect();
+    // A stream can stay open on a server instance that no longer gets the news (an old revision
+    // after a deploy keeps its connections): it is renewed every few minutes, and read again then.
+    const renew = setInterval(() => {
+      if (stopped || es?.readyState !== EventSource.OPEN) return;
+      es.close();
+      connect();
+      void queryClient.invalidateQueries({ queryKey: ["messages"] }, { cancelRefetch: false });
+      void queryClient.invalidateQueries({ queryKey: ["board-cases"] }, { cancelRefetch: false });
+    }, RENEW_MS);
     return () => {
       stopped = true;
+      clearInterval(renew);
       clearTimeout(flushTimer);
       clearTimeout(retryTimer);
       es?.close();
