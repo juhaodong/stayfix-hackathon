@@ -298,6 +298,12 @@ export class TruthNet {
     return sentence;
   }
 
+  private recent?: Set<string>;
+  private recentSentences(): Set<string> {
+    this.recent ??= new Set((this.opts.saidBefore ?? []).flatMap((t) => t.split(/(?<=[.!?])\s+/u)).map(norm).filter((k) => k.length > 20));
+    return this.recent;
+  }
+
   /** A claim the net would look at, so the caller knows when to read the case again. */
   mayClaim(sentence: string): boolean {
     return !!findClaim(sentence, this.opts.names);
@@ -311,6 +317,8 @@ export class TruthNet {
     if (key && this.emitted.some((e) => norm(e) === key)) return "";
     // "A colleague will answer you here" once is enough: said in a recent reply, it is not said again after the answer.
     if (this.emitted.length && WHO_ANSWERS.test(out) && (this.opts.saidBefore ?? []).some((t) => WHO_ANSWERS.test(t))) return "";
+    // A sentence of a recent reply, word for word, is not said again (the reply's first sentence always stays).
+    if (this.emitted.length && key && this.recentSentences().has(key)) return "";
     if (out.trim()) this.emitted.push(out);
     return out;
   }

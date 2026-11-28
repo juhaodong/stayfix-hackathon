@@ -107,3 +107,4 @@ export * from "./explain.js";
 export * from "./lanes.js";
 export * from "./trace.js";
 export * from "./health.js";
+export * from "./wording.js";
