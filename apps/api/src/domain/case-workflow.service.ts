@@ -437,11 +437,13 @@ export class CaseWorkflowService {
     // the turnover is the new guest's), never one set for after they leave.
     const doorOpen = doorCodeWindowOpen(r, now, tz);
     const door = doorOpen ? await guestDoorCode(em, { id: r.id, unitId: r.unit.id }, now.getTime() < r.checkInAt.getTime() ? r.checkInAt : now) : null;
+    const keybox = doorOpen ? await currentSecret(em, r.unit.id, "keybox", now) : null;
     const wifi = staysNow(r, now) ? await currentSecret(em, r.unit.id, "wifi", now) : null;
     const given = { unitId: r.unit.id, reservationId: r.id, reservationCode: r.externalId, how: "stay" as const, at: now };
     if (door) await noteGivenToStay(em, { ...given, which: "door" });
+    if (keybox) await noteGivenToStay(em, { ...given, which: "keybox" });
     if (wifi) await noteGivenToStay(em, { ...given, which: "wifi" });
-    if (door || wifi) await em.flush();
+    if (door || keybox || wifi) await em.flush();
     return {
       reservation: {
         code: r.externalId,
@@ -452,7 +454,7 @@ export class CaseWorkflowService {
         guests: partyOf(r),
         composition: r.guest.composition,
       },
-      unit: guestUnitOf(r.unit, { wifi, door }),
+      unit: guestUnitOf(r.unit, { wifi, door, keybox }),
       nextArrivalAt: next?.checkInAt.toISOString() ?? null,
       activeCase: open ? await this.guestCaseView(open.id) : null,
       localTime: localTimeLabel(now, tz),
