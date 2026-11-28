@@ -25,7 +25,7 @@ import {
 } from "@stayfix/agents";
 import { FIXIE_MEMBER, GuestChip, type Actor, type DomainEvent, type GuestCaseView, type GuestSafeContext, type Message } from "@stayfix/contracts";
 import type * as C from "@stayfix/contracts";
-import { asksForMoney, dangerBySignals, getPlaybook, playbooks } from "@stayfix/playbook";
+import { asksForMoney, dangerBySignals, getPlaybook, playbooks, stepsApplyBehind } from "@stayfix/playbook";
 import { createUIMessageStream, type ModelMessage, type UIMessageChunk, type UIMessageStreamWriter } from "ai";
 import { AgentsService } from "../agents/agents.service.js";
 import type { DangerReply } from "../domain/case-workflow.service.js";
@@ -918,9 +918,20 @@ export function contextNote(given: GuestSafeContext, history: Message[], extra: 
         id: p.id,
         title: p.title,
         intake: p.intake,
-        selfServe: p.selfServe ?? null,
+        selfServe: p.selfServe && stepsApplyBehind(p, stay.unit.access.door) ? p.selfServe : null,
         ...(followed.skipped ? { selfHelp: `${followed.skipped.line} Offer no steps to try.` } : {}),
         guestComms: p.guestComms,
+        ...(p.answerOnly ? { answerOnly: { how: p.answerOnly.how, fault: p.answerOnly.fault } } : {}),
+        // Fixie settles it alone: no colleague unless the playbook names one.
+        ...(p.settle
+          ? {
+              settle: {
+                changes: p.settle.changes,
+                how: "No colleague and no approval: read stay_times, then change_stay_times in the turn the guest gives a time that fits. If it does not fit, offer the time it allows or to leave the luggage. A colleague only for these:",
+                toPerson: p.settle.toPerson,
+              },
+            }
+          : {}),
         // A danger: the system says the safety message and asks the intake by rule.
         ...(p.danger
           ? {

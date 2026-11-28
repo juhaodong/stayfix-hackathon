@@ -1,5 +1,6 @@
 import type { Playbook } from "../types.js";
 
+/** Behind a smart lock the guest's own code opens the door again: Fixie gives it. A key that is gone needs a person. */
 export const lostKey: Playbook = {
   id: "lost_key",
   title: "Key or card lost",
@@ -7,20 +8,34 @@ export const lostKey: Playbook = {
   category: "access",
   group: "access",
   saying: "I lost the key",
-  ends: ["fixed_confirmed", "handed_to_person"],
+  ends: ["answered", "fixed_confirmed", "handed_to_person"],
   signals: ["lost key", "lost my key", "key card", "schlüssel", "can't find the key"],
   defaultSeverity: "high",
   intake: [
     { key: "inside", question: "Are you inside the apartment right now?", required: true },
     { key: "where_lost", question: "Any idea where it got lost?", required: false },
   ],
-  escalateWhen: [{ kind: "always" }],
+  answers: ["doorCode"],
+  selfServe: {
+    door: ["smart_lock"],
+    fallbackSteps: [
+      "Your door works with your personal code, no key needed: type the code from your stay on the keypad by the door and press the check mark.",
+      "If the keypad stays dark, press any key once to wake it, then type the code again.",
+    ],
+    maxRounds: 1,
+    summary: "Give the guest their own door code again",
+  },
+  escalateWhen: [
+    { kind: "door_lock", is: ["key_box", "physical_key"] },
+    { kind: "self_serve_failed" },
+    { kind: "guest_requests_human" },
+  ],
   tickets: [
     {
       id: "spare_key",
       team: "property_management",
-      title: "Bring spare key to {unit.code}",
-      description: "Guest lost the key. Bring the spare and note the deposit.",
+      title: "Spare key or entry for {unit.code}",
+      description: "The guest lost the key, or their code does not open the door. Bring the spare or let them in; note the deposit for a lost key.",
       // Urgent: without a key the guest cannot get in, like a failed lock.
       priority: "p1",
       // Urgent means within half an hour (TicketsService.changePriority's P1).
@@ -37,7 +52,7 @@ export const lostKey: Playbook = {
       slaMinutes: 24 * 60,
       dueBeforeNextArrivalMinutes: 120,
       scope: "unit",
-      when: { kind: "next_checkin_within", hours: 72 },
+      when: { kind: "door_lock", is: ["key_box", "physical_key"] },
       insuranceNotice: { title: "Notice of a lost key", why: "whenever a lost key means the lock has to be changed" },
     },
   ],
@@ -47,7 +62,10 @@ export const lostKey: Playbook = {
     escalated: "I've asked for someone to bring you a spare key. I'll tell you here as soon as someone is on the way.",
     ticketAcknowledged: "A colleague has taken this on. I'll tell you here when they are on the way with your spare key.",
     etaSet: "They'll be there around {eta}.",
-    resolvedCheck: "Did you get the spare key?",
+    resolvedCheck: "Are you in?",
   },
-  staffTips: ["Lost key fee is in the house rules; mention it kindly, after the guest is in.", "Smart lock units: reset the code instead of sending someone."],
+  staffTips: [
+    "Lost key fee is in the house rules; mention it kindly, after the guest is in.",
+    "Smart lock units: Fixie gives the guest their own code again; what reaches you is a code that does not open.",
+  ],
 };

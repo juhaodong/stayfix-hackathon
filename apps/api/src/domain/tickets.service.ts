@@ -459,6 +459,18 @@ export class TicketsService {
     });
   }
 
+  /** Moves a planned job to another local date and time (a departure cleaning after a changed check-out). */
+  async reschedule(id: string, to: C.LocalSlot, reason: string, actor: C.Actor, uow?: Uow): Promise<C.Ticket> {
+    return this.mutate(id, uow, (t, emit) => {
+      if (!OPEN_TICKET_STATUSES.includes(t.status) || !t.scheduledDate) return;
+      if (t.scheduledDate === to.date && t.scheduledTime === to.time) return;
+      const from = { date: t.scheduledDate, time: t.scheduledTime ?? "" };
+      t.scheduledDate = to.date;
+      t.scheduledTime = to.time;
+      emit(makeEvent("ticket.rescheduled", actor, { ...keys(t), from, to, reason }));
+    });
+  }
+
   async changeScope(id: string, input: C.ChangeTicketScope, actor: C.Actor, uow?: Uow): Promise<C.Ticket> {
     return this.mutate(id, uow, (t, emit) => {
       const from = t.scope;

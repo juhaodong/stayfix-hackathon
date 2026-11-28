@@ -57,27 +57,28 @@ export function CallUs({ phone, className }: { phone: string; className?: string
   );
 }
 
+/** A case the guest is still in: the strip shows only for these. */
+export const openCase = (view: GuestCaseView) => view.stage !== "fixed" && view.stage !== "moved" && view.status !== "resolved" && view.status !== "closed";
+
 /**
- * The case's state in one line under the header: who answers or was asked, then the server's status
- * sentence (or, without one, the headline). One line until tapped, then the whole of it. The accent
- * only when something is asked of the guest (confirming the fix).
+ * The open case under the header, as a slim strip: the server's status sentence (or the headline
+ * without one), one line until tapped, then whole. The accent only when the guest is asked to
+ * confirm the fix.
  */
-export function StatusLine({ view, people, asked }: { view: GuestCaseView; people: string | null; asked: string | null }) {
+export function StatusStrip({ view }: { view: GuestCaseView }) {
   useT();
   const [open, setOpen] = useState(false);
-  const { icon: Icon, title } = headlineOf(view);
+  const { title } = headlineOf(view);
   const confirm = view.stage === "confirm";
-  const text = [people ?? asked, view.guestStatus ?? title].filter(Boolean).join(" · ");
   return (
-    <div role="status" aria-live="polite" className="mt-1">
+    <div role="status" aria-live="polite" className="shrink-0 border-b border-border bg-muted/50">
       <button
         type="button"
         aria-expanded={open}
         onClick={() => setOpen((v) => !v)}
-        className={cn("flex w-full cursor-pointer items-start gap-1.5 text-left text-sm outline-none focus-visible:ring-3 focus-visible:ring-ring/50", confirm ? "text-primary" : "text-foreground")}
+        className={cn("block w-full cursor-pointer px-4 py-2 text-left text-sm leading-5 outline-none focus-visible:ring-3 focus-visible:ring-ring/50", confirm ? "font-medium text-primary" : "text-foreground", open ? "whitespace-normal" : "truncate")}
       >
-        <Icon className={cn("mt-0.5 size-4 shrink-0", confirm ? "text-primary" : "text-muted-foreground")} />
-        <span className={cn("min-w-0 flex-1 leading-5", open ? "whitespace-normal" : "truncate")}>{text}</span>
+        {view.guestStatus ?? title}
       </button>
     </div>
   );

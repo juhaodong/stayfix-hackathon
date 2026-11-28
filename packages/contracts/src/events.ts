@@ -6,6 +6,7 @@ import { DocumentStatus } from "./document.js";
 import { SuggestionStatus } from "./suggestion.js";
 import { Hold } from "./job-phase.js";
 import { Actor, HandoverKind, Priority, TicketScope, TicketStatus } from "./ticket.js";
+import { LocalSlot, StayTimeChange } from "./stay-times.js";
 
 /**
  * Everything that happens is an event. Tickets, cases and conversations change only through
@@ -121,6 +122,8 @@ export const DomainEvent = z.discriminatedUnion("type", [
    * time value: a new time re-arms it. Written by the sweeper as the system.
    */
   z.object({ ...base, type: z.literal("ticket.eta_missed"), ...ticketKeys, eta: z.iso.datetime() }),
+  /** A planned job moved to another local date or time (a departure cleaning after an earlier or later check-out). */
+  z.object({ ...base, type: z.literal("ticket.rescheduled"), ...ticketKeys, from: LocalSlot, to: LocalSlot, reason: z.string() }),
   z.object({
     ...base,
     type: z.literal("ticket.assigned"),
@@ -194,6 +197,8 @@ export const DomainEvent = z.discriminatedUnion("type", [
     to: SuggestionStatus,
   }),
   z.object({ ...base, type: z.literal("reservation.changed"), reservationId: z.string(), change: z.string() }),
+  /** The stay's check-in or check-out moved, local to the apartment. */
+  z.object({ ...base, type: z.literal("reservation.times_changed"), reservationId: z.string(), caseId: z.string(), conversationId: z.string(), change: StayTimeChange, from: LocalSlot, to: LocalSlot }),
   z.object({
     ...base,
     type: z.literal("reservation.relocated"),

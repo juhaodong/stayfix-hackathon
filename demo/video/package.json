@@ -1,0 +1,21 @@
+{
+  "name": "@stayfix/demo-video",
+  "private": true,
+  "type": "module",
+  "description": "The two-minute demo video: recorded takes, Gradium narration, Remotion edit.",
+  "scripts": {
+    "video": "bash render.sh",
+    "studio": "remotion studio edit/index.ts"
+  },
+  "dependencies": {
+    "@fontsource-variable/geist": "5.3.0",
+    "@remotion/cli": "4.0.536",
+    "qrcode-generator": "2.0.4",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "remotion": "4.0.536"
+  },
+  "devDependencies": {
+    "@types/react": "^19.2.0"
+  }
+}

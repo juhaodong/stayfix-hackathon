@@ -9,7 +9,9 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react
 import { Bubble, LiveBubble, speakerOf, StoredBubble, Thinking } from "@/components/bubbles";
 import { TalkButton, TalkLevel, TalkLine } from "@/components/hold-to-talk";
 import { CallButton, CallRecord, CallScreen, callsIn } from "@/components/call-screen";
-import { CallUs, StatusLine } from "@/components/case-status";
+import { CallUs, openCase, StatusStrip } from "@/components/case-status";
+import { FixieMark } from "@stayfix/ui/compound/brand";
+import { PersonAvatar } from "@stayfix/ui/compound/person-avatar";
 import { PinnedVisit, QuickReplies } from "@/components/visit";
 import { NobodyHere } from "@/components/nobody-here";
 import { OnTheWay } from "@/components/on-the-way";
@@ -27,7 +29,7 @@ import { useGuestConversation } from "@/lib/use-guest-conversation";
 import { useHoldToTalk } from "@/lib/use-hold-to-talk";
 
 export const Route = createFileRoute("/chat")({
-  validateSearch: (s: Record<string, unknown>): { call?: 1 } => (s.call ? { call: 1 } : {}),
+  validateSearch: (s: Record<string, unknown>): { call?: 1; write?: 1 } => ({ ...(s.call ? { call: 1 as const } : {}), ...(s.write ? { write: 1 as const } : {}) }),
   component: ChatPage,
 });
 
@@ -91,7 +93,7 @@ function Chat({ session }: { session: GuestSession }) {
   const phone = useCall(session.conversationId);
   const { data: callsOn } = useQuery(callsQuery);
   // "Call" on the reservation page lands here with `?call=1`: the call starts once calls are known to work.
-  const { call: callAsked } = Route.useSearch();
+  const { call: callAsked, write: writeAsked } = Route.useSearch();
   const navigate = useNavigate({ from: "/chat" });
   const startCall = phone.start;
   useEffect(() => {
@@ -128,6 +130,12 @@ function Chat({ session }: { session: GuestSession }) {
     // A keyboard user goes on in the box; on a phone the keyboard stays closed so send is in reach.
     if (byKeyboard) requestAnimationFrame(() => field.current?.focus());
   }, draft);
+  // "Message us" on the reservation page lands here with `?write=1`: straight into the box.
+  useEffect(() => {
+    if (!writeAsked) return;
+    field.current?.focus();
+    void navigate({ search: {}, replace: true });
+  }, [writeAsked, navigate]);
   const talking = talk.state.phase !== "idle";
   // While held, the box shows what is typed and then the words as they are heard (read only); it stays in
   // place so a phone keyboard that is open does not close and move the bar under the finger.
@@ -231,6 +239,8 @@ function Chat({ session }: { session: GuestSession }) {
 
   // Who does what in the group, by first name: a colleague's label says their role.
   const roles = new Map((c.caseView?.group?.members ?? []).filter((m) => m.side === "team").map((m) => [m.name, m.role] as const));
+  // A colleague holding the chat is who the guest talks to; else Fixie.
+  const answering = c.presence.mode !== "agent" ? (c.presence.people[0] ?? null) : null;
   // One list in time order; a label above a bubble only when the speaker changes.
   type Row = { at: string; key: string; speaker: string | null; render: (labelled: boolean) => React.ReactNode };
   const rows: Row[] = [
@@ -298,26 +308,17 @@ function Chat({ session }: { session: GuestSession }) {
 
   return (
     <div className="flex h-full flex-col">
-      <header className="flex items-center gap-3 px-4 pt-3 pb-2">
-        {/* Who is with the guest is said in the thread (the joined line, the name on each message); who was asked, here. */}
+      <header className="flex items-center gap-3 border-b border-border px-4 py-2.5">
+        {answering ? <PersonAvatar name={answering} className="size-10" /> : <FixieMark className="size-10" />}
         <div className="min-w-0 flex-1">
-          <h1 className="flex items-center gap-2 truncate text-base leading-tight font-semibold">
-            {t("tab.messages")}
-            <span className="flex items-center gap-1.5 text-sm font-normal text-muted-foreground">
-              · <span aria-hidden className="size-2 rounded-full bg-foreground" style={channel.accent ? { backgroundColor: channel.accent } : undefined} />
-              {t("msg.via", { channel: channel.name })}
-            </span>
+          <h1 className="truncate text-base leading-tight font-semibold">
+            {answering ? `${answering}${roles.get(answering) ? ` · ${t(`role.${roles.get(answering)}` as Key)}` : ""}` : t("fixie.name")}
           </h1>
-          {c.caseView?.group?.name && <p className="mt-0.5 truncate text-sm text-muted-foreground">{c.caseView.group.name}</p>}
-          {c.caseView ? (
-            <StatusLine view={c.caseView} people={c.presence.mode !== "agent" && c.presence.people.length ? t("presence.answering", { names: joinNames(c.presence.people) }) : null} asked={askedLine} />
-          ) : (
-            askedLine && <p className="mt-0.5 truncate text-sm text-muted-foreground animate-in fade-in">{askedLine}</p>
-          )}
+          <p className="mt-0.5 truncate text-sm text-muted-foreground">{answering ? t("header.answering") : (askedLine ?? t("header.fixie"))}</p>
         </div>
-        {/* One way to call: the urgent number while the case gives one, else Fixie. */}
-        {c.caseView?.callUs ? <CallUs phone={c.caseView.callUs} className="self-start" /> : callsOn && <CallButton call={phone} />}
+        {c.caseView?.callUs ? <CallUs phone={c.caseView.callUs} /> : callsOn && <CallButton call={phone} />}
       </header>
+      {c.caseView && openCase(c.caseView) && <StatusStrip view={c.caseView} />}
       <CallScreen call={phone} />
       {/* The stream has been down for a moment: what is shown stays, said to be from then; it goes once
           the conversation is current again. One behaviour with the Stay screen's line. */}
@@ -358,7 +359,6 @@ function Chat({ session }: { session: GuestSession }) {
         {waiting.map((r) => r.render(labelled(r.speaker)))}
         {/* A queued message's reply is on its way (it arrives as a stored message). */}
         {!c.busy && (awaited || (box.sending && queued.some((q) => q.state === "stored"))) && <Thinking label={t("thinking")} />}
-        {c.handedOff && !c.busy && <p className="text-center text-sm text-muted-foreground">{t("handedOff")}</p>}
       </Thread>
 
       <div className="bg-background px-6 pt-2 pb-4">

@@ -1,6 +1,6 @@
 import type { EntityManager } from "@mikro-orm/postgresql";
 import type * as C from "@stayfix/contracts";
-import { ReservationSchema, TicketSchema, type Reservation } from "../entities/index.js";
+import { ReservationSchema, TicketSchema, type Reservation, type Ticket } from "../entities/index.js";
 import { NO_NIGHTS, isOff } from "./stays.js";
 
 /** The latest a late check-out goes, and the earliest an early check-in starts, in an empty flat. */
@@ -11,43 +11,55 @@ const CLEANING_MIN = 150;
 /** An extra hour at least, or it is not worth offering. */
 const MIN_GAIN_MIN = 60;
 
-const minutes = (hhmm: string) => Number(hhmm.slice(0, 2)) * 60 + Number(hhmm.slice(3, 5));
-const clock = (m: number) => `${String(Math.floor(m / 60)).padStart(2, "0")}:${String(m % 60).padStart(2, "0")}`;
+export const minutes = (hhmm: string) => Number(hhmm.slice(0, 2)) * 60 + Number(hhmm.slice(3, 5));
+export const clock = (m: number) => `${String(Math.floor(m / 60)).padStart(2, "0")}:${String(m % 60).padStart(2, "0")}`;
 const DAY_MS = 86_400_000;
 
 type Unit = Reservation["unit"];
 
-async function cleaningOn(em: EntityManager, unit: Unit, date: string): Promise<string | null> {
-  const job = await em.findOne(
+/** The apartment's first planned cleaning that day, not cancelled. */
+export async function cleaningJobOn(em: EntityManager, unit: Unit, date: string): Promise<Ticket | null> {
+  return em.findOne(
     TicketSchema,
     { scope: { unitId: unit.id }, department: "housekeeping", scheduledDate: date, scheduledTime: { $ne: null }, status: { $ne: "cancelled" } },
     { orderBy: { scheduledTime: "asc" } },
   );
-  return job?.scheduledTime ?? null;
 }
 
-async function lateCheckOut(em: EntityManager, r: Reservation): Promise<C.GuestExtraOffer> {
+/** The latest the guest may stay on the departure day, and the cleaning that rules a later time out. */
+export async function latestCheckOut(em: EntityManager, r: Reservation): Promise<{ until: string; cleaningAt: string | null }> {
   const next = await em.findOne(ReservationSchema, { unit: r.unit.id, arrivalDate: r.departureDate, id: { $ne: r.id }, lifecycleState: { $nin: NO_NIGHTS } });
-  const cleaning = await cleaningOn(em, r.unit, r.departureDate);
+  const cleaning = (await cleaningJobOn(em, r.unit, r.departureDate))?.scheduledTime ?? null;
   let until = minutes(LATEST_CHECK_OUT);
   if (next) {
     until = Math.min(until, minutes(next.checkInTime) - CLEANING_MIN);
     if (cleaning) until = Math.min(until, minutes(cleaning));
   }
-  const ok = until - minutes(r.checkOutTime) >= MIN_GAIN_MIN;
-  return { at: ok ? clock(until) : null, cleaningAt: ok ? null : (cleaning ?? (next ? clock(minutes(next.checkInTime) - CLEANING_MIN) : null)) };
+  return { until: clock(Math.max(until, minutes(r.checkOutTime))), cleaningAt: cleaning ?? (next ? clock(minutes(next.checkInTime) - CLEANING_MIN) : null) };
 }
 
-async function earlyCheckIn(em: EntityManager, r: Reservation): Promise<C.GuestExtraOffer> {
+/** The earliest the guest may arrive on the arrival day, and the cleaning that rules an earlier time out. */
+export async function earliestCheckIn(em: EntityManager, r: Reservation): Promise<{ from: string; cleaningAt: string | null }> {
   const before = await em.findOne(ReservationSchema, { unit: r.unit.id, departureDate: r.arrivalDate, id: { $ne: r.id }, lifecycleState: { $nin: NO_NIGHTS } });
   let from = minutes(EARLIEST_CHECK_IN);
   let cleaningAt: string | null = null;
   if (before) {
-    cleaningAt = (await cleaningOn(em, r.unit, r.arrivalDate)) ?? before.checkOutTime;
+    cleaningAt = (await cleaningJobOn(em, r.unit, r.arrivalDate))?.scheduledTime ?? before.checkOutTime;
     from = Math.max(from, minutes(cleaningAt) + CLEANING_MIN);
   }
-  const ok = minutes(r.checkInTime) - from >= MIN_GAIN_MIN;
-  return { at: ok ? clock(from) : null, cleaningAt: ok ? null : cleaningAt };
+  return { from: clock(Math.min(from, minutes(r.checkInTime))), cleaningAt };
+}
+
+async function lateCheckOut(em: EntityManager, r: Reservation): Promise<C.GuestExtraOffer> {
+  const { until, cleaningAt } = await latestCheckOut(em, r);
+  const ok = minutes(until) - minutes(r.checkOutTime) >= MIN_GAIN_MIN;
+  return { at: ok ? until : null, cleaningAt: ok ? null : cleaningAt };
+}
+
+async function earlyCheckIn(em: EntityManager, r: Reservation): Promise<C.GuestExtraOffer> {
+  const { from, cleaningAt } = await earliestCheckIn(em, r);
+  const ok = minutes(r.checkInTime) - minutes(from) >= MIN_GAIN_MIN;
+  return { at: ok ? from : null, cleaningAt: ok ? null : cleaningAt };
 }
 
 /** The booking for the guest's reservation page; early check-in and late check-out checked against the plan. */

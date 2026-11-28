@@ -1,0 +1,28 @@
+{
+  "title": "Transparency, clarity, context: that is how we broke the problem down. We start with context.",
+  "access": "For every apartment, StayFix knows how a guest gets in, step by step,",
+  "plan": "the floor plan, with every appliance on it,",
+  "files": "and the manuals that Fixie, our AI concierge, may use.",
+  "guide": "Anna arrives at Loft 31. Her code and check-in guide are right in her app.",
+  "door": "In the courtyard, Fixie tells her which door to take.",
+  "boiler": "Inside, there's no hot water. Fixie shows her the boiler on the floor plan and how to reset an F.28.",
+  "call": "Or she just calls.",
+  "person": "The reset doesn't help. Fixie opens a repair job, and Anna asks for a person.",
+  "alert": "On the other side, Lena from guest support gets an alert.",
+  "group": "The case group is the shared record for everyone on the case.",
+  "assign": "Lena books the technician,",
+  "accept": "and he accepts the job on his phone.",
+  "omw": "Anna sees every update live, even the technician on his way.",
+  "held": "On site: the ignition electrode is broken, and the part arrives on Monday.",
+  "shower": "Fixie searches the web and offers Anna a pool nearby to shower.",
+  "refund": "When she asks for money back, Fixie suggests thirty euros, within Lena's limit.",
+  "approved": "One click, and Anna has it in writing.",
+  "board": "Every job sits on one board, in lanes or on the map.",
+  "learn": "From closed cases, Fixie proposes better playbooks. A person decides.",
+  "grid": "AI guests play every situation in the challenge pack in parallel, and a judge grades each run.",
+  "qr": "StayFix is live today. Scan a code and try it.",
+  "callGuest": {
+    "voice": "guest",
+    "text": "Hi Fixie. I held the flame button, but it still shows F twenty-eight, and the water is cold."
+  }
+}
