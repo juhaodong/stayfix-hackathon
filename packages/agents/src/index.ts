@@ -20,6 +20,7 @@ export { CHIP_MEANING, answerOf, answerToMovedQuestion, classify, MOVED_QUESTION
 export * from "./truth.js";
 export { followedRules } from "./rules-followed.js";
 export { guestWordsForCase } from "./case-words.js";
+export * from "./tools/outside-world/index.js";
 export { intakeState, nextIntakeQuestion, type IntakeState, type Said } from "./intake.js";
 
 export const DEFAULT_MODEL = "anthropic/claude-opus-5-5";
