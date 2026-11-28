@@ -225,6 +225,7 @@ const EXTERNAL_EVENTS: ReadonlySet<DomainEvent["type"]> = new Set<DomainEvent["t
   "ticket.eta_set",
   "ticket.eta_missed",
   "ticket.due_set",
+  "ticket.rescheduled",
   "ticket.sla_breached",
   "ticket.assigned",
   "ticket.comment",

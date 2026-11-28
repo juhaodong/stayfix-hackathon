@@ -12,10 +12,13 @@ import { EventBus, makeEvent, type Uow } from "./event-bus.js";
 import { cleaningJobOn, clock, earliestCheckIn, latestCheckOut, minutes } from "./guest-booking.js";
 import { UNIT_PLACE, resolvedOf, unitTimeZone } from "./places.js";
 import { isOff, localInstant } from "./stays.js";
+import { clockTime } from "./time.js";
 import { TicketsService } from "./tickets.service.js";
 
 /** Earlier than this before now still counts as "now" (the guest says "I'm leaving now"). */
 const NOW_SLACK_MS = 15 * 60_000;
+const CONFIRM_WITHIN_MS = 60 * 60_000;
+const CODE_GRACE_MS = 60 * 60_000;
 const HHMM = /^([01]\d|2[0-3]):[0-5]\d$/;
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
 const CHANGES: C.StayTimeChange[] = ["early_check_out", "late_check_out", "early_check_in"];
@@ -41,7 +44,7 @@ export class StayTimesService {
     return this.read(em, r, at);
   }
 
-  async change(conversationId: string, input: { change: C.StayTimeChange; date?: string; time: string }, actor: C.Actor, at = new Date()): Promise<C.StayTimesResult> {
+  async change(conversationId: string, input: { change: C.StayTimeChange; date?: string; time: string; confirmed?: boolean }, actor: C.Actor, at = new Date()): Promise<C.StayTimesResult> {
     return this.bus.run(async (uow) => {
       const { em } = uow;
       const r = await this.reservationOf(em, conversationId, true);
@@ -59,6 +62,7 @@ export class StayTimesService {
       const tz = unitTimeZone(r.unit);
       const allowed = await this.read(em, r, at);
       let cleaning: string | null = null;
+      let codesUntil: Date | null = null;
       const from = { checkIn: { date: r.arrivalDate, time: r.checkInTime }, checkOut: { date: r.departureDate, time: r.checkOutTime } };
 
       if (input.change === "early_check_out") {
@@ -68,11 +72,17 @@ export class StayTimesService {
         if (at.getTime() < r.checkInAt.getTime()) return no("the stay has not started yet; changes before arrival go through the booking platform.");
         if (leaveAt.getTime() >= r.checkOutAt.getTime()) return no(`that is not earlier than the booked check-out (${r.departureDate} ${r.checkOutTime}).`);
         if (leaveAt.getTime() < at.getTime() - NOW_SLACK_MS || date < r.arrivalDate) return no("that time has already passed.");
+        // The stay ends with no way back for Fixie: another day, or within the hour, only on the guest's yes to this exact time.
+        if ((date !== r.departureDate || leaveAt.getTime() - at.getTime() < CONFIRM_WITHIN_MS) && !input.confirmed) {
+          return { changed: false, reason: "The guest has not confirmed this date and time yet.", confirm: true, guestMessage: fill(lines.confirm ?? lines.confirmed, { date: dayLabel(date), time: input.time }) };
+        }
         cleaning = await this.moveCleaning(em, r, { date, time: input.time }, "Moved with the guest's earlier check-out", actor, uow);
         r.departureDate = date;
         r.checkOutTime = input.time;
+        // The door keeps opening a while after the new time (loading the car, a forgotten charger), never past the booking.
+        codesUntil = new Date(Math.min(r.checkOutAt.getTime(), leaveAt.getTime() + CODE_GRACE_MS));
         r.checkOutAt = leaveAt;
-        await moveGuestCodes(em, r.id, { until: leaveAt }, at);
+        await moveGuestCodes(em, r.id, { until: codesUntil }, at);
       } else if (input.change === "late_check_out") {
         if (allowed.latestCheckOut === null) return no("the stay has already ended.");
         if (input.date !== undefined && input.date !== r.departureDate) return no("a later check-out is on the departure day only; staying another night is a new booking.");
@@ -102,7 +112,7 @@ export class StayTimesService {
       const slot = input.change === "early_check_in" ? "checkIn" : "checkOut";
       uow.emit(makeEvent("reservation.times_changed", actor, { reservationId: r.id, caseId: kase.id, conversationId, change: input.change, from: from[slot], to: to[slot] }));
       await em.flush();
-      const said = this.guestLines(playbook, r, to[slot], slot);
+      const said = this.guestLines(playbook, r, to[slot], slot, clockTime(codesUntil ?? r.checkOutAt, tz));
       const first = r.guest.firstName || "The guest";
       const what = `${TOPIC[input.change]}: Fixie moved ${first}'s ${slot === "checkIn" ? "check-in" : "check-out"} from ${from[slot].date} ${from[slot].time} to ${to[slot].date} ${to[slot].time}, within the plan.`;
       await this.conversations.post(conversationId, { role: "agent", text: [what, cleaning].filter(Boolean).join(" "), audience: "team", author: FIXIE_MEMBER }, actor, uow);
@@ -141,11 +151,11 @@ export class StayTimesService {
     return open ?? this.cases.open({ conversationId, playbookId: playbook.id, summary: TOPIC[change] }, actor, uow);
   }
 
-  private guestLines(playbook: Playbook, r: Reservation, slot: C.LocalSlot, which: "checkIn" | "checkOut"): string {
+  private guestLines(playbook: Playbook, r: Reservation, slot: C.LocalSlot, which: "checkIn" | "checkOut", codeUntil: string): string {
     const lines = playbook.settle!.guestLines;
     const confirmed = fill(lines.confirmed, { date: dayLabel(slot.date), time: slot.time, what: which === "checkIn" ? "check-in" : "check-out" });
     const leaving = lines.leaving?.[doorKindOf(r)];
-    return leaving && which === "checkOut" ? `${confirmed} ${fill(leaving, { time: slot.time })}` : confirmed;
+    return leaving && which === "checkOut" ? `${confirmed} ${fill(leaving, { time: slot.time, codeUntil })}` : confirmed;
   }
 
   private async reservationOf(em: EntityManager, conversationId: string, lock = false): Promise<Reservation> {

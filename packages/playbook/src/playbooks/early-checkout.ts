@@ -18,8 +18,9 @@ export const earlyCheckout: Playbook = {
     guestLines: {
       confirmed: "Done: your check-out is now {date} at {time}.",
       notPossible: "I can't move your check-out to that time: {reason}",
+      confirm: "Just to be sure: you'd like to check out on {date} at {time}? Your stay then ends at that time.",
       leaving: {
-        smart_lock: "When you leave, pull the door shut behind you: it locks by itself. Your code stops working at {time}.",
+        smart_lock: "When you leave, pull the door shut behind you: it locks by itself. Your code keeps working until {codeUntil}.",
         key_box: "When you leave, lock the door and put the keys back in the key box, then close it.",
         physical_key: "When you leave, lock the door and leave the keys where your check-in instructions say.",
       },
