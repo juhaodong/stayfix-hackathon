@@ -16,10 +16,21 @@ export class ApiError extends Error {
   constructor(
     readonly status: number,
     message: string,
+    /** The api's own words from its error body (`{ error: { message } }`), when it sent them. */
+    readonly said: string | null = null,
   ) {
     super(message);
   }
 }
+
+const saidIn = (body: string): string | null => {
+  try {
+    const m = (JSON.parse(body) as { error?: { message?: unknown } }).error?.message;
+    return typeof m === "string" ? m : null;
+  } catch {
+    return null;
+  }
+};
 
 /** Not reached, or a 5xx: may pass next time. A 404 (nobody lives in the apartment) is an answer. */
 export const isUnreachable = (e: unknown) => e instanceof ApiError && (e.status === 0 || e.status >= 500);
@@ -35,6 +46,9 @@ export async function api<T>(path: string, init?: RequestInit): Promise<T> {
   }).catch(() => {
     throw new ApiError(0, "0 not reached");
   });
-  if (!res.ok) throw new ApiError(res.status, `${res.status} ${await res.text().catch(() => "")}`);
+  if (!res.ok) {
+    const body = await res.text().catch(() => "");
+    throw new ApiError(res.status, `${res.status} ${body}`, saidIn(body));
+  }
   return (await res.json()) as T;
 }

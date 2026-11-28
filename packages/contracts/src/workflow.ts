@@ -143,10 +143,11 @@ const Point = z.object({ lat: z.number(), lng: z.number() });
  * The person on their way to the guest: only after they tapped "On my way" for the job the guest waits for,
  * until they start the work, the job is cancelled, done or given to someone else, or the time runs out
  * (`ON_THE_WAY_AFTER_MS`, `ON_THE_WAY_MAX_MS`); only while they share their location and the position is recent.
- * First name and role, never a team. Not stored anywhere for the guest.
+ * Role, and first name when they are a person rather than a partner company; never a team or company.
+ * Not stored anywhere for the guest.
  */
 export const GuestOnTheWay = z.object({
-  firstName: z.string(),
+  firstName: z.string().nullable(),
   role: GuestRole,
   position: Point,
   /** The apartment's building. */

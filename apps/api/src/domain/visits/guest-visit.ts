@@ -12,7 +12,8 @@ export function guestIsIn(t: Pick<Ticket, "scope">, unit: { id: string; building
 }
 
 /** How the guest reads who comes: a company by its name, a colleague by first name. */
-export const visitorName = (p: Pick<Person, "name" | "type">) => (p.type === "Employee" ? p.name.split(" ")[0]! : p.name);
+/** What the guest may call a visitor: a colleague's first name; a partner company goes by its role. */
+export const visitorName = (p: Pick<Person, "name" | "type">): string | null => (p.type === "Employee" ? p.name.split(" ")[0]! : null);
 
 /** The visit pinned on the guest's chat: booked with them while they stay in the job's apartment. */
 export async function guestVisitOf(em: EntityManager, caseId: string): Promise<C.GuestVisit | null> {
@@ -21,7 +22,7 @@ export async function guestVisitOf(em: EntityManager, caseId: string): Promise<C
   if (!a?.start || !a.end || !t || !guestIsIn(t, a.case?.reservation?.unit as never)) return null;
   const unit = await loadUnit(em, a.case!.reservation!.unit.id);
   const tz = unit ? unitTimeZone(unit) : "Europe/Berlin";
-  return { start: a.start.toISOString(), end: a.end.toISOString(), when: visitWhen(a.start, a.end, tz), firstName: a.person ? visitorName(a.person) : "Someone", role: ROLE[t.team], what: doesWhat(getPlaybook(a.case?.playbookId)?.tickets.find((x) => x.id === t.playbookStep)?.name ?? null, ROLE[t.team]), entry: a.entry ?? null };
+  return { start: a.start.toISOString(), end: a.end.toISOString(), when: visitWhen(a.start, a.end, tz), firstName: a.person ? visitorName(a.person) : null, role: ROLE[t.team], what: doesWhat(getPlaybook(a.case?.playbookId)?.tickets.find((x) => x.id === t.playbookStep)?.name ?? null, ROLE[t.team]), entry: a.entry ?? null };
 }
 
 /**
