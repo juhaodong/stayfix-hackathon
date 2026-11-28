@@ -15,6 +15,14 @@ describe("the desktop's QR code", () => {
     expect(() => c.redeem({ code })).toThrow(NotFoundException);
   });
 
+  it("keeps one live code per conversation: a new one replaces the last", async () => {
+    const c = controller();
+    const first = await c.handoff("cnv-000000000001");
+    const second = await c.handoff("cnv-000000000001");
+    expect(() => c.redeem({ code: first.code })).toThrow(NotFoundException);
+    expect(c.redeem({ code: second.code })).toEqual({ reservationId: "rsv-000000000001" });
+  });
+
   it("a code nobody made, or one past its ten minutes, opens nothing", async () => {
     const c = controller();
     expect(() => c.redeem({ code: "AAAAAAAAAA" })).toThrow(NotFoundException);
