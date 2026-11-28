@@ -15,7 +15,7 @@ import { PrimaryButton, QuietButton } from "@/components/shell/buttons";
 import { Status, type StatusTone } from "@/components/shell/status";
 import { useCaseCommand } from "@/components/ticket/commands";
 import { ME } from "@/lib/api";
-import { clock, firstName, TEAM_LABEL } from "@/lib/format";
+import { clock, firstName, quoteLine, TEAM_LABEL } from "@/lib/format";
 import { usePanel } from "@/lib/panel";
 import { messagesQuery } from "@/lib/queries";
 
@@ -139,7 +139,7 @@ function Brief({ d }: { d: PanelCase }) {
         {guest && (
           <>
             <dt className="text-muted-foreground">{guest} knows</dt>
-            <dd className="m-0">{told ? <>“{told.text}” <span className="text-muted-foreground">· {clock(told.createdAt)}</span></> : <span className="text-muted-foreground">Nothing from us yet.</span>}</dd>
+            <dd className="m-0">{told ? <>“{quoteLine(told.text)}” <span className="text-muted-foreground">· {clock(told.createdAt)}</span></> : <span className="text-muted-foreground">Nothing from us yet.</span>}</dd>
           </>
         )}
         {d.subtitle && (
@@ -216,7 +216,7 @@ function Timeline({ updates, messages, guest, next }: { updates: GroupEvent[]; m
             {e.text !== e.job?.phase.label && <span className="block text-sm text-muted-foreground">{e.text}</span>}
             {saw && (
               <span className="block text-sm text-muted-foreground">
-                {guest} saw: “{saw.guestText ?? saw.text}”
+                {guest} saw: “{quoteLine(saw.guestText ?? saw.text)}”
               </span>
             )}
           </li>

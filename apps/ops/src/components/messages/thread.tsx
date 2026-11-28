@@ -16,7 +16,7 @@ import { FADE_TOP, SCROLL } from "@/components/shell/panel";
 import { API_URL, ME } from "@/lib/api";
 import type { Outgoing } from "@/lib/compose";
 import { chatLines } from "@/lib/chat-lines";
-import { clock, firstName, languageName } from "@/lib/format";
+import { clock, firstName, languageName, quoteLine } from "@/lib/format";
 
 import { pairUpdates } from "./pair-updates";
 
@@ -425,7 +425,7 @@ function JobLine({ e, guest, told, onJob }: { e: GroupEvent; guest: string | nul
         </span>
         {told && (
           <span className="mt-0.5 text-sm text-muted-foreground">
-            {guest ?? "The guest"} sees: “{told.guestText ?? told.text}”
+            {guest ?? "The guest"} sees: “{quoteLine(told.guestText ?? told.text)}”
           </span>
         )}
       </span>
