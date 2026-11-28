@@ -9,7 +9,7 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react
 import { Bubble, LiveBubble, speakerOf, StoredBubble, Thinking } from "@/components/bubbles";
 import { TalkButton, TalkLevel, TalkLine } from "@/components/hold-to-talk";
 import { CallButton, CallRecord, CallScreen, callsIn } from "@/components/call-screen";
-import { CaseStatus } from "@/components/case-status";
+import { CallUs, StatusLine } from "@/components/case-status";
 import { PinnedVisit, QuickReplies } from "@/components/visit";
 import { NobodyHere } from "@/components/nobody-here";
 import { OnTheWay } from "@/components/on-the-way";
@@ -158,12 +158,10 @@ function Chat({ session }: { session: GuestSession }) {
   // A message on its way counts too (it is stored a moment later).
   for (const m of c.inFlight) if (m.role === "user") for (const p of m.parts) if (p.type === "text" && p.text.trim()) said.add(p.text.trim().toLowerCase());
   for (const q of queued) if (q.text) said.add(q.text.toLowerCase());
-  const shown = visible.map((m) => m.text);
-  // Fixie's newest message (the reply on its way first): when it carries the status line, the strip leaves it out.
+  // Fixie's reply on its way.
   const streaming = c.inFlight.findLast((m) => m.role === "assistant");
   // Until the reply's first words arrive (the api waits for the guest to stop typing), "Thinking…".
   const replyStarted = !!streaming?.parts.some((p) => p.type === "text" && p.text.trim());
-  const fixieSaid = streaming ? streaming.parts.flatMap((p) => (p.type === "text" ? [p.text] : [])).join("") : (thread.findLast((m) => m.role === "agent" && !m.internal)?.text ?? null);
   // Asking for news is offered once per case: the strip above carries the news, and the question
   // asked again would only get the same answer.
   const openedAt = c.caseView?.openedAt ?? null;
@@ -310,19 +308,21 @@ function Chat({ session }: { session: GuestSession }) {
               {t("msg.via", { channel: channel.name })}
             </span>
           </h1>
-          {(c.caseView?.group?.name || askedLine) && (
-            <p className="mt-0.5 truncate text-sm text-muted-foreground animate-in fade-in">{[c.caseView?.group?.name, askedLine].filter(Boolean).join(" · ")}</p>
+          {c.caseView?.group?.name && <p className="mt-0.5 truncate text-sm text-muted-foreground">{c.caseView.group.name}</p>}
+          {c.caseView ? (
+            <StatusLine view={c.caseView} people={c.presence.people.length ? t("presence.answering", { names: joinNames(c.presence.people) }) : null} asked={askedLine} />
+          ) : (
+            askedLine && <p className="mt-0.5 truncate text-sm text-muted-foreground animate-in fade-in">{askedLine}</p>
           )}
         </div>
-        {/* One way to call: the urgent number when the case gives one (on the status line), else Fixie. */}
-        {callsOn && !c.caseView?.callUs && <CallButton call={phone} />}
+        {/* One way to call: the urgent number while the case gives one, else Fixie. */}
+        {c.caseView?.callUs ? <CallUs phone={c.caseView.callUs} className="self-start" /> : callsOn && <CallButton call={phone} />}
       </header>
       <CallScreen call={phone} />
       {/* The stream has been down for a moment: what is shown stays, said to be from then; it goes once
           the conversation is current again. One behaviour with the Stay screen's line. */}
       {c.staleSince && <StaleLine since={c.staleSince} className="flex shrink-0 items-start gap-2 px-6 pb-4 text-sm text-warning" />}
 
-      {c.caseView && <CaseStatus view={c.caseView} shown={shown} fixieSaid={fixieSaid} />}
       {/* The visit booked with the guest, pinned; "Change the time" asks Fixie for other times. */}
       {c.caseView?.visit && (
         <PinnedVisit
