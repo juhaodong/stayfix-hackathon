@@ -257,8 +257,8 @@ export class TruthNet {
   }
 
   /**
-   * A colleague pulled in who has not written yet is not "handling it" and does not "have your request":
-   * while nobody accepted, that claim says it is with the team and untaken, else "will answer you here".
+   * A colleague pulled in who has not written to the guest yet is not named: "<name> is handling it",
+   * "<name> has your request" and "<name> will answer" become the team's line (untaken while nobody accepted).
    */
   private fixPending(sentence: string): string {
     for (const name of this.opts.pending ?? []) {
@@ -268,13 +268,13 @@ export class TruthNet {
         "iu",
       );
       const answers = new RegExp(`${L}${n}(?:\\s+from\\s+our\\s+team|\\s+aus\\s+unserem\\s+team)?\\s+(?:will|is\\s+going\\s+to)\\s+(?:answer|reply|respond|get\\s+back)[^.!?]*[.!?]?`, "iu");
-      const m = re.exec(sentence) ?? (this.active ? answers.exec(sentence) : null);
+      const m = re.exec(sentence) ?? answers.exec(sentence);
       if (!m) continue;
       this.fired++;
       const lang = this.opts.lang ?? languageOf(sentence);
       const line = this.active
         ? ({ de: "Ihre Anfrage liegt bei unserem Team; noch hat sie niemand übernommen. Eine Kollegin oder ein Kollege antwortet Ihnen hier." }[lang as "de"] ?? "Your request is with our team; nobody has taken it yet. A colleague will answer you here.")
-        : ({ de: `${name} aus unserem Team antwortet Ihnen hier.` }[lang as "de"] ?? `${name} from our team will answer you here.`);
+        : ({ de: "Eine Kollegin oder ein Kollege aus unserem Team antwortet Ihnen hier." }[lang as "de"] ?? "A colleague from our team will answer you here.");
       return sentence.slice(0, m.index) + line + sentence.slice(m.index + m[0].length);
     }
     return sentence;

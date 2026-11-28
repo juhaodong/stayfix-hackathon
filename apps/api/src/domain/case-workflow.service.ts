@@ -392,7 +392,10 @@ export class CaseWorkflowService {
     if (open.length <= 1) return open[0] ? this.cases.get(open[0].id) : null;
     const asked = await this.askedFixedCaseOf(conversationId, em);
     const danger = open.find((c) => isDanger(c.playbookId));
-    return this.cases.get((asked ?? danger ?? open[0]!).id);
+    if (asked ?? danger) return this.cases.get((asked ?? danger)!.id);
+    const said = (await this.lastGuestText(conversationId)) ?? "";
+    const named = open.filter((c) => c.playbookId && c.playbookId !== FALLBACK_PLAYBOOK_ID && matchedWords(playbookFor(c.playbookId), said).length);
+    return this.cases.get((named.length === 1 ? named[0]! : open[0]!).id);
   }
 
   /**
@@ -411,7 +414,21 @@ export class CaseWorkflowService {
     // A danger at its own confirm stage was marked done and asked (its status line asks, whatever was said
     // since, "Still waiting" included): the guest's word answers it.
     const dangerAsked = danger && (await this.guestCaseView(danger.id)).stage === "confirm" ? danger : null;
-    const target = asked ?? (danger ? dangerAsked : (open[0] ?? null));
+    let target = asked ?? (danger ? dangerAsked : (open[0] ?? null));
+    // Two ordinary problems open: the one asked about, else the one at its confirm stage, else the one the
+    // guest's words name; still unclear, nothing closes and Fixie asks which.
+    if (!asked && !danger && open.length > 1) {
+      const views = await Promise.all(open.map(async (c) => ({ c, view: await this.guestCaseView(c.id) })));
+      const atConfirm = views.filter((v) => v.view.stage === "confirm");
+      const said = (await this.lastGuestText(conversationId)) ?? "";
+      const named = open.filter((c) => c.playbookId && c.playbookId !== FALLBACK_PLAYBOOK_ID && matchedWords(getPlaybook(c.playbookId) ?? playbookFor(c.playbookId), said).length);
+      const pick = atConfirm.length === 1 ? atConfirm[0]!.c : named.length === 1 ? named[0]! : null;
+      if (!pick) {
+        const which = open.map((c) => getPlaybook(c.playbookId)?.title ?? c.summary).join(" or ");
+        return { ...(await this.guestCaseView(open[0]!.id)), refused: `Nothing was closed: two problems are open (${which}). Ask the guest, in their words, which one works now.` };
+      }
+      target = pick;
+    }
     if (!target) {
       if (!danger) throw new NotFoundException("No open case in this conversation. Call open_case first.");
       const said = (await this.lastGuestText(conversationId)) ?? "";
@@ -1361,7 +1378,8 @@ export class CaseWorkflowService {
    */
   async callPerson(scope: ConversationScope, input: { kind: C.HandoverKind; reason: string; topic?: string }, actor: C.Actor): Promise<C.GuestSafeProgress> {
     const handover = { kind: input.kind, reason: capReason(input.reason) };
-    let open = await this.cases.openCaseOf(scope.conversationId);
+    // The case this message is about, when two are open (as reportProgress).
+    let open = await this.answeringCaseOf(scope.conversationId);
     // Urgent, but Fixie has not been through the playbook's own questions and steps yet: the team is
     // alerted, the guest is not told; a person is promised once the steps fail or cannot be done.
     if (input.kind === "urgent") {
@@ -1540,8 +1558,18 @@ export class CaseWorkflowService {
   /** escalate() for the guest-facing agent: the case comes from the conversation, the answer is guest-safe. */
   async reportProgress(scope: ConversationScope, input: Omit<C.EscalateCase, "caseId">, actor: C.Actor): Promise<C.GuestSafeProgress> {
     // The case this message answers, when two are open.
-    const open = await this.answeringCaseOf(scope.conversationId);
+    let open = await this.answeringCaseOf(scope.conversationId);
     if (!open) throw new NotFoundException("No open case in this conversation. Open one first.");
+    // The guest's words name another problem no open case has: it gets its own case and its own work.
+    const words = (await this.lastGuestText(scope.conversationId)) ?? "";
+    const said = playbookBySignals(words);
+    const aboutOpen = open.playbookId && open.playbookId !== FALLBACK_PLAYBOOK_ID && matchedWords(playbookFor(open.playbookId), words).length > 0;
+    if (said && !aboutOpen && said.id !== open.playbookId && !said.danger && !said.answerOnly && !said.settle && !isDanger(open.playbookId)) {
+      const others = await this.cases.list({ conversationId: scope.conversationId });
+      if (!others.some((c) => c.playbookId === said.id && c.status !== "resolved" && c.status !== "closed")) {
+        open = await this.cases.open({ conversationId: scope.conversationId, playbookId: said.id, summary: said.title }, actor);
+      }
+    }
     const r = await this.escalate({ ...input, caseId: open.id }, actor);
     return { escalated: r.escalated, guestMessage: r.guestMessage, case: await this.guestCaseView(open.id) };
   }

@@ -23,7 +23,7 @@ import {
 } from "@stayfix/agents";
 import { FIXIE_MEMBER, GuestChip, type Actor, type DomainEvent, type GuestCaseView, type GuestSafeContext, type Message } from "@stayfix/contracts";
 import type * as C from "@stayfix/contracts";
-import { asksForMoney, dangerBySignals, getPlaybook, playbooks, stepsApplyBehind } from "@stayfix/playbook";
+import { asksForMoney, dangerBySignals, getPlaybook, healthAtRisk, healthRule, playbooks, stepsApplyBehind } from "@stayfix/playbook";
 import { createUIMessageStream, type ModelMessage, type UIMessageChunk, type UIMessageStreamWriter } from "ai";
 import { AgentsService } from "../agents/agents.service.js";
 import type { DangerReply } from "../domain/case-workflow.service.js";
@@ -827,7 +827,7 @@ export function whoIsComing(view: GuestCaseView | null): string | null {
   if (!view) return null;
   switch (view.progress) {
     case "waiting":
-      return "The team was asked and nobody has accepted the job yet. If you have not said so in this chat yet, say that you asked the team and will tell the guest here as soon as someone is on the way; once said, do not repeat it unless the guest asks. Do not say anyone is coming, on the way, nearby, being sent, or working on it.";
+      return "The team was asked and nobody has accepted the job yet. If you have not said so in this chat yet, say that you asked the team, that nobody has taken it yet, and that you will tell the guest here as soon as someone is on the way; once said, do not repeat it unless the guest asks. Do not say anyone is coming, on the way, nearby, being sent, or working on it.";
     case "coming":
       return view.etaLocal
         ? `A time is set: around ${view.etaLocal}. Say that time. Do not say anyone is on the way.`
@@ -910,6 +910,7 @@ export function contextNote(given: GuestSafeContext, history: Message[], extra: 
   // The rules concierge's own detector, with its guards (not in an answer to "is it working now?").
   const likely = paperRequested(last, stay.activeCase?.stage);
   const papers = likely ? { paperRequested: likely } : {};
+  const health = healthAtRisk(last) ? { health: healthRule(stay.unit.timeZone) } : {};
   const move = moveOf(stay);
   // The move in words, while it is what the conversation's latest case ended with.
   const afterMove =
@@ -937,8 +938,9 @@ export function contextNote(given: GuestSafeContext, history: Message[], extra: 
         ...answerIn,
         times: TIMES,
         ...papers,
+        ...health,
       }
-    : { stay, ...afterMove, ...answerIn, times: TIMES, likelyPlaybook: playbook, otherPlaybooks: playbooks.filter((x) => x.id !== p?.id).map((x) => ({ id: x.id, title: x.title, signals: x.signals })), ...papers };
+    : { stay, ...health, ...afterMove, ...answerIn, times: TIMES, likelyPlaybook: playbook, otherPlaybooks: playbooks.filter((x) => x.id !== p?.id).map((x) => ({ id: x.id, title: x.title, signals: x.signals })), ...papers };
   return { role: "system", content: `Context for this turn (already loaded):\n${JSON.stringify(note)}` };
 }
 
