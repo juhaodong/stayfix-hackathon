@@ -336,6 +336,7 @@ function HandBackButton({ conversationId }: { conversationId: string }) {
  * open the drawer; expand.
  */
 function TopRow({ d, drawer, waitingRefunds, onClose }: { d: PanelCase; drawer: ReturnType<typeof useDrawer>; waitingRefunds: number; onClose?: () => void }) {
+  const suggestions = isClosed(d) ? 0 : d.fix.callouts.filter((c) => c.kind === "suggestion").length;
   const panel = usePanel();
   const members = d.group?.members ?? [];
   const code = d.unitCode && d.card.place === d.unitCode ? d.unitCode : null;
@@ -383,7 +384,7 @@ function TopRow({ d, drawer, waitingRefunds, onClose }: { d: PanelCase; drawer: 
       {/* One way into the team's panel: an icon button, pressed while it is open; it opens on the tab read last. */}
       <QuietButton
         size="sm"
-        aria-label={waitingRefunds > 0 ? "Team panel (a refund needs your OK)" : "Team panel"}
+        aria-label={waitingRefunds > 0 ? "Team panel (a refund needs your OK)" : suggestions > 0 ? `Team panel (Fixie suggests ${suggestions === 1 ? "1 change" : `${suggestions} changes`})` : "Team panel"}
         title="Team panel"
         aria-pressed={drawer.open}
         aria-controls="case-drawer"
@@ -391,7 +392,7 @@ function TopRow({ d, drawer, waitingRefunds, onClose }: { d: PanelCase; drawer: 
         onClick={() => (drawer.open ? drawer.close() : drawer.show(drawer.tab))}
       >
         <SidebarIcon aria-hidden="true" />
-        {!drawer.open && waitingRefunds > 0 && <span aria-hidden="true" className="absolute top-1 right-1 inline-block size-2 rounded-full bg-primary" />}
+        {!drawer.open && (waitingRefunds > 0 || suggestions > 0) && <span aria-hidden="true" className="absolute top-1 right-1 inline-block size-2 rounded-full bg-primary" />}
       </QuietButton>
       <ExpandButton />
       {onClose && (
@@ -527,7 +528,6 @@ function ClosedLine({ onReopen, busy }: { onReopen: () => void; busy: boolean })
 function GroupRoom({ d }: { d: PanelCase }) {
   const panel = usePanel();
   const byKey = new Map(d.fix.callouts.map((c) => [calloutKey(c), c] as [string, FixCallout]));
-  const suggestions = d.fix.callouts.filter((c) => c.kind === "suggestion").length;
   return (
     <Room
       conversationId={d.conversationId}
@@ -539,13 +539,6 @@ function GroupRoom({ d }: { d: PanelCase }) {
       asked={d.askedToAnswer ?? (d.pulledIn ? [d.pulledIn] : [])}
       closed={isClosed(d)}
       events={d.group?.events.filter((e) => !(e.kind === "decision" && e.calloutKey && byKey.get(e.calloutKey)?.kind === "suggestion"))}
-      beforeComposer={
-        suggestions > 0 ? (
-          <button type="button" onClick={() => panel.setTab("fix")} className="cursor-pointer self-start rounded-lg text-sm text-muted-foreground outline-none hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50">
-            {suggestions === 1 ? "Fixie has 1 suggestion →" : `Fixie has ${suggestions} suggestions →`}
-          </button>
-        ) : undefined
-      }
       decision={(key) => {
         const c = byKey.get(key);
         return c && c.kind !== "unassigned" ? <Callout c={c} d={d} primary={false} /> : null;
