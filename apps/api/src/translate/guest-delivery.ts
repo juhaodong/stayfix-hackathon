@@ -82,7 +82,7 @@ export class GuestDelivery {
     const context = v.stage === "confirm" ? (v.guestStatus ?? undefined) : undefined;
     const replies = english ? await Promise.all(english.map((x) => known(x, { context }))) : [];
     // The answers too, once the question reads in the guest's language: the next read offers them.
-    if (english) english.forEach((x, i) => !replies[i] && void this.translator.fixed(x, lang, { context }).catch(() => null));
+    if (english && !v.guestStatusAsWritten) english.forEach((x, i) => !replies[i] && void this.translator.fixed(x, lang, { context }).catch(() => null));
     const confirmReplies = replies.length === 2 && replies.every((x) => x !== null) ? (replies as [string, string]) : undefined;
     return { ...rest, guestStatus, ...(confirmReplies ? { confirmReplies } : {}) };
   }
