@@ -7,6 +7,7 @@ import { BARGE_IN_WORDS, Phrases, Turns } from "./turns.js";
 export const AGENT_NAME = "Fixie";
 export const GREETING = "Hi, this is Fixie, Arbio's digital assistant. This call is transcribed so our team can help you, and it isn't recorded. How can I help?";
 export const FILLER = "One moment, let me check.";
+export const CALL_BACK = "I'm sorry, the line to my colleague dropped. A colleague will call you back shortly. Goodbye.";
 export const handoverLine = (name: string) => `I'm handing you over to my colleague ${name.split(" ")[0]}. One moment.`;
 
 /** One open socket: a guest on the call, or a colleague's console watching or in the call. */
@@ -139,8 +140,9 @@ export class CallHub {
       },
       close: () => {
         set.delete(peer);
+        if (!set.size) this.watchers.delete(conversationId);
         const call = joined();
-        if (call) this.end(call, "dropped");
+        if (call) this.colleagueDropped(call);
       },
     };
   }
@@ -261,6 +263,7 @@ export class CallHub {
     if (reply.said.length) this.record(call, "agent", AGENT_NAME, reply.said.join(" "), this.iso(reply.startedAt), this.iso(), interrupted);
     if (interrupted) call.guest?.send({ type: "clear" });
     if (reply.then === "hand_over" && !interrupted) this.agentLeaves(call);
+    else if (reply.then === "leave") this.end(call, "dropped");
     else this.warmUp(call);
   }
 
@@ -329,6 +332,15 @@ export class CallHub {
     call.info.state = "human";
     this.listen(call, "staff", staff.caller.name);
     this.publish(call);
+  }
+
+  /** The colleague who took over is gone: the guest hears that someone calls back, then the call ends. */
+  private colleagueDropped(call: Call) {
+    if (call.closed) return;
+    call.staff = null;
+    call.listeners.get("staff")?.stt.close();
+    call.listeners.delete("staff");
+    this.speak(call, [CALL_BACK], "leave");
   }
 
   private end(call: Call, reason: CallEndReason) {
