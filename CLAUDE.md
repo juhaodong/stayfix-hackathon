@@ -11,14 +11,14 @@ Setup and deploy: `README.md`. UI rules: `DESIGN.md` (wins over anything else ab
 |------|------|-------|
 | `apps/guest` | Guest app. Only the chat agent is real; the rest is mock. Port 5173 | React 19, Vite, TanStack Router + Query, Tailwind v4 |
 | `apps/ops` | Ops console: Cases (group list + one case), Board (jobs as lanes or on a map), Apartments, Playbooks, Teams. Port 5174 | same |
-| `apps/owner` | Owner portal: their apartments, repairs waiting for their OK. Mock sign-in (`?owner=o_weber`). Port 5175 | same |
+| `apps/owner` | Owner portal: their apartments, repairs waiting for their OK. Mock sign-in (`?owner=<owner person id>`). Port 5175 | same |
 | `apps/api` | The only backend: domain, event log, REST + SSE, agents' tools (`src/agents`). Port 3000 | NestJS, MikroORM (`defineEntity`), Postgres 17 |
 | `packages/contracts` | Zod schemas and domain event types shared by everything | zod 4 |
 | `packages/playbook` | The ontology: one playbook per kind of problem (intake, self-help steps, escalation, job templates, guest wording, staff tips) | TypeScript data |
 | `packages/agents` | Mastra agents: `concierge` (guest), `copilot` (staff), `dispatcher` (events → job changes). Tools call `AgentDeps`, which the api implements | Mastra, Claude |
 | `packages/documents` | Templates for the papers Fixie writes for a case | TypeScript |
 | `packages/ui` | Shared kit: `core/` (shadcn), `compound/`, `ai-elements/`, `styles/globals.css` (theme), `brand/` (logo and Fixie avatar) | shadcn, Base UI, Tailwind v4 |
-| `data/` | Mock data (`generate.mjs` → `*.json`) | — |
+| `data/` | The challenge data pack, unchanged (`*.json`, see `data/README.md`), and our additions in `data/stayfix/` (team kinds and leads, shifts, owners' terms, floor plans) | — |
 
 ## Parties and projections
 
@@ -29,8 +29,16 @@ names or contacts.
 
 ## Domain
 
+- The world follows the data pack's schema and names: places by layer (city, property, building, unit;
+  `domain/places.ts` resolves what a unit inherits, the unit's own values win), smart locks and each
+  reservation's codes, reservations (`lifecycleState`, `channelName`, `guest.composition`, `pricing`),
+  people of every type (`person`; teams and owners have their settings in `team` and `owner`), knowledge
+  entries, the shared mailbox, the conversations' history. Ids are the pack's: a three-letter prefix and
+  12 hex characters (`unt-a80ad179fd0b`); ours use the same scheme (`cas-`, `job-`, `dec-`). People keep
+  the pack's ObjectIds, which `x-staff-id` sends.
 - A **Case** is one guest problem (from a conversation), following one playbook. It spawns **jobs**
-  (tickets, `tkt_…` or `SF-123`): work for one team, scoped to a reservation, a unit or a building.
+  (tickets, `job-…` or `SF-123`): work for one team, scoped to a reservation, a unit or a building; the
+  pack's cleaning and repair plan is imported as jobs (`department`: housekeeping or maintenance).
 - **Decisions** (`domain/decisions.ts`) hold an ask and its answer: the owner on a repair above their
   limit, a lead on a refund above the manager's limit.
 - Nothing changes a case or job except a **DomainEvent** (`packages/contracts/src/events.ts`), stored
@@ -72,14 +80,19 @@ Sign-in is mocked: the console sends `x-staff-id` / `x-staff-name`, the owner po
 - `?staff=` is accepted on GET/HEAD only (an EventSource or `<img>` cannot send headers).
 - A partner manager's person sees only that manager's apartments and what hangs off them. Routes carry
   `Access` decorators (`owns` → 404 like a missing id, `manager`, `keep`, `platform`, `handler`,
-  `none`). A test walks every route of `AppModule`.
-- Who may decide (`http/deciders.ts`): a lead of a team of the manager, within that manager. Money is
-  decided only by leads of guest communication and maintenance teams.
+  `none`, `external`). A test walks every route of `AppModule`.
+- Cleaners and technicians sign in too but are external partners: only routes marked `Access.external`
+  answer them, and only for their own jobs, those jobs' cases and apartments; a door code only while
+  their job there is on. Everything else is 404.
+- Who may decide (`http/deciders.ts`): a lead of a team of the manager, within that manager. Guest
+  Communication refunds within the manager's limit; above it only leads of Guest Experience and FinOps decide.
 - Messages carry `audience`: `everyone`, `team` or `private` (with `privateTo`). Only `everyone` ever
   reaches the guest. Write `audience`, never `internal`.
-- Door codes and Wi-Fi passwords live only in `access_code`, sealed with AES-256-GCM
-  (`domain/secret-box.ts`, key `STAYFIX_SECRET_KEY`), read and written only via `domain/access-codes.ts`;
-  never in an event, log or JSON column.
+- Door codes and Wi-Fi passwords live only in `access_code` (an apartment's own) and `lock_access_code`
+  (a reservation's code on a smart lock), sealed with AES-256-GCM (`domain/secret-box.ts`, key
+  `STAYFIX_SECRET_KEY`), read and written only via `domain/access-codes.ts`; never in an event, log or
+  JSON column. The layers' team notes (`operationalInfo.notes`) are kept as the team wrote them and never
+  reach a guest, the concierge or an owner; imported messages have their codes masked.
 
 ## Agents
 
@@ -119,7 +132,6 @@ pnpm db:test:init && pnpm test                  # api tests use a separate stayf
 pnpm build
 pnpm audit:clickable                            # the console's controls in a real browser (DESIGN.md §3.6)
 pnpm db:migration                               # after changing entities
-node data/generate.mjs                          # regenerate mock data
 ```
 
 pnpm 10, Node ≥ 22.17. One lockfile at the root.
@@ -130,5 +142,5 @@ pnpm 10, Node ≥ 22.17. One lockfile at the root.
   Turbo builds packages before `dev`/`typecheck` of the api.
 - The MikroORM CLI loads `src/mikro-orm.config.ts` through `tsx`.
 - `routeTree.gen.ts` is generated by the TanStack Router plugin and committed so `tsc` works first.
-- The seed shifts all dates so `data/meta.json#anchor` is today: there are always guests in house.
+- The seed moves every time by whole weeks so the pack's snapshot (`data/_meta.json`, a Saturday) lands in the current week.
 - Secrets never touch git. `.env` at the repo root (copy `.env.example`).
