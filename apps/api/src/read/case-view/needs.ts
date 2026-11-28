@@ -1,5 +1,5 @@
-import { noLongerNeeded } from "../facts/guest.js";
 /** Whose move it is: the needs, the waits, the next moves, the order of urgency, the scopes. Pure functions of the facts and the viewer. */
+import { noLongerNeeded } from "../facts/guest.js";
 import type * as C from "@stayfix/contracts";
 import { OWNER_REPLY_MS } from "@stayfix/contracts";
 import { fill, getPlaybook } from "@stayfix/playbook";
