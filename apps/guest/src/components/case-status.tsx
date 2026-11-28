@@ -1,6 +1,6 @@
 import type { GuestCaseView } from "@stayfix/contracts";
 import { cn } from "@stayfix/ui/lib/utils";
-import { useLayoutEffect, useRef, useState } from "react";
+import { useState } from "react";
 import { t, useT, type Key } from "@/lib/i18n";
 import { CheckCircleIcon, ClockIcon, HouseIcon, LifebuoyIcon, PhoneIcon, RepairIcon, TruckIcon } from "@stayfix/ui/compound/icon";
 
@@ -58,70 +58,27 @@ export function CallUs({ phone, className }: { phone: string; className?: string
 }
 
 /**
- * The case's headline (from the api's stage and progress) and the server's status line (the
- * sentence), nothing written here. The strip sits in the page's flow between the header and the
- * thread, so it never lies over a message. The sentence is left out so it does not say the same
- * thing twice: when it is word for word a message in the thread or inside Fixie's newest message,
- * and when it is the escalation's line (`statusIsEscalation`; else while the case is
- * escalated), which Fixie has just said in the thread in its own words. In the confirm stage it stays: there the line is the
- * question, which after a takeover is not posted in the chat.
+ * The case's state in one line under the header: who answers or was asked, then the server's status
+ * sentence (or, without one, the headline). One line until tapped, then the whole of it. The accent
+ * only when something is asked of the guest (confirming the fix).
  */
-export function CaseStatus({ view, shown, fixieSaid = null }: { view: GuestCaseView; shown: string[]; fixieSaid?: string | null }) {
+export function StatusLine({ view, people, asked }: { view: GuestCaseView; people: string | null; asked: string | null }) {
   useT();
-  const kind = view.stage; // decided by the api
+  const [open, setOpen] = useState(false);
   const { icon: Icon, title } = headlineOf(view);
-  const flat = (s: string) => s.replace(/\s+/g, " ").trim();
-  const same = (a: string, b: string) => flat(a) === flat(b);
-  const said = (line: string) => shown.some((m) => same(line, m)) || (!!fixieSaid && flat(fixieSaid).includes(flat(line)));
-  // A finished stage is its title alone: the message below and the Stay tab say the rest.
-  const finished = kind === "fixed" || kind === "moved";
-  // The api says when the line is the escalation's: a delay on work nobody took yet is not
-  // and must show. Without that, a guess from the status.
-  const escalationLine = view.statusIsEscalation ?? (view.status === "escalated" && kind !== "confirm");
-  const sentence = !finished && !escalationLine && view.guestStatus && !said(view.guestStatus) ? view.guestStatus : null;
-
-  // Under the header, in the page's flow (never over a message). The accent only when something is
-  // asked of the guest: confirming the fix. The headline (one line) and the status line (up to two)
-  // always have the full width; "Call us" sits on the headline's row only when both fit on it,
-  // otherwise on its own row under the status line, the same button (German and French were
-  // squeezed into a narrow column beside it).
-  const asked = kind === "confirm";
-  const row = useRef<HTMLDivElement>(null);
-  const head = useRef<HTMLSpanElement>(null);
-  const call = useRef<HTMLDivElement>(null);
-  const [besideHead, setBesideHead] = useState(true);
-  useLayoutEffect(() => {
-    const measure = () => {
-      if (!row.current || !head.current || !call.current) return;
-      // The headline's own width (it never wraps), the icon and gaps, and the button.
-      const needed = head.current.offsetWidth + 24 + 8 + 16 + call.current.offsetWidth;
-      setBesideHead(needed <= row.current.clientWidth);
-    };
-    measure();
-    // Again when the font has loaded: the headline's width is the font's.
-    void document.fonts?.ready.then(measure);
-    if (!row.current) return;
-    const ro = new ResizeObserver(measure);
-    ro.observe(row.current);
-    return () => ro.disconnect();
-  }, [title, view.callUs]);
-  const callUs = view.callUs ? (
-    <div ref={call} className="shrink-0">
-      <CallUs phone={view.callUs} />
-    </div>
-  ) : null;
+  const confirm = view.stage === "confirm";
+  const text = [people, view.guestStatus ?? asked ?? title].filter(Boolean).join(" · ");
   return (
-    <div key={`${kind}-${title}`} className="flex shrink-0 flex-col gap-1 border-b border-border px-4 pb-2 text-sm animate-in fade-in duration-500" role="status" aria-live="polite">
-      <div ref={row} className="flex items-center gap-2">
-        <Icon className={cn("size-4 shrink-0", asked ? "text-primary" : "text-muted-foreground")} />
-        <span className={cn("min-w-0 flex-1 truncate leading-6 font-medium whitespace-nowrap", asked && "text-primary")}>
-          {/* The inner span is the headline's own width, whatever room its row gives it. */}
-          <span ref={head}>{title}</span>
-        </span>
-        {besideHead && callUs}
-      </div>
-      {sentence && <p className="truncate pl-6 leading-5 text-muted-foreground">{sentence}</p>}
-      {!besideHead && callUs && <div className="flex pt-1 pl-6">{callUs}</div>}
-    </div>
+    <button
+      type="button"
+      aria-expanded={open}
+      onClick={() => setOpen((v) => !v)}
+      role="status"
+      aria-live="polite"
+      className={cn("mt-1 flex w-full cursor-pointer items-start gap-1.5 text-left text-sm outline-none focus-visible:ring-3 focus-visible:ring-ring/50", confirm ? "text-primary" : "text-foreground")}
+    >
+      <Icon className={cn("mt-0.5 size-4 shrink-0", confirm ? "text-primary" : "text-muted-foreground")} />
+      <span className={cn("min-w-0 flex-1 leading-5", open ? "whitespace-normal" : "truncate")}>{text}</span>
+    </button>
   );
 }
