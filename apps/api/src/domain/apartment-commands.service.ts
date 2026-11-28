@@ -9,6 +9,7 @@ import { ConversationSchema, ReservationSchema, PersonSchema, TicketSchema, Unit
 import { currentSecret, logAccess, noteGivenToStay, setSecret, guestDoorCode } from "./access-codes.js";
 import { ConversationsService } from "./conversations.service.js";
 import { EventBus, makeEvent } from "./event-bus.js";
+import { FloorPlansService } from "./floor-plans.service.js";
 import { newId } from "./ids.js";
 import { staysNow, OFF_STATES, NO_NIGHTS } from "./stays.js";
 import { timeZoneOf } from "./time.js";
@@ -30,6 +31,7 @@ export class ApartmentCommandsService {
     private readonly em: EntityManager,
     private readonly bus: EventBus,
     private readonly conversations: ConversationsService,
+    private readonly floorPlans: FloorPlansService,
   ) {}
 
   private async unitByCode(em: EntityManager, code: string, lock = false) {
@@ -93,6 +95,7 @@ export class ApartmentCommandsService {
     return this.bus.run(async (uow) => {
       const { em, emit } = uow;
       const u = await this.unitByCode(em, code, true);
+      if (await this.floorPlans.planCarries(em, u.id, input.code)) throw new UnprocessableEntityException(`The floor plan mentions this ${SECRET_WORD[input.which]}. Take it off the plan first, or choose another one.`);
       const tz = timeZoneOf(u.city);
       const inHouse = (await em.find(ReservationSchema, { unit: u.id, lifecycleState: { $nin: OFF_STATES } })).find((r) => staysNow(r, now)) ?? null;
       const from = input.from === "next_turnover" && inHouse ? inHouse.checkOutAt : now;
