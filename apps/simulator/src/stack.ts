@@ -65,7 +65,11 @@ export class Api {
   }
 
   async pickStaff(candidates: string[]): Promise<string | null> {
-    if (this.staffId) return this.staffId;
+    if (this.staffId) {
+      const res = await fetch(`${this.base}/jobs`, { headers: { "x-staff-id": this.staffId } });
+      if (!res.ok) throw new Error(`--staff ${this.staffId}: the api answers GET /jobs with ${res.status}`);
+      return this.staffId;
+    }
     for (const id of candidates) {
       const res = await fetch(`${this.base}/jobs`, { headers: { "x-staff-id": id } });
       if (res.ok) return (this.staffId = id);
