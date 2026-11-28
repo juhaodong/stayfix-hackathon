@@ -53,7 +53,14 @@ const LONELY_AFTER_MS = 5_000;
 /** At start-up, guest messages left unread this recently get their round. */
 const CATCH_UP_MS = 15 * 60_000;
 /** Fixie cannot answer (no model, the model failed before a word, the message could not be checked): the team takes the chat. */
-const UNAVAILABLE = "Sorry, I can't answer right now. A colleague will reply here. In an emergency, call 112.";
+const UNAVAILABLE = {
+  en: "Sorry, I can't answer right now. A colleague will reply here. In an emergency, call 112.",
+  de: "Entschuldigung, ich kann gerade nicht antworten. Jemand aus unserem Team meldet sich hier. Im Notfall rufen Sie die 112 an.",
+  fr: "Désolé, je ne peux pas répondre pour le moment. Un membre de notre équipe vous répondra ici. En cas d'urgence, appelez le 112.",
+  es: "Lo siento, ahora mismo no puedo responder. Alguien de nuestro equipo le contestará aquí. En caso de emergencia, llame al 112.",
+  it: "Mi dispiace, al momento non posso rispondere. Qualcuno del nostro team Le risponderà qui. In caso di emergenza, chiami il 112.",
+};
+const unavailableIn = (lang: string | null | undefined) => UNAVAILABLE[(lang ?? "en") as keyof typeof UNAVAILABLE] ?? UNAVAILABLE.en;
 
 /**
  * Data parts the guest app understands, besides the agent's text. The stored ids let the app
@@ -197,7 +204,7 @@ export class ChatService {
           } catch (err) {
             if (!reported) throw err;
             this.log.error(`danger ${reported.id} in ${conversationId}: the message could not be stored: ${String(err)}`);
-            this.streamLine(writer, UNAVAILABLE);
+            this.streamLine(writer, unavailableIn(clearLanguageOf(text)));
             return;
           }
           // The danger check, for every guest message right here: stored and not yet readable by
@@ -211,7 +218,7 @@ export class ChatService {
           } catch (err) {
             if (!reported) throw err;
             this.log.error(`danger ${reported.id} in ${conversationId}: the check failed: ${String(err)}`);
-            this.streamLine(writer, UNAVAILABLE);
+            this.streamLine(writer, unavailableIn(clearLanguageOf(text)));
             return;
           }
           if (danger && (danger.silent || danger.messages.length)) {
@@ -737,9 +744,10 @@ export class ChatService {
     if (!conv.reservationId) return;
     const scope: ConversationScope = { conversationId, reservationId: conv.reservationId };
     await this.agents.deps.concierge.callPerson(scope, { kind: "needs_answer", reason: `Fixie could not answer (${opts.reason}).` }).catch((err: Error) => this.log.warn(`no colleague called in ${conversationId}: ${err.message}`));
-    this.streamLine(writer, UNAVAILABLE, { started: opts.continuing });
+    const line = unavailableIn(await this.conversations.languageOf(conversationId).catch(() => null));
+    this.streamLine(writer, line, { started: opts.continuing });
     const callId = callOfRound(await this.historyOf(conversationId), opts.round);
-    const stored = await this.conversations.post(conversationId, { role: "agent", text: UNAVAILABLE, audience: "everyone", ...(opts.round ? { round: opts.round } : {}), ...(callId ? { callId } : {}) }, concierge);
+    const stored = await this.conversations.post(conversationId, { role: "agent", text: line, audience: "everyone", ...(opts.round ? { round: opts.round } : {}), ...(callId ? { callId } : {}) }, concierge);
     writer.write({ type: "data-agent-stored", data: { messageId: stored.id } });
   }
 
