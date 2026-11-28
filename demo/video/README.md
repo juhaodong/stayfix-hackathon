@@ -45,6 +45,24 @@ The same story as beats, each its own clip per app and re-recordable alone:
 (`stack.sh snapshot`); `node demo/video/rec/beats.mjs 03` re-records one from the state the beat before
 left (`stack.sh restore`) → `out/beats/<beat>/<beat>.{guest,ops,field}.mp4`.
 
+## The "using the product" cut
+
+Every script shot is one continuous take of the real apps, only sped up, never cut:
+
+```bash
+node demo/video/rec/shots.mjs          # shots 2–6: shots 3–5 chain the story's beats in one take each; shot 6 runs on the live console
+node demo/video/rec/shots.mjs s5       # re-take one shot from the state the shot before left
+pnpm --filter @stayfix/demo-video live # plan, render, mix → out/stayfix-live.mp4 (+ 720p)
+```
+
+`edit/live.mjs` holds the film:
+- Each take starts just before its first action and ends just after its last.
+- Waits play at up to 3× the speed of the moments someone acts or reads, and never above 8×. A ×N badge shows any speed-up.
+- The voice call plays at 1× with the audio the guest page recorded.
+- A virtual camera follows the screen in use.
+
+Narration lines are in `narration-live.json`.
+
 Generated files stay in `.work/` and `out/`, which git ignores.
 
 Remotion is free for individuals and teams of up to three; larger companies need a Remotion company licence.
