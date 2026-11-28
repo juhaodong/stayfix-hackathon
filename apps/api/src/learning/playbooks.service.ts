@@ -42,6 +42,8 @@ export const CODE_VERSION = "code";
 /** How long after start the api looks for patterns once, when nothing waits for a decision. */
 const FIRST_LOOK_MS = 3_000;
 
+const ofManagers = (managers: readonly string[] | undefined) => (managers ? { unit: { manager: { $in: [...managers] } } } : {});
+
 /**
  * Playbooks in force and the decisions on Fixie's proposals. Published versions live in
  * `playbook_revision`; this service keeps the registry in @stayfix/playbook in step with them: at
@@ -68,7 +70,7 @@ export class PlaybooksService implements OnApplicationBootstrap, OnModuleDestroy
 
   async onApplicationBootstrap() {
     // Fixie's playbook tools call these; the agents cannot import this module.
-    this.agents?.bindPlaybookTools({ playbookStats: (id) => this.statsForFixie(id), draftPlaybookChange: (id, change, asker) => this.draftWithFixie(id, change, asker) });
+    this.agents?.bindPlaybookTools({ playbookStats: (id, asker) => this.statsForFixie(id, asker), draftPlaybookChange: (id, change, asker) => this.draftWithFixie(id, change, asker) });
     await this.reload();
     if (env.test || !this.learner) return;
     // A few seconds after start, look once (rules only) unless something already waits for a person.
@@ -184,7 +186,8 @@ export class PlaybooksService implements OnApplicationBootstrap, OnModuleDestroy
       chapters: playbookChapters(playbook),
       revision: revision ? { id: revision.id, publishedAt: revision.publishedAt.toISOString(), publishedBy: revision.publishedBy, proposalId: revision.proposalId ?? null } : null,
       proposals: pending.filter((p) => p.kind !== "edit").map(toProposalDto),
-      draft: ((d) => (d ? toProposalDto(d) : null))(pending.find((p) => p.kind === "edit")),
+      // A partner's person (`firstNames`) never sees a lead's open draft.
+      draft: ((d) => (d && !opts.firstNames ? toProposalDto(d) : null))(pending.find((p) => p.kind === "edit")),
       history: await this.history(id, em, opts.firstNames),
       flowStats: await this.flowStatsOf(id, em),
     };
@@ -423,28 +426,29 @@ export class PlaybooksService implements OnApplicationBootstrap, OnModuleDestroy
     return { rows: catalogueOf(cases, proposals) };
   }
 
-  /** How its cases of the last 30 days went, from their traces: the flow's counts. */
-  private async flowStatsOf(id: string, em: EntityManager) {
+  /** How its cases of the last 30 days went, from their traces: the flow's counts (only `managers`' apartments when set). */
+  private async flowStatsOf(id: string, em: EntityManager, managers?: readonly string[]) {
     const since = new Date(Date.now() - 30 * 86_400_000);
-    const rows = await em.find(CaseSchema, { playbookId: id, origin: "guest", createdAt: { $gte: since }, playbookTrace: { $ne: null } }, { fields: ["id", "playbookTrace"] });
+    const rows = await em.find(CaseSchema, { playbookId: id, origin: "guest", createdAt: { $gte: since }, playbookTrace: { $ne: null }, ...ofManagers(managers) }, { fields: ["id", "playbookTrace"] });
     return flowStats(rows.map((r) => r.playbookTrace!));
   }
 
   /**
    * `playbook_stats`: how the playbook's cases of the last 30 days went, from their
    * traces, with the cases' keys as sources. Read-only; the numbers are the record's, never a model's.
+   * A partner's person (`asker.managers`) hears only about their managers' cases.
    */
-  async statsForFixie(id: string): Promise<PlaybookStats> {
+  async statsForFixie(id: string, asker?: AssistantAsker): Promise<PlaybookStats> {
     const playbook = getPlaybook(id);
     if (!playbook) throw new NotFoundException(`No playbook ${id}`);
     const em = this.em.fork();
     const since = new Date(Date.now() - 30 * 86_400_000);
-    const rows = await em.find(CaseSchema, { playbookId: id, origin: "guest", createdAt: { $gte: since } }, { fields: ["id", "key", "summary", "status", "createdAt"], orderBy: { createdAt: "desc" } });
+    const rows = await em.find(CaseSchema, { playbookId: id, origin: "guest", createdAt: { $gte: since }, ...ofManagers(asker?.managers) }, { fields: ["id", "key", "summary", "status", "createdAt"], orderBy: { createdAt: "desc" } });
     return {
       playbook: id,
       title: playbook.title,
       casesLast30Days: rows.length,
-      flow: await this.flowStatsOf(id, em),
+      flow: await this.flowStatsOf(id, em, asker?.managers),
       sources: rows.slice(0, 20).map((r) => ({ key: r.key, title: r.summary, status: r.status, at: r.createdAt.toISOString() })),
     };
   }
