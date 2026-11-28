@@ -4,12 +4,14 @@ import { Module } from "@nestjs/common";
 import { EventEmitterModule } from "@nestjs/event-emitter";
 import { AgentsModule } from "./agents/agents.module.js";
 import { AssistantModule } from "./assistant/assistant.module.js";
+import { CallsModule } from "./calls/calls.module.js";
 import { ChatModule } from "./chat/chat.module.js";
 import { CopilotModule } from "./copilot/copilot.module.js";
 import { DispatcherModule } from "./dispatcher/dispatcher.module.js";
 import { DecisionsModule } from "./decisions/decisions.module.js";
 import { DocumentsModule } from "./documents/documents.module.js";
 import { DomainModule } from "./domain/domain.module.js";
+import { env } from "./env.js";
 import { HealthController } from "./health.controller.js";
 import { AccessModule } from "./http/access.js";
 import { ApartmentsController } from "./http/apartments.controller.js";
@@ -67,6 +69,7 @@ export const HTTP_GLOBALS = [
     LearningModule,
     DocumentsModule,
     DecisionsModule,
+    ...(env.gradium ? [CallsModule] : []),
   ],
   // A lookup that finds nothing answers 404, never 500: the fronts retry only what is a failure.
   // A change sent again ("Try again") with the same Idempotency-Key is answered, not done twice.

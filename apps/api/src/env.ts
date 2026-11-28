@@ -8,7 +8,7 @@ if (existsSync(rootEnv)) process.loadEnvFile(rootEnv);
 // Tests never reach real services and don't depend on local switches, whatever .env holds.
 if (process.env.VITEST) {
   // The secrets' key stays: the tests' setup (test/setup.ts) sets a fixed one before this module loads.
-  for (const k of Object.keys(process.env)) if (/^(ANTHROPIC_|GOOGLE_|OPENAI_|STAYFIX_|DEMO_)/.test(k) && k !== "STAYFIX_SECRET_KEY") delete process.env[k];
+  for (const k of Object.keys(process.env)) if (/^(ANTHROPIC_|GOOGLE_|OPENAI_|GRADIUM_|STAYFIX_|DEMO_)/.test(k) && k !== "STAYFIX_SECRET_KEY") delete process.env[k];
 }
 
 const CONCIERGE_MODES = ["auto", "rules", "model"] as const;
@@ -79,4 +79,14 @@ export const env = {
   demoReset: process.env.DEMO_RESET !== "off",
   /** When set, POST /demo/reset needs `x-demo-reset` equal to it instead of `1`. */
   demoResetToken: process.env.DEMO_RESET_TOKEN || undefined,
+  /** Phone calls with Fixie (Gradium speech); off without GRADIUM_API_KEY. */
+  gradium: process.env.GRADIUM_API_KEY
+    ? {
+        apiKey: process.env.GRADIUM_API_KEY,
+        host: process.env.GRADIUM_HOST || "eu.api.gradium.ai",
+        voiceId: process.env.GRADIUM_VOICE_ID || "vjFyp2BcCyTlUmYb",
+        language: "en",
+        delayInFrames: 10,
+      }
+    : undefined,
 };

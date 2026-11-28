@@ -30,6 +30,11 @@ export function parseCorsOrigins(raw: string | undefined): string[] {
   return origins;
 }
 
+/** Whether a page at `origin` may use the api: localhost or one of the configured origins. */
+export function originAllowed(origin: string, origins: readonly string[]): boolean {
+  return LOCALHOST.test(origin) || origins.includes(origin);
+}
+
 /**
  * One CORS setting for every route, the streams (`/stream/*`, the chat stream) and attachments
  * included: localhost plus the configured origins. Preflights pass any request header the page

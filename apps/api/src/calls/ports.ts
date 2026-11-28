@@ -1,0 +1,30 @@
+import type { CallInfo, CallUtterance } from "@stayfix/contracts";
+
+/** Where a call's finished turns go: the conversation's messages. */
+export interface CallTranscript {
+  utterance(call: CallInfo, utterance: CallUtterance): Promise<void>;
+  ended(call: CallInfo): Promise<void>;
+}
+
+/** A piece of Fixie's spoken reply, or a sign that Fixie is busy (a tool runs) and says nothing yet. */
+export type RoundPiece = { text: string } | { busy: string };
+
+export type RoundInput = { call: CallInfo; utterance: CallUtterance };
+
+/** Fixie's brain for the call: one round per finished guest turn, with the conversation's own scope. */
+export interface CallConcierge {
+  round(input: RoundInput, signal: AbortSignal): AsyncIterable<RoundPiece>;
+}
+
+export type Caller = { speaker: "guest"; id: string; name: string } | { speaker: "staff"; id: string; name: string };
+
+/** Who may open a call socket for a conversation: the guest of its stay, or a colleague who may answer that guest. */
+export interface CallGate {
+  guest(conversationId: string): Promise<Caller | null>;
+  staff(conversationId: string, staffId: string): Promise<Caller | null>;
+}
+
+export const CALL_TRANSCRIPT = Symbol("CallTranscript");
+export const CALL_CONCIERGE = Symbol("CallConcierge");
+export const CALL_GATE = Symbol("CallGate");
+export const CALL_SPEECH = Symbol("Speech");
