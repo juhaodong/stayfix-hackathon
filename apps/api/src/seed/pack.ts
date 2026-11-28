@@ -38,6 +38,7 @@ const DATA_FILES = [
   "situations.json",
   "stayfix/overlay.json",
   "stayfix/floor_plans.json",
+  "stayfix/vacant_units.json",
 ] as const;
 type DataFile = (typeof DATA_FILES)[number];
 
@@ -64,27 +65,47 @@ export const Overlay = z.object({
 });
 export type Overlay = z.infer<typeof Overlay>;
 
+/**
+ * Our demo apartments, kept free for the demo's new guests (`NewStayService`): units like the pack's,
+ * their smart locks, key box codes and floor plans. No reservations or cleaning plan, so they stay free.
+ */
+const VacantUnits = z.object({
+  units: z.array(UnitRecord),
+  devices: SmartLocksFile.shape.devices,
+  keyboxes: z.record(z.string(), z.string()),
+  floorPlans: z.array(z.unknown()),
+});
+
+const readVacant = () => VacantUnits.parse(file("stayfix/vacant_units.json"));
+
+/** The demo apartments a new guest gets first, in this order. */
+export const VACANT_DEMO_UNIT_IDS: readonly string[] = readVacant().units.map((u) => u.resourceId);
+
 export function readPack() {
   const places = z.array(PlaceRecord).parse(file("properties.json"));
+  const vacant = readVacant();
+  const locks = SmartLocksFile.parse(file("smart_locks.json"));
+  const overlay = Overlay.parse(file("stayfix/overlay.json"));
   return {
     meta: PackMeta.parse(file("_meta.json")),
     cities: places.filter((p): p is CityRecord => p.layer === "city"),
     properties: places.filter((p): p is PropertyRecord => p.layer === "property"),
     buildings: places.filter((p): p is BuildingRecord => p.layer === "building"),
-    units: z.array(UnitRecord).parse(file("units.json")),
+    units: [...z.array(UnitRecord).parse(file("units.json")), ...vacant.units],
     reservations: z.array(ReservationRecord).parse(file("reservations.json")),
     conversations: z.array(PackConversation).parse(file("conversations.json")),
     knowledge: z.array(KnowledgeRecord).parse(file("knowledge.json")),
     people: z.array(PersonRecord).parse(file("people.json")),
     jobs: z.array(PlanJobRecord).parse(file("cleaning_and_repairs.json")),
-    locks: SmartLocksFile.parse(file("smart_locks.json")),
+    locks: { ...locks, devices: [...locks.devices, ...vacant.devices] },
     emails: z.array(EmailRecord).parse(file("emails.json")),
-    overlay: Overlay.parse(file("stayfix/overlay.json")),
+    overlay: { ...overlay, unitCodes: { ...overlay.unitCodes, ...Object.fromEntries(Object.entries(vacant.keyboxes).map(([id, keybox]) => [id, { keybox }])) } },
   };
 }
 export type Pack = ReturnType<typeof readPack>;
 
-export const readStayfix = (name: "floor_plans.json"): unknown => file(`stayfix/${name}`);
+/** The floor plans drawn on our platform: the pack's apartments' and the demo apartments'. */
+export const readFloorPlans = (): unknown[] => [...(file("stayfix/floor_plans.json") as unknown[]), ...readVacant().floorPlans];
 
 const SituationJson = z.object({ id: z.string(), title: z.string(), whatIsGoingOn: z.string(), refs: z.object({ reservationResourceIds: z.array(z.string()).optional() }).passthrough() }).passthrough();
 

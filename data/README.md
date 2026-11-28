@@ -25,4 +25,5 @@ whole weeks so the snapshot falls in the current week.
 |---|---|
 | `stayfix/overlay.json` | Each team's kind, display name, city, lead and person on duty; structured shifts; owners' approval limits and contract terms; building names and districts; keybox codes the pack names only in messages; demo positions of people who share their location |
 | `stayfix/floor_plans.json` | Floor plans drawn on our platform (Lindenhof Loft 31 and the Lindenhof courtyard) |
+| `stayfix/vacant_units.json` | Eight demo apartments (Lindenhof and Kanalblick) kept free for the demo's new guests: units like the pack's with equipment and how to use it, their smart locks, a key box code, floor plans. No stays and no cleaning plan |
 | `stayfix/replays/*.json` | Frozen situations: the rows a recorded run left (`situation`, `snapshot`, `refs.reservationResourceId`, `rows` by table), restored by the demo seed with times moved by whole weeks |
