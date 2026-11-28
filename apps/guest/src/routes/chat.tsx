@@ -318,8 +318,7 @@ function Chat({ session }: { session: GuestSession }) {
         </div>
         {c.caseView?.callUs ? <CallUs phone={c.caseView.callUs} /> : callsOn && <CallButton call={phone} />}
       </header>
-      {/* Without a sentence of its own the strip would only repeat "Answering now". */}
-      {c.caseView && openCase(c.caseView) && !(answering && !c.caseView.guestStatus) && <StatusStrip view={c.caseView} />}
+      {c.caseView?.guestStatus && openCase(c.caseView) && <StatusStrip view={c.caseView} status={c.caseView.guestStatus} />}
       <CallScreen call={phone} />
       {/* The stream has been down for a moment: what is shown stays, said to be from then; it goes once
           the conversation is current again. One behaviour with the Stay screen's line. */}

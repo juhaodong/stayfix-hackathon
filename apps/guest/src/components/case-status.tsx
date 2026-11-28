@@ -1,7 +1,7 @@
 import type { GuestCaseView } from "@stayfix/contracts";
 import { cn } from "@stayfix/ui/lib/utils";
 import { useState } from "react";
-import { t, useT, type Key } from "@/lib/i18n";
+import { t, type Key } from "@/lib/i18n";
 import { CheckCircleIcon, ClockIcon, HouseIcon, LifebuoyIcon, PhoneIcon, RepairIcon, TruckIcon } from "@stayfix/ui/compound/icon";
 
 // Titles are keys, said in the guest's language.
@@ -60,15 +60,9 @@ export function CallUs({ phone, className }: { phone: string; className?: string
 /** A case the guest is still in: the strip shows only for these. */
 export const openCase = (view: GuestCaseView) => view.stage !== "fixed" && view.stage !== "moved" && view.status !== "resolved" && view.status !== "closed";
 
-/**
- * The open case under the header, as a slim strip: the server's status sentence (or the headline
- * without one), one line until tapped, then whole. The accent only when the guest is asked to
- * confirm the fix.
- */
-export function StatusStrip({ view }: { view: GuestCaseView }) {
-  useT();
+/** The open case's status sentence under the header, one line until tapped, then whole. The accent only when the guest is asked to confirm the fix. */
+export function StatusStrip({ view, status }: { view: GuestCaseView; status: string }) {
   const [open, setOpen] = useState(false);
-  const { title } = headlineOf(view);
   const confirm = view.stage === "confirm";
   return (
     <div role="status" aria-live="polite" className="shrink-0 border-b border-border bg-muted/50">
@@ -78,7 +72,7 @@ export function StatusStrip({ view }: { view: GuestCaseView }) {
         onClick={() => setOpen((v) => !v)}
         className={cn("block w-full cursor-pointer px-4 py-2 text-left text-sm leading-5 outline-none focus-visible:ring-3 focus-visible:ring-ring/50", confirm ? "font-medium text-primary" : "text-foreground", open ? "whitespace-normal" : "truncate")}
       >
-        {view.guestStatus ?? title}
+        {status}
       </button>
     </div>
   );
