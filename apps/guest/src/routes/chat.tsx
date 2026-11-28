@@ -12,6 +12,7 @@ import { TalkButton, TalkLevel, TalkLine } from "@/components/hold-to-talk";
 import { CallButton, CallRecord, CallScreen, callsIn } from "@/components/call-screen";
 import { CaseStatus } from "@/components/case-status";
 import { NobodyHere } from "@/components/nobody-here";
+import { OnTheWay } from "@/components/on-the-way";
 import { CantReach, StaleLine } from "@/components/unreachable";
 import { useReadFailure } from "@/lib/failing";
 import { Thread, type ThreadHandle } from "@/components/thread";
@@ -299,6 +300,7 @@ function Chat({ session }: { session: GuestSession }) {
       {c.caseView?.group && c.caseView.group.members.length > 1 && <Members name={c.caseView.group.name} members={c.caseView.group.members} />}
 
       {c.caseView && <CaseStatus view={c.caseView} shown={shown} fixieSaid={fixieSaid} />}
+      {c.caseView?.onTheWay && <OnTheWay way={c.caseView.onTheWay} etaLocal={c.caseView.etaLocal} />}
 
       <Thread
         ref={threadBox}

@@ -82,6 +82,9 @@ export const StaffLocationSchema = defineEntity({
     lng: p.double().$type<number>().nullable(),
     accuracy: p.double().$type<number>().nullable(),
     at: p.datetime().nullable(),
+    /** The job they tapped "On my way" for (`ticket.id`), and until when its guest may see this position: fixed at the tap. */
+    onTheWayTo: p.string().nullable(),
+    onTheWayUntil: p.datetime().nullable(),
   },
 });
 export type StaffLocation = InferEntity<typeof StaffLocationSchema>;
