@@ -303,8 +303,6 @@ export class StreamService {
   }
 }
 
-/** The guest sees a colleague's first name only. */
-
 /** A message as the guest may see it: the author by first name (GuestDelivery leaves out the colleagues' English). */
 function forGuest(m: Message): Message {
   return m.author ? { ...m, author: { id: m.author.id, name: firstName(m.author.name) } } : m;
