@@ -1,11 +1,11 @@
-import type { AccessSecret, ApartmentCodeReveal, ChangeAccessCode, NowItem, PatchApartmentFile, PlanFloor, PlanMarker, PlanUnderlay } from "@stayfix/contracts";
+import type { AccessSecret, ApartmentCodeReveal, ChangeAccessCode, PatchApartmentFile, PlanFloor, PlanMarker, PlanUnderlay } from "@stayfix/contracts";
 import { cn } from "@stayfix/ui/lib/utils";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
 
 import { CalendarTab } from "@/components/apartments/detail-calendar";
-import { ApartmentHeader, FactStrip, NowBoxes } from "@/components/apartments/detail-header";
+import { ApartmentHeader, FactStrip } from "@/components/apartments/detail-header";
 import { AccessPage, ChangeCodeDialog, DetailsPage, TeamsTable } from "@/components/apartments/detail-tabs";
 import { FilesTab, FileViewer, readUpload } from "@/components/apartments/files-tab";
 import { apartmentAccessQuery, apartmentCalendarQuery, apartmentFilesQuery, apartmentDetailsQuery, apartmentPlanEditQuery, apartmentPlanQuery, apartmentTeamsQuery, apartmentViewQuery } from "@/components/apartments/queries";
@@ -20,12 +20,12 @@ import { Failed, Loading } from "./-ref/ref-page";
 
 type Tab = "calendar" | "plan" | "files" | "teams" | "access" | "details";
 const TABS: { id: Tab; label: string }[] = [
-  { id: "calendar", label: "Calendar" },
   { id: "plan", label: "Plan" },
   { id: "files", label: "Files" },
-  { id: "teams", label: "Teams" },
   { id: "access", label: "Access" },
   { id: "details", label: "Details" },
+  { id: "teams", label: "Teams" },
+  { id: "calendar", label: "Calendar" },
 ];
 
 export const Route = createFileRoute("/apartments/$code")({
@@ -40,15 +40,16 @@ export const Route = createFileRoute("/apartments/$code")({
 });
 
 /**
- * One apartment: the header with Book a visit, the four facts and
- * Now always on top; then the tabs: Calendar (by night or by the hour), Files, Teams, Access (the steps, the
- * codes behind a logged Show, the Wi-Fi, the changes) and Details (where it is, the owner, good to know,
- * the appliances), Plan (the floor plan and its markers) and Files (manuals and guides as Fixie's knowledge, the switch, where Fixie quoted one).
+ * One apartment's knowledge: the header with Book a visit and the four facts on top; then the tabs: Plan
+ * (the floor plan and its markers), Files (manuals and guides as Fixie's knowledge), Access (the steps,
+ * the codes behind a logged Show, the Wi-Fi, the changes), Details (where it is, the owner, good to know,
+ * the appliances), Teams, and Calendar (by night or by the hour). Its open cases and work are on the
+ * Apartments page's own tabs.
  */
 function Apartment() {
   const { code } = Route.useParams();
   const search = Route.useSearch();
-  const tab: Tab = search.section ?? "calendar";
+  const tab: Tab = search.section ?? "plan";
   const navigate = useNavigate();
   const panel = usePanel();
   const qc = useQueryClient();
@@ -69,10 +70,6 @@ function Apartment() {
   if (view.isPending) return <Loading label="Loading the apartment" />;
   if (view.error) return <Failed title={view.error instanceof ApiError && view.error.status === 404 ? "Apartment not found" : "This apartment did not load"} error={view.error} retry={() => void view.refetch()} />;
   const v = view.data;
-  const open = (i: NowItem) => {
-    if (i.opens.caseId) panel.openCase(i.opens.caseId);
-    else if (i.opens.jobKey) void navigate({ to: "/board", search: { ticket: i.opens.jobKey } as never });
-  };
   const reveal = (which: AccessSecret) => api<ApartmentCodeReveal>(`/apartments/${code}/access/codes/${which}/show`, { method: "POST" });
   const change = async (input: ChangeAccessCode) => {
     await send("POST", `/apartments/${code}/access/codes`, input);
@@ -142,7 +139,6 @@ function Apartment() {
       <div className={`${PAGE_COLUMN} flex flex-col gap-8 pt-8 pb-12 text-sm leading-[1.5]`}>
         <ApartmentHeader view={v} onBack={() => void navigate({ to: "/apartments" })} onUpload={() => go({ section: "files" })} />
         <FactStrip facts={v.facts} />
-        <NowBoxes now={v.now} onOpen={open} />
         <div role="tablist" aria-label="About this apartment" className="-mb-4 flex gap-6 border-b border-border">
           {TABS.map((t) => (
             <button
@@ -150,7 +146,7 @@ function Apartment() {
               type="button"
               role="tab"
               aria-selected={tab === t.id}
-              onClick={() => go({ section: t.id === "calendar" ? undefined : t.id })}
+              onClick={() => go({ section: t.id === "plan" ? undefined : t.id })}
               className={cn("-mb-px cursor-pointer border-b-2 border-transparent pt-2 pb-3 text-base font-medium text-muted-foreground hover:text-foreground aria-selected:border-foreground aria-selected:font-semibold aria-selected:text-foreground", FOCUS_RING)}
             >
               {t.label}

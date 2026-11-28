@@ -5,7 +5,7 @@ import { useState, type ReactNode } from "react";
 import { api } from "@/lib/api";
 
 import { CalendarPopover, CalendarTab } from "./detail-calendar";
-import { ApartmentHeader, FactStrip, NowBoxes } from "./detail-header";
+import { ApartmentHeader, FactStrip } from "./detail-header";
 import { AccessPage, ChangeCodeDialog, DetailsPage, TeamsTable } from "./detail-tabs";
 import { FilesTab } from "./files-tab";
 import { apartmentAccessQuery, apartmentCalendarQuery, apartmentDetailsQuery, apartmentFilesQuery, apartmentTeamsQuery, apartmentViewQuery } from "./queries";
@@ -45,7 +45,6 @@ export function ApartmentDetailFrame({ screen }: { screen: string }) {
         <Frame filled>
           <ApartmentHeader view={view} />
           <FactStrip facts={view.facts} />
-          <NowBoxes now={view.now} />
         </Frame>
       ) : null;
     case "A4":
