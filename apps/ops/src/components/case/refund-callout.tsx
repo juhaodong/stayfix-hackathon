@@ -7,6 +7,9 @@ import { Status } from "@/components/shell/status";
 import { parseEuro, suggestedCents } from "@/components/docs/words";
 import { formatCents } from "@/lib/format";
 import { documentQuery, useDecideDocument } from "@/lib/queries-docs";
+import { ApiError } from "@/lib/api";
+import { holdMoney, RereadError, useMoneyHeld } from "@/lib/money-hold";
+import { LeadDecision } from "@/components/docs/refund";
 
 import { PrimaryButton, QuietButton, TextButton } from "@/components/shell/buttons";
 import { useCaseCommand } from "@/components/ticket/commands";
@@ -110,10 +113,16 @@ export function RefundCallout({
 function RefundDecision({ documentId, guest, primary, onPaper }: { documentId: string; guest: string; primary: boolean; onPaper: () => void }) {
   const { data: doc } = useQuery(documentQuery(documentId));
   const send = useDecideDocument();
+  const held = useMoneyHeld(documentId);
   const [editing, setEditing] = useState(false);
   const [typed, setTyped] = useState("");
   if (!doc) return <p className="text-base text-muted-foreground">Reading Fixie's suggestion…</p>;
-  if (doc.status === "waiting_lead") return <p className="text-base">Waiting for {doc.waitingFor?.map((l) => firstName(l.name)).join(" or ") || "a lead"} to approve {doc.amountCents ? formatCents(doc.amountCents) : "the refund"}.</p>;
+  if (doc.status === "waiting_lead")
+    return doc.decide?.you ? (
+      <LeadDecision doc={doc} />
+    ) : (
+      <p className="text-base">Waiting for {doc.waitingFor?.map((l) => firstName(l.name)).join(" or ") || "a lead"} to approve {doc.amountCents ? formatCents(doc.amountCents) : "the refund"}.</p>
+    );
   const suggested = suggestedCents(doc.line);
   const cents = editing ? parseEuro(typed) : (doc.amountCents ?? suggested);
   const limit = doc.decide?.limitCents ?? null;
@@ -121,8 +130,21 @@ function RefundDecision({ documentId, guest, primary, onPaper }: { documentId: s
   const within = !!doc.decide?.lead || limit === null || total <= limit;
   const ok = cents !== null && cents >= 100 && cents <= 100_000;
   const Main = primary ? PrimaryButton : QuietButton;
-  const approve = () =>
-    send.mutate({ id: doc.id, decision: "send", amountCents: cents!, expect: "send" }, { onSuccess: () => toast.success(`Refund of ${formatCents(cents!)} sent to ${guest}`), onError: (e) => toast.error(failure(e)) });
+  const approve = () => {
+    const amount = formatCents(cents!);
+    holdMoney({
+      key: doc.id,
+      label: `${amount} goes to ${guest}`,
+      sendingLabel: `Sending ${amount} to ${guest}…`,
+      failedLabel: `${amount} was not sent to ${guest}`,
+      run: () =>
+        send
+          .mutateAsync({ id: doc.id, decision: "send", amountCents: cents!, expect: "send" })
+          .catch((e: Error) => Promise.reject(e instanceof ApiError && e.status === 409 && e.body?.reread ? new RereadError(e.message) : new Error(failure(e)))),
+      reread: onPaper,
+    });
+  };
+  if (held) return <p className="text-base text-muted-foreground">The refund is held for a moment: undo it in the line above.</p>;
   return (
     <div className="flex flex-col gap-3">
       <p className="flex flex-wrap items-center gap-2 text-base">
