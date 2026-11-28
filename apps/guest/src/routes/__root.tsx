@@ -58,7 +58,8 @@ function RootLayout() {
       <OutboxRunner />
       <div className="flex min-h-dvh flex-col items-center justify-center bg-muted/40">
         {!onStart && <DemoBar />}
-        <div className="flex w-full items-center justify-center gap-12">
+        {/* The phone column stays where it is; the QR panel sits beside it, outside the flow. */}
+        <div className="relative w-full max-w-[420px]">
           <div
             className={cn(
               "relative flex w-full max-w-[420px] flex-col overflow-hidden bg-background sm:rounded-4xl sm:border",
@@ -75,7 +76,7 @@ function RootLayout() {
               </nav>
             )}
           </div>
-          {!onStart && session && <PhoneHandoff conversationId={session.conversationId} />}
+          {!onStart && session && <PhoneHandoff conversationId={session.conversationId} className="absolute top-1/2 left-full ml-20 -translate-y-1/2" />}
         </div>
       </div>
     </>
