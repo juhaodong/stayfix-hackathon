@@ -170,6 +170,7 @@ export function RefundDecision({ refund, guest, primary }: { refund: Decision; g
   const asker = a.type === "staff" ? (a.staffId === ME.id ? "you" : firstName(a.name)) : a.type === "agent" ? "Fixie" : null;
   const mayTakeBack = mine || (a.type === "staff" && a.staffId === ME.id);
   const waitsFor = refund.waitingFor.map((l) => firstName(l.name)).join(" or ") || (refund.decider === "lead" ? "a lead" : "a colleague");
+  const alreadyInFacts = refund.facts !== null && refund.alreadyCents === already;
   return (
     <div className="flex flex-col gap-3">
       <p className="flex flex-wrap items-center gap-2 text-base">
@@ -178,10 +179,15 @@ export function RefundDecision({ refund, guest, primary }: { refund: Decision; g
           {mine ? "Needs your OK" : `Waits for ${waitsFor}`}
         </Status>
       </p>
-      {(asker || already > 0 || (!mine && refund.decider === "lead")) && (
+      {(refund.reason || refund.facts) && (
+        <p className="text-sm text-muted-foreground">
+          {[refund.reason, refund.facts].filter(Boolean).join(" ")}
+        </p>
+      )}
+      {(asker || (already > 0 && !alreadyInFacts) || (!mine && refund.decider === "lead")) && (
         <p className="text-sm text-muted-foreground">
           {asker && <span className="text-foreground">Proposed by {asker}.</span>}
-          {already ? ` ${formatCents(already)} already given or waiting for this stay.` : ""}
+          {already && !alreadyInFacts ? ` ${formatCents(already)} already given or waiting for this stay.` : ""}
           {!mine && refund.decider === "lead" && v?.limitCents != null ? ` Above the ${formatCents(v.limitCents)} limit: a lead decides.` : ""}
         </p>
       )}
