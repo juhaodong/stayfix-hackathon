@@ -109,7 +109,7 @@ export function createConciergeTools(deps: AgentDeps["concierge"]) {
 
   const confirmFixed = createTool({
     id: "confirm_fixed",
-    description: "Call when the guest confirms the problem is fixed. When `refused` is set nothing was closed: say that, in your own words, and nothing else about it being fixed.",
+    description: "Call when the guest confirms the problem is fixed. When `refused` is set nothing was closed: say that, in your own words, and nothing else about it being fixed. When `done` is set, tell the guest what it says.",
     inputSchema: z.object({}),
     execute: async (_input, context) => deps.confirmFixed(scopeOf(context)),
   });

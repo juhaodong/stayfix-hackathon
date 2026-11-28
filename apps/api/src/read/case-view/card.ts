@@ -27,9 +27,10 @@ export * from "../facts/moves.js";
 export * from "../facts/load.js";
 
 /**
- * Who handles the case: the colleague answering the guest, else the one who has the case's
- * hand-over; nobody while a person is needed (the room is out of Fixie's hands, a job has nobody,
- * the guest waits); else Fixie. With the most pressing open job that someone has, by its phase.
+ * Who handles the case's chat: the colleague answering the guest, else the one who has the case's
+ * hand-over; nobody while a person is asked to answer (the room is out of Fixie's hands, or the
+ * hand-over waits); else Fixie. With the most pressing open job that someone has, by its phase, or the
+ * first one nobody has taken.
  */
 export function handlerOf(f: CaseFacts, now: Date): NonNullable<C.CaseCard["handler"]> {
   const open = f.tickets.filter((t) => t.status !== "done" && t.status !== "cancelled");
@@ -38,10 +39,13 @@ export function handlerOf(f: CaseFacts, now: Date): NonNullable<C.CaseCard["hand
   const person = answering ?? (handover ? { id: handover.assigneeId ?? null, name: handover.assignee } : null);
   const work = open.filter((t) => t.playbookStep !== HANDOVER_STEP && t.team !== "guest_communication");
   const taken = work.find((t) => t.assignee && t.status !== "todo") ?? work.find((t) => t.assignee);
-  const job = taken ? `${taken.assignee} · ${phaseOf(taken, f.timeZone, now).label}` : null;
+  const untaken = work.find((t) => !t.assignee);
+  const job = taken ? `${taken.assignee} · ${phaseOf(taken, f.timeZone, now).label}` : untaken ? `${untaken.key} · nobody yet` : null;
   if (CLOSED.includes(f.status)) return { state: person ? "person" : "fixie", person, job: null };
   if (person) return { state: "person", person, job };
-  const needed = f.conversation.mode !== "agent" || open.some((t) => !t.assignee) || !!f.unansweredSince;
+  // Who answers the guest decides it: out of Fixie's hands, or the guest's hand-over (or answering) waits for a person.
+  // A job nobody has taken yet does not take the chat from Fixie: it is on the Board and in `job`.
+  const needed = f.conversation.mode !== "agent" || open.some((t) => !t.assignee && (t.playbookStep === HANDOVER_STEP || t.team === "guest_communication"));
   return { state: needed ? "needs_someone" : "fixie", person: null, job };
 }
 

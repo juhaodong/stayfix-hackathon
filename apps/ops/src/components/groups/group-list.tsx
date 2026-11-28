@@ -175,7 +175,8 @@ function Row({ r, section, selected, unread, onOpen }: { r: GroupRow; section: S
   const h = r.handler;
   // Only what the section does not already say: a colleague's name in "With the team", the job's taker or phase where a person works on it.
   const who = section === "team" && h?.state === "person" && h.person ? h.person.name.split(" ")[0] : null;
-  const job = (section === "yours" || section === "team") && h?.job ? h.job : null;
+  // Fixie keeps the chat while a job waits for someone to take it: that job, said on the row.
+  const job = h?.job && (section === "yours" || section === "team" || (section === "fixie" && !h.person)) ? h.job : null;
   const aside = [who, job].filter(Boolean).join(" · ");
   return (
     // A row that opens the group (DESIGN.md §3.6): the whole row, its chevron, the open one keeps the grey.
