@@ -217,6 +217,8 @@ export const GuestSafeProgress = z.object({
   case: GuestCaseView,
   /** call_colleague: a colleague already had this request before; nothing new was asked. */
   alreadyAsked: z.boolean().optional(),
+  /** report_progress: the guest's words may name another problem with no case yet; the model decides. */
+  otherProblem: z.object({ playbookId: z.string(), title: z.string(), hint: z.string() }).optional(),
 });
 export type GuestSafeProgress = z.infer<typeof GuestSafeProgress>;
 

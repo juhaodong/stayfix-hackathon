@@ -835,7 +835,7 @@ export function whoIsComing(view: GuestCaseView | null): string | null {
   if (!view) return null;
   switch (view.progress) {
     case "waiting":
-      return "The team was asked and nobody has accepted the job yet. If you have not said so in this chat yet, say that you asked the team, that nobody has taken it yet, and that you will tell the guest here as soon as someone is on the way; once said, do not repeat it unless the guest asks. Do not say anyone is coming, on the way, nearby, being sent, or working on it.";
+      return "The team was asked and nobody has accepted the job yet. If you have not said so in this chat yet, say that you asked the team, that nobody has taken it yet, and that you will tell the guest here as soon as someone is on the way; once said, do not repeat it unless the guest asks or says there is still no answer; then say again, plainly, that nobody has taken it yet. Do not say anyone is coming, on the way, nearby, being sent, or working on it.";
     case "coming":
       return view.etaLocal
         ? `A time is set: around ${view.etaLocal}. Say that time. Do not say anyone is on the way.`
@@ -897,7 +897,7 @@ export function contextNote(given: GuestSafeContext, history: Message[], extra: 
           ? {
               settle: {
                 changes: p.settle.changes,
-                how: "No colleague and no approval: read stay_times, then change_stay_times in the turn the guest gives a time that fits. If it does not fit, offer the time it allows or to leave the luggage. A colleague only for these:",
+                how: "No colleague and no approval, also when a colleague was asked earlier: read stay_times now, then change_stay_times in the turn the guest gives a time that fits. If it does not fit, say so plainly and offer the time it allows or to leave the luggage; never answer with 'no reply from the team yet'. A colleague only for these:",
                 toPerson: p.settle.toPerson,
               },
             }
