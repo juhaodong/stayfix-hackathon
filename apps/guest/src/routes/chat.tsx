@@ -9,7 +9,7 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react
 
 import { Bubble, LiveBubble, speakerOf, StoredBubble, Thinking } from "@/components/bubbles";
 import { TalkButton, TalkLevel, TalkLine } from "@/components/hold-to-talk";
-import { CallButton, CallScreen } from "@/components/call-screen";
+import { CallButton, CallRecord, CallScreen, callsIn } from "@/components/call-screen";
 import { CaseStatus } from "@/components/case-status";
 import { NobodyHere } from "@/components/nobody-here";
 import { CantReach, StaleLine } from "@/components/unreachable";
@@ -234,7 +234,9 @@ function Chat({ session }: { session: GuestSession }) {
   // One list in time order; a label above a bubble only when the speaker changes.
   type Row = { at: string; key: string; speaker: string | null; render: (labelled: boolean) => React.ReactNode };
   const rows: Row[] = [
-    ...visible.map((m): Row => ({ at: m.createdAt, key: m.id, speaker: m.role === "guest" ? "guest" : (speakerOf(m) ?? "notice"), render: (l) => <StoredBubble key={m.id} m={m} labelled={l} roles={roles} accent={channel.accent} /> })),
+    ...visible.filter((m) => !m.callId).map((m): Row => ({ at: m.createdAt, key: m.id, speaker: m.role === "guest" ? "guest" : (speakerOf(m) ?? "notice"), render: (l) => <StoredBubble key={m.id} m={m} labelled={l} roles={roles} accent={channel.accent} /> })),
+    // A phone call: its lines as one block where it happened, closed until the guest opens it.
+    ...callsIn(visible).map((lines): Row => ({ at: lines[0]!.createdAt, key: `call-${lines[0]!.callId}`, speaker: "note", render: () => <CallRecord key={`call-${lines[0]!.callId}`} lines={lines} roles={roles} /> })),
     // What happened in the work the guest waits for: a quiet line where it happened.
     ...(c.caseView?.group?.events ?? []).map(
       (e): Row => ({ at: e.at, key: `event-${e.kind}-${e.at}`, speaker: "note", render: () => <p key={`event-${e.kind}-${e.at}`} className="py-1 text-center text-sm text-muted-foreground">{eventLine(e)}</p> }),
