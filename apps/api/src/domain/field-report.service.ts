@@ -1,6 +1,6 @@
 import { BadRequestException, Injectable, NotFoundException } from "@nestjs/common";
 import * as C from "@stayfix/contracts";
-import { ReservationSchema, TicketSchema } from "../entities/index.js";
+import { CaseSchema, ReservationSchema, TicketSchema } from "../entities/index.js";
 import { ConversationsService, isPhotoType, PHOTO_MAX_BYTES } from "./conversations.service.js";
 import { EventBus, type Uow } from "./event-bus.js";
 import { loadUnit, unitTimeZone } from "./places.js";
@@ -39,9 +39,22 @@ export class FieldReportService {
           u,
         );
         caseId = followUp.caseId!;
-        if (C.GUEST_AFFECTING_PROBLEMS.includes(input.problem) && (await guestAffected(u, job.scope, now))) {
+        const stay = C.GUEST_AFFECTING_PROBLEMS.includes(input.problem) ? await affectedStay(u, job.scope, now) : null;
+        if (stay) {
+          // The guest's own open case when there is one (its room reaches them); else this team case, scoped to their stay.
+          const theirs = await u.em.findOne(CaseSchema, { reservation: stay.id, status: { $nin: ["resolved", "closed"] } }, { orderBy: { createdAt: "desc" }, fields: ["id"] });
           await this.tickets.create(
-            { caseId, title: `Tell the guest: ${label.toLowerCase()}`, description: note, team: "guest_communication", scope: job.scope, priority: "p2", slaMinutes: null, playbookStep: null, guestFacing: false },
+            {
+              caseId: theirs?.id ?? caseId,
+              title: `Tell the guest: ${label.toLowerCase()}`,
+              description: `${note}\nGuest: ${stay.guest.fullName.split(" ")[0]}, booking ${stay.externalId}.`,
+              team: "guest_communication",
+              scope: { kind: "reservation", reservationId: stay.id, unitId: stay.unit.id },
+              priority: "p2",
+              slaMinutes: null,
+              playbookStep: null,
+              guestFacing: false,
+            },
             actor,
             u,
           );
@@ -64,12 +77,12 @@ function photoOf(dataUrl: string): { mediaType: string; data: Buffer } {
   return { mediaType: m[1]!, data };
 }
 
-/** A guest is in the job's apartment now, or checks in there later today (the apartment's local day). */
-async function guestAffected(u: Uow, scope: C.TicketScope, now: Date): Promise<boolean> {
+/** The stay of a guest in the job's apartment now, or checking in there later today (the apartment's local day). */
+async function affectedStay(u: Uow, scope: C.TicketScope, now: Date) {
   const unitId = scopeUnitIds(scope)[0];
   const unit = unitId ? await loadUnit(u.em, unitId) : null;
-  if (!unit) return false;
+  if (!unit) return null;
   const day = (d: Date) => new Intl.DateTimeFormat("en-CA", { timeZone: unitTimeZone(unit) }).format(d);
-  const stays = await u.em.find(ReservationSchema, { unit: unit.id, checkOutAt: { $gt: now } }, { fields: ["id", "checkInAt", "checkOutAt", "lifecycleState"] });
-  return stays.some((r) => !isOff(r.lifecycleState) && (r.checkInAt.getTime() <= now.getTime() || day(r.checkInAt) === day(now)));
+  const stays = await u.em.find(ReservationSchema, { unit: unit.id, checkOutAt: { $gt: now } }, { orderBy: { checkInAt: "asc" } });
+  return stays.find((r) => !isOff(r.lifecycleState) && (r.checkInAt.getTime() <= now.getTime() || day(r.checkInAt) === day(now))) ?? null;
 }
