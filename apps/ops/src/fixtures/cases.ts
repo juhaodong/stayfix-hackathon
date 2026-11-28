@@ -391,7 +391,7 @@ for (const g of LEARNED_FROM) {
       title: g.title,
       place,
       guestName: g.guests[i]!,
-      managerId: place.startsWith("MUC") ? "m_isar" : "m_arbio",
+      managerId: place.startsWith("MUC") ? "m_isar" : "7f3c2a10-5b8e-4c61-9d2f-0a1b2c3d4e5f",
       stage: "confirmed",
       line: g.line(g.guests[i]!.split(" ")[0]!),
       needsYou: null,

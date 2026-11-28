@@ -47,7 +47,7 @@ export const teamsRoute = {
   path: /^\/teams$/,
   handle: () =>
     teams.map((t): Team =>
-      t.kind === "guest_comms"
+      t.kind === "guest_communication"
         ? { ...t, people: [{ id: "jonas", name: "Jonas Becker" }, { id: "lena", name: "Lena Meyer" }], leadId: "jonas", onDutyId: "lena" }
         : t,
     ),

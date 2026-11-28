@@ -55,7 +55,7 @@ const COLUMNS: Column<Team>[] = [
     cell: (t) => (
       <>
         {t.name}
-        {t.managerId !== "m_arbio" && <span className="pl-3 font-normal text-muted-foreground">partner</span>}
+        {t.managerId !== "7f3c2a10-5b8e-4c61-9d2f-0a1b2c3d4e5f" && <span className="pl-3 font-normal text-muted-foreground">partner</span>}
       </>
     ),
   },

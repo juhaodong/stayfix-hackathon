@@ -44,7 +44,14 @@ import { useNow } from "@/lib/use-now";
  */
 type Mode = "lanes" | "map";
 /** `group`: a link to the board grouped by team or case (it wins over what this browser kept). */
-type Search = { ticket?: string; teamId?: string; mode?: Mode; city?: string; building?: string; group?: GroupBy };
+/** `kind`: which jobs of the cleaning and repair plan: repairs (the default), cleanings, or both. */
+type Kind = "repairs" | "cleanings" | "all";
+type Search = { ticket?: string; teamId?: string; mode?: Mode; city?: string; building?: string; group?: GroupBy; kind?: Kind };
+const KINDS: { id: Kind; label: string }[] = [
+  { id: "repairs", label: "Repairs" },
+  { id: "cleanings", label: "Cleanings" },
+  { id: "all", label: "All jobs" },
+];
 
 export const Route = createFileRoute("/board")({
   validateSearch: (s: Record<string, unknown>): Search => ({
@@ -54,6 +61,7 @@ export const Route = createFileRoute("/board")({
     city: typeof s.city === "string" && s.city ? s.city : undefined,
     building: typeof s.building === "string" && s.building ? s.building : undefined,
     group: s.group === "team" || s.group === "case" || s.group === "none" ? s.group : undefined,
+    kind: s.kind === "cleanings" || s.kind === "all" ? s.kind : undefined,
   }),
   beforeLoad: ({ search }) => {
     const s = search as Record<string, unknown>;
@@ -111,7 +119,13 @@ function Board() {
   const navigate = useNavigate({ from: "/board" });
   const mode: Mode = search.mode ?? "lanes";
   const base = boardQueryFor(scope);
-  const q: JobsQuery = { scope: base.scope, ...(base.team ? { team: base.team } : {}), ...(base.manager ? { manager: base.manager } : {}) };
+  const kind: Kind = search.kind ?? "repairs";
+  const q: JobsQuery = {
+    scope: base.scope,
+    ...(base.team ? { team: base.team } : {}),
+    ...(base.manager ? { manager: base.manager } : {}),
+    ...(kind === "all" ? {} : { department: kind === "repairs" ? "maintenance" : "housekeeping" }),
+  };
   const { data, dataUpdatedAt, error, refetch, isFetching, failureCount, failureReason } = useQuery({ ...boardJobsQuery(q), refetchInterval: mode === "map" ? 60_000 : false });
   const read = useReadFailure({ failureCount, failureReason, dataUpdatedAt });
   const shellSays = !!useShellLine();
@@ -216,6 +230,13 @@ function Board() {
             ))}
           </div>
         )}
+        <div role="tablist" aria-label="Which jobs" className="flex gap-2">
+          {KINDS.map((k) => (
+            <button key={k.id} type="button" role="tab" aria-selected={kind === k.id} onClick={() => void navigate({ search: (s) => ({ ...s, kind: k.id === "repairs" ? undefined : k.id }) })} className={TAB}>
+              {k.label}
+            </button>
+          ))}
+        </div>
         <span className="flex-1" />
         {compact && !searching && !filters.text ? null : searching || filters.text ? (
           <div className="relative w-56">

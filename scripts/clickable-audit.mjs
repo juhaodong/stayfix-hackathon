@@ -55,11 +55,13 @@ async function get(path, who) {
 // ---- Which cases show what: found by what they are, never by id. ----
 const DESIGN = args.design ? args.design.split(",").filter(Boolean) : null;
 // The case read model: the list's open rows, and each case's view, Work and papers.
-const list = DESIGN ? { items: [] } : await get("/cases?scope=all", "jonas");
+const JONAS = "8f743b3dd2a2a18bd68c8663";
+const LENA = "80204b2637f39f058f9823c3";
+const list = DESIGN ? { items: [] } : await get("/cases?scope=all", JONAS);
 const cards = list.items.filter((c) => c.group !== "closed" && !c.conversationId);
 const details = [];
 for (const c of cards) {
-  const [view, fix, docs] = await Promise.all([get(`/cases/${c.caseId}`, "jonas"), get(`/cases/${c.caseId}/work`, "jonas"), get(`/cases/${c.caseId}/documents`, "jonas")]);
+  const [view, fix, docs] = await Promise.all([get(`/cases/${c.caseId}`, JONAS), get(`/cases/${c.caseId}/work`, JONAS), get(`/cases/${c.caseId}/documents`, JONAS)]);
   details.push({ card: view.card, closed: view.closed, moved: !!view.guest?.nowIn, fix, documents: docs.documents });
 }
 const pick = (test) => details.find(test)?.card.caseId ?? null;
@@ -75,11 +77,11 @@ const CASE = {
   // Papers.
   docs: pick((d) => d.documents.some((x) => x.status === "needs_ok")) ?? pick((d) => d.documents.length > 0),
 };
-const paper = CASE.docs ? ((await get(`/cases/${CASE.docs}/documents`, "lena")).documents.find((d) => d.status !== "planned") ?? null) : null;
+const paper = CASE.docs ? ((await get(`/cases/${CASE.docs}/documents`, LENA)).documents.find((d) => d.status !== "planned") ?? null) : null;
 
-const APARTMENT = DESIGN ? null : ((await get("/apartments", "lena")).find((x) => x.openCase || x.openTickets > 0)?.code ?? null);
-const PLAYBOOK = DESIGN ? null : ((await get("/playbooks", "lena")).rows?.find((r) => !r.isNew)?.names[0]?.id ?? null);
-const proposals = DESIGN ? [] : await get("/playbooks/proposals", "lena");
+const APARTMENT = DESIGN ? null : ((await get("/apartments", LENA)).find((x) => x.openCase || x.openTickets > 0)?.code ?? null);
+const PLAYBOOK = DESIGN ? null : ((await get("/playbooks", LENA)).rows?.find((r) => !r.isNew)?.names[0]?.id ?? null);
+const proposals = DESIGN ? [] : await get("/playbooks/proposals", LENA);
 const PROPOSAL = (proposals.find((x) => x.status === "pending") ?? proposals[0])?.id ?? null;
 
 const menu = (name) => async (page) => {
@@ -108,19 +110,19 @@ const audience = (page) => page.locator("[data-composer-box] button[aria-haspopu
 const STATES = DESIGN
   ? DESIGN.map((id) =>
       id.startsWith("/")
-        ? { name: `page ${id}`, who: "jonas", url: id, scope: LEFT }
-        : { name: `design ${id}`, who: "jonas", url: `/design/${id}?fixture=design-${id}`, scope: "[data-frame]" },
+        ? { name: `page ${id}`, who: JONAS, url: id, scope: LEFT }
+        : { name: `design ${id}`, who: JONAS, url: `/design/${id}?fixture=design-${id}`, scope: "[data-frame]" },
     )
   : [
   // What stands inside a case (the decision, the steps, the room and its box, the papers).
-  { name: "Work: who takes it", who: "jonas", url: CASE.who && `/cases?case=${CASE.who}&tab=fix`, scope: TAB },
-  { name: "Work: steps, next jobs", who: "jonas", url: CASE.steps && `/cases?case=${CASE.steps}&tab=fix`, scope: TAB },
+  { name: "Work: who takes it", who: JONAS, url: CASE.who && `/cases?case=${CASE.who}&tab=fix`, scope: TAB },
+  { name: "Work: steps, next jobs", who: JONAS, url: CASE.steps && `/cases?case=${CASE.steps}&tab=fix`, scope: TAB },
   // The chat is the group panel itself; Work and Documents are its drawer (`#case-tabpanel`).
-  { name: "Chat: the room and its box (to the guest)", who: "lena", url: CASE.guest && `/cases?case=${CASE.guest}&tab=chat`, scope: RIGHT },
+  { name: "Chat: the room and its box (to the guest)", who: LENA, url: CASE.guest && `/cases?case=${CASE.guest}&tab=chat`, scope: RIGHT },
   {
     // the group's second audience is "Only you", a private question to Fixie.
     name: "Chat: a private question for Fixie typed",
-    who: "jonas",
+    who: JONAS,
     url: CASE.guest && `/cases?case=${CASE.guest}&tab=chat`,
     scope: RIGHT,
     prepare: async (page) => {
@@ -131,24 +133,24 @@ const STATES = DESIGN
       await page.getByPlaceholder("Ask Fixie").fill("What is open here?");
     },
   },
-  { name: "Documents", who: "lena", url: CASE.docs && `/cases?case=${CASE.docs}&tab=docs`, scope: TAB },
-  { name: "Documents: a paper open", who: "lena", url: paper && `/cases?case=${CASE.docs}&tab=docs&doc=${paper.id}`, scope: TAB },
-  { name: "Fixie's chat", who: "lena", url: "/cases?fixie=true", scope: "[data-panel=right]" },
-  { name: "the separator between the panels", who: "lena", url: "/cases", scope: '[role="separator"]' },
+  { name: "Documents", who: LENA, url: CASE.docs && `/cases?case=${CASE.docs}&tab=docs`, scope: TAB },
+  { name: "Documents: a paper open", who: LENA, url: paper && `/cases?case=${CASE.docs}&tab=docs&doc=${paper.id}`, scope: TAB },
+  { name: "Fixie's chat", who: LENA, url: "/cases?fixie=true", scope: "[data-panel=right]" },
+  { name: "the separator between the panels", who: LENA, url: "/cases", scope: '[role="separator"]' },
   // The single pages (only Cases has two panels).
-  { name: "Board: lanes", who: "jonas", url: "/board", scope: LEFT },
-  { name: "Board: a case open beside the lanes", who: "jonas", url: CASE.who && `/board?case=${CASE.who}`, scope: "main, [data-panel]" },
-  { name: "Board: map", who: "jonas", url: "/board?mode=map", scope: LEFT },
-  { name: "Apartments", who: "lena", url: "/apartments", scope: LEFT },
-  { name: "an apartment", who: "lena", url: APARTMENT && `/apartments/${APARTMENT}`, scope: LEFT },
+  { name: "Board: lanes", who: JONAS, url: "/board", scope: LEFT },
+  { name: "Board: a case open beside the lanes", who: JONAS, url: CASE.who && `/board?case=${CASE.who}`, scope: "main, [data-panel]" },
+  { name: "Board: map", who: JONAS, url: "/board?mode=map", scope: LEFT },
+  { name: "Apartments", who: LENA, url: "/apartments", scope: LEFT },
+  { name: "an apartment", who: LENA, url: APARTMENT && `/apartments/${APARTMENT}`, scope: LEFT },
   // The floor plan and its drawing editor: the seed's BER-KRZ-101 has a plan.
-  { name: "an apartment's plan", who: "jonas", url: DESIGN ? null : "/apartments/BER-KRZ-101?section=plan", scope: LEFT },
-  { name: "the plan's drawing editor", who: "jonas", url: DESIGN ? null : "/apartments/BER-KRZ-101?section=plan", prepare: drawing(), scope: LEFT },
-  { name: "the drawing editor: furniture", who: "jonas", url: DESIGN ? null : "/apartments/BER-KRZ-101?section=plan", prepare: drawing("Furniture"), scope: LEFT },
-  { name: "the drawing editor: the tracing underlay", who: "jonas", url: DESIGN ? null : "/apartments/BER-KRZ-101?section=plan", prepare: drawing("Tracing underlay"), scope: LEFT },
+  { name: "an apartment's plan", who: JONAS, url: DESIGN ? null : "/apartments/BER-KRZ-101?section=plan", scope: LEFT },
+  { name: "the plan's drawing editor", who: JONAS, url: DESIGN ? null : "/apartments/BER-KRZ-101?section=plan", prepare: drawing(), scope: LEFT },
+  { name: "the drawing editor: furniture", who: JONAS, url: DESIGN ? null : "/apartments/BER-KRZ-101?section=plan", prepare: drawing("Furniture"), scope: LEFT },
+  { name: "the drawing editor: the tracing underlay", who: JONAS, url: DESIGN ? null : "/apartments/BER-KRZ-101?section=plan", prepare: drawing("Tracing underlay"), scope: LEFT },
   {
     name: "the drawing editor: a piece of furniture chosen",
-    who: "jonas",
+    who: JONAS,
     url: DESIGN ? null : "/apartments/BER-KRZ-101?section=plan",
     prepare: async (page) => {
       await drawing()(page);
@@ -166,14 +168,14 @@ const STATES = DESIGN
     },
     scope: LEFT,
   },
-  { name: "Playbooks", who: "lena", url: "/playbooks", scope: LEFT },
-  { name: "a playbook", who: "lena", url: PLAYBOOK && `/playbooks/${PLAYBOOK}`, scope: LEFT },
-  { name: "a suggested change to a playbook", who: "lena", url: PROPOSAL && `/playbooks/proposals/${PROPOSAL}`, scope: LEFT },
-  { name: "Teams", who: "lena", url: "/teams", scope: LEFT },
+  { name: "Playbooks", who: LENA, url: "/playbooks", scope: LEFT },
+  { name: "a playbook", who: LENA, url: PLAYBOOK && `/playbooks/${PLAYBOOK}`, scope: LEFT },
+  { name: "a suggested change to a playbook", who: LENA, url: PROPOSAL && `/playbooks/proposals/${PROPOSAL}`, scope: LEFT },
+  { name: "Teams", who: LENA, url: "/teams", scope: LEFT },
   // Menus and dialogs.
   {
     name: "menu: who reads the message",
-    who: "lena",
+    who: LENA,
     url: CASE.guest && `/cases?case=${CASE.guest}&tab=chat`,
     prepare: async (page) => {
       await audience(page).click();
@@ -182,18 +184,18 @@ const STATES = DESIGN
     scope: '[role="menu"]',
     menu: true,
   },
-  { name: "dialog: Add a job", who: "jonas", url: CASE.steps && `/cases?case=${CASE.steps}&tab=fix`, prepare: dialog("Add a job"), scope: DIALOG },
-  { name: "dialog: Estimate a cost", who: "jonas", url: CASE.steps && `/cases?case=${CASE.steps}&tab=fix`, prepare: dialog("Estimate a cost"), scope: DIALOG },
-  { name: "dialog: Move the guest", who: "jonas", url: CASE.move && `/cases?case=${CASE.move}&tab=fix`, prepare: dialog("Move the guest"), scope: DIALOG },
-  { name: "dialog: Change the time", who: "jonas", url: CASE.steps && `/cases?case=${CASE.steps}&tab=fix`, prepare: dialog("Change the time"), scope: DIALOG },
+  { name: "dialog: Add a job", who: JONAS, url: CASE.steps && `/cases?case=${CASE.steps}&tab=fix`, prepare: dialog("Add a job"), scope: DIALOG },
+  { name: "dialog: Estimate a cost", who: JONAS, url: CASE.steps && `/cases?case=${CASE.steps}&tab=fix`, prepare: dialog("Estimate a cost"), scope: DIALOG },
+  { name: "dialog: Move the guest", who: JONAS, url: CASE.move && `/cases?case=${CASE.move}&tab=fix`, prepare: dialog("Move the guest"), scope: DIALOG },
+  { name: "dialog: Change the time", who: JONAS, url: CASE.steps && `/cases?case=${CASE.steps}&tab=fix`, prepare: dialog("Change the time"), scope: DIALOG },
   // With --all: the whole window, the board and the case's header included. 
   // two as a list of groups and a group; until it lands they are as they were and do not pass.
   ...(args.all
     ? [
         // The chat with its drawer closed: at this width the drawer lies over the chat (its controls are checked on the Work screens).
-        { name: "the whole window: Cases and a case", who: "jonas", url: CASE.who && `/cases?case=${CASE.who}&tab=chat` },
-        { name: "menu: whose cases", who: "lena", url: "/cases", prepare: menu(/^(Everything|Mine|Guest communication)/), scope: '[role="menu"]', menu: true },
-        { name: "menu: people of the case", who: "lena", url: CASE.guest && `/cases?case=${CASE.guest}&tab=fix`, prepare: menu(/^In this (case|group)/), scope: '[role="menu"]', menu: true },
+        { name: "the whole window: Cases and a case", who: JONAS, url: CASE.who && `/cases?case=${CASE.who}&tab=chat` },
+        { name: "menu: whose cases", who: LENA, url: "/cases", prepare: menu(/^(Everything|Mine|Guest communication)/), scope: '[role="menu"]', menu: true },
+        { name: "menu: people of the case", who: LENA, url: CASE.guest && `/cases?case=${CASE.guest}&tab=fix`, prepare: menu(/^In this (case|group)/), scope: '[role="menu"]', menu: true },
       ]
     : []),
 ];

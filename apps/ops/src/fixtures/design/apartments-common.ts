@@ -25,7 +25,7 @@ const ON_DUTY = [
   { id: "marta", name: "Marta Kowalski" },
   { id: "lena", name: "Lena Meyer" },
 ];
-const ARBIO = { id: "m_arbio", name: "Arbio", kind: "first_party" as const, onDuty: ON_DUTY };
+const ARBIO = { id: "7f3c2a10-5b8e-4c61-9d2f-0a1b2c3d4e5f", name: "Arbio", kind: "first_party" as const, onDuty: ON_DUTY };
 const LIFT: NonNullable<ApartmentRow["openCase"]> = { caseId: "case_lift", key: "C-125", title: "Lift", wholeBuilding: true, waitingFor: null, status: { word: "On hold", tone: "hold" } };
 const own = (caseId: string, key: string, title: string, waitingFor: string, tone: "attention" | "open" = "open"): NonNullable<ApartmentRow["openCase"]> => ({
   caseId,
@@ -76,14 +76,14 @@ export const ROWS: ApartmentRow[] = SPECS.map(([code, b, o, bedrooms, nights, ma
 });
 
 export const CITIES: CityOption[] = [
-  { city: "Berlin", apartments: 15, managers: [{ id: "m_arbio", name: "Arbio" }], mine: true },
-  { city: "Cologne", apartments: 8, managers: [{ id: "m_arbio", name: "Arbio" }], mine: false },
-  { city: "Frankfurt", apartments: 6, managers: [{ id: "m_arbio", name: "Arbio" }], mine: false },
-  { city: "Hamburg", apartments: 12, managers: [{ id: "m_arbio", name: "Arbio" }], mine: false },
-  { city: "Leipzig", apartments: 5, managers: [{ id: "m_arbio", name: "Arbio" }], mine: false },
+  { city: "Berlin", apartments: 15, managers: [{ id: "7f3c2a10-5b8e-4c61-9d2f-0a1b2c3d4e5f", name: "Arbio" }], mine: true },
+  { city: "Cologne", apartments: 8, managers: [{ id: "7f3c2a10-5b8e-4c61-9d2f-0a1b2c3d4e5f", name: "Arbio" }], mine: false },
+  { city: "Frankfurt", apartments: 6, managers: [{ id: "7f3c2a10-5b8e-4c61-9d2f-0a1b2c3d4e5f", name: "Arbio" }], mine: false },
+  { city: "Hamburg", apartments: 12, managers: [{ id: "7f3c2a10-5b8e-4c61-9d2f-0a1b2c3d4e5f", name: "Arbio" }], mine: false },
+  { city: "Leipzig", apartments: 5, managers: [{ id: "7f3c2a10-5b8e-4c61-9d2f-0a1b2c3d4e5f", name: "Arbio" }], mine: false },
   { city: "Munich", apartments: 4, managers: [{ id: "m_isar", name: "Isar Homes" }], mine: false },
-  { city: "Salzburg", apartments: 4, managers: [{ id: "m_arbio", name: "Arbio" }], mine: false },
-  { city: "Vienna", apartments: 3, managers: [{ id: "m_arbio", name: "Arbio" }], mine: false },
+  { city: "Salzburg", apartments: 4, managers: [{ id: "7f3c2a10-5b8e-4c61-9d2f-0a1b2c3d4e5f", name: "Arbio" }], mine: false },
+  { city: "Vienna", apartments: 3, managers: [{ id: "7f3c2a10-5b8e-4c61-9d2f-0a1b2c3d4e5f", name: "Arbio" }], mine: false },
 ];
 
 export const apartmentRoutes = [

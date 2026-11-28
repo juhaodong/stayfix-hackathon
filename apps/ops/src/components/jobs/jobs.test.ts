@@ -19,7 +19,7 @@ const card = (o: Partial<Job> & { key: string }): Job => ({
   priority: "p3",
   dueAt: null,
   late: false,
-  team: { id: "t_maint_berlin", name: "Maintenance Berlin", kind: "maintenance" },
+  team: { id: "t_maint_berlin", name: "Maintenance Berlin", kind: "property_management" },
   assignee: null,
   mine: false,
   takeable: false,
@@ -28,7 +28,7 @@ const card = (o: Partial<Job> & { key: string }): Job => ({
   guestWaitingSince: null,
   holdReason: null,
   doneAt: null,
-  manager: { id: "m_arbio", name: "Arbio" },
+  manager: { id: "7f3c2a10-5b8e-4c61-9d2f-0a1b2c3d4e5f", name: "Arbio" },
   person: null,
   facts: { late: false, guestWaitingSince: null, onHold: null, waitsForOwner: null, untaken: true },
   ...o,
@@ -68,7 +68,7 @@ describe("the Board's rules", () => {
   });
 
   it("orders groups late, to pick up, a guest waiting, urgent with nobody; an urgent job nobody has is said once", () => {
-    const team = (id: string, name: string) => ({ id, name, kind: "maintenance" as const });
+    const team = (id: string, name: string) => ({ id, name, kind: "property_management" as const });
     const list = [
       job({ key: "SF-1", team: team("t_local", "Local team"), priority: "p1", guestWaitingSince: "2026-11-27T20:00:00Z" }),
       job({ key: "SF-2", team: team("t_maint", "Maintenance"), takeable: true }),

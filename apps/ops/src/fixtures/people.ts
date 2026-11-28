@@ -35,20 +35,20 @@ const me = (): Me => ({
   name: ME.name,
   teams:
     ME.id === "jonas"
-      ? [{ id: "t_gc", name: "Guest Communication", kind: "guest_comms", managerId: "m_arbio", lead: true }]
+      ? [{ id: "t_gc", name: "Guest Communication", kind: "guest_communication", managerId: "7f3c2a10-5b8e-4c61-9d2f-0a1b2c3d4e5f", lead: true }]
       : ME.id === "katrin"
-        ? [{ id: "t_isar", name: "Isar Homes team", kind: "local_ops", managerId: "m_isar", lead: true }]
+        ? [{ id: "t_isar", name: "Isar Homes team", kind: "property_management", managerId: "m_isar", lead: true }]
         : ME.team
-          ? [{ id: `t_${ME.team}`, name: ME.role, kind: ME.team, managerId: "m_arbio", lead: false }]
+          ? [{ id: `t_${ME.team}`, name: ME.role, kind: ME.team, managerId: "7f3c2a10-5b8e-4c61-9d2f-0a1b2c3d4e5f", lead: false }]
           : [],
   managers: ME.scope ? [ME.scope] : null,
-  decidesMoneyFor: ME.id === "jonas" ? ["m_arbio"] : ME.id === "katrin" ? ["m_isar"] : [],
+  decidesMoneyFor: ME.id === "jonas" ? ["7f3c2a10-5b8e-4c61-9d2f-0a1b2c3d4e5f"] : ME.id === "katrin" ? ["m_isar"] : [],
   sharesLocation: false,
   onDuty: true,
 });
 
 /** GET /people/:id: Tom's profile (his day is the viewer's to read); anyone else's is not in the fixtures. */
-const tom: PersonView = { id: "tom", name: "Tom Weber", avatarUrl: null, teams: [{ id: "maintenance-vienna", name: "Maintenance Vienna", kind: "maintenance", managerId: "m_arbio", lead: false }], hours: "Works Mon–Sat, 08:00–18:00", onDuty: true, mayReadDay: true };
+const tom: PersonView = { id: "tom", name: "Tom Weber", avatarUrl: null, teams: [{ id: "maintenance-vienna", name: "Maintenance Vienna", kind: "property_management", managerId: "7f3c2a10-5b8e-4c61-9d2f-0a1b2c3d4e5f", lead: false }], hours: "Works Mon–Sat, 08:00–18:00", onDuty: true, mayReadDay: true };
 
 export const fixtureRoutes: FixtureRoute[] = [
   { path: /^\/me$/, handle: () => me() },

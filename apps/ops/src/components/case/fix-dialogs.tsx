@@ -181,7 +181,7 @@ function EstimateForm({
 
 function JobForm({ caseId, unitId, unitCode, d, onDone }: { caseId: string; unitId: string; unitCode: string | null; d?: PanelCase; onDone: () => void }) {
   const [title, setTitle] = useState("");
-  const [team, setTeam] = useState<TeamKind>("maintenance");
+  const [team, setTeam] = useState<TeamKind>("property_management");
   // In a guest's case: the guest can wait for this job, on by default while they are in and
   // nothing else is waited for. Visible, so nobody tells a guest about internal work by accident.
   const guest = d?.card.origin === "guest" && d.card.guestName ? firstName(d.card.guestName) : null;

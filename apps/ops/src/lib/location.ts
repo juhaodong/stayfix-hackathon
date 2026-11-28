@@ -21,7 +21,7 @@ export const myLocationQuery = () =>
   });
 
 /** Only people on a team (a technician) share a location. */
-export const mayShareLocation = !!ME.team && ME.team !== "guest_comms";
+export const mayShareLocation = !!ME.team && ME.team !== "guest_communication";
 
 export function useLocationSharing() {
   const qc = useQueryClient();

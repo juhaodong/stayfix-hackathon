@@ -1,10 +1,12 @@
 import type { CaseStage, TeamKind } from "@stayfix/contracts";
 
 export const TEAM_LABEL: Record<TeamKind, string> = {
-  guest_comms: "Guest comms",
+  guest_communication: "Guest Communication",
+  property_management: "Property Management",
+  guest_experience: "Guest Experience",
+  central_ops: "Central Ops",
+  finops: "FinOps",
   cleaning: "Cleaning",
-  maintenance: "Maintenance",
-  local_ops: "Local team",
 };
 
 /** The one word a board row ends with. */

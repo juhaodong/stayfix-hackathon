@@ -29,8 +29,8 @@ export const wifiBefore: Playbook = {
     "swap_router.lines": "*Maintenance* · visit: *as soon as possible*",
   },
   tickets: [
-    { id: "check_connection", name: "Check the connection", team: "guest_comms", title: "Wi-Fi down at {unit.code}", description: "Check the provider and offer a hotspot.", priority: "p2", slaMinutes: 30, scope: "reservation", guestFacing: true },
-    { id: "swap_router", name: "Swap the router", team: "maintenance", title: "Swap the router at {unit.code}", description: "Swap the router.", priority: "p3", slaMinutes: 24 * 60, scope: "unit" },
+    { id: "check_connection", name: "Check the connection", team: "guest_communication", title: "Wi-Fi down at {unit.code}", description: "Check the provider and offer a hotspot.", priority: "p2", slaMinutes: 30, scope: "reservation", guestFacing: true },
+    { id: "swap_router", name: "Swap the router", team: "property_management", title: "Swap the router at {unit.code}", description: "Swap the router.", priority: "p3", slaMinutes: 24 * 60, scope: "unit" },
   ],
   ends: ["fixed_confirmed", "visit_done"],
   endsAt: [{ kind: "fixed_confirmed", from: "self_serve" }],

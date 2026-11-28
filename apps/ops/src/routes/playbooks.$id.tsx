@@ -273,7 +273,7 @@ const EMPTY_DRAFT = { id: "", draft: {} } as PlaybookProposal;
 
 /** Guest communication's colleague on duty (who joins when a guest asks for a person) and its lead, by first name. */
 function guestCommsPeople(teams: Team[] | undefined): { onDuty?: string; lead?: string } {
-  const t = teams?.find((x) => x.kind === "guest_comms" && x.managerId === "m_arbio");
+  const t = teams?.find((x) => x.kind === "guest_communication" && x.managerId === "7f3c2a10-5b8e-4c61-9d2f-0a1b2c3d4e5f");
   const first = (id: string | null | undefined) => t?.people?.find((p) => p.id === id)?.name.split(" ")[0];
   return { onDuty: first(t?.onDutyId), lead: first(t?.leadId) };
 }

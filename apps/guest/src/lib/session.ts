@@ -5,7 +5,7 @@ import { api, retryDelay, retryWhileUnreachable } from "./api";
 const KEY = "stayfix.demo-target";
 
 /**
- * Which stay the demo shows: `?unit=BER-MIT-101` (the guest in house) or `?r=R-240102`.
+ * Which stay the demo shows: `?unit=LST-7304` (the guest in house) or `?r=<the booking's number>`.
  * Remembered for the tab, so links inside the app keep it.
  */
 export function demoTarget(): { unitCode?: string; reservationCode?: string } {
@@ -18,7 +18,7 @@ export function demoTarget(): { unitCode?: string; reservationCode?: string } {
   } catch {
     // storage blocked: fall through
   }
-  return fromUrl ?? { unitCode: "BER-MIT-101" };
+  return fromUrl ?? { unitCode: "LST-7304" };
 }
 
 /** apartment code → the reservation this tab found for that apartment's link. */
