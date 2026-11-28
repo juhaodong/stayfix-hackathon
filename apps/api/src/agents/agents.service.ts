@@ -268,7 +268,7 @@ export class AgentsService {
     };
     this.modelDeps = forModels;
     // A test's mock model plays the translator too; otherwise the translator has its own fast model.
-    this.mastra = createStayfixMastra(forModels, { model: model ?? env.model, ...(model ? {} : { translateModel: env.translateModel }) });
+    this.mastra = createStayfixMastra(forModels, { model: model ?? env.model, ...(model ? {} : { translateModel: env.translateModel, phoneModel: env.phoneModel }) });
     this.hasModel = !!model || !env.model.startsWith("anthropic/") || !!env.anthropicKey;
     this.hasTranslator = !!model || env.providerHasKey(env.translateModel);
   }

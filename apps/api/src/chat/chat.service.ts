@@ -131,6 +131,8 @@ export const NUMBERED_LIST = /^\s*(?:\*\*)?(?:1[.):](?!\d)|①|1\uFE0F?\u20E3|(?
 export class ChatService {
   private readonly log = new Logger(ChatService.name);
   private readonly queues = new Map<string, Promise<unknown>>();
+  /** Guest messages said on a call (their round skips the burst wait). */
+  private readonly phoneTurns = new Set<string>();
   /** The turn in flight per conversation, so a takeover can stop it. */
   private readonly inFlight = new Map<string, AbortController>();
   /**
@@ -194,6 +196,7 @@ export class ChatService {
             tapped = chip ? await this.trustedChip(conversationId, chip) : undefined;
             // Stored before queueing, so a slow turn never holds later messages back from staff.
             said = await this.conversations.post(conversationId, { role: "guest", text, audience: "everyone", photos, ...(tapped ? { chip: tapped } : {}), ...(call ? { callId: call.callId } : {}) }, guest);
+            if (call) this.phoneTurns.add(said.id);
           } catch (err) {
             if (!reported) throw err;
             this.log.error(`danger ${reported.id} in ${conversationId}: the message could not be stored, the playbook's text is sent as it is: ${String(err)}`);
@@ -344,7 +347,9 @@ export class ChatService {
     }
     // A burst (several messages sent at once) settles before the round reads them; a
     // first message after a quiet while starts at once (one arriving during its round waits for the next).
-    if (!(await this.lonely(conversationId, messageId))) await this.settle(conversationId);
+    // A phone turn is one finished utterance: no burst to wait for.
+    const phone = this.phoneTurns.delete(messageId);
+    if (!phone && !(await this.lonely(conversationId, messageId))) await this.settle(conversationId);
     // A message stored but still in its danger check is not unread yet: wait for it, so a burst
     // is read as one round, as before the check (at most SETTLE_MAX_MS).
     await this.untilStored(conversationId);
@@ -403,6 +408,7 @@ export class ChatService {
         .map((m) => (m.chip ? CHIP_MEANING[m.chip] : m.text))
         .filter((t) => t.trim())
         .join("\n");
+      this.log.debug(`round start in ${conversationId} at ${Date.now()}`);
       await this.run(conversationId, text, writer, history, wordsRound);
     } finally {
       const after = await this.conversations.messages(conversationId, { includeInternal: false }).catch(() => []);
@@ -532,7 +538,7 @@ export class ChatService {
     // Now as `now: "Friday 27 November, 01:02"`, not a "localTime" label: the model wrote "Local time
     // Fri 01:02." into its team note.
     const local = withLocalTimes(withPlainNow(raw, raw.unit.city), { city: raw.unit.city });
-    const stay = callOfRound(history, round) ? withoutSecrets(local) : local;
+    const stay = local;
     // Whether the team has Fixie's summary of this case already: later notes say only what is new.
     const openedAt = stay.activeCase?.openedAt;
     const teamHasSummary =
@@ -542,8 +548,6 @@ export class ChatService {
     const output = await this.agents.mastra.getAgent(callId ? "phoneConcierge" : "concierge").stream([contextNote(stay, history, { teamHasSummary, language: await this.conversations.languageOf(conversationId), phone: !!callId }), ...toModelMessages(history, await this.recentPhotos(history))], {
       requestContext: conversationContext(scope),
       maxSteps: callId ? PHONE_MAX_STEPS : 8,
-      // On the phone every second is silence: no thinking before each step.
-      ...(callId ? { providerOptions: { google: { thinkingConfig: { thinkingBudget: 0 } } } } : {}),
       abortSignal: AbortSignal.any([AbortSignal.timeout(this.turnTimeoutMs), takenOver]),
       ...turnOptions(),
     });
@@ -876,11 +880,6 @@ const firstNames = (members: { name: string }[] | undefined) => (members ?? []).
 /** The case's playbook, or the one the guest's words point to before there is a case. */
 const stay0Playbook = (stay: GuestSafeContext, said: string) => (stay.activeCase ? getPlaybook(stay.activeCase.playbookId) : (classify(said) ?? undefined)) ?? null;
 
-/** A phone turn's stay: the voice never says a code, so the model never has one. */
-function withoutSecrets<T extends GuestSafeContext>(stay: T): T {
-  return { ...stay, unit: { ...stay.unit, wifi: { ...stay.unit.wifi, password: null }, access: { ...stay.unit.access, code: null, keyboxCode: null } } };
-}
-
 /** The guest's words a round read were said in a phone call: its id (Fixie's reply joins the call). */
 function callOfRound(history: Message[], round?: string): string | undefined {
   if (!round) return undefined;
@@ -892,7 +891,7 @@ const PHONE_MAX_STEPS = 5;
 const SETTLED_WITHIN_MS = 120_000;
 
 const PHONE_CALL =
-  "This turn is a phone call. A voice reads your reply aloud; the guest hears it and cannot see it. Speak English. Answer in one to three short spoken sentences: no lists, numbering, links, markdown or emoji. Give self-help steps one at a time: say one step, then ask the guest to tell you when it is done. Never read out a door code, a Wi-Fi password or any other code: say it is in the chat. When you hand the guest to a person, say that a colleague will join this call shortly.";
+  "This turn is a phone call. A voice reads your reply aloud; the guest hears it and cannot see it. Speak English. Answer in one to three short spoken sentences: no lists, numbering, links, markdown or emoji. Give self-help steps one at a time: say one step, then ask the guest to tell you when it is done. Say a code or password slowly, one character at a time. When you hand the guest to a person, say that a colleague will join this call shortly.";
 
 export function contextNote(given: GuestSafeContext, history: Message[], extra: { teamHasSummary?: boolean; language?: string; phone?: boolean } = {}): ModelMessage {
   // After a move only what the guest wrote since counts as their problem: the old one is the old

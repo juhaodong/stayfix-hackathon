@@ -150,13 +150,13 @@ describe("call hub", () => {
     expect(guest.of("clear")).toHaveLength(1);
   });
 
-  it("shows colleagues partial words but never the guest", () => {
+  it("shows everyone on the call the words being spoken", () => {
     const { hub, speech, guest } = setup();
     const lena = new TestPeer();
     hub.watch("conv-1", { speaker: "staff", id: "lena", name: "Lena Meyer" }, lena);
     speech.stts[0]!.h.onText("hello", 1);
     expect(lena.of("partial")).toEqual([{ type: "partial", speaker: "guest", speakerName: "Anna", text: "hello" }]);
-    expect(guest.of("partial")).toHaveLength(0);
+    expect(guest.of("partial")).toHaveLength(1);
   });
 
   it("hands over when a colleague joins: Fixie says who takes over, leaves, and the two talk on a bridged line", () => {

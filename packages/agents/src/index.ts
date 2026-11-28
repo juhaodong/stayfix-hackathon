@@ -30,7 +30,7 @@ export { intakeState, nextIntakeQuestion, type IntakeState, type Said } from "./
 export const DEFAULT_MODEL = "anthropic/claude-opus-5-5";
 
 /** `model` is a router id ("anthropic/claude-opus-5-5") or a model object (tests pass a mock). */
-export function createStayfixMastra(deps: AgentDeps, opts: { model?: MastraModelConfig; translateModel?: MastraModelConfig } = {}) {
+export function createStayfixMastra(deps: AgentDeps, opts: { model?: MastraModelConfig; translateModel?: MastraModelConfig; phoneModel?: MastraModelConfig } = {}) {
   const model = opts.model ?? DEFAULT_MODEL;
   const staff = createStaffTools(deps.staff);
   const outside = deps.outsideWorld;
@@ -47,8 +47,8 @@ export function createStayfixMastra(deps: AgentDeps, opts: { model?: MastraModel
   return new Mastra({
     agents: {
       concierge: createConcierge({ ...createConciergeTools(deps.concierge), ...lookUp("concierge") }, model),
-      // On a phone call the guest waits in silence: the same concierge on the fast model.
-      phoneConcierge: createConcierge({ ...createConciergeTools(deps.concierge), ...lookUp("concierge") }, opts.translateModel ?? model, "phone-concierge"),
+      // On a phone call the guest waits in silence: the same concierge on the phone's model.
+      phoneConcierge: createConcierge({ ...createConciergeTools(deps.concierge), ...lookUp("concierge") }, opts.phoneModel ?? model, "phone-concierge"),
       copilot: createCopilot({ ...staff, ...lookUp("copilot") }, model),
       dispatcher: createDispatcher(staff, model),
       assistant: createAssistant(createOpsTools(deps.ops), model),
