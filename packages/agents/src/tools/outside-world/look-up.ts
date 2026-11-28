@@ -137,8 +137,16 @@ const bare = (text: string) => text.normalize("NFKC").toLocaleLowerCase().replac
 export function containsPersonalData(query: string, privateTerms: readonly string[] = [], secrets: readonly string[] = []): boolean {
   if (PERSONAL_PATTERNS.some((p) => p.test(query))) return true;
   const lower = query.toLocaleLowerCase();
-  if (privateTerms.some((term) => term.trim().length >= 3 && asWord(lower, term.trim().toLocaleLowerCase()))) return true;
   const flat = bare(query);
+  const hit = (term: string) => {
+    const t = term.trim();
+    if (t.length < 3) return false;
+    if (asWord(lower, t.toLocaleLowerCase())) return true;
+    if (!/[^\p{L}\p{N}]/u.test(t) || bare(t).length < 3) return false;
+    const parts = t.toLocaleLowerCase().split(/[^\p{L}\p{N}]+/u).filter(Boolean);
+    return new RegExp(`(?<![\\p{L}\\p{N}])${parts.join("[^\\p{L}\\p{N}]*")}(?![\\p{L}\\p{N}])`, "u").test(lower);
+  };
+  if (privateTerms.some(hit)) return true;
   return secrets.some((secret) => bare(secret).length > 0 && flat.includes(bare(secret)));
 }
 

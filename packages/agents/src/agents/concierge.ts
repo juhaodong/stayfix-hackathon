@@ -5,9 +5,9 @@ import type { ConciergeTools } from "../tools/index.js";
 import { OUTSIDE_WORLD_GUEST_POLICY } from "../tools/outside-world/look-up.js";
 
 /** Layer 1: talks to the guest and handles the case end to end. */
-export function createConcierge(tools: ConciergeTools & { look_up_outside_world?: Tool<any, any, any, any> }, model: MastraModelConfig) {
+export function createConcierge(tools: ConciergeTools & { look_up_outside_world?: Tool<any, any, any, any> }, model: MastraModelConfig, id = "concierge") {
   return new Agent({
-    id: "concierge",
+    id,
     name: "StayFix Concierge",
     model,
     instructions: `You help guests staying in our furnished apartments when something is wrong, and with

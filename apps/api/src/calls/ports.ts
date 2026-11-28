@@ -1,8 +1,13 @@
 import type { CallInfo, CallUtterance } from "@stayfix/contracts";
 
-/** Where a call's finished turns go: the conversation's messages. */
+/**
+ * Where a call goes on record: the conversation's messages and events. `stored`: the concierge's
+ * round already stored this turn (the guest's words it answers, its own reply).
+ */
 export interface CallTranscript {
-  utterance(call: CallInfo, utterance: CallUtterance): Promise<void>;
+  started(call: CallInfo): Promise<void>;
+  joined(call: CallInfo, colleague: Caller): Promise<void>;
+  utterance(call: CallInfo, utterance: CallUtterance, stored: boolean): Promise<void>;
   ended(call: CallInfo): Promise<void>;
 }
 

@@ -25,6 +25,8 @@ export class AccessCallGate implements CallGate {
 
   async staff(conversationId: string, staffId: string): Promise<Caller | null> {
     if (!staffId || !(await this.access.isColleague(staffId))) return null;
+    // Cleaners and technicians are external: they never hear or join a guest's call.
+    if (await this.access.isExternal(staffId)) return null;
     if (!(await this.access.visible(await this.access.partnerOf(staffId), "conversation", conversationId))) return null;
     const em = this.em.fork();
     const [conv, person] = await Promise.all([em.findOne(ConversationSchema, conversationId, { fields: ["id"] }), em.findOne(PersonSchema, staffId, { fields: ["id", "name"] })]);

@@ -156,6 +156,9 @@ export const EVENT_SUBJECT = {
   "message.received": "conversation",
   "conversation.language_changed": "conversation",
   "message.translated": "conversation",
+  "call.started": "conversation",
+  "call.joined": "conversation",
+  "call.ended": "conversation",
   "case.opened": "case",
   "case.status_changed": "case",
   "case.severity_changed": "case",
@@ -198,6 +201,33 @@ export const EVENT_SUBJECT = {
   "playbook.proposal_changed": "platform",
   "playbook.published": "platform",
 } as const satisfies Record<DomainEvent["type"], Exclude<Owned, "proposal"> | "platform">;
+
+/** How long an external partner keeps their job's case, room and stay after marking the job done. */
+const EXTERNAL_GRACE_MS = 24 * 3_600_000;
+
+/**
+ * What an external partner hears on /stream/ops: their job's moves and the guest-visible chat of its case.
+ * Never decisions, suggestions, documents, refunds or team-only lines.
+ */
+const EXTERNAL_EVENTS: ReadonlySet<DomainEvent["type"]> = new Set<DomainEvent["type"]>([
+  "ticket.created",
+  "ticket.status_changed",
+  "ticket.scope_changed",
+  "ticket.eta_set",
+  "ticket.eta_missed",
+  "ticket.due_set",
+  "ticket.sla_breached",
+  "ticket.assigned",
+  "ticket.comment",
+  "ticket.visit_ended",
+  "message.received",
+  "conversation.members_changed",
+  "case.status_changed",
+]);
+
+/** Whether an event may reach an external partner at all: an allowlisted kind, the guest-visible chat, a comment that is not internal. */
+export const externalEvent = (e: DomainEvent): boolean =>
+  EXTERNAL_EVENTS.has(e.type) && !(e.type === "message.received" && e.audience !== "everyone") && !(e.type === "ticket.comment" && e.internal);
 
 /** Events that carry nothing of a manager (ids of the platform's playbooks only): they reach everyone. */
 const PLATFORM_EVENTS: ReadonlySet<DomainEvent["type"]> = new Set((Object.keys(EVENT_SUBJECT) as DomainEvent["type"][]).filter((t) => EVENT_SUBJECT[t] === "platform"));
@@ -266,7 +296,13 @@ export class AccessService {
    */
   async externalVisible(personId: string, kind: Owned, id: string): Promise<boolean> {
     const em = this.em.fork();
-    const mine = await em.find(TicketSchema, { assignee: personId }, { fields: ["id", "key", "case", "scope", "status"] });
+    // Only while the job is theirs and open, or done within the last day (their last report).
+    const since = new Date(Date.now() - EXTERNAL_GRACE_MS);
+    const mine = await em.find(
+      TicketSchema,
+      { assignee: personId, $or: [{ status: { $in: ["todo", "acknowledged", "in_progress", "blocked"] } }, { status: "done", updatedAt: { $gte: since } }] },
+      { fields: ["id", "key", "case", "scope", "status"] },
+    );
     switch (kind) {
       case "ticket":
         return mine.some((t) => t.id === id || t.key === id);
@@ -280,7 +316,7 @@ export class AccessService {
         return mine.some((t) => t.scope.kind === "reservation" && t.scope.reservationId === id);
       case "unit": {
         const u = await em.findOne(UnitSchema, { $or: [{ id }, { idReference: id.toUpperCase() }] }, { fields: ["id"] });
-        return !!u && mine.some((t) => t.status !== "done" && t.status !== "cancelled" && scopeUnitIds(t.scope).includes(u.id));
+        return !!u && mine.some((t) => t.status !== "done" && scopeUnitIds(t.scope).includes(u.id));
       }
       default:
         return false;
@@ -354,6 +390,7 @@ export class AccessService {
   /** Whether a domain event may reach a partner's person on /stream/ops (about their manager, or the platform's playbooks). */
   async eventVisible(partner: Partner, e: DomainEvent, seen: Map<string, string | undefined> = new Seen(), external?: string): Promise<boolean> {
     if (external) {
+      if (!externalEvent(e)) return false;
       const ref = eventRef(e);
       return !!ref && (ref.kind === "ticket" || ref.kind === "case" || ref.kind === "conversation") && (await this.externalVisible(external, ref.kind, ref.id));
     }

@@ -1,12 +1,14 @@
 import { randomBytes } from "node:crypto";
 import type { CallClientMessage, CallEndReason, CallInfo, CallServerMessage, CallSpeaker, CallUtterance } from "@stayfix/contracts";
-import type { CallConcierge, CallTranscript, Caller } from "./ports.js";
+import type { CallConcierge, CallTranscript, Caller, RoundPiece } from "./ports.js";
 import { SAMPLE_RATE, type Speech, type SttStream, type TtsStream } from "./speech.js";
 import { BARGE_IN_WORDS, Phrases, Turns } from "./turns.js";
 
 export const AGENT_NAME = "Fixie";
 export const GREETING = "Hi, this is Fixie, Arbio's digital assistant. This call is transcribed so our team can help you, and it isn't recorded. How can I help?";
 export const FILLER = "One moment, let me check.";
+/** Silence after the guest's turn before Fixie says the filler. */
+export const FILLER_AFTER_MS = 1200;
 export const CALL_BACK = "I'm sorry, the line to my colleague dropped. A colleague will call you back shortly. Goodbye.";
 export const handoverLine = (name: string) => `I'm handing you over to my colleague ${name.split(" ")[0]}. One moment.`;
 
@@ -31,11 +33,52 @@ export type HubDeps = {
   onError?: (error: unknown) => void;
 };
 
+/** Digits a voice must not read out (a door code, a password, a card): the chat has them. */
+const CODE = /\b\d(?:[\s-]?\d){3,}\b/g;
+export const unspeakable = (text: string) => text.replace(CODE, "the code in your chat").replace(/\s*•\s*/g, " ").replace(/\s+/g, " ").trim();
+
+/** Starts reading at once and keeps what arrives until it is asked for. */
+function prefetch<T>(source: AsyncIterable<T>, signal: AbortSignal): AsyncIterable<T> {
+  const buffer: T[] = [];
+  let finished = false;
+  let failure: unknown = null;
+  const waiting: { wake: (() => void) | null } = { wake: null };
+  void (async () => {
+    try {
+      for await (const item of source) {
+        buffer.push(item);
+        waiting.wake?.();
+        if (signal.aborted) break;
+      }
+    } catch (e) {
+      failure = e;
+    } finally {
+      finished = true;
+      waiting.wake?.();
+    }
+  })();
+  return {
+    async *[Symbol.asyncIterator]() {
+      for (;;) {
+        if (buffer.length) {
+          yield buffer.shift()!;
+          continue;
+        }
+        if (failure) throw failure;
+        if (finished) return;
+        await new Promise<void>((r) => (waiting.wake = r));
+        waiting.wake = null;
+      }
+    },
+  };
+}
+
 const hexId = (prefix: string) => `${prefix}-${randomBytes(6).toString("hex")}`;
 
 type Listener = { stt: SttStream; turns: Turns; speaker: CallSpeaker; name: string; flushes: number };
 
-type Reply = { tts: TtsStream; said: string[]; startedAt: Date; then: "listen" | "hand_over" | "leave" };
+/** `fromRound`: a concierge round's reply, which the round stores itself. */
+type Reply = { tts: TtsStream; said: string[]; startedAt: Date; then: "listen" | "hand_over" | "leave"; fromRound: boolean };
 
 class Call {
   readonly info: CallInfo;
@@ -45,6 +88,10 @@ class Call {
   reply: Reply | null = null;
   warm: TtsStream | null = null;
   round: AbortController | null = null;
+  /** Fixie's answers, spoken one after another in the order the guest's turns ended. */
+  speaking: Promise<void> = Promise.resolve();
+  /** Waiting for the current reply to be sent completely. */
+  idle: (() => void)[] = [];
   /** When the guest's player runs out of Fixie's audio sent so far (ms since epoch). */
   playingUntil = 0;
   closed = false;
@@ -98,6 +145,7 @@ export class CallHub {
     this.calls.set(conversationId, call);
     this.listen(call, "guest", caller.name);
     this.publish(call);
+    void this.deps.transcript.started(call.info).catch((e) => this.deps.onError?.(e));
     this.speak(call, [GREETING], "listen");
     return {
       audio: (pcm) => {
@@ -192,18 +240,19 @@ export class CallHub {
         onFlushed: () => {
           const said = turns.take();
           if (!said || call.closed) return;
-          const utterance = this.record(call, speaker, name, said.text, this.at(call, said.startS), this.at(call, said.stopS), false);
-          if (speaker === "guest" && call.info.state === "agent") this.answer(call, utterance);
+          const answered = speaker === "guest" && call.info.state === "agent";
+          const utterance = this.record(call, speaker, name, said.text, this.at(call, said.startS), this.at(call, said.stopS), false, answered);
+          if (answered) this.answer(call, utterance);
         },
         onError: (e) => this.fail(call, e),
     });
     call.listeners.set(speaker, listener);
   }
 
-  private record(call: Call, speaker: CallSpeaker, speakerName: string, text: string, startedAt: string, endedAt: string, interrupted: boolean) {
+  private record(call: Call, speaker: CallSpeaker, speakerName: string, text: string, startedAt: string, endedAt: string, interrupted: boolean, stored = false) {
     const utterance: CallUtterance = { id: this.newId("utt"), callId: call.info.id, speaker, speakerName, text, startedAt, endedAt, interrupted };
     this.broadcast(call, { type: "utterance", utterance });
-    void this.deps.transcript.utterance(call.info, utterance).catch((e) => this.deps.onError?.(e));
+    void this.deps.transcript.utterance(call.info, utterance, stored).catch((e) => this.deps.onError?.(e));
     return utterance;
   }
 
@@ -241,26 +290,29 @@ export class CallHub {
     reply.tts.finish();
   }
 
-  private begin(call: Call, then: Reply["then"]): Reply {
+  private begin(call: Call, then: Reply["then"], fromRound = false): Reply {
     if (call.reply) this.replyDone(call, true);
-    const reply: Reply = { tts: this.tts(call), said: [], startedAt: this.now(), then };
+    const reply: Reply = { tts: this.tts(call), said: [], startedAt: this.now(), then, fromRound };
     call.reply = reply;
     this.broadcast(call, { type: "agent_speaking", speaking: true });
     return reply;
   }
 
   private say(reply: Reply, text: string) {
-    reply.said.push(text);
-    reply.tts.say(`${text} `);
+    const spoken = unspeakable(text);
+    reply.said.push(spoken);
+    // Gradium waits for more text before it speaks; each phrase is complete, so it speaks now.
+    reply.tts.say(`${spoken} <flush>`);
   }
 
   private replyDone(call: Call, interrupted: boolean) {
     const reply = call.reply;
     if (!reply) return;
     call.reply = null;
+    for (const wake of call.idle.splice(0)) wake();
     if (interrupted) reply.tts.close();
     this.broadcast(call, { type: "agent_speaking", speaking: false });
-    if (reply.said.length) this.record(call, "agent", AGENT_NAME, reply.said.join(" "), this.iso(reply.startedAt), this.iso(), interrupted);
+    if (reply.said.length) this.record(call, "agent", AGENT_NAME, reply.said.join(" "), this.iso(reply.startedAt), this.iso(), interrupted, reply.fromRound);
     if (interrupted) call.guest?.send({ type: "clear" });
     if (reply.then === "hand_over" && !interrupted) this.agentLeaves(call);
     else if (reply.then === "leave") this.end(call, "dropped");
@@ -281,18 +333,33 @@ export class CallHub {
     else call.guest?.send({ type: "clear" });
   }
 
+  /**
+   * The concierge starts on the turn at once (a turn that ends while an answer is still coming is
+   * read with it or in the next round); what it says waits until Fixie has finished the answer before.
+   */
   private answer(call: Call, utterance: CallUtterance) {
-    call.round?.abort();
     const round = new AbortController();
+    const pieces = prefetch(this.deps.concierge.round({ call: call.info, utterance }, round.signal), round.signal);
+    call.speaking = call.speaking.then(() => this.speakRound(call, round, pieces)).catch((e) => {
+      if (!round.signal.aborted) this.fail(call, e);
+    });
+  }
+
+  private async speakRound(call: Call, round: AbortController, pieces: AsyncIterable<RoundPiece>) {
+    if (call.reply) await new Promise<void>((wake) => call.idle.push(wake));
+    if (round.signal.aborted || call.closed || call.info.state !== "agent") return round.abort();
     call.round = round;
-    void (async () => {
-      const spoken: { reply: Reply | null } = { reply: null };
-      const phrases = new Phrases();
-      const out = (text: string) => {
-        spoken.reply ??= this.begin(call, "listen");
-        this.say(spoken.reply, text);
-      };
-      for await (const piece of this.deps.concierge.round({ call: call.info, utterance }, round.signal)) {
+    const spoken: { reply: Reply | null } = { reply: null };
+    const phrases = new Phrases();
+    const out = (text: string) => {
+      spoken.reply ??= this.begin(call, "listen", true);
+      this.say(spoken.reply, text);
+    };
+    const filler = setTimeout(() => {
+      if (!spoken.reply && !round.signal.aborted && !call.closed) out(FILLER);
+    }, FILLER_AFTER_MS);
+    try {
+      for await (const piece of pieces) {
         if (round.signal.aborted || call.closed) return;
         if ("busy" in piece) {
           if (!spoken.reply) out(FILLER);
@@ -300,14 +367,16 @@ export class CallHub {
         }
         for (const phrase of phrases.push(piece.text)) out(phrase);
       }
-      if (round.signal.aborted || call.closed) return;
-      const rest = phrases.end();
-      if (rest) out(rest);
-      if (call.round === round) call.round = null;
-      spoken.reply?.tts.finish();
-    })().catch((e) => {
-      if (!round.signal.aborted) this.fail(call, e);
-    });
+    } finally {
+      clearTimeout(filler);
+    }
+    if (round.signal.aborted || call.closed) return;
+    const rest = phrases.end();
+    if (rest) out(rest);
+    if (call.round === round) call.round = null;
+    if (!spoken.reply) return;
+    spoken.reply.tts.finish();
+    if (call.reply === spoken.reply) await new Promise<void>((wake) => call.idle.push(wake));
   }
 
   private takeOver(call: Call, caller: Caller, peer: Peer) {
@@ -321,6 +390,7 @@ export class CallHub {
     call.info.state = "handing_over";
     call.info.participants.push({ speaker: "staff", id: caller.id, name: caller.name, joinedAt: this.iso(), leftAt: null });
     this.publish(call);
+    void this.deps.transcript.joined(call.info, caller).catch((e) => this.deps.onError?.(e));
     this.speak(call, [handoverLine(caller.name)], "hand_over");
   }
 

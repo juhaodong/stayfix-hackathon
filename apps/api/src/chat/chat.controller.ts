@@ -59,6 +59,6 @@ export class ChatController {
     }
     // The AI SDK already sends x-accel-buffering: no; no-transform keeps a proxy or tunnel from
     // compressing or buffering the stream (Nest's @Sse streams send both already).
-    pipeUIMessageStreamToResponse({ response: res, headers: { "cache-control": "no-cache, no-transform" }, stream: this.chat.turn(id, text, photos, last?.metadata?.chip, last?.metadata?.reply) });
+    pipeUIMessageStreamToResponse({ response: res, headers: { "cache-control": "no-cache, no-transform" }, stream: this.chat.turn(id, text, photos, last?.metadata?.chip, undefined, last?.metadata?.reply) });
   }
 }

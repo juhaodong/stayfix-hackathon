@@ -1,17 +1,14 @@
 # The api image. Build with the repo root as context:
 #   docker build -f apps/api/Dockerfile --build-arg GIT_SHA=$(git rev-parse --short HEAD) .
 # deploy/compose.yaml does this for the server; see README.md.
-FROM node:24-slim@sha256:873f586f3794f52281bd039bf02c048a0be08fde619338f9941bad1eb6b34530
+FROM node:26-slim@sha256:abe7e5a82b61a8ef67b315b85497c9e65173387ccf2f4a029248184b8e020be5
 
-ENV COREPACK_ENABLE_DOWNLOAD_PROMPT=0 \
-    COREPACK_HOME=/opt/corepack \
-    TURBO_TELEMETRY_DISABLED=1
-RUN corepack enable
+ENV TURBO_TELEMETRY_DISABLED=1
 WORKDIR /app
 RUN chown node:node /app
 
 COPY package.json ./
-RUN corepack install && chmod -R a+rX /opt/corepack
+RUN npm install -g "$(node -p "require('./package.json').packageManager")"
 
 # Migrations and the seed run through tsx and the MikroORM CLI at start-up, so dev dependencies stay.
 COPY --chown=node:node . .

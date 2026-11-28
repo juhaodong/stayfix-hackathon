@@ -123,6 +123,8 @@ export const MessageSchema = defineEntity({
     externalId: p.string().nullable(),
     /** The channel it came or went through ("airbnb", "bookingcom", "email"), for an imported message. */
     communicationType: p.string().nullable(),
+    /** The phone call it was said in (`communicationType` "phone"). */
+    callId: p.string().nullable(),
     isIncoming: p.boolean().nullable(),
     sentViaChannelManager: p.boolean().nullable(),
     /** Attachments the channel manager describes without their bytes ("photo: black mould in bathroom ceiling corner"). */

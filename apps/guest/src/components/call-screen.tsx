@@ -3,7 +3,10 @@ import { MicrophoneIcon, PhoneIcon } from "@stayfix/ui/compound/icon";
 import { PersonAvatar } from "@stayfix/ui/compound/person-avatar";
 import { Button } from "@stayfix/ui/core/components/ui/button";
 import { cn } from "@stayfix/ui/lib/utils";
+import type { GuestRole, Message } from "@stayfix/contracts";
 import { useEffect, useState } from "react";
+
+import { StoredBubble } from "@/components/bubbles";
 
 import { currentLanguage, useT } from "@/lib/i18n";
 import type { GuestCall } from "@/lib/use-call";
@@ -106,5 +109,31 @@ export function CallScreen({ call }: { call: GuestCall }) {
         )}
       </div>
     </div>
+  );
+}
+
+/** The conversation's phone calls, each as its lines in order. */
+export function callsIn(messages: Message[]): Message[][] {
+  const calls = new Map<string, Message[]>();
+  for (const m of messages) if (m.callId) calls.set(m.callId, [...(calls.get(m.callId) ?? []), m]);
+  return [...calls.values()];
+}
+
+/** A finished or running call in the chat: one line saying when, the transcript under it once opened. */
+export function CallRecord({ lines, roles }: { lines: Message[]; roles?: Map<string, GuestRole> }) {
+  const t = useT();
+  const at = new Date(lines[0]!.createdAt).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+  return (
+    <details className="group self-stretch rounded-2xl border border-border px-4 py-3">
+      <summary className="flex min-h-6 cursor-pointer list-none items-center gap-2 text-sm text-muted-foreground outline-none focus-visible:ring-3 focus-visible:ring-ring/50">
+        <PhoneIcon />
+        {t("call.record", { time: at })}
+      </summary>
+      <div className="mt-3 flex flex-col gap-3">
+        {lines.map((m, i) => (
+          <StoredBubble key={m.id} m={m} labelled={i === 0 || lines[i - 1]!.role !== m.role} roles={roles} />
+        ))}
+      </div>
+    </details>
   );
 }
