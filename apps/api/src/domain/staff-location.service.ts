@@ -167,15 +167,17 @@ export class StaffLocationService {
     if (!rows.length) return 0;
     const [teams, working] = await Promise.all([loadTeams(em), em.find(TicketSchema, { status: { $in: WORKING } }, { fields: ["assignee"] })]);
     const gone = rows.filter((r) => !r.person.shareLocation || !onDutyOf(teams, working, r.person.id, r.person, now));
-    for (const r of gone) em.remove(r);
     const marked = rows.filter((r) => !gone.includes(r) && r.onTheWayTo);
     const jobs = marked.length ? await em.find(TicketSchema, { id: { $in: marked.map((r) => r.onTheWayTo!) } }) : [];
     const ended = marked.filter((r) => {
       const job = jobs.find((j) => j.id === r.onTheWayTo);
       return !job || !stillOnTheWay(job, r.person.id, r, now);
     });
-    await em.flush();
-    for (const r of gone) this.moved(r.person.id);
+    for (const r of gone) {
+      // Only the row as it was read: a tap or a position written since then stays.
+      const n = await em.nativeDelete(StaffLocationSchema, { person: r.person.id, at: r.at ?? null, onTheWayTo: r.onTheWayTo ?? null, onTheWayUntil: r.onTheWayUntil ?? null });
+      if (n > 0) this.moved(r.person.id);
+    }
     for (const r of ended) if (await clearMark(em, r)) this.moved(r.person.id);
     return gone.length;
   }
