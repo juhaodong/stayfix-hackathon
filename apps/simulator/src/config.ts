@@ -10,6 +10,7 @@ if (existsSync(rootEnv)) process.loadEnvFile(rootEnv);
 export type Options = {
   ids: string[];
   apiUrl: string;
+  remote: boolean;
   guestUrl: string;
   parallel: number;
   maxTurns: number;
@@ -31,7 +32,8 @@ export type Options = {
 
 const HELP = `pnpm simulate [S01 S03 … | all] [options]
 
-  --api <url>          api (default SIM_API_URL, VITE_API_URL, http://localhost:3000)
+  --api <url>          api (default SIM_API_URL, http://localhost:3000)
+  --remote             allow an api that is not on this machine (it writes guest messages there)
   --guest <url>        guest app (default SIM_GUEST_URL, http://localhost:5173)
   --parallel <n>       windows at once (default: all chosen)
   --max-turns <n>      guest messages per run (default 8)
@@ -52,7 +54,8 @@ export function parseOptions(argv: string[]): Options {
   const ids: string[] = [];
   const o: Options = {
     ids,
-    apiUrl: process.env.SIM_API_URL || process.env.VITE_API_URL || "http://localhost:3000",
+    apiUrl: process.env.SIM_API_URL || "http://localhost:3000",
+    remote: false,
     guestUrl: process.env.SIM_GUEST_URL || "http://localhost:5173",
     parallel: 0,
     maxTurns: 8,
@@ -83,6 +86,7 @@ export function parseOptions(argv: string[]): Options {
       process.exit(0);
     } else if (a === "--") continue;
     else if (a === "--api") o.apiUrl = next();
+    else if (a === "--remote") o.remote = true;
     else if (a === "--guest") o.guestUrl = next();
     else if (a === "--parallel") o.parallel = Number(next());
     else if (a === "--max-turns") o.maxTurns = Number(next());
@@ -105,6 +109,8 @@ export function parseOptions(argv: string[]): Options {
     else ids.push(a.toUpperCase());
   }
   o.apiUrl = o.apiUrl.replace(/\/$/, "");
+  const host = new URL(o.apiUrl).hostname;
+  if (!o.remote && !["localhost", "127.0.0.1", "[::1]"].includes(host)) throw new Error(`${o.apiUrl} is not on this machine: pass --remote to play guests against it`);
   o.guestUrl = o.guestUrl.replace(/\/$/, "");
   return o;
 }
