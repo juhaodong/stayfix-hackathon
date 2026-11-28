@@ -1,5 +1,4 @@
 import { STARTER_CHIPS, type GuestCaseView, type GuestChip, type GuestSession } from "@stayfix/contracts";
-import { PersonAvatar } from "@stayfix/ui/compound/person-avatar";
 import { Button } from "@stayfix/ui/core/components/ui/button";
 import { Skeleton } from "@stayfix/ui/core/components/ui/skeleton";
 import { useQuery } from "@tanstack/react-query";
@@ -301,25 +300,27 @@ function Chat({ session }: { session: GuestSession }) {
 
   return (
     <div className="flex h-full flex-col">
-      <header className="flex items-center gap-3 px-6 pt-8 pb-4">
+      <header className="flex items-center gap-3 px-4 pt-3 pb-2">
         {/* Who is with the guest is said in the thread (the joined line, the name on each message); who was asked, here. */}
         <div className="min-w-0 flex-1">
-          <h1 className="text-lg leading-tight font-semibold">{t("tab.messages")}</h1>
-          <p className="mt-1 flex items-center gap-2 text-sm text-muted-foreground">
-            <span aria-hidden className="size-2.5 rounded-full bg-foreground" style={channel.accent ? { backgroundColor: channel.accent } : undefined} />
-            {t("msg.via", { channel: channel.name })}
-          </p>
-          {askedLine && <p className="mt-1 text-sm text-muted-foreground animate-in fade-in">{askedLine}</p>}
+          <h1 className="flex items-center gap-2 truncate text-base leading-tight font-semibold">
+            {t("tab.messages")}
+            <span className="flex items-center gap-1.5 text-sm font-normal text-muted-foreground">
+              · <span aria-hidden className="size-2 rounded-full bg-foreground" style={channel.accent ? { backgroundColor: channel.accent } : undefined} />
+              {t("msg.via", { channel: channel.name })}
+            </span>
+          </h1>
+          {(c.caseView?.group?.name || askedLine) && (
+            <p className="mt-0.5 truncate text-sm text-muted-foreground animate-in fade-in">{[c.caseView?.group?.name, askedLine].filter(Boolean).join(" · ")}</p>
+          )}
         </div>
-        {callsOn && <CallButton call={phone} />}
+        {/* One way to call: the urgent number when the case gives one (on the status line), else Fixie. */}
+        {callsOn && !c.caseView?.callUs && <CallButton call={phone} />}
       </header>
       <CallScreen call={phone} />
       {/* The stream has been down for a moment: what is shown stays, said to be from then; it goes once
           the conversation is current again. One behaviour with the Stay screen's line. */}
       {c.staleSince && <StaleLine since={c.staleSince} className="flex shrink-0 items-start gap-2 px-6 pb-4 text-sm text-warning" />}
-
-      {/* Everyone in the group, by first name and role. */}
-      {c.caseView?.group && c.caseView.group.members.length > 1 && <Members name={c.caseView.group.name} members={c.caseView.group.members} />}
 
       {c.caseView && <CaseStatus view={c.caseView} shown={shown} fixieSaid={fixieSaid} />}
       {/* The visit booked with the guest, pinned; "Change the time" asks Fixie for other times. */}
@@ -453,37 +454,6 @@ type GroupOf = NonNullable<GuestCaseView["group"]>;
 function eventLine(e: GroupOf["events"][number]): string {
   const who = e.who ?? t(`the.${e.role}` as Key);
   return t(`event.${e.kind}` as Key, { who, time: e.time ?? "" });
-}
-
-/**
- * The group: its name, where and which case ("Linienstraße 112 · C-142": the street the
- * guest knows, not the apartment's code), then who is in it, each by first name and role.
- */
-function Members({ name, members }: { name?: string; members: GroupOf["members"] }) {
-  return (
-    <div className="px-6 pb-4">
-      {name && <p className="pb-2 text-sm font-medium">{name}</p>}
-    <ul aria-label={t("group.members")} className="m-0 flex list-none flex-wrap gap-x-4 gap-y-2 p-0">
-      {members.map((m) => (
-        <li key={`${m.side}:${m.name}`} className="flex items-center gap-2 text-sm">
-          {m.side === "fixie" ? (
-            <span aria-hidden="true" className="flex size-6 items-center justify-center gap-1 rounded-full bg-primary">
-              <span className="size-1 rounded-full bg-white" />
-              <span className="size-1 rounded-full bg-white" />
-            </span>
-          ) : (
-            // The same illustrated face the team sees for this person.
-            <PersonAvatar name={m.name} className="size-6" />
-          )}
-          <span>
-            {m.side === "guest" ? null : <span className="font-medium">{m.name} </span>}
-            <span className="text-muted-foreground">{m.side === "guest" ? t("role.guest") : `· ${t(`role.${m.role}` as Key)}`}</span>
-          </span>
-        </li>
-      ))}
-    </ul>
-    </div>
-  );
 }
 
 function ChatSkeleton() {

@@ -111,17 +111,17 @@ export function CaseStatus({ view, shown, fixieSaid = null }: { view: GuestCaseV
     </div>
   ) : null;
   return (
-    <div key={`${kind}-${title}`} className="flex shrink-0 flex-col gap-1 px-6 pb-4 text-sm animate-in fade-in duration-500" role="status" aria-live="polite">
+    <div key={`${kind}-${title}`} className="flex shrink-0 flex-col gap-1 border-b border-border px-4 pb-2 text-sm animate-in fade-in duration-500" role="status" aria-live="polite">
       <div ref={row} className="flex items-center gap-2">
-        <Icon className={cn("shrink-0", asked ? "text-primary" : "text-muted-foreground")} />
+        <Icon className={cn("size-4 shrink-0", asked ? "text-primary" : "text-muted-foreground")} />
         <span className={cn("min-w-0 flex-1 truncate leading-6 font-medium whitespace-nowrap", asked && "text-primary")}>
           {/* The inner span is the headline's own width, whatever room its row gives it. */}
           <span ref={head}>{title}</span>
         </span>
         {besideHead && callUs}
       </div>
-      {sentence && <p className="line-clamp-2 pl-8 leading-6">{sentence}</p>}
-      {!besideHead && callUs && <div className="flex pt-2 pl-8">{callUs}</div>}
+      {sentence && <p className="truncate pl-6 leading-5 text-muted-foreground">{sentence}</p>}
+      {!besideHead && callUs && <div className="flex pt-1 pl-6">{callUs}</div>}
     </div>
   );
 }

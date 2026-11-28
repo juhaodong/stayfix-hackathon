@@ -45,7 +45,7 @@ function RootLayout() {
       <OutboxRunner />
       <div className="flex min-h-dvh flex-col items-center justify-center bg-muted/40">
         <DemoBar />
-        <div className="relative flex h-[calc(100dvh-4rem)] w-full max-w-[420px] flex-col overflow-hidden bg-background sm:h-[min(860px,calc(100dvh-6rem))] sm:rounded-4xl sm:border">
+        <div className="relative flex h-[calc(100dvh-2.5rem)] w-full max-w-[420px] flex-col overflow-hidden bg-background sm:h-[min(860px,calc(100dvh-4rem))] sm:rounded-4xl sm:border">
           <main className="flex-1 overflow-y-auto">
             <Outlet />
           </main>
