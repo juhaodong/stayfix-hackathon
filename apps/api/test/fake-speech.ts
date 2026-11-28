@@ -29,7 +29,7 @@ export class FakeTts implements TtsStream {
   closed = false;
   constructor(readonly h: TtsHandlers) {}
   say(text: string) {
-    this.said.push(text.trim());
+    this.said.push(text.replace("<flush>", "").trim());
   }
   finish() {
     this.finished = true;
