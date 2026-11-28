@@ -42,7 +42,7 @@ export const HANDOVER_STEP = "guest_asked_for_person";
 export const isOpenWork = (t: { status: C.TicketStatus; playbookStep?: string | null }) => OPEN_TICKET_STATUSES.includes(t.status) && t.playbookStep !== HANDOVER_STEP;
 
 /** Tickets are addressed by id (tkt_…) or by key (SF-123). */
-const byIdOrKey = (idOrKey: string) => (idOrKey.startsWith("SF-") ? { key: idOrKey } : { id: idOrKey });
+export const byIdOrKey = (idOrKey: string) => (idOrKey.startsWith("SF-") ? { key: idOrKey } : { id: idOrKey });
 
 const P1_SLA_MINUTES = 30;
 const RAISE: Record<C.Priority, C.Priority | null> = { p4: "p3", p3: "p2", p2: "p1", p1: null };

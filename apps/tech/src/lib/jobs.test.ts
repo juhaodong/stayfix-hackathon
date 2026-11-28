@@ -50,15 +50,15 @@ describe("a job's line", () => {
 });
 
 describe("the next step", () => {
-  it("is take for the team's untaken job, on my way until a time is given, then start, done, go on", () => {
-    expect(nextStep({ status: "todo", eta: null }, false, true)).toBe("take");
-    expect(nextStep({ status: "todo", eta: null }, false, false)).toBeNull();
-    expect(nextStep({ status: "todo", eta: null }, true, false)).toBe("on_my_way");
-    expect(nextStep({ status: "acknowledged", eta: null }, true, false)).toBe("on_my_way");
-    expect(nextStep({ status: "acknowledged", eta: "2026-11-28T13:30:00Z" }, true, false)).toBe("start");
-    expect(nextStep({ status: "in_progress", eta: null }, true, false)).toBe("done");
-    expect(nextStep({ status: "blocked", eta: null }, true, false)).toBe("resume");
-    expect(nextStep({ status: "done", eta: null }, true, false)).toBeNull();
+  it("is take for the team's untaken job, on my way until they tapped it, then start, done, go on", () => {
+    expect(nextStep({ status: "todo" }, false, true, false)).toBe("take");
+    expect(nextStep({ status: "todo" }, false, false, false)).toBeNull();
+    expect(nextStep({ status: "todo" }, true, false, false)).toBe("on_my_way");
+    expect(nextStep({ status: "acknowledged" }, true, false, false)).toBe("on_my_way");
+    expect(nextStep({ status: "acknowledged" }, true, false, true)).toBe("start");
+    expect(nextStep({ status: "in_progress" }, true, false, false)).toBe("done");
+    expect(nextStep({ status: "blocked" }, true, false, false)).toBe("resume");
+    expect(nextStep({ status: "done" }, true, false, false)).toBeNull();
   });
 
   it("asks the day by its local date", () => {

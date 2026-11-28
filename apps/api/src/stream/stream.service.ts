@@ -3,18 +3,20 @@ import { firstName } from "../domain/names.js";
 import { EntityManager } from "@mikro-orm/postgresql";
 import { Injectable, Logger, NotFoundException, Optional } from "@nestjs/common";
 import { EventEmitter2 } from "@nestjs/event-emitter";
-import type { DomainEvent, FixieActivity, GuestCaseView, GuestChip, GuestPresence, GuestSnapshot, GuestStreamEvent, Message } from "@stayfix/contracts";
-import { concatMap, EMPTY, filter, from, fromEvent, map, merge, mergeMap, type Observable } from "rxjs";
+import type { DomainEvent, FixieActivity, GuestCaseView, GuestOnTheWay, GuestChip, GuestPresence, GuestSnapshot, GuestStreamEvent, Message } from "@stayfix/contracts";
+import { concatMap, EMPTY, filter, from, fromEvent, map, merge, mergeMap, share, type Observable } from "rxjs";
 import { FIXIE_ACTIVITY } from "../assistant/fixie-activity.js";
 import { CaseWorkflowService } from "../domain/case-workflow.service.js";
 import { CasesService, DOCUMENT_REQUEST } from "../domain/cases.service.js";
 import { ConversationsService } from "../domain/conversations.service.js";
 import { DEMO_RESET, DOMAIN_EVENT } from "../domain/event-bus.js";
 import { toMessageDto } from "../domain/mappers.js";
-import { CaseSchema, ConversationSchema, EventSchema, MessageSchema, type Conversation } from "../entities/index.js";
+import { CaseSchema, ConversationSchema, EventSchema, MessageSchema, TicketSchema, type Conversation } from "../entities/index.js";
 import { GuestDelivery } from "../translate/guest-delivery.js";
 import { offeredChips } from "./guest-chips.js";
 import { guestGroupOf, loadGuestGroupFacts } from "../read/guest-group.js";
+import { loadOnTheWay } from "../read/on-the-way.js";
+import { STAFF_POSITION, type StaffPositionSignal } from "../domain/staff-location.service.js";
 
 /**
  * Turns the in-process event stream into what each client may see.
@@ -78,7 +80,42 @@ export class StreamService {
       concatMap((caseId) => this.safely(async () => ((await this.conversationOfCase(caseId)) === conversationId ? ({ type: "case", case: await this.guestCase(caseId) } as GuestStreamEvent) : null))),
       filter((e): e is GuestStreamEvent => e !== null),
     );
-    return merge(events, reset, late);
+    const position = this.onTheWay$.pipe(
+      filter((w) => w.conversationId === conversationId),
+      concatMap((w) => this.safely(async () => ((await this.shownCaseOf(conversationId)) === w.caseId ? ({ type: "on_the_way", caseId: w.caseId, onTheWay: w.view } as GuestStreamEvent) : null))),
+      filter((e): e is GuestStreamEvent => e !== null),
+    );
+    return merge(events, reset, late, position);
+  }
+
+  /** Each position signal, read once for every guest stream: the cases whose guest waits for an accepted job of that colleague, and what that guest sees now. */
+  private get onTheWay$() {
+    this.positions ??= (fromEvent(this.emitter, STAFF_POSITION) as Observable<StaffPositionSignal>).pipe(
+      concatMap((signal) => this.safely(() => this.onTheWayOf(signal.staffId))),
+      mergeMap((found) => from(found ?? [])),
+      share(),
+    );
+    return this.positions;
+  }
+  private positions?: Observable<{ caseId: string; conversationId: string; view: GuestOnTheWay | null }>;
+
+  private async onTheWayOf(staffId: string): Promise<{ caseId: string; conversationId: string; view: GuestOnTheWay | null }[]> {
+    const em = this.em.fork();
+    const jobs = await em.find(TicketSchema, { assignee: staffId, status: "acknowledged", guestFacing: true, case: { $ne: null } }, { fields: ["case"] });
+    const out: { caseId: string; conversationId: string; view: GuestOnTheWay | null }[] = [];
+    for (const caseId of new Set(jobs.map((j) => j.case!.id))) {
+      const { staffId: coming, view } = await loadOnTheWay(em, caseId);
+      const conversationId = coming === staffId ? await this.conversationOfCase(caseId) : null;
+      if (conversationId) out.push({ caseId, conversationId, view });
+    }
+    return out;
+  }
+
+  /** The case whose line the guest sees: an open danger first, else the latest problem. */
+  private async shownCaseOf(conversationId: string): Promise<string | null> {
+    const danger = await this.cases.openDangerOf(conversationId);
+    if (danger) return danger.id;
+    return (await this.cases.latestCaseOf(conversationId))?.id ?? null;
   }
 
   /**
@@ -137,7 +174,8 @@ export class StreamService {
       read.catch(() => this.groups.delete(caseId));
     }
     const facts = await read;
-    return { ...view, chips: offeredChips({ view, presence: present, said }), ...(facts ? { group: guestGroupOf(facts, present.people) } : {}) };
+    const { view: onTheWay } = await loadOnTheWay(this.em.fork(), shown);
+    return { ...view, chips: offeredChips({ view, presence: present, said }), ...(facts ? { group: guestGroupOf(facts, present.people) } : {}), onTheWay };
   }
 
   /** The quick replies the api offers in this conversation now: the chat endpoint trusts a tapped id only if it is one of them. */

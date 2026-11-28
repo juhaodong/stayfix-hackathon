@@ -106,6 +106,17 @@ export type SetLocationSharing = z.infer<typeof SetLocationSharing>;
 export const ReportLocation = z.object({ lat: z.number().min(-90).max(90), lng: z.number().min(-180).max(180), accuracy: z.number().nonnegative().optional() });
 export type ReportLocation = z.infer<typeof ReportLocation>;
 
+/** A colleague's phone reports its position this often while sharing and on duty. */
+export const LOCATION_REPORT_MS = 60_000;
+/** ...and this often while on the way to a guest who sees them. */
+export const LOCATION_REPORT_ON_THE_WAY_MS = 15_000;
+/** A position older than this is not shown to the guest. */
+export const ON_THE_WAY_FRESH_MS = 10 * 60_000;
+/** After "On my way" the guest sees the person coming until they start the work, at most this long after the time they gave... */
+export const ON_THE_WAY_AFTER_MS = 60 * 60_000;
+/** ...and never longer than this after the tap. */
+export const ON_THE_WAY_MAX_MS = 3 * 60 * 60_000;
+
 /** What the console knows about the signed-in person's location sharing. */
 export const MyLocation = z.object({
   sharing: z.boolean(),
@@ -113,5 +124,9 @@ export const MyLocation = z.object({
   onDuty: z.boolean(),
   /** When the last position was kept. */
   at: z.iso.datetime().nullable(),
+  /** On the way to a guest who sees where they are: the phone reports more often. */
+  onTheWay: z.boolean().optional(),
+  /** The job they tapped "On my way" for, while that still holds (`ticket.id`). */
+  onTheWayTo: z.string().nullable().optional(),
 });
 export type MyLocation = z.infer<typeof MyLocation>;

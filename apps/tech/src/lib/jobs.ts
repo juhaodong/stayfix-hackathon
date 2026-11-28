@@ -36,10 +36,11 @@ export function waitLine(j: { status: TicketStatus; eta?: string | null; dueAt: 
 /** The next step of the job as its one filled button. */
 export type Next = "take" | "on_my_way" | "start" | "done" | "resume" | null;
 
-export function nextStep(j: { status: TicketStatus; eta: string | null }, mine: boolean, takeable: boolean): Next {
+/** `onMyWay`: they tapped "On my way" for this job and it still holds. */
+export function nextStep(j: { status: TicketStatus }, mine: boolean, takeable: boolean, onMyWay: boolean): Next {
   if (!mine) return takeable ? "take" : null;
-  if (j.status === "todo" || (j.status === "acknowledged" && !j.eta)) return "on_my_way";
-  if (j.status === "acknowledged") return "start";
+  if (j.status === "todo") return "on_my_way";
+  if (j.status === "acknowledged") return onMyWay ? "start" : "on_my_way";
   if (j.status === "in_progress") return "done";
   if (j.status === "blocked") return "resume";
   return null;

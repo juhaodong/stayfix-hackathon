@@ -1,11 +1,11 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { LOCATION_REPORT_MS, LOCATION_REPORT_ON_THE_WAY_MS } from "@stayfix/contracts";
 import { useEffect } from "react";
 import { toast } from "sonner";
 
 import { commands, failed, myLocationQuery } from "./api";
 import { useMe } from "./session";
 
-export const REPORT_EVERY_MS = 60_000;
 
 export function useLocationSharing() {
   const qc = useQueryClient();
@@ -16,20 +16,20 @@ export function useLocationSharing() {
     onSuccess: (d) => qc.setQueryData(myLocationQuery().queryKey, d),
     onError: (e) => toast.error(failed(e, "Nothing changed.")),
   });
-  return { sharing: !!data?.sharing, onDuty: !!data?.onDuty, at: data?.at ?? null, set };
+  return { sharing: !!data?.sharing, onDuty: !!data?.onDuty, onTheWay: !!data?.onTheWay, onTheWayTo: data?.onTheWayTo ?? null, at: data?.at ?? null, set };
 }
 
-/** Mounted once: while sharing and on duty the phone's position goes to the api. */
+/** Mounted once: while sharing and on duty the phone's position goes to the api, more often while on the way to a guest. */
 export function useLocationReporting() {
   const qc = useQueryClient();
   const who = useMe();
   const { data } = useQuery({
     ...myLocationQuery(),
     enabled: !!who,
-    refetchInterval: (q) => (q.state.data?.sharing ? REPORT_EVERY_MS : false),
+    refetchInterval: (q) => (q.state.data?.sharing ? (q.state.data.onTheWay ? LOCATION_REPORT_ON_THE_WAY_MS : LOCATION_REPORT_MS) : false),
   });
   const on = !!data?.sharing && !!data?.onDuty;
-  const every = REPORT_EVERY_MS;
+  const every = data?.onTheWay ? LOCATION_REPORT_ON_THE_WAY_MS : LOCATION_REPORT_MS;
   useEffect(() => {
     if (!on || typeof navigator === "undefined" || !navigator.geolocation) return;
     let last = 0;
@@ -43,7 +43,7 @@ export function useLocationReporting() {
           .catch(() => undefined);
       },
       () => undefined,
-      { enableHighAccuracy: false, maximumAge: every },
+      { enableHighAccuracy: every === LOCATION_REPORT_ON_THE_WAY_MS, maximumAge: every },
     );
     return () => navigator.geolocation.clearWatch(id);
   }, [on, every, qc]);

@@ -18,7 +18,13 @@ function MePage() {
   const who = useMe()!;
   const qc = useQueryClient();
   const location = useLocationSharing();
-  const state = !location.sharing ? "Nobody sees where you are." : !location.onDuty ? "Off duty now: nothing is shared." : "Your team sees you while you are on duty.";
+  const state = !location.sharing
+    ? "Nobody sees where you are."
+    : !location.onDuty
+      ? "Off duty now: nothing is shared."
+      : location.onTheWay
+        ? "On your way to a guest: your team and that guest see you until you start the work."
+        : "Your team sees you while you are on duty.";
   return (
     <div className="flex flex-col gap-8 px-6 pt-8 pb-8">
       <div className="flex items-center gap-3">
@@ -34,7 +40,7 @@ function MePage() {
             <span id="share-location" className="text-base">
               Share my location while on duty
             </span>
-            <span className="text-sm text-muted-foreground">Your team and its leads see you while you are on duty or have a job. Owners never do. Only the latest position is kept.</span>
+            <span className="text-sm text-muted-foreground">Your team and its leads see you while you are on duty or have a job. A guest sees you only after you tap “On my way” for their job, until you start the work, the job is cancelled or given to someone else, or an hour after the time you gave (three hours at most). Owners never do. Only the latest position is kept.</span>
           </span>
           <Switch aria-labelledby="share-location" checked={location.sharing} disabled={location.set.isPending} onCheckedChange={(on) => location.set.mutate(!!on)} />
         </div>

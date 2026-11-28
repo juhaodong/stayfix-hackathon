@@ -127,7 +127,8 @@ function Actions({ job }: { job: JobDetail }) {
   const busy = act.isPending;
   const mine = job.person?.id === who.id;
   const takeable = !!list?.jobs.find((j) => j.id === job.id)?.takeable;
-  const next = nextStep(job, mine, takeable);
+  const onMyWay = location.onTheWayTo === job.id;
+  const next = nextStep(job, mine, takeable, onMyWay);
   const guest = job.guestFacing && job.guest ? firstName(job.guest.name) : null;
 
   if (next === "take") return <PrimaryButton disabled={busy} onClick={() => run(() => commands.take(job.key))}>Take it</PrimaryButton>;
@@ -146,9 +147,11 @@ function Actions({ job }: { job: JobDetail }) {
       <div className="flex flex-wrap gap-2">
         {form === null && next && primary[next]}
         {next === "start" && <QuietButton disabled={busy} onClick={() => setForm("way")}>Change the time</QuietButton>}
+        {form === null && next === "on_my_way" && job.status === "acknowledged" && job.eta && <QuietButton disabled={busy} onClick={() => run(() => commands.move(job.key, "in_progress"))}>I'm there, start work</QuietButton>}
         {(job.status === "in_progress" || job.status === "acknowledged") && <QuietButton disabled={busy} onClick={() => setForm("hold")}>On hold</QuietButton>}
         {job.status === "in_progress" && <QuietButton disabled={busy} onClick={() => setForm("estimate")}>Needs a cost OK</QuietButton>}
       </div>
+      {onMyWay && guest && <p className="text-sm text-muted-foreground">{`${guest} sees where you are until you start the work.`}</p>}
       {form === "way" && (
         <WayForm
           guest={guest}
@@ -160,6 +163,7 @@ function Actions({ job }: { job: JobDetail }) {
               if (job.status === "todo") await commands.move(job.key, "acknowledged");
               await commands.eta(job.key, at);
               if (share && !location.sharing) await commands.sharing(true);
+              if (share || location.sharing) await commands.onMyWay(job.key);
             })
           }
         />
@@ -205,12 +209,14 @@ function WayForm({ guest, sharing, busy, onGo, onCancel }: { guest: string | nul
         </div>
         <span className="text-sm text-muted-foreground">{guest ? `${guest} reads “arrives around ${clock(at.toISOString())}”.` : `Your team reads ${clock(at.toISOString())}.`}</span>
       </div>
-      {!sharing && (
+      {sharing ? (
+        <span className="text-sm text-muted-foreground">{guest ? `${guest} sees where you are from now until you start the work.` : "Your team sees where you are."}</span>
+      ) : (
         <label className="flex items-start gap-3 text-base">
           <input type="checkbox" checked={share} onChange={(e) => setShare(e.target.checked)} className="mt-1 size-4" />
           <span>
             Share my location
-            <span className="block text-sm text-muted-foreground">Your team sees you while you are on duty.</span>
+            <span className="block text-sm text-muted-foreground">{guest ? `Your team sees you while you are on duty; ${guest} sees you until you start the work.` : "Your team sees you while you are on duty."}</span>
           </span>
         </label>
       )}
