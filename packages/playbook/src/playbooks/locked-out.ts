@@ -28,7 +28,6 @@ export const lockedOut: Playbook = {
   escalateWhen: [
     { kind: "self_serve_failed" },
     { kind: "guest_requests_human" },
-    { kind: "night", fromHour: 22, toHour: 7 },
   ],
   tickets: [
     {
