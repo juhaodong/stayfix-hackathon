@@ -182,7 +182,11 @@ export class AgentsService {
         listTickets: async (filter, bound) => {
           if (filter.caseId) await sameManager(bound, "case", filter.caseId);
           if (filter.unitId) await sameManager(bound, "unit", filter.unitId);
-          return tickets.list(filter);
+          const all = await tickets.list(filter);
+          if (!bound || !access) return all;
+          const [mine, theirs] = await Promise.all([access.managersOf("conversation", [bound.conversationId]), access.managersOf("ticket", all.map((t) => t.id))]);
+          const manager = mine.get(bound.conversationId);
+          return all.filter((t) => !!manager && theirs.get(t.id) === manager);
         },
       },
       ops: {
@@ -210,8 +214,8 @@ export class AgentsService {
         // Guests' cases, the board and open promises, from the caller's board and scope.
         cases: (search, asker) => need(assistantFacts).cases(search, asker),
         openPromises: (asker) => need(assistantFacts).openPromises(asker),
-        knowledge: (search) => need(knowledge).search(search),
-        mail: (search) => need(knowledge).mail(search),
+        knowledge: (search, asker) => need(knowledge).search(search, 5, asker.managers),
+        mail: (search, asker) => need(knowledge).mail(search, 5, asker.managers),
         proposeRefund: async (input, asker) => (refunds ? refunds.proposeForAsker(input, asker) : { ok: false, reason: "Refunds are not available here" }),
         waiting: (asker) => need(assistantFacts).waiting(asker),
         // Bound by the learning module; where it is not loaded the tools say so, as an answer, not an error.

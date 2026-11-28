@@ -29,22 +29,30 @@ export class KnowledgeService {
     return this.find(question, this.placesOf(r.unit), { guestSafe: true, limit });
   }
 
-  /** For colleagues: every entry, or those about one apartment (by its reference or name). */
-  async search(input: { question: string; apartment?: string }, limit = 5): Promise<KnowledgeHit[]> {
+  /**
+   * For colleagues: every entry, or those about one apartment (by its reference or name). `managers` set
+   * (a partner's person): only entries about those managers' apartments, their properties and cities.
+   */
+  async search(input: { question: string; apartment?: string }, limit = 5, managers?: readonly string[]): Promise<KnowledgeHit[]> {
     const em = this.em.fork();
     let places: { id: string; layer: string }[] | null = null;
     if (input.apartment) {
       const u = (await em.findOne(UnitSchema, unitWhere(input.apartment), { populate: ["building"] })) ?? (await em.findOne(UnitSchema, { name: { $ilike: `%${input.apartment}%` } }, { populate: ["building"] }));
       if (u) places = this.placesOf(u);
     }
-    return this.find(input.question, places, { guestSafe: false, limit });
+    const allowed = managers ? (await em.find(UnitSchema, { manager: { $in: [...managers] } }, { populate: ["building"] })).flatMap((u) => this.placesOf(u).map((p) => p.id)) : null;
+    return this.find(input.question, places, { guestSafe: false, limit, allowed });
   }
 
-  private async find(question: string, places: { id: string; layer: string }[] | null, opts: { guestSafe: boolean; limit: number }): Promise<KnowledgeHit[]> {
+  private async find(question: string, places: { id: string; layer: string }[] | null, opts: { guestSafe: boolean; limit: number; allowed?: string[] | null }): Promise<KnowledgeHit[]> {
     const em = this.em.fork();
+    if (opts.allowed && !opts.allowed.length) return [];
     const entries = await em.find(KnowledgeEntrySchema, {
       ...(opts.guestSafe ? { status: "published", aiEligible: true } : {}),
-      ...(places ? { placeIds: { $overlap: places.map((p) => p.id) } } : {}),
+      $and: [
+        ...(places ? [{ placeIds: { $overlap: places.map((p) => p.id) } }] : []),
+        ...(opts.allowed ? [{ placeIds: { $overlap: [...new Set(opts.allowed)] } }] : []),
+      ],
     });
     if (!entries.length) return [];
     const latest = await em.find(KnowledgeRevisionSchema, { $or: entries.map((e) => ({ entry: e.id, revision: e.latestRevision })) }, { orderBy: { createdAt: "desc" } });
@@ -62,8 +70,9 @@ export class KnowledgeService {
       .map(({ r }) => ({ id: r.entry.id, title: r.title, text: maskSecrets(r.bodyMarkdown, secrets), about: layerOf(r.entry.id), writtenAt: r.createdAt.toISOString() }));
   }
 
-  /** The shared mailbox by words, newest first. */
-  async mail(input: { question: string }, limit = 5): Promise<MailHit[]> {
+  /** The shared mailbox by words, newest first. A mail names no manager: none for a partner's person (`managers` set). */
+  async mail(input: { question: string }, limit = 5, managers?: readonly string[]): Promise<MailHit[]> {
+    if (managers) return [];
     const em = this.em.fork();
     const rows = await em.find(EmailSchema, {}, { orderBy: { receivedAt: "desc" } });
     const words = input.question.toLowerCase().match(/[\p{L}\d]{3,}/gu) ?? [];
