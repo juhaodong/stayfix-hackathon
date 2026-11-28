@@ -1,4 +1,4 @@
-import { useQuery, type QueryClient } from "@tanstack/react-query";
+import { useQuery, useQueryClient, type QueryClient } from "@tanstack/react-query";
 import { useEffect } from "react";
 import { createRootRouteWithContext, Link, Outlet, useRouterState } from "@tanstack/react-router";
 import { CalendarIcon, ChatIcon } from "@stayfix/ui/compound/icon";
@@ -31,6 +31,13 @@ function OutboxRunner() {
   useEffect(() => {
     if (lang) setLanguage(lang);
   }, [lang]);
+  // Back from the background: the short-lived URL token may have run out, so the session (and its tokens) is read again.
+  const queryClient = useQueryClient();
+  useEffect(() => {
+    const onVisible = () => document.visibilityState === "visible" && void queryClient.invalidateQueries({ queryKey: sessionQuery.queryKey });
+    document.addEventListener("visibilitychange", onVisible);
+    return () => document.removeEventListener("visibilitychange", onVisible);
+  }, [queryClient]);
   return null;
 }
 

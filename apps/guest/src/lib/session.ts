@@ -58,6 +58,9 @@ async function readSession(): Promise<GuestSession | null> {
   }
 }
 
+/** New tokens now (the tab came back, a call is about to open): the session read again. */
+export const renewGuestTokens = (): Promise<unknown> => readSession().catch(() => null);
+
 export const sessionQuery = queryOptions({
   queryKey: ["guest-session", demoTarget()],
   queryFn: loadSession,
