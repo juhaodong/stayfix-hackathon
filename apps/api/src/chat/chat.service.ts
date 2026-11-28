@@ -173,7 +173,7 @@ export class ChatService {
    * this conversation now; then it is stored with the message (whose text is what the guest saw), and
    * the concierge reads its meaning, not its words.
    */
-  turn(conversationId: string, text: string, photos: Photo[] = [], chip?: string): ReadableStream<UIMessageChunk> {
+  turn(conversationId: string, text: string, photos: Photo[] = [], chip?: string, call?: { callId: string }): ReadableStream<UIMessageChunk> {
     return createUIMessageStream({
       execute: async ({ writer }) => {
         // A danger is read from the words first, before any database call: when the database is
@@ -187,7 +187,7 @@ export class ChatService {
           try {
             tapped = chip ? await this.trustedChip(conversationId, chip) : undefined;
             // Stored before queueing, so a slow turn never holds later messages back from staff.
-            said = await this.conversations.post(conversationId, { role: "guest", text, audience: "everyone", photos, ...(tapped ? { chip: tapped } : {}) }, guest);
+            said = await this.conversations.post(conversationId, { role: "guest", text, audience: "everyone", photos, ...(tapped ? { chip: tapped } : {}), ...(call ? { callId: call.callId } : {}) }, guest);
           } catch (err) {
             if (!reported) throw err;
             this.log.error(`danger ${reported.id} in ${conversationId}: the message could not be stored, the playbook's text is sent as it is: ${String(err)}`);
@@ -509,9 +509,12 @@ export class ChatService {
     const teamHasSummary =
       !!openedAt &&
       (await this.conversations.messages(conversationId, { includeInternal: true })).some((m) => m.audience !== "everyone" && m.author?.id === FIXIE_MEMBER.id && m.createdAt >= openedAt);
-    const output = await this.agents.mastra.getAgent("concierge").stream([contextNote(stay, history, { teamHasSummary, language: await this.conversations.languageOf(conversationId) }), ...toModelMessages(history, await this.recentPhotos(history))], {
+    const callId = callOfRound(history, round);
+    const output = await this.agents.mastra.getAgent(callId ? "phoneConcierge" : "concierge").stream([contextNote(stay, history, { teamHasSummary, language: await this.conversations.languageOf(conversationId), phone: !!callId }), ...toModelMessages(history, await this.recentPhotos(history))], {
       requestContext: conversationContext(scope),
-      maxSteps: 8,
+      maxSteps: callId ? PHONE_MAX_STEPS : 8,
+      // On the phone every second is silence: no thinking before each step.
+      ...(callId ? { providerOptions: { google: { thinkingConfig: { thinkingBudget: 0 } } } } : {}),
       abortSignal: AbortSignal.any([AbortSignal.timeout(this.turnTimeoutMs), takenOver]),
     });
 
@@ -645,7 +648,7 @@ export class ChatService {
     // Before the reply is stored: the guest's view that follows it carries "That worked / Still not working".
     if (reply && gaveSteps && NUMBERED_LIST.test(reply)) await this.agents.deps.concierge.markStepsHanded?.(scope);
     if (reply) {
-      const stored = await this.conversations.post(conversationId, { role: "agent", text: reply, audience: "everyone", ...(round ? { round } : {}), ...(hits.length ? { sources: citedIn(reply, hits) } : {}), ...(planCard ? { parts: [planCard] } : {}) }, concierge);
+      const stored = await this.conversations.post(conversationId, { role: "agent", text: reply, audience: "everyone", ...(round ? { round } : {}), ...(hits.length ? { sources: citedIn(reply, hits) } : {}), ...(planCard ? { parts: [planCard] } : {}), ...(callId ? { callId } : {}) }, concierge);
       writer.write({ type: "data-agent-stored", data: { messageId: stored.id } });
     }
   }
@@ -732,7 +735,8 @@ export class ChatService {
     writer.write({ type: "finish" });
     // The rules know when they give the steps: recorded before the reply is stored.
     if (turn.stepsHanded) await this.agents.deps.concierge.markStepsHanded?.(scope);
-    const stored = await this.conversations.post(conversationId, { role: "agent", text: turn.reply, audience: "everyone", ...(opts.round ? { round: opts.round } : {}), ...(turn.sources?.length ? { sources: turn.sources } : {}), ...(turn.parts?.length ? { parts: turn.parts } : {}) }, concierge);
+    const callId = callOfRound(await this.historyOf(conversationId, opts.history), opts.round);
+    const stored = await this.conversations.post(conversationId, { role: "agent", text: turn.reply, audience: "everyone", ...(opts.round ? { round: opts.round } : {}), ...(turn.sources?.length ? { sources: turn.sources } : {}), ...(turn.parts?.length ? { parts: turn.parts } : {}), ...(callId ? { callId } : {}) }, concierge);
     writer.write({ type: "data-agent-stored", data: { messageId: stored.id } });
   }
 
@@ -833,7 +837,18 @@ const firstNames = (members: { name: string }[] | undefined) => (members ?? []).
 /** The case's playbook, or the one the guest's words point to before there is a case. */
 const stay0Playbook = (stay: GuestSafeContext, said: string) => (stay.activeCase ? getPlaybook(stay.activeCase.playbookId) : (classify(said) ?? undefined)) ?? null;
 
-export function contextNote(given: GuestSafeContext, history: Message[], extra: { teamHasSummary?: boolean; language?: string } = {}): ModelMessage {
+/** The guest's words a round read were said in a phone call: its id (Fixie's reply joins the call). */
+function callOfRound(history: Message[], round?: string): string | undefined {
+  if (!round) return undefined;
+  return history.find((m) => m.role === "guest" && m.round === round && m.callId)?.callId;
+}
+
+const PHONE_MAX_STEPS = 5;
+
+const PHONE_CALL =
+  "This turn is a phone call. A voice reads your reply aloud; the guest hears it and cannot see it. Speak English. Answer in one to three short spoken sentences: no lists, numbering, links, markdown or emoji. Give self-help steps one at a time: say one step, then ask the guest to tell you when it is done. Never read out a door code, a Wi-Fi password or any other code: say it is in the chat. When you hand the guest to a person, say that a colleague will join this call shortly.";
+
+export function contextNote(given: GuestSafeContext, history: Message[], extra: { teamHasSummary?: boolean; language?: string; phone?: boolean } = {}): ModelMessage {
   // After a move only what the guest wrote since counts as their problem: the old one is the old
   // apartment's. No case yet: the playbook those words point to, so the first reply needs no lookups.
   const since = given.movedFrom && !given.activeCase ? given.movedFrom.at : null;
@@ -882,7 +897,7 @@ export function contextNote(given: GuestSafeContext, history: Message[], extra: 
   // Only when the latest message says it clearly (no tie, no quote): else the model follows the guest.
   // A short or unclear message ("ok"): the language the conversation is in.
   const lang = clearLanguageOf(history.filter((m) => m.role === "guest").at(-1)?.text) ?? (extra.language as Lang | undefined) ?? null;
-  const answerIn = lang ? { answerIn: `${languageName(lang)} (the language of the guest's latest message)` } : {};
+  const answerIn = extra.phone ? { phoneCall: PHONE_CALL } : lang ? { answerIn: `${languageName(lang)} (the language of the guest's latest message)` } : {};
   const coming = whoIsComing(stay.activeCase);
   const note = stay.activeCase
     ? {
