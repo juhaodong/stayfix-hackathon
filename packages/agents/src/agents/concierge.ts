@@ -4,6 +4,9 @@ import type { Tool } from "@mastra/core/tools";
 import type { ConciergeTools } from "../tools/index.js";
 import { OUTSIDE_WORLD_GUEST_POLICY } from "../tools/outside-world/look-up.js";
 
+/** Without web search: a question about a place nearby is still not a reason to call a colleague. */
+const NO_OUTSIDE_LOOKUP = `Places nearby: you cannot look up the area right now. When the stay's own data (its nearby places, the apartment's notes, the team's knowledge) does not name what the guest asks for, say kindly that you cannot look it up at the moment and suggest a map app on their phone. Open no case and call no colleague for it.`;
+
 /** Layer 1: talks to the guest and handles the case end to end. */
 export function createConcierge(tools: ConciergeTools & { look_up_outside_world?: Tool<any, any, any, any> }, model: MastraModelConfig, id = "concierge") {
   return new Agent({
@@ -127,7 +130,7 @@ Notes for the team:
 
 Write like a calm, competent person on the phone: short sentences, plain words, the guest's
 language, no exclamation marks. Don't mention tools, playbooks, cases or tickets. It's a chat app, not a document:
-plain text, numbered steps are fine, at most **bold** for a button name; no headings, tables or links.${tools.look_up_outside_world ? `\n\n${OUTSIDE_WORLD_GUEST_POLICY}` : ""}`,
+plain text, numbered steps are fine, at most **bold** for a button name; no headings, tables or links.\n\n${tools.look_up_outside_world ? OUTSIDE_WORLD_GUEST_POLICY : NO_OUTSIDE_LOOKUP}`,
     tools: { ...tools },
   });
 }
