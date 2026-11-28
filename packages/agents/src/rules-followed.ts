@@ -1,6 +1,6 @@
 import { applianceKindOf, type GuestSafeContext } from "@stayfix/contracts";
 import { escalatedLine, getPlaybook, selfHelpSkipped, type Playbook, type SelfHelpSkipped } from "@stayfix/playbook";
-import { classify } from "./scripted.js";
+import { classify } from "./guest-words.js";
 
 /**
  * A published change is followed in full: when it skips the self-help steps for what the

@@ -173,9 +173,9 @@ export class TranslationService {
     private readonly agents: AgentsService,
   ) {}
 
-  /** The translator can run: its own provider has its key, and the concierge is not on rules. */
+  /** The translator can run: its own provider has its key. */
   get available(): boolean {
-    return this.agents.hasTranslator && env.concierge !== "rules";
+    return this.agents.hasTranslator;
   }
 
   private key(text: string, to: string, context?: string) {
