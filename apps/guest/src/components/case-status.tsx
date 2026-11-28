@@ -69,16 +69,16 @@ export function StatusLine({ view, people, asked }: { view: GuestCaseView; peopl
   const confirm = view.stage === "confirm";
   const text = [people, view.guestStatus ?? asked ?? title].filter(Boolean).join(" · ");
   return (
-    <button
-      type="button"
-      aria-expanded={open}
-      onClick={() => setOpen((v) => !v)}
-      role="status"
-      aria-live="polite"
-      className={cn("mt-1 flex w-full cursor-pointer items-start gap-1.5 text-left text-sm outline-none focus-visible:ring-3 focus-visible:ring-ring/50", confirm ? "text-primary" : "text-foreground")}
-    >
-      <Icon className={cn("mt-0.5 size-4 shrink-0", confirm ? "text-primary" : "text-muted-foreground")} />
-      <span className={cn("min-w-0 flex-1 leading-5", open ? "whitespace-normal" : "truncate")}>{text}</span>
-    </button>
+    <div role="status" aria-live="polite" className="mt-1">
+      <button
+        type="button"
+        aria-expanded={open}
+        onClick={() => setOpen((v) => !v)}
+        className={cn("flex w-full cursor-pointer items-start gap-1.5 text-left text-sm outline-none focus-visible:ring-3 focus-visible:ring-ring/50", confirm ? "text-primary" : "text-foreground")}
+      >
+        <Icon className={cn("mt-0.5 size-4 shrink-0", confirm ? "text-primary" : "text-muted-foreground")} />
+        <span className={cn("min-w-0 flex-1 leading-5", open ? "whitespace-normal" : "truncate")}>{text}</span>
+      </button>
+    </div>
   );
 }
