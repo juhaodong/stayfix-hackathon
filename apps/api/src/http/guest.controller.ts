@@ -81,12 +81,11 @@ export class GuestController {
   async situations(): Promise<C.GuestSituation[]> {
     const em = this.em.fork();
     const out: C.GuestSituation[] = [];
-    for (const s of readSituations()) {
-      const id = s.refs.reservationResourceIds?.[0];
-      const r = id ? await em.findOne(ReservationSchema, id, { populate: ["unit"] }) : null;
-      if (!r) continue;
-      out.push({ id: s.id, title: s.title, about: s.whatIsGoingOn, reservationId: r.id, guest: r.guest.firstName, apartment: r.unit.name, city: r.unit.city });
-    }
+    for (const s of readSituations())
+      for (const id of s.refs.reservationResourceIds ?? []) {
+        const r = await em.findOne(ReservationSchema, id, { populate: ["unit"] });
+        if (r) out.push({ id: s.id, title: s.title, about: s.whatIsGoingOn, reservationId: r.id, guest: r.guest.firstName, apartment: r.unit.name, city: r.unit.city });
+      }
     return out;
   }
 }

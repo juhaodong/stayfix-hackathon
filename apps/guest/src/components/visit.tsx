@@ -44,7 +44,7 @@ export function PinnedVisit({ visit, onChange, words }: { visit: GuestVisit; onC
       <span className="text-sm text-muted-foreground">{w.title}</span>
       <span className="text-base font-semibold">{visit.when}</span>
       <span className="text-sm">
-        {visit.firstName}, a {visit.role} · {visit.what}
+        {visit.firstName ? `${visit.firstName}, a ${visit.role}` : `A ${visit.role}`} · {visit.what}
         {entry}
       </span>
       {/* Only with somewhere to go: a button that does nothing is never drawn. */}

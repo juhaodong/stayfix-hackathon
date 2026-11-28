@@ -557,6 +557,8 @@ export class CaseWorkflowService {
     // The same condition under which applyGuestLine writes the escalation's line.
     // Not when a told time was withdrawn: that line is news, not the escalation's.
     const statusIsEscalation = !!c.reservation && c.status === "escalated" && escalationLineFor(visit) && !(visit && (await this.timeWithdrawn(em, visit)));
+    // "Passed to a colleague, I'll tell you when someone has it" is over once a colleague has written to the guest since.
+    const answeredSince = statusIsEscalation && (!visit || doneInChat(visit)) && (await this.colleagueWroteSinceStatus(em, c));
     // The headline's state, the quick replies' facts and the number to call.
     // Steps handed (a recorded fact): has the guest answered, or a colleague written, since?
     const trying = (c.status === "triage" || c.status === "self_serve") && !!c.stepsHandedAt;
@@ -579,7 +581,7 @@ export class CaseWorkflowService {
       saidSinceSteps,
     });
     const booked = !over ? await guestVisitOf(em, caseId) : null;
-    const view: C.GuestCaseView = { caseId, playbookId: c.playbookId ?? FALLBACK_PLAYBOOK_ID, status: c.status, stage, guestStatus: c.guestStatus ?? null, eta: eta?.toISOString() ?? null, etaLocal, openedAt: c.createdAt.toISOString(), statusIsEscalation, ...facts, ...(c.guestStatusAsWritten ? { guestStatusAsWritten: true } : {}), ...(unconfirmed ? { closedUnconfirmed: true } : {}), ...(booked ? { visit: booked } : {}) };
+    const view: C.GuestCaseView = { caseId, playbookId: c.playbookId ?? FALLBACK_PLAYBOOK_ID, status: c.status, stage, guestStatus: answeredSince ? null : (c.guestStatus ?? null), eta: eta?.toISOString() ?? null, etaLocal, openedAt: c.createdAt.toISOString(), statusIsEscalation: statusIsEscalation && !answeredSince, ...facts, ...(c.guestStatusAsWritten ? { guestStatusAsWritten: true } : {}), ...(unconfirmed ? { closedUnconfirmed: true } : {}), ...(booked ? { visit: booked } : {}) };
     // The values filled into the status line, from the same read as the line (never in the DTO: they are the guest's own).
     statusValuesOf.set(view, c.guestStatusValues ?? []);
     return view;
@@ -818,6 +820,12 @@ export class CaseWorkflowService {
    * was given back, passed to someone else or cleared by the owner's decision. A time given in this
    * story (since the job was last reopened), with this unit of work's own events.
    */
+  private async colleagueWroteSinceStatus(em: EntityManager, c: Case): Promise<boolean> {
+    const set = await em.findOne(EventSchema, { caseId: c.id, type: "case.guest_status_set" }, { orderBy: { at: "desc" }, fields: ["at"] });
+    if (!set) return false;
+    return (await em.count(MessageSchema, { conversation: c.conversation.id, role: "staff", audience: "everyone", createdAt: { $gt: set.at } })) > 0;
+  }
+
   private async timeWithdrawn(em: EntityManager, visit: Ticket, uow?: Uow): Promise<boolean> {
     if (visit.eta || (visit.status !== "todo" && visit.status !== "acknowledged")) return false;
     return (await this.jobNowOf(em, visit.id, uow)).etaGiven;

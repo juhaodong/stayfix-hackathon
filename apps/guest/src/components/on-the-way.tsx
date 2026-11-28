@@ -7,14 +7,14 @@ import { shownAt } from "@/lib/on-the-way";
 
 const NEAR_M = 150;
 
-type Words = { title: string; km: string; m: string; near: string; arrives: string; seen: string; seenNow: string };
+type Words = { title: string; technicianNamed: string; technician: string; cleaner: string; someone: string; km: string; m: string; near: string; arrives: string; seen: string; seenNow: string };
 
 const WORDS: Partial<Record<UiLang, Words>> & { en: Words } = {
-  en: { title: "{name} is on the way", km: "{n} km away", m: "{n} m away", near: "Almost there", arrives: "arrives around {time}", seen: "seen {n} min ago", seenNow: "seen just now" },
-  de: { title: "{name} ist unterwegs", km: "{n} km entfernt", m: "{n} m entfernt", near: "Gleich da", arrives: "kommt gegen {time}", seen: "vor {n} Min. gesehen", seenNow: "gerade eben gesehen" },
-  fr: { title: "{name} est en route", km: "à {n} km", m: "à {n} m", near: "Presque arrivé", arrives: "arrive vers {time}", seen: "vu il y a {n} min", seenNow: "vu à l'instant" },
-  es: { title: "{name} está en camino", km: "a {n} km", m: "a {n} m", near: "Casi ha llegado", arrives: "llega hacia las {time}", seen: "visto hace {n} min", seenNow: "visto ahora mismo" },
-  it: { title: "{name} è in arrivo", km: "a {n} km", m: "a {n} m", near: "Quasi arrivato", arrives: "arriva verso le {time}", seen: "visto {n} min fa", seenNow: "visto adesso" },
+  en: { title: "{name} is on the way", technicianNamed: "Your technician {name} is on the way", technician: "A technician is on the way", cleaner: "A cleaner is on the way", someone: "Someone is on the way", km: "{n} km away", m: "{n} m away", near: "Almost there", arrives: "arrives around {time}", seen: "seen {n} min ago", seenNow: "seen just now" },
+  de: { title: "{name} ist unterwegs", technicianNamed: "Ihr Techniker {name} ist unterwegs", technician: "Ein Techniker ist unterwegs", cleaner: "Die Reinigung ist unterwegs", someone: "Jemand ist unterwegs", km: "{n} km entfernt", m: "{n} m entfernt", near: "Gleich da", arrives: "kommt gegen {time}", seen: "vor {n} Min. gesehen", seenNow: "gerade eben gesehen" },
+  fr: { title: "{name} est en route", technicianNamed: "Votre technicien {name} est en route", technician: "Un technicien est en route", cleaner: "Le personnel de ménage est en route", someone: "Quelqu'un est en route", km: "à {n} km", m: "à {n} m", near: "Presque arrivé", arrives: "arrive vers {time}", seen: "vu il y a {n} min", seenNow: "vu à l'instant" },
+  es: { title: "{name} está en camino", technicianNamed: "Su técnico {name} está en camino", technician: "Un técnico está en camino", cleaner: "El personal de limpieza está en camino", someone: "Alguien está en camino", km: "a {n} km", m: "a {n} m", near: "Casi ha llegado", arrives: "llega hacia las {time}", seen: "visto hace {n} min", seenNow: "visto ahora mismo" },
+  it: { title: "{name} è in arrivo", technicianNamed: "Il Suo tecnico {name} è in arrivo", technician: "Un tecnico è in arrivo", cleaner: "Il personale delle pulizie è in arrivo", someone: "Qualcuno è in arrivo", km: "a {n} km", m: "a {n} m", near: "Quasi arrivato", arrives: "arriva verso le {time}", seen: "visto {n} min fa", seenNow: "visto adesso" },
 };
 
 function say(key: keyof Words, vars: Record<string, string> = {}): string {
@@ -46,11 +46,13 @@ export function OnTheWay({ way, etaLocal }: { way: GuestOnTheWay; etaLocal?: str
     };
   }, [way.until]);
   if (!shownAt(way, now)) return null;
-  const title = say("title", { name: way.firstName });
-  const facts = [t(`role.${way.role}` as Key), distanceLine(way.distanceM), etaLocal ? say("arrives", { time: etaLocal }) : null, seenLine(way.at, now)].filter(Boolean);
+  const title = way.firstName ? say(way.role === "technician" ? "technicianNamed" : "title", { name: way.firstName }) : say(way.role === "technician" || way.role === "cleaner" ? way.role : "someone");
+  const role = t(`role.${way.role}` as Key);
+  const roleSaid = way.role === "technician" || (!way.firstName && way.role === "cleaner");
+  const facts = [roleSaid ? null : role, distanceLine(way.distanceM), etaLocal ? say("arrives", { time: etaLocal }) : null, seenLine(way.at, now)].filter(Boolean);
   return (
     <section aria-label={title} aria-live="polite" className="mx-6 mb-4 flex shrink-0 items-center gap-3 rounded-2xl border border-border px-4 py-3">
-      <PersonAvatar name={way.firstName} className="size-10" />
+      <PersonAvatar name={way.firstName ?? role} className="size-10" />
       <div className="min-w-0 flex-1">
         <p className="text-base font-medium">{title}</p>
         <p className="text-sm text-muted-foreground">{facts.join(" · ")}</p>

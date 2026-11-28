@@ -32,7 +32,7 @@ export function NeedHelp({ conversationId, fallback }: { conversationId: string;
   const { data: snap } = useQuery({
     queryKey: ["guest-snapshot", conversationId],
     queryFn: () => api<GuestSnapshot>(`/stream/conversations/${conversationId}/guest-snapshot`),
-    refetchInterval: 10_000,
+    refetchInterval: 30_000,
     retry: false,
   });
   const view = snap ? snap.case : fallback;

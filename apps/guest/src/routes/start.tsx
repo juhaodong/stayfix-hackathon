@@ -40,7 +40,7 @@ function StartPage() {
         {isLoading && [0, 1, 2].map((i) => <Skeleton key={i} className="h-24 w-full rounded-2xl" />)}
         <ul className="flex flex-col gap-3">
           {(situations ?? []).map((s) => (
-            <li key={s.id}>
+            <li key={`${s.id}-${s.reservationId}`}>
               <button
                 type="button"
                 onClick={() => enterStay(s.reservationId)}
@@ -75,7 +75,7 @@ function NewGuest() {
       const made = await api<{ reservationId: string }>("/guest/new-stay", { method: "POST", body: JSON.stringify({ ...(name.trim() ? { name: name.trim() } : {}), ...(channel ? { channel } : {}) }) });
       enterStay(made.reservationId);
     } catch (e) {
-      setError(e instanceof ApiError && (e.status === 422 || e.status === 403) ? (/"message":"([^"]+)"/.exec(e.message)?.[1] ?? "Not possible right now.") : "The new guest was not created. Try again.");
+      setError(e instanceof ApiError && (e.status === 422 || e.status === 403) ? (e.said ?? "Not possible right now.") : "The new guest was not created. Try again.");
       setBusy(false);
     }
   };
