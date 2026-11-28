@@ -214,3 +214,32 @@ it("gives guest comms a ticket when the guest asks for a person, closed by whoev
   expect((await tickets.timeline(handover!.id)).some((e) => e.type === "ticket.comment" && e.text === "Lena answered the guest")).toBe(true);
   expect(await workflow.closeHandover(conv.id, lena)).toEqual([]);
 });
+
+describe("two problems open at once", () => {
+  it("each gets its own case, and the guest's word closes the one they mean", async () => {
+    const water = await hotWaterCase();
+    await workflow.escalate({ caseId: water.id, selfServeFailed: true, selfServeRounds: 1, guestRequestedHuman: false }, agent);
+    const conv = await conversations.findOrStart({ reservationId: "r1", channel: "app_chat" });
+    const wifi = await cases.open({ conversationId: conv.id, playbookId: "wifi_down", summary: "Wi-Fi down" }, agent);
+    expect(wifi.id).not.toBe(water.id);
+
+    // The technician marks the boiler done; the Wi-Fi is still being tried alone.
+    const [boiler] = await tickets.list({ caseId: water.id });
+    await tickets.changeStatus(boiler!.id, { to: "done" }, { type: "staff", staffId: "tom1", name: "Tom" });
+    await conversations.post(conv.id, { role: "guest", text: "The hot water works now", audience: "everyone" }, { type: "guest" });
+    await workflow.confirmByGuest(conv.id, agent);
+    expect((await cases.get(water.id)).status).toBe("resolved");
+    expect((await cases.get(wifi.id)).status).not.toBe("resolved");
+  });
+
+  it("closes nothing and asks which when the guest's words name neither", async () => {
+    const water = await hotWaterCase();
+    const conv = await conversations.findOrStart({ reservationId: "r1", channel: "app_chat" });
+    const wifi = await cases.open({ conversationId: conv.id, playbookId: "wifi_down", summary: "Wi-Fi down" }, agent);
+    await conversations.post(conv.id, { role: "guest", text: "It works now, thanks", audience: "everyone" }, { type: "guest" });
+    const r = await workflow.confirmByGuest(conv.id, agent);
+    expect(r.refused).toMatch(/which one works now/);
+    expect((await cases.get(water.id)).status).not.toBe("resolved");
+    expect((await cases.get(wifi.id)).status).not.toBe("resolved");
+  });
+});
