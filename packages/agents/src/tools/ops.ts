@@ -151,7 +151,7 @@ export function createOpsTools(deps: OpsDeps) {
     id: "propose_refund",
     description:
       "Propose a refund for the guest of this case's room, when a colleague asks you to decide or suggest one. Without an amount it proposes Fixie's suggestion: a quarter of one night, kept within what the asker may approve for the stay. It goes on the case's card for a person to approve or change; you never approve it. Say the amount, why, and who approves it (waitsFor).",
-    inputSchema: z.object({ amountEur: z.number().positive().max(1000).optional(), reason: z.string().min(3).max(300) }),
+    inputSchema: z.object({ amountEur: z.number().min(1).max(1000).optional(), reason: z.string().min(3).max(300) }),
     execute: async (input, context) => (deps.proposeRefund ? deps.proposeRefund(input, askerOf(context)) : { ok: false as const, reason: "Not available here" }),
   });
 

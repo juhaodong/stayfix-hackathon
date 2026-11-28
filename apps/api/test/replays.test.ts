@@ -7,7 +7,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { CaseSchema, ConversationSchema, MessageSchema } from "../src/entities/index.js";
 import { seedBase } from "../src/seed/base.js";
 import { readPack } from "../src/seed/pack.js";
-import { endsBefore, readReplays, restoreReplays, withinDay } from "../src/seed/replays.js";
+import { endsBefore, readReplays, restoreReplays, slideWithinDay, withinDay } from "../src/seed/replays.js";
 import { createTestOrm } from "./db.js";
 
 let orm: MikroORM;
@@ -87,6 +87,12 @@ describe("frozen situations", () => {
     expect([0, 6, 13].map((i) => endsBefore(i, 14))).toEqual([3, 56, 118]);
     // A slide never moves a replay off its day: at most half a day either way.
     expect([0, 5, 13, 30, 72].map((h) => Math.abs(withinDay(h * 3_600_000)) / 3_600_000)).toEqual([0, 5, 11, 6, 0]);
+    // Nor across its local midnight: a day that starts at 01:00 slides back one hour at most, one that ends at 22:00 forward to 23:59.
+    const H = 3_600_000;
+    const berlin = (hhmm: string) => new Date(`2026-11-28T${hhmm}:00+01:00`);
+    expect(slideWithinDay([berlin("01:00"), berlin("01:30")], -12 * H, "Europe/Berlin") / H).toBe(-1);
+    expect(slideWithinDay([berlin("09:00"), berlin("22:00")], 5 * H, "Europe/Berlin") / 60_000).toBe(119);
+    expect(slideWithinDay([berlin("09:00"), berlin("10:00")], 3 * H, "Europe/Berlin") / H).toBe(3);
     await seedBase(orm);
     // A reset at 19:28 on the snapshot's Saturday: the latest move a few minutes before.
     const now = new Date(Date.parse(pack.meta.snapshotAt) + (9 * 60 + 28) * 60_000);
