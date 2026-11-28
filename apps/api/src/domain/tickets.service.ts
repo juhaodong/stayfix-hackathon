@@ -169,6 +169,7 @@ export class TicketsService {
         handoverKind: input.playbookStep === HANDOVER_STEP ? (input.handoverKind ?? "asked_for_person") : null,
         parentId: parent?.id ?? null,
         blocksParent: !!(parent && input.blocksParent),
+        department: input.team === "cleaning" ? "housekeeping" : "maintenance",
         createdBy: actor,
       });
       // The person answering takes it, when they may (a colleague of this job's manager).
@@ -331,6 +332,12 @@ export class TicketsService {
       else if (from === "blocked") t.heldFrom = null;
       if (input.to !== "todo" && input.to !== "acknowledged") t.visitEndedAt = null;
       emit(makeEvent("ticket.status_changed", actor, { ...keys(t), from, to: input.to, ...(hold ? { hold } : {}) }));
+      if (from === "in_progress" && input.to === "acknowledged") {
+        t.visitEndedAt = new Date();
+        t.eta = null;
+        t.etaMissedFor = null;
+        emit(makeEvent("ticket.visit_ended", actor, { ...keys(t), note: null }));
+      }
       const reason = input.reason ?? (hold ? holdText(hold) : undefined);
       if (reason) emit(makeEvent("ticket.comment", actor, { ...keys(t), text: reason, internal: true }));
     });
