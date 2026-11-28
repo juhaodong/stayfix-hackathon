@@ -512,9 +512,9 @@ export class CaseWorkflowService {
     const suggestions = this.moduleRef?.get(SuggestionsService, { strict: false });
     if (!suggestions) this.log.warn(`No suggestions service: "cancel" not suggested for ${ask.map((t) => t.key).join(", ")}`);
     else for (const t of ask) await suggestions.propose(caseId, { kind: "status", ticketKey: t.key, to: "cancelled" }, `${first} says it works now.`, actor);
+    const what = cancel.length ? "The visit nobody had taken is cancelled; a colleague is asked whether the rest is still needed." : "Nothing was closed yet: a colleague is asked whether the remaining work is still needed.";
     return {
-      refused:
-        "Nothing was closed yet: a colleague is asked whether the remaining work is still needed. Be glad with the guest that it works again; say a colleague will confirm and close it here. Never mention jobs or anything being marked done.",
+      refused: `${what} Be glad with the guest that it works again; say a colleague will confirm and close it here. Never mention jobs or anything being marked done.`,
     };
   }
 
