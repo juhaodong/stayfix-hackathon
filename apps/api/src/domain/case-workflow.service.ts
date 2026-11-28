@@ -941,7 +941,9 @@ export class CaseWorkflowService {
       const vars = this.vars(c, playbook);
       const why = decision.reasons.map((r) => `- ${r}`).join("\n");
       const opened: C.Ticket[] = [];
-      for (const template of decision.tickets) {
+      // "Anything else" has no work but a person's answer: an open hand-over already is that job.
+      const answered = playbook.id === FALLBACK_PLAYBOOK_ID && [...existing.values()].some((t) => t.playbookStep === HANDOVER_STEP && OPEN_TICKET_STATUSES.includes(t.status));
+      for (const template of answered ? [] : decision.tickets) {
         const prior = existing.get(template.id);
         // A job marked done comes back only as the job the guest was asked about (above).
         if (prior?.status === "done") continue;

@@ -243,3 +243,15 @@ describe("two problems open at once", () => {
     expect((await cases.get(wifi.id)).status).not.toBe("resolved");
   });
 });
+
+describe("anything else, with a colleague already asked", () => {
+  it("opens no review job beside the hand-over: the hand-over is the person's answer", async () => {
+    const conv = await conversations.findOrStart({ reservationId: "r1", channel: "app_chat" });
+    await conversations.post(conv.id, { role: "guest", text: "Can I extend my stay by a week?", audience: "everyone" }, { type: "guest" });
+    await workflow.callPerson({ conversationId: conv.id, reservationId: "r1" }, { kind: "needs_answer", reason: "Anna asks to extend her stay by a week.", topic: "Stay extension" }, agent);
+    const c = (await cases.openCaseOf(conv.id))!;
+    await workflow.escalate({ caseId: c.id, selfServeFailed: false, selfServeRounds: 0, guestRequestedHuman: false, note: "Needs a desk." }, agent);
+    const jobs = await tickets.list({ caseId: c.id });
+    expect(jobs.map((t) => t.playbookStep)).toEqual(["guest_asked_for_person"]);
+  });
+});
