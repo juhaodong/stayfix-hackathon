@@ -60,16 +60,16 @@ function latestWrite(rows: Record<Table, Row[]>, since: Date): Date | null {
   return latest ? new Date(latest) : null;
 }
 
-/**
- * Values the api filled into a message (a code a colleague set, a time, a guest's first name) that
- * look like a code: one token that is not a plain capitalised name, a time or a date.
- */
-const NOT_A_CODE = /^(\p{Lu}\p{Ll}+|\d{1,2}[:.]\d{2}|\d{4}-\d{2}-\d{2}.*|\d{1,2}\.\d{1,2}\.(\d{2,4})?)$/u;
+const TIME_OR_DATE = /^(\d{1,2}[:.]\d{2}|\d{4}-\d{2}-\d{2}.*|\d{1,2}\.\d{1,2}\.(\d{2,4})?)$/;
 
-function filledSecrets(messages: Row[]): string[] {
+/**
+ * Values the api filled into a message (a code a colleague set, a time, someone's name): every one
+ * is masked except a time, a date or a name of someone on file.
+ */
+function filledSecrets(messages: Row[], names: ReadonlySet<string>): string[] {
   return messages
     .flatMap((m) => (Array.isArray(m.filled_values) ? (m.filled_values as unknown[]) : []))
-    .filter((v): v is string => typeof v === "string" && v.length >= 4 && !/\s/.test(v) && !NOT_A_CODE.test(v));
+    .filter((v): v is string => typeof v === "string" && v.length >= 4 && !TIME_OR_DATE.test(v) && !names.has(v));
 }
 
 export async function freeze(args: { situation: string; reservationId: string; packArrivalDate: string; snapshot: string; since: Date; until: Date }): Promise<string> {
@@ -101,7 +101,9 @@ export async function freeze(args: { situation: string; reservationId: string; p
     const since = args.since < seededSnapshot ? args.since : seededSnapshot;
     const until = latestWrite(rows, since) ?? args.until;
     const move = shifter(since, until, new Date(args.snapshot), seedShiftMs);
-    const known = [...knownSecrets(), ...filledSecrets(messages)];
+    const people = await q("select name from person union select guest->>'firstName' from reservation where id = $1 union select guest->>'lastName' from reservation where id = $1 union select guest->>'fullName' from reservation where id = $1", [args.reservationId]);
+    const names = new Set(people.flatMap((p) => (typeof p.name === "string" ? [p.name, ...p.name.split(/\s+/)] : [])));
+    const known = [...knownSecrets(), ...filledSecrets(messages, names)];
     for (const t of TABLES) rows[t] = rows[t].map((r) => masked(move(r), known) as Row);
     const replay: Replay = { situation: args.situation, snapshot: args.snapshot, refs: { reservationResourceId: args.reservationId }, rows };
     mkdirSync(REPLAYS_DIR, { recursive: true });
