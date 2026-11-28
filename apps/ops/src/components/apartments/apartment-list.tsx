@@ -1,6 +1,7 @@
 import type { ApartmentRow, CityOption } from "@stayfix/contracts";
 import { CheckIcon, ChevronDownIcon, ChevronRightIcon, ExpandIcon, MapPinIcon, SearchIcon } from "@stayfix/ui/compound/icon";
 import { PersonAvatar } from "@stayfix/ui/compound/person-avatar";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@stayfix/ui/core/components/ui/tooltip";
 import { cn } from "@stayfix/ui/lib/utils";
 import { useState, type ReactNode } from "react";
 
@@ -38,7 +39,8 @@ export function ApartmentsHeader({
 }: {
   city: string;
   summary: string;
-  view: ApartmentsView;
+  /** The list or map; absent on the tabs that have neither. */
+  view?: ApartmentsView;
   onView: (v: ApartmentsView) => void;
   cities: CityOption[];
   onCity: (city: string) => void;
@@ -57,6 +59,7 @@ export function ApartmentsHeader({
           Apartments <span className="text-base leading-[1.5] font-normal text-muted-foreground">{summary}</span>
         </h1>
         <div className="flex items-center gap-2">
+          {view && (
           <div role="tablist" aria-label="View" className="inline-flex h-9 overflow-hidden rounded-lg border border-input">
             {(["list", "map"] as const).map((v) => (
               <button
@@ -71,6 +74,7 @@ export function ApartmentsHeader({
               </button>
             ))}
           </div>
+          )}
           <QuietButton size="compact" aria-label="Expand" className={cn(CONTROL, "w-9 px-0")}>
             <ExpandIcon style={ICON_16} />
           </QuietButton>
@@ -162,20 +166,25 @@ export function StateFilters({ counts, on, onToggle }: { counts: Record<StateKey
   );
 }
 
-/** One night's bar: dark when booked, grey when free, hatched when the apartment cannot be used. */
+/** One night's bar: solid when booked, an outline when free, dense stripes when the apartment cannot be used. */
 const BAR = {
   booked: "bg-foreground",
-  free: "bg-muted shadow-[inset_0_0_0_1px_var(--color-input)]",
-  out: "shadow-[inset_0_0_0_1px_var(--color-input)] [background:repeating-linear-gradient(135deg,transparent_0_2px,var(--color-input)_2px_3px)]",
+  free: "bg-background shadow-[inset_0_0_0_1px_var(--color-muted-foreground)]",
+  out: "[background:repeating-linear-gradient(135deg,var(--color-muted-foreground)_0_2px,transparent_2px_4px)]",
 };
 
-/** The next 7 nights as thin bars, then how many are free. A night's date and state are its hover. */
-export function NightBars({ nights, word, legend }: { nights: ApartmentRow["nights"]; word?: string; legend?: boolean }) {
+/** The next 7 nights as thin bars, then how many are free. Each bar says its night on hover or focus. */
+export function NightBars({ nights, word }: { nights: ApartmentRow["nights"]; word?: string }) {
   return (
     <span className="inline-flex items-center gap-3">
       <span className="inline-flex items-end gap-1" role="img" aria-label={nights.map(nightTitle).join(", ")}>
         {nights.map((n) => (
-          <span key={n.date} title={nightTitle(n)} className={cn("inline-block w-2 rounded-[4px]", legend ? "h-4" : "h-6", BAR[n.state])} />
+          <Tooltip key={n.date}>
+            <TooltipTrigger
+              render={<span tabIndex={0} aria-label={nightTitle(n)} className={cn("inline-block h-6 w-2 rounded-[4px] outline-none focus-visible:ring-3 focus-visible:ring-ring/50", BAR[n.state])} />}
+            />
+            <TooltipContent>{nightTitle(n)}</TooltipContent>
+          </Tooltip>
         ))}
       </span>
       {word !== undefined && <span className="min-w-[52px] text-muted-foreground tabular-nums">{word}</span>}
@@ -183,36 +192,23 @@ export function NightBars({ nights, word, legend }: { nights: ApartmentRow["nigh
   );
 }
 
-/** The bars' key above the table. */
-export function NightsLegend() {
-  const item = (state: keyof typeof BAR, label: string) => (
-    <span className="inline-flex items-center gap-[6px]">
-      <span aria-hidden="true" className={cn("inline-block h-4 w-2 rounded-[4px]", BAR[state])} />
-      {label}
-    </span>
-  );
-  return (
-    <div className="flex flex-wrap items-center justify-end gap-4 text-sm leading-[1.5] text-muted-foreground">
-      {item("booked", "Booked")}
-      {item("free", "Free")}
-      {item("out", "Out of use")}
-      <span>Hover a bar to see the night</span>
-    </div>
-  );
-}
-
 const TH = "border-b border-border px-3 py-2 text-left align-bottom font-normal whitespace-nowrap text-muted-foreground";
 const TD = "border-b border-border p-3 align-middle";
 
 /** The open case: its key as a status mark, then who it waits for (a whole building's says so). */
+/** The open case as its key; hover or focus says where it stands. */
 function OpenCase({ c }: { c: NonNullable<ApartmentRow["openCase"]> }) {
   return (
-    <div className="grid justify-items-start gap-1">
-      <Status tone={c.status.tone} size="compact">
-        {c.key}
-      </Status>
-      <span className="text-muted-foreground">{caseLine(c)}</span>
-    </div>
+    <Tooltip>
+      <TooltipTrigger render={<span tabIndex={0} aria-label={`${c.key}: ${caseLine(c)}`} className="inline-flex rounded-md outline-none focus-visible:ring-3 focus-visible:ring-ring/50" />}>
+        <Status tone={c.status.tone} size="compact">
+          {c.key}
+        </Status>
+      </TooltipTrigger>
+      <TooltipContent>
+        {c.title} · {caseLine(c)}
+      </TooltipContent>
+    </Tooltip>
   );
 }
 
@@ -285,19 +281,32 @@ export function ApartmentTable({ rows, onOpen }: { rows: ApartmentRow[]; onOpen?
               </span>,
             )}
             {cell(<NightBars nights={r.nights} word={nightsWord(r)} />)}
-            {cell(r.maintenance.count ? (
-                <span title={r.maintenance.titles.join(" · ")}>
-                  <b className="text-base font-semibold tabular-nums">{r.maintenance.count}</b> <span className="text-muted-foreground">planned</span>
-                </span>
-              ) : (
-                <span className="text-muted-foreground">None</span>
-              ),
-            )}
+            {cell(r.maintenance.count ? <MaintenanceChip titles={r.maintenance.titles} /> : null)}
             {cell(r.openCase ? <OpenCase c={r.openCase} /> : null)}
             {cell(<ChevronRightIcon aria-hidden="true" data-row-chevron="" style={ICON_16} className="text-muted-foreground" />)}
           </tr>
         ))}
       </tbody>
     </table>
+  );
+}
+
+/** How many maintenance jobs are planned in the next 7 days; hover or focus lists them. */
+function MaintenanceChip({ titles }: { titles: string[] }) {
+  return (
+    <Tooltip>
+      <TooltipTrigger
+        render={
+          <span tabIndex={0} aria-label={`${titles.length} planned: ${titles.join(", ")}`} className="inline-flex h-6 min-w-6 items-center justify-center rounded-md bg-muted px-2 text-sm font-medium tabular-nums outline-none focus-visible:ring-3 focus-visible:ring-ring/50" />
+        }
+      >
+        {titles.length}
+      </TooltipTrigger>
+      <TooltipContent className="flex-col items-start gap-1">
+        {titles.map((t) => (
+          <span key={t}>{t}</span>
+        ))}
+      </TooltipContent>
+    </Tooltip>
   );
 }

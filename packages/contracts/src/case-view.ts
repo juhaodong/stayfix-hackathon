@@ -227,7 +227,14 @@ export const CaseJobs = listOf(JobView).meta({ audience: "team" });
 export type CaseJobs = z.infer<typeof CaseJobs>;
 
 /** One night of an apartment as the list's bars draw it: booked, free, or out of use (`unit_block`). */
-export const NightState = z.object({ date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/), state: z.enum(["booked", "free", "out"]) });
+export const NightState = z.object({
+  date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
+  state: z.enum(["booked", "free", "out"]),
+  /** Booked: who sleeps there (first name and last initial). */
+  guest: z.string().optional(),
+  /** Out of use: why. */
+  reason: z.string().optional(),
+});
 export type NightState = z.infer<typeof NightState>;
 
 /**

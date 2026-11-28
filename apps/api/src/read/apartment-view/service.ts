@@ -472,12 +472,14 @@ export class ApartmentViewService {
 // ---- Pure helpers ----
 
 /** The next 7 nights from tonight: booked (a stay sleeps there), out of use (a block), or free. */
-export function nightsOf(u: Pick<Unit, "id">, stays: Pick<Reservation, "unit" | "checkInAt" | "checkOutAt">[], blocks: Pick<UnitBlock, "unit" | "fromDay" | "toDay">[], today: string): C.NightState[] {
+export function nightsOf(u: Pick<Unit, "id">, stays: Pick<Reservation, "unit" | "checkInAt" | "checkOutAt" | "guest">[], blocks: Pick<UnitBlock, "unit" | "fromDay" | "toDay" | "reason">[], today: string): C.NightState[] {
   return Array.from({ length: 7 }, (_, i) => {
     const date = S.addDay(today, i);
     const noon = new Date(`${date}T20:00:00Z`);
-    if (blocks.some((b) => b.unit.id === u.id && b.fromDay <= date && b.toDay >= date)) return { date, state: "out" as const };
-    if (stays.some((r) => r.unit.id === u.id && r.checkInAt <= noon && r.checkOutAt > noon)) return { date, state: "booked" as const };
+    const block = blocks.find((b) => b.unit.id === u.id && b.fromDay <= date && b.toDay >= date);
+    if (block) return { date, state: "out" as const, ...(block.reason ? { reason: block.reason } : {}) };
+    const stay = stays.find((r) => r.unit.id === u.id && r.checkInAt <= noon && r.checkOutAt > noon);
+    if (stay) return { date, state: "booked" as const, guest: firstAndInitial(stay.guest.fullName) };
     return { date, state: "free" as const };
   });
 }

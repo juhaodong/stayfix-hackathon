@@ -240,7 +240,14 @@ export class CaseViewService {
    */
   async list(query: C.BoardQuery, viewer: Viewer, now = new Date()): Promise<C.CaseList> {
     const b = await this.board(query, viewer, now);
-    const tag = (group: C.CaseListGroup) => (c: C.CaseCard) => ({ ...c, group });
+    const ids = [...b.needsYou, ...(b.waitingForOthers ?? []), ...b.onTrack, ...b.closedToday].map((c) => c.caseId);
+    const places = new Map(
+      (await this.em.fork().find(CaseSchema, { id: { $in: ids } }, { populate: ["unit", "unit.building"] })).map((c) => [
+        c.id,
+        { unitCode: c.wholeBuilding ? null : c.unit.idReference, label: c.wholeBuilding ? c.unit.building.name : c.unit.idReference, address: c.unit.building.address, city: c.unit.city, buildingId: c.unit.building.id } satisfies C.PlaceRef,
+      ]),
+    );
+    const tag = (group: C.CaseListGroup) => (c: C.CaseCard) => ({ ...c, ...(places.has(c.caseId) ? { placeRef: places.get(c.caseId)! } : {}), group });
     return {
       items: [...b.needsYou.map(tag("needs_you")), ...(b.waitingForOthers ?? []).map(tag("waiting")), ...b.onTrack.map(tag("on_track")), ...b.closedToday.map(tag("closed"))],
       chats: b.chatting,
