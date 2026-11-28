@@ -9,6 +9,8 @@ import { useSyncExternalStore } from "react";
 export type UiLang = "en" | "de" | "fr" | "es" | "it";
 
 const en = {
+  "composer.fixie": "Ask Fixie anything…",
+  "composer.person": "Message {name}…",
   "need.title": "Need help?",
   "need.sub": "Fixie answers at once, and a person joins when it's needed.",
   "need.message": "Message us",
@@ -210,6 +212,8 @@ export type Key = keyof typeof en;
 type Dict = Record<Key, string>;
 
 const de: Partial<Dict> = {
+  "composer.fixie": "Fragen Sie Fixie, was Sie möchten…",
+  "composer.person": "Nachricht an {name}…",
   "need.title": "Brauchen Sie Hilfe?",
   "need.sub": "Fixie antwortet sofort, und bei Bedarf kommt eine Person dazu.",
   "need.message": "Schreiben Sie uns",
@@ -408,6 +412,8 @@ const de: Partial<Dict> = {
 };
 
 const fr: Partial<Dict> = {
+  "composer.fixie": "Demandez ce que vous voulez à Fixie…",
+  "composer.person": "Écrire à {name}…",
   "need.title": "Besoin d'aide ?",
   "need.sub": "Fixie répond tout de suite, et une personne vous rejoint si besoin.",
   "need.message": "Écrivez-nous",
@@ -543,6 +549,8 @@ const fr: Partial<Dict> = {
 };
 
 const es: Partial<Dict> = {
+  "composer.fixie": "Pregunte a Fixie lo que quiera…",
+  "composer.person": "Escribir a {name}…",
   "need.title": "¿Necesita ayuda?",
   "need.sub": "Fixie responde enseguida y una persona se une si hace falta.",
   "need.message": "Escríbanos",
@@ -741,6 +749,8 @@ const es: Partial<Dict> = {
 };
 
 const it: Partial<Dict> = {
+  "composer.fixie": "Chieda a Fixie quello che vuole…",
+  "composer.person": "Scrivi a {name}…",
   "need.title": "Serve aiuto?",
   "need.sub": "Fixie risponde subito e, se serve, si unisce una persona.",
   "need.message": "Scrivici",
