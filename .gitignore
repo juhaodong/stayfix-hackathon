@@ -27,10 +27,6 @@ dist/
 .claude/settings.local.json
 .claude/worktrees/
 
-# The Board's street tiles (scripts/map-tiles.mjs): downloaded, never committed.
-apps/ops/public/tiles/
-# The script's fresh download directories (apps/ops/public/tiles.download-…), should a run be killed.
-apps/ops/public/tiles*/
 
 # The demo video's takes, voice and renders (demo/video): generated, never committed.
 demo/video/.work/

@@ -57,7 +57,7 @@ export function MapView({ view, jobs, city, building, onBuilding, showTechnician
 
   // The street map, when the city has tiles: the markers follow its view (moved, zoomed, resized).
   const street = useStreetMap(city);
-  const { tileKey, index: tileIndex, onView, on: onStreet } = street;
+  const { cityKey, onView, on: onStreet } = street;
   /** Where a point is: on the street map in pixels, on the drawing as a share of its frame. */
   const pos = (lat: number, lng: number) => {
     const p = street.project(lat, lng);
@@ -123,10 +123,10 @@ export function MapView({ view, jobs, city, building, onBuilding, showTechnician
     <div className="flex min-h-[520px] min-w-0 flex-1 gap-3">
       <div className="flex min-w-0 flex-1 flex-col gap-3">
         <div className="relative min-h-0 flex-1 overflow-hidden rounded-[20px] border border-border bg-muted/40 [container-type:size]">
-          {tileKey && tileIndex ? (
+          {cityKey ? (
             <>
               <Suspense fallback={null}>
-                <StreetMap key={tileKey} tileKey={tileKey} index={tileIndex} bounds={map.bounds} onView={onView} />
+                <StreetMap key={cityKey} cityKey={cityKey} bounds={map.bounds} onView={onView} />
               </Suspense>
               {onStreet && (
                 <div className="pointer-events-none absolute inset-0 z-[1]">
