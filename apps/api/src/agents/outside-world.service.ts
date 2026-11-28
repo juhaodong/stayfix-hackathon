@@ -16,6 +16,9 @@ const PURPOSE_WORDS: Record<OutsideWorldPurpose, string> = {
   service_availability: "an outside service",
 };
 
+/** A company's words ("Berlin", "Haustechnik") are ordinary search words: only its full name is private. */
+const isCompany = (type: string, name: string) => type === "Technician" || /\b(gmbh|ag|kg|ug|ltd|llc|e\.?v\.?|inc)\b/i.test(name);
+
 /**
  * Fixie's and the copilot's web search: the area of the stay's apartment (postcode and city, never the
  * street), the words that must never leave in a query, and each search as a team-only note with its sources.
@@ -42,9 +45,11 @@ export class OutsideWorldService {
     if (!city) return null;
     const [door, wifi] = await Promise.all([guestDoorCode(em, { id: r.id, unitId: r.unit.id }, now), currentSecret(em, r.unit.id, "wifi", now)]);
     const owner = (r.unit.owner as { name?: string } | null | undefined)?.name;
-    const people = await em.find(PersonSchema, { type: { $in: ["Employee", "Technician", "Cleaner", "Owner"] } }, { fields: ["name"] });
-    const guestNames = r.guest.fullName ? [r.guest.fullName, ...r.guest.fullName.split(/\s+/)] : [];
-    const privateTerms = [...guestNames, owner, ...people.map((p) => p.name), r.externalId, r.id, r.guest.email, r.guest.phone].filter((t): t is string => !!t && t.trim().length >= 3);
+    const people = await em.find(PersonSchema, { type: { $in: ["Employee", "Technician", "Cleaner", "Owner"] } }, { fields: ["name", "type"] });
+    const nameOf = (name: string) => [name, ...name.split(/\s+/)];
+    const peopleNames = people.flatMap((p) => (isCompany(p.type, p.name) ? [p.name] : nameOf(p.name)));
+    const guestNames = r.guest.fullName ? nameOf(r.guest.fullName) : [];
+    const privateTerms = [...guestNames, owner, ...peopleNames, r.externalId, r.id, r.guest.email, r.guest.phone].filter((t): t is string => !!t && t.trim().length >= 3);
     const secrets = [door, wifi].filter((t): t is string => !!t);
     return {
       ...(address?.zipCode ? { postcode: address.zipCode } : {}),
