@@ -23,11 +23,13 @@ const BURST = 3;
  */
 export const QUIET_EVENT = "stayfix:quiet-alerts";
 const QUIET_MS = 30_000;
+const QUIET_MAX_MS = 120_000;
+/** Until when alerts stay quiet after a quiet event asking for `ms`, given the quiet already running until `until`. */
+export const quietAfter = (ms: unknown, now: number, until: number): number => Math.max(until, now + (typeof ms === "number" && ms > 0 ? Math.min(ms, QUIET_MAX_MS) : QUIET_MS));
 let quietUntil = 0;
 if (typeof window !== "undefined")
   window.addEventListener(QUIET_EVENT, (e) => {
-    const ms = (e as CustomEvent<{ ms?: number } | undefined>).detail?.ms;
-    quietUntil = Math.max(quietUntil, Date.now() + (typeof ms === "number" && ms > 0 ? Math.min(ms, 120_000) : QUIET_MS));
+    quietUntil = quietAfter((e as CustomEvent<{ ms?: number } | undefined>).detail?.ms, Date.now(), quietUntil);
   });
 const quiet = () => Date.now() < quietUntil;
 const DISMISSED_KEY = "stayfix.alerts-prompt-dismissed";
