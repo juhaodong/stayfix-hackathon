@@ -29,7 +29,6 @@ repo's `.env`, `GRADIUM_API_KEY` plus the model keys the api uses. Nothing here 
 | `edit/music.mjs` | The music bed, generated; ducked under the voice in `render.sh` |
 
 Shot 7 plays a simulator grid (`pnpm simulate all --reset`, see `apps/simulator`): the newest
-`apps/simulator/runs/*/grid.mp4`, or `VIDEO_GRID=<file>`. The field app's QR code appears once
-`VIDEO_FIELD_URL` is set.
+`apps/simulator/runs/*/grid.mp4`, or `VIDEO_GRID=<file>`.
 
 Generated files stay in `.work/` and `out/`, which git ignores.
