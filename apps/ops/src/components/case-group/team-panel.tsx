@@ -1,7 +1,7 @@
 import { placeOf, placeSentence, type FloorPlanView } from "@stayfix/contracts";
 import { CHANNEL_LABEL } from "@stayfix/contracts";
-import type { CaseApartment, CaseDocuments, CaseStay, CaseView, CaseWork, Document, DocumentSummary, FixCallout, PlaybookProgress, Severity, StatusMark, TeamNote, TicketStatus } from "@stayfix/contracts";
-import { ChevronRightIcon, CloseIcon } from "@stayfix/ui/compound/icon";
+import type { CaseApartment, ScheduleDay, ScheduleItem, CaseDocuments, CaseStay, CaseView, CaseWork, Document, DocumentSummary, FixCallout, PlaybookProgress, Severity, StatusMark, TeamNote, TicketStatus } from "@stayfix/contracts";
+import { BroomIcon, ChevronRightIcon, CloseIcon, DoorIcon, EuroIcon, PauseIcon, RepairIcon } from "@stayfix/ui/compound/icon";
 import { markerIcon, PlanDrawing } from "@stayfix/ui/compound/floor-plan";
 import { cn } from "@stayfix/ui/lib/utils";
 import { Link } from "@tanstack/react-router";
@@ -537,7 +537,7 @@ const JOB_WORD: Record<TicketStatus, string> = { todo: "To do", acknowledged: "A
  * The Apartment tab: the place itself (how to get in, in words: never a code), who is there
  * tonight and who comes next, the owner and their limit (the owner is never a member), other work here.
  */
-export function ApartmentPlace({ apt, now }: { apt: CaseApartment; now: Date }) {
+export function ApartmentPlace({ apt, now, onJob }: { apt: CaseApartment; now: Date; onJob?: (item: ScheduleItem) => void }) {
   return (
     <>
       <Sect
@@ -576,21 +576,61 @@ export function ApartmentPlace({ apt, now }: { apt: CaseApartment; now: Date }) 
           ]}
         />
       </Sect>
-      {apt.otherWork.length > 0 && (
-        <Sect title="Other work here">
-          {apt.otherWork.map((w) => (
-            <PRow key={w.ticketKey}>
-              <RowText title={w.title} line={[w.team, w.person, w.when].filter(Boolean).join(" · ")} />
-              <Mark tone="open">
-                {JOB_WORD[w.status]}
-              </Mark>
-            </PRow>
-          ))}        </Sect>
+      {apt.schedule ? (
+        <ApartmentSchedule days={apt.schedule} onJob={onJob} />
+      ) : (
+        apt.otherWork.length > 0 && (
+          <Sect title="Other work here">
+            {apt.otherWork.map((w) => (
+              <PRow key={w.ticketKey}>
+                <RowText title={w.title} line={[w.team, w.person, w.when].filter(Boolean).join(" · ")} />
+                <Mark tone="open">{JOB_WORD[w.status]}</Mark>
+              </PRow>
+            ))}
+          </Sect>
+        )
       )}
     </>
   );
 }
 const capital = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
+
+const SCHEDULE_ICON: Record<ScheduleItem["kind"], typeof RepairIcon> = { arrival: DoorIcon, departure: DoorIcon, cleaning: BroomIcon, repair: RepairIcon, visit: RepairIcon, hold: PauseIcon, decision: EuroIcon };
+const toneOf = (p: ScheduleItem["phase"]) => (p?.tone === "attention" ? "attention" : p?.tone === "hold" ? "hold" : p?.tone === "done" ? "done" : "open");
+
+/** The apartment's next days, day by day: stays, cleanings, repairs, visits, holds, owner OKs. A job's line opens it. */
+function ApartmentSchedule({ days, onJob }: { days: ScheduleDay[]; onJob?: (item: ScheduleItem) => void }) {
+  return (
+    <Sect title="Schedule">
+      {days.length === 0 && <p className="text-muted-foreground">Nothing in the next seven days.</p>}
+      {days.map((d) => (
+        <div key={d.date} className="flex flex-col">
+          <h4 className={cn("pt-2 text-sm font-medium", d.date === "overdue" ? "text-foreground" : "text-muted-foreground")}>{d.label}</h4>
+          {d.items.map((i, n) => {
+            const Icon = SCHEDULE_ICON[i.kind];
+            const body = (
+              <>
+                <span className="w-11 shrink-0 text-muted-foreground tabular-nums">{i.time ?? ""}</span>
+                <Icon aria-hidden="true" className="shrink-0 text-muted-foreground" />
+                <RowText title={i.count > 1 ? `${i.title} ×${i.count}` : i.title} line={i.line} />
+                {i.phase && (i.kind === "hold" || i.kind === "visit" || i.phase.tone !== "open") && <Mark tone={toneOf(i.phase)}>{i.phase.tone === "done" ? i.phase.label.replace(/^✓\s*/, "") : i.phase.label}</Mark>}
+              </>
+            );
+            return i.ticketKey && onJob ? (
+              <PRow key={`${d.date}:${n}`} className="p-0">
+                <button type="button" onClick={() => onJob(i)} className={cn(ROW_BUTTON, "flex items-center gap-3 py-[10px] hover:bg-muted/60")}>
+                  {body}
+                </button>
+              </PRow>
+            ) : (
+              <PRow key={`${d.date}:${n}`}>{body}</PRow>
+            );
+          })}
+        </div>
+      ))}
+    </Sect>
+  );
+}
 
 /** Who runs the apartment and the teams on this case: who is on duty, the lead, the channel, the work open. */
 export function ApartmentTeams({ apt, onAdd }: { apt: CaseApartment; onAdd?: (staffId: string) => void }) {
@@ -712,11 +752,11 @@ export function ApartmentPlan({ plan, onOpen }: { plan: FloorPlanView; onOpen?: 
   );
 }
 
-export function ApartmentTab({ apt, now, inset = "drawer", onAdd, plan, onOpenPlan, bare = false }: { apt: CaseApartment; now: Date; inset?: "drawer" | "card"; onAdd?: (staffId: string) => void; plan?: FloorPlanView; onOpenPlan?: (markerId: string | null) => void; bare?: boolean }) {
+export function ApartmentTab({ apt, now, inset = "drawer", onAdd, plan, onOpenPlan, onJob, bare = false }: { apt: CaseApartment; now: Date; inset?: "drawer" | "card"; onAdd?: (staffId: string) => void; plan?: FloorPlanView; onOpenPlan?: (markerId: string | null) => void; /** Opens a schedule line's job. */ onJob?: (item: ScheduleItem) => void; bare?: boolean }) {
   return (
     <div className={TAB_BODY[inset]}>
       {!bare && <OnlyYourTeam />}
-      <ApartmentPlace apt={apt} now={now} />
+      <ApartmentPlace apt={apt} now={now} onJob={onJob} />
       {plan && plan.floors.length > 0 && <ApartmentPlan plan={plan} onOpen={onOpenPlan} />}
       <ApartmentTeams apt={apt} onAdd={onAdd} />
     </div>

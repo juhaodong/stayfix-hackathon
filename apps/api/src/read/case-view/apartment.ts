@@ -21,6 +21,7 @@ export function caseApartmentOf(input: {
   manager: { id: string; name: string; kind: "first_party" | "third_party"; city: string };
   teams: Team[];
   members: string[];
+  schedule: C.ScheduleDay[];
 }): C.CaseApartment {
   const { unit } = input;
   const router = unit.appliances.find((a) => a.kind === "router");
@@ -39,6 +40,7 @@ export function caseApartmentOf(input: {
     nextGuest: input.nextGuest ? { checkIn: input.nextGuest.checkIn.toISOString() } : null,
     owner: input.owner,
     otherWork: input.otherWork.map((w) => ({ ticketKey: w.key, title: w.title, team: w.teamName, person: w.assignee, status: w.status, when: w.when })),
+    schedule: input.schedule,
     managedBy: {
       ...input.manager,
       escalation: lead && leadTeam ? { ...person(lead)!, role: `${leadTeam.name} lead` } : null,

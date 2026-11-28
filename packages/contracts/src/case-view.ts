@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { JobPhaseView } from "./job-phase.js";
 import { MessagePart, WebSourcePart } from "./floor-plan.js";
 import { CaseStatus, Severity } from "./case.js";
 import { BoardView, CaseCard, PanelCase, FixCallout, FixLine, FixStep, NeedsYouReason } from "./console.js";
@@ -554,6 +555,32 @@ export const CaseStay = z.object({
 }).meta({ audience: "team" });
 export type CaseStay = z.infer<typeof CaseStay>;
 
+
+/** One line of an apartment's schedule: a stay's arrival or departure, a job, a hold, an owner's decision. */
+export const ScheduleItem = z.object({
+  kind: z.enum(["arrival", "departure", "cleaning", "repair", "visit", "hold", "decision"]),
+  /** HH:MM local to the apartment; null when the day is known but not the time. */
+  time: z.string().nullable(),
+  title: z.string(),
+  /** "Haustechnik Kowalczyk · Accepted · 11:30", "2 guests", "Part arrives Mon". */
+  line: z.string().nullable(),
+  phase: JobPhaseView.nullable(),
+  ticketKey: z.string().nullable(),
+  caseId: z.string().nullable(),
+  /** The same line more than once that day (identical jobs). */
+  count: z.number().int().positive(),
+});
+export type ScheduleItem = z.infer<typeof ScheduleItem>;
+
+export const ScheduleDay = z.object({
+  /** YYYY-MM-DD, or "overdue" / "undated". */
+  date: z.string(),
+  /** "Overdue", "Today", "Tomorrow", "Mon 30 Nov", "No date yet". */
+  label: z.string(),
+  items: z.array(ScheduleItem),
+});
+export type ScheduleDay = z.infer<typeof ScheduleDay>;
+
 /** `GET /cases/:id/apartment`: the Apartment tab (team only). No door code: Access lives on the apartment's page. */
 export const CaseApartment = z.object({
   code: z.string(),
@@ -567,6 +594,8 @@ export const CaseApartment = z.object({
   nextGuest: z.object({ checkIn: z.iso.datetime() }).nullable(),
   owner: z.object({ name: z.string(), approvalLimitEur: z.number().int(), asksWaiting: z.number().int() }),
   otherWork: z.array(z.object({ ticketKey: z.string(), title: z.string(), team: z.string(), person: z.string().nullable(), status: TicketStatus, when: z.string().nullable() })),
+  /** The apartment's next days (and what is overdue), day by day. Absent from older servers. */
+  schedule: z.array(ScheduleDay).optional(),
   managedBy: z.object({ id: z.string(), name: z.string(), kind: z.enum(["first_party", "third_party"]), city: z.string(), escalation: PersonRef.extend({ /** Their role, named by their team: "Guest communication lead". */ role: z.string() }).nullable() }),
   teams: z.array(
     z.object({
