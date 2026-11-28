@@ -113,7 +113,7 @@ export function callsIn(messages: Message[]): Message[][] {
 }
 
 /** A finished or running call in the chat: one line saying when, the transcript under it once opened. */
-export function CallRecord({ lines, roles }: { lines: Message[]; roles?: Map<string, GuestRole> }) {
+export function CallRecord({ lines, roles, accent }: { lines: Message[]; roles?: Map<string, GuestRole>; accent?: string | null }) {
   const t = useT();
   const at = new Date(lines[0]!.createdAt).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
   return (
@@ -124,7 +124,7 @@ export function CallRecord({ lines, roles }: { lines: Message[]; roles?: Map<str
       </summary>
       <div className="mt-3 flex flex-col gap-3">
         {lines.map((m, i) => (
-          <StoredBubble key={m.id} m={m} labelled={i === 0 || lines[i - 1]!.role !== m.role} roles={roles} />
+          <StoredBubble key={m.id} m={m} labelled={i === 0 || lines[i - 1]!.role !== m.role} roles={roles} accent={accent} />
         ))}
       </div>
     </details>
