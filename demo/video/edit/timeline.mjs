@@ -27,7 +27,7 @@ export const QR_CODES = [
   { label: "Guest app", url: "https://stayfix-guest.vercel.app" },
   { label: "Ops console", url: "https://stayfix-ops.vercel.app" },
   { label: "Owner portal", url: "https://stayfix-owner.vercel.app" },
-  ...(process.env.VIDEO_FIELD_URL ? [{ label: "Field app", url: process.env.VIDEO_FIELD_URL }] : []),
+  { label: "Field app", url: process.env.VIDEO_FIELD_URL || "https://stayfix-field.vercel.app" },
 ];
 
 /** Seconds between two marks of one screen. */
