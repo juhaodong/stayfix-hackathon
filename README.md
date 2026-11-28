@@ -41,6 +41,10 @@ Airbnb, Booking.com, Expedia or WhatsApp; their names and colours belong to thei
 
 Tests: `pnpm db:test:init && pnpm test`. Checks: `pnpm typecheck`, `pnpm build`.
 
+The seed and the demo reset start with no guest situations under way. With `DEMO_RESET` on, the
+Board's "Import demo data" adds the frozen ones (`data/stayfix/replays`), as if they happened in the last
+two hours; a second import adds nothing.
+
 Reset a running api to the demo's starting point (needs `DEMO_RESET` on):
 
 ```bash

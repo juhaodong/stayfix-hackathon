@@ -27,4 +27,4 @@ whole weeks so the snapshot falls in the current week.
 | `stayfix/floor_plans.json` | Floor plans drawn on our platform (Lindenhof Loft 31 and the Lindenhof courtyard) |
 | `stayfix/vacant_units.json` | Eight demo apartments (Lindenhof and Kanalblick) kept free for the demo's new guests: units like the pack's with equipment and how to use it, their smart locks, a key box code, floor plans. No stays and no cleaning plan |
 | `stayfix/appliances.json` | The pack's appliances with a model and how to use them (programmes, child locks, what a blinking light means), by equipment id, and the appliances a flat has that the pack does not list (hob, oven, TV, kettle) |
-| `stayfix/replays/*.json` | Frozen situations: the rows a recorded run left (`situation`, `snapshot`, `refs.reservationResourceId`, `rows` by table), restored by the demo seed with times moved by whole weeks |
+| `stayfix/replays/*.json` | Frozen situations: the rows a recorded run left (`situation`, `snapshot`, `refs.reservationResourceId`, `rows` by table), imported on request (the Board's "Import demo data", `POST /demo/replays`), ending just before now on the stays' own days |

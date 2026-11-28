@@ -10,9 +10,11 @@ import { OwnersService } from "../domain/owners.service.js";
 import { TicketsService } from "../domain/tickets.service.js";
 import { env } from "../env.js";
 import { seedBase } from "./base.js";
-import { seedDemo } from "./demo.js";
 import { seedStory } from "./story.js";
-import { markSeeded } from "./seed-state.js";
+import { isStoryScene, markScene, markSeeded } from "./seed-state.js";
+import { readPack } from "./pack.js";
+import { restoreReplays } from "./replays.js";
+import { seedDemo, STORY_SKIPS } from "./demo.js";
 import { Access } from "../http/access.js";
 import { parse } from "../http/zod.js";
 import { z } from "zod";
@@ -61,13 +63,34 @@ export class DemoController {
       // Reactions run on the app's own event bus; give them a moment between steps.
       const settle = () => new Promise<void>((r) => setTimeout(r, 300));
       const base = await seedBase(this.orm, { restartKeys: false });
-      await seedDemo({ orm: this.orm, conversations: this.conversations, cases: this.cases, tickets: this.tickets, workflow: this.workflow, owners: this.owners, settle, story });
+      await seedDemo({ orm: this.orm, conversations: this.conversations, cases: this.cases, tickets: this.tickets, workflow: this.workflow, owners: this.owners, settle });
       if (story) await seedStory(this.orm, this.conversations);
+      await markScene(this.orm.em, story ? "story" : "snapshot");
       await settle();
       // seedBase removed the marker; only a reset that got this far writes it again.
       await markSeeded(this.orm.em);
       this.emitter.emit(DEMO_RESET);
       return { ok: true, scene: story ? "story" : "snapshot", ...base };
+    } finally {
+      this.running = false;
+    }
+  }
+
+  /**
+   * "Import demo data" on the Board: the frozen situations, placed just before now. Those already in are
+   * left as they are; after a story reset the story's apartment is left alone.
+   */
+  @Post("replays")
+  @Access.platform("adds the demo's situations across every manager's apartments")
+  @HttpCode(200)
+  async importReplays(): Promise<{ imported: string[]; already: string[]; skipped: string[] }> {
+    if (!env.demoReset) throw new ForbiddenException("Demo data is off here");
+    if (this.running) throw new ConflictException("A reset or an import is already running");
+    this.running = true;
+    try {
+      const story = await isStoryScene(this.orm.em);
+      const r = await restoreReplays(this.orm, { timezone: readPack().meta.timezone, skip: story ? STORY_SKIPS : [] });
+      return { imported: r.restored, already: r.already, skipped: r.skipped };
     } finally {
       this.running = false;
     }

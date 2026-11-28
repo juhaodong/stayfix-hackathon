@@ -1,6 +1,7 @@
 /**
- * The demo's work at the snapshot: the frozen situations (`data/stayfix/replays`), where the people who
- * share their location are, the closed cases the playbooks learn from and the Suggestions page's demo.
+ * The demo's work at the snapshot: where the people who share their location are, the closed cases the
+ * playbooks learn from and the Suggestions page's demo. The frozen situations (`data/stayfix/replays`)
+ * come in only on request (`POST /demo/replays`, the Board's "Import demo data").
  */
 import type { MikroORM } from "@mikro-orm/postgresql";
 import type { CaseWorkflowService } from "../domain/case-workflow.service.js";
@@ -11,7 +12,6 @@ import type { TicketsService } from "../domain/tickets.service.js";
 import { StaffLocationSchema } from "../entities/index.js";
 import { seedLearning } from "./learning.js";
 import { readPack } from "./pack.js";
-import { restoreReplays } from "./replays.js";
 import { seedSuggestions } from "./suggestions.js";
 
 export interface DemoDeps {
@@ -23,10 +23,6 @@ export interface DemoDeps {
   owners: OwnersService;
   /** Wait until reactions triggered so far have run. */
   settle: () => Promise<void>;
-  /** The video's start: Anna's S01 is left unreported (`seedStory` shapes her stay). */
-  story?: boolean;
-  /** Where the frozen situations are read from: `data/stayfix/replays` unless given. */
-  replays?: URL;
 }
 
 /** The stays of the pack's situations (`data/situations.json`) the demo tells. */
@@ -36,14 +32,13 @@ export const DEMO = {
   carlos: { reservationId: "rsv-7d4f21c4d58c", unitId: "unt-01c572fed84c" },
 } as const;
 
-/** The situation the story scene tells live: its replay is not restored there. */
+/** The situation the story scene tells live: its replay is not imported there. */
 export const STORY_SITUATION = "S01";
-/** Not restored in the story scene: the story's own situation, and S12 (a past guest's refund on the same apartment, Lindenhof Loft 31). */
+/** Not imported in the story scene: the story's own situation, and S12 (a past guest's refund on the same apartment, Lindenhof Loft 31). */
 export const STORY_SKIPS = [STORY_SITUATION, "S12"] as const;
 
-export async function seedDemo({ orm, settle, story = false, replays }: DemoDeps) {
+export async function seedDemo({ orm, settle }: DemoDeps) {
   const pack = readPack();
-  await restoreReplays(orm, { timezone: pack.meta.timezone, skip: story ? STORY_SKIPS : [], ...(replays ? { dir: replays } : {}) });
 
   // Invented positions: only the latest is kept.
   {

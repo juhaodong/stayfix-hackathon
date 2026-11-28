@@ -1,7 +1,6 @@
 /**
  * The demo work the tests were written against: three of the pack's situations opened through the
- * services after the demo seed (S01 Anna's boiler, S02 Daniel's lock battery, S05 Carlos's washing machine),
- * without the frozen situations.
+ * services after the demo seed (S01 Anna's boiler, S02 Daniel's lock battery, S05 Carlos's washing machine).
  */
 import type { Actor } from "@stayfix/contracts";
 import { ReservationSchema, SmartLockSchema, UnitSchema } from "../src/entities/index.js";
@@ -9,7 +8,7 @@ import { CAST } from "../src/seed/cast.js";
 import { DEMO, seedDemo, type DemoDeps } from "../src/seed/demo.js";
 
 export async function seedDemoWithCases(deps: DemoDeps) {
-  await seedDemo({ ...deps, replays: new URL("file:///nonexistent-stayfix-replays/") });
+  await seedDemo(deps);
   const { orm, conversations, cases, tickets, workflow, settle } = deps;
   const concierge: Actor = { type: "agent", agentId: "concierge" };
   const { lena, sophie } = CAST;
