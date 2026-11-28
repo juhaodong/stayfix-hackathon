@@ -21,13 +21,16 @@ const addDays = (date: string, days: number) => new Date(Date.parse(`${date}T00:
 function Day() {
   const [offset, setOffset] = useState(0);
   const [zone, setZone] = useState<string>();
-  const date = addDays(todayIn(zone), offset);
+  const [base, setBase] = useState(() => todayIn(undefined));
+  const date = addDays(base, offset);
   const { data: read, error } = useQuery(dayQuery(date));
   // Until the person's time zone is known, a day read on the phone's calendar is shown only if the two agree.
   const data = read && read.date === date && (zone !== undefined || read.timeZone === PHONE_ZONE) ? read : undefined;
   const { data: jobs } = useQuery(jobsQuery());
   useEffect(() => {
-    if (read?.timeZone && read.timeZone !== zone) setZone(read.timeZone);
+    if (!read?.timeZone || read.timeZone === zone) return;
+    if (!zone) setBase(todayIn(read.timeZone));
+    setZone(read.timeZone);
   }, [read?.timeZone, zone]);
   const title = new Intl.DateTimeFormat("en-GB", { weekday: "long", day: "numeric", month: "long", timeZone: "UTC" }).format(new Date(`${date}T00:00:00Z`));
   const move = (days: number) => setOffset((o) => o + days);
