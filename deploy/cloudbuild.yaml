@@ -1,0 +1,23 @@
+substitutions:
+  _REGION: europe-west3
+  _IMAGE: stayfix-api
+  _GIT_SHA: dev
+
+steps:
+  - name: gcr.io/cloud-builders/docker
+    args:
+      - build
+      - -f
+      - apps/api/Dockerfile
+      - --build-arg
+      - GIT_SHA=${_GIT_SHA}
+      - -t
+      - ${_REGION}-docker.pkg.dev/${PROJECT_ID}/stayfix/${_IMAGE}:${_GIT_SHA}
+      - .
+
+images:
+  - ${_REGION}-docker.pkg.dev/${PROJECT_ID}/stayfix/${_IMAGE}:${_GIT_SHA}
+
+options:
+  machineType: E2_HIGHCPU_8
+timeout: 1200s
