@@ -71,8 +71,8 @@ export const ReservationSchema = defineEntity({
     checkInAt: p.datetime(),
     /** `departureDate` at `checkOutTime` in the apartment's time zone. */
     checkOutAt: p.datetime(),
-    totalPrice: p.decimal("number").$type<number>(),
-    totalPaid: p.decimal("number").$type<number>(),
+    totalPrice: p.decimal("number").precision(10).scale(2).$type<number>(),
+    totalPaid: p.decimal("number").precision(10).scale(2).$type<number>(),
     guest: p.json<ReservationGuest>(),
     pricing: p.json<Pricing>(),
     operationalData: p.json<OperationalData>(),
