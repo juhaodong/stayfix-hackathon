@@ -19,7 +19,7 @@ const concierge: Actor = { type: "agent", agentId: "concierge" };
 /** The problems that leave a guest without hot water. */
 const WITHOUT_HOT_WATER = new Set(["no_hot_water", "no_heating"]);
 const QUERY = "public swimming pool with showers";
-/** Fixie's team note that claims the case's one offer; reworded (and so released) when no offer could be made. */
+/** Fixie's team note that claims the case's one offer; a second note releases it when no offer could be made. */
 const CLAIM = "Fixie is looking up a place nearby to shower while the part is on its way.";
 const NOTHING = "Fixie looked for a place nearby to shower but had nothing to offer.";
 
@@ -31,7 +31,7 @@ const dayOf = (date: string) => new Date(`${date}T12:00:00Z`).toLocaleDateString
  * with no day yet) while they stay, Fixie looks up one place nearby to shower, once per case. To the
  * guest while Fixie answers them (checked like every reply of Fixie's); while a colleague does, only
  * to that colleague, privately, to share if it helps. The claim is a team note written under the
- * case's lock, so two holds make one search; when nothing could be offered it says so and a later hold may try again. Off
+ * case's lock, so two holds make one search; when nothing could be offered a second note says so and a later hold may try again. Off
  * when the concierge runs on rules. Reacts to a job's status and writes messages only, so it can't
  * trigger itself.
  */
@@ -65,18 +65,23 @@ export class HotWaterAlternativeReaction {
         this.log.warn(`no hot-water alternative offered for ${c.id}: ${String(err).slice(0, 200)}`);
         return false;
       });
-      if (!offered) await this.em.fork().nativeUpdate(MessageSchema, { id: claim }, { text: NOTHING });
+      if (!offered) await this.conversations.post(c.conversation.id, { role: "agent", text: NOTHING, audience: "team", author: FIXIE_MEMBER }, concierge);
     } catch (err) {
       this.log.warn(`no hot-water alternative offered for ${e.ticketId}: ${String(err).slice(0, 200)}`);
     }
   }
 
-  /** The case's one offer, claimed under its lock: the claim's message id, or null when it is taken. */
-  private async claim(caseId: string): Promise<string | null> {
+  /** The case's one offer, claimed under its lock: false when it is taken. */
+  private async claim(caseId: string): Promise<boolean> {
     return this.bus.run(async (uow) => {
       const c = await uow.em.findOneOrFail(CaseSchema, caseId, { lockMode: LockMode.PESSIMISTIC_WRITE });
-      if (await uow.em.count(MessageSchema, { conversation: c.conversation.id, audience: "team", text: CLAIM })) return null;
-      return (await this.conversations.post(c.conversation.id, { role: "agent", text: CLAIM, audience: "team", author: FIXIE_MEMBER }, concierge, uow)).id;
+      // This case's claims, less those that ended with nothing to offer: one still standing holds it.
+      const since = { conversation: c.conversation.id, audience: "team" as const, createdAt: { $gte: c.createdAt } };
+      const claimed = await uow.em.count(MessageSchema, { ...since, text: CLAIM });
+      const released = await uow.em.count(MessageSchema, { ...since, text: NOTHING });
+      if (claimed > released) return false;
+      await this.conversations.post(c.conversation.id, { role: "agent", text: CLAIM, audience: "team", author: FIXIE_MEMBER }, concierge, uow);
+      return true;
     });
   }
 
