@@ -88,6 +88,7 @@ export class StaffLocationService {
   ) {
     this.emitter?.on(DOMAIN_EVENT, (e: DomainEvent) => {
       if ("ticketId" in e && e.ticketId) void this.endOnTheWayUnlessHeld(e.ticketId, new Date(), e.type === "ticket.visit_ended").catch(() => undefined);
+      if (e.type === "case.status_changed" && (e.to === "resolved" || e.to === "closed")) void this.endOnTheWayForCase(e.caseId).catch(() => undefined);
     });
   }
 
@@ -102,9 +103,9 @@ export class StaffLocationService {
     const onDuty = await this.onDuty(em, staff, now);
     const row = await em.findOne(StaffLocationSchema, { person: staffId });
     if (row && (!staff.shareLocation || !onDuty)) {
-      em.remove(row);
-      await em.flush();
-      this.moved(staffId);
+      // Only the row as it was read: a position or a tap written since then stays.
+      const n = await em.nativeDelete(StaffLocationSchema, { person: staffId, at: row.at ?? null, onTheWayTo: row.onTheWayTo ?? null, onTheWayUntil: row.onTheWayUntil ?? null });
+      if (n > 0) this.moved(staffId);
       return { sharing: staff.shareLocation, onDuty, at: null, onTheWay: false, onTheWayTo: null };
     }
     const to = staff.shareLocation && onDuty ? ((await onTheWayOf(em, staffId, now))?.ticketId ?? null) : null;
@@ -161,6 +162,15 @@ export class StaffLocationService {
     if (!marks.length) return;
     const job = await em.findOne(TicketSchema, ticketId);
     for (const m of marks) if ((visitEnded || !(job && stillOnTheWay(job, m.person.id, m, now))) && (await clearMark(em, m))) this.moved(m.person.id);
+  }
+
+  /** A case that is resolved or closed ends every "On my way" to its jobs: reopening it needs a new tap. */
+  async endOnTheWayForCase(caseId: string): Promise<void> {
+    const em = this.em.fork();
+    const jobs = await em.find(TicketSchema, { case: caseId }, { fields: ["id"] });
+    if (!jobs.length) return;
+    const marks = await em.find(StaffLocationSchema, { onTheWayTo: { $in: jobs.map((j) => j.id) } });
+    for (const m of marks) if (await clearMark(em, m)) this.moved(m.person.id);
   }
 
   /** About once a minute: the positions of people no longer sharing or no longer on duty are dropped (returns how many), and an "On my way" whose time ran out ends, so a later time on the job never starts it again. */

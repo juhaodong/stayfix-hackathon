@@ -41,6 +41,18 @@ export function signIn(next: Me | null) {
   for (const l of listeners) l();
 }
 
+/** Runs `fn` whenever a different person signs in or out. */
+export function onSwitch(fn: () => void): () => void {
+  let last = current?.id ?? null;
+  const l = () => {
+    const now = current?.id ?? null;
+    if (now !== last) fn();
+    last = now;
+  };
+  listeners.add(l);
+  return () => listeners.delete(l);
+}
+
 export function useMe(): Me | null {
   return useSyncExternalStore(
     (cb) => {

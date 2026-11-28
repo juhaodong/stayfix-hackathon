@@ -9,11 +9,14 @@ import { ThemeProvider } from "@stayfix/ui/compound/theme-provider";
 import { Toaster } from "@stayfix/ui/core/components/ui/sonner";
 import { TooltipProvider } from "@stayfix/ui/core/components/ui/tooltip";
 
+import { onSwitch } from "./lib/session";
 import { routeTree } from "./routeTree.gen";
 
 const queryClient = new QueryClient({
   defaultOptions: { queries: { staleTime: 30_000, refetchOnWindowFocus: false } },
 });
+// Nothing one person read is shown to the next one who signs in on this phone.
+onSwitch(() => queryClient.clear());
 
 const router = createRouter({
   routeTree,
