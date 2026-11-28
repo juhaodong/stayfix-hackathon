@@ -167,13 +167,9 @@ export const BEATS = [
     async prepare({ t, o, f }) {
       await openGroup(t, o);
       await f.page.getByText("No hot water at Lindenhof Loft 31").first().click();
-      await f.page.getByRole("button", { name: "Leave for now" }).waitFor();
     },
-    async run({ t, g, o, f }) {
-      await sleep(1500);
-      // The technician leaves; the part comes on Monday.
-      await t.click(f, f.page.getByRole("button", { name: "Leave for now" }), "leave for now");
-      await sleep(3000);
+    async run({ t, g, o }) {
+      await sleep(2500);
       // Lena asks Fixie in the group, only between her and Fixie, to decide a refund.
       await t.click(o, o.page.getByRole("button", { name: "Everyone", exact: true }), "audience");
       await sleep(600);
@@ -190,8 +186,11 @@ export const BEATS = [
       if (!(await approve.isVisible())) await t.click(o, line, "the refund");
       await approve.waitFor({ timeout: 15_000 });
       await sleep(2000);
+      const told = g.page.getByText(/refund/i);
+      const before = await told.count();
       await t.click(o, approve, "approve");
-      await waitReply(g.page);
+      // Fixie's line to the guest follows its earlier one, so it carries no new "Fixie" label.
+      await until(async () => (await told.count()) > before, { timeout: 60_000, what: "the guest being told about the refund" });
       await read();
       await sleep(3000);
     },
