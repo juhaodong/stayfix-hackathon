@@ -39,8 +39,12 @@ async function context({ t, o }) {
 /** Shot 6, on the live console (it has the real map): the board, the map, a case's group, playbooks learned from cases. */
 const LIVE_OPS = process.env.VIDEO_LIVE_OPS || "https://stayfix-ops.vercel.app";
 
+/** Resetting the live demo drops whatever anyone is doing there, so it only happens when asked (VIDEO_LIVE_RESET=1). */
 async function liveDemoData({ o }) {
   if (await o.page.getByRole("button", { name: / · C-\d+/ }).first().isVisible().catch(() => false)) return;
+  if (process.env.VIDEO_LIVE_RESET !== "1") {
+    throw new Error("the live demo shows no cases: run Demo → Reset with demo situations there, or set VIDEO_LIVE_RESET=1");
+  }
   await o.page.getByRole("button", { name: /^Demo/ }).first().click();
   await o.page.getByRole("menuitem", { name: "Reset with demo situations" }).click();
   await o.page.getByRole("button", { name: "Reset and add situations" }).click({ timeout: 10_000 });
