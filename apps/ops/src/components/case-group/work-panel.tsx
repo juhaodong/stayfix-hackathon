@@ -60,13 +60,8 @@ function WorkList({ d, notes }: { d: PanelCase; notes?: ReactNode }) {
   const decision = lead && lead.kind !== "unassigned" && lead.kind !== "nothing_needed" && lead.kind !== "suggestion" && !(lead.kind === "refund_request" && refundOpen) ? lead : undefined;
   return (
     <div className="flex flex-col gap-8 px-6 pt-4 pb-10">
-      <div className="flex flex-col gap-3">
-        <TodoList d={d} closed={closed} />
-        <div className="flex flex-col gap-2 px-1 opacity-80">
-          <LastTold d={d} />
-          {!closed && <CaseActions d={d} onDialog={setDialog} withoutClose={decision?.kind === "guest_answered"} />}
-        </div>
-      </div>
+      <TodoList d={d} closed={closed} />
+      {!closed && <CaseActions d={d} onDialog={setDialog} withoutClose={decision?.kind === "guest_answered"} />}
       {decision && (
         <section className="flex flex-col gap-3">
           <h3 className={GROUP_TITLE}>Your decision</h3>
@@ -76,24 +71,6 @@ function WorkList({ d, notes }: { d: PanelCase; notes?: ReactNode }) {
       {notes && <div className="-mx-6">{notes}</div>}
       <FixDialogs open={dialog} d={d} onClose={() => setDialog(null)} />
     </div>
-  );
-}
-
-/** What the guest last read from us: the newest message to everyone by Fixie or a colleague. */
-function lastToGuest(messages: readonly Message[] | undefined): Message | undefined {
-  return [...(messages ?? [])].reverse().find((m) => !m.internal && !m.privateTo && (m.role === "agent" || m.role === "staff") && m.text.trim());
-}
-
-/** What the guest last read from us, one muted line under the to-do. */
-function LastTold({ d }: { d: PanelCase }) {
-  const { data: messages } = useQuery(messagesQuery(d.conversationId));
-  const guest = d.card.origin === "guest" && d.card.guestName ? firstName(d.card.guestName) : null;
-  const told = guest ? lastToGuest(messages) : undefined;
-  if (!guest || !told) return null;
-  return (
-    <p className="truncate text-sm text-muted-foreground" title={told.guestText ?? told.text}>
-      {guest} was last told: “{quoteLine(told.guestText ?? told.text)}” · {clock(told.createdAt)}
-    </p>
   );
 }
 
