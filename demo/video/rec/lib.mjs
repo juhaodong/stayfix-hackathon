@@ -24,6 +24,14 @@ export const CAST = {
 export const DESKTOP = { width: 1920, height: 1080 };
 export const PHONE = { width: 430, height: 932 };
 
+/** A path under `base` built from names that are plain identifiers; anything else (a slash, "..") is refused. */
+export function within(base, ...names) {
+  for (const n of names) if (!/^[A-Za-z0-9][A-Za-z0-9_.-]*$/.test(n) || n.includes("..")) throw new Error(`not a plain name: ${JSON.stringify(n)}`);
+  const full = path.resolve(base, ...names);
+  if (!full.startsWith(path.resolve(base) + path.sep)) throw new Error(`outside ${base}: ${full}`);
+  return full;
+}
+
 export const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 /** Headless Chromium has no pointer: draw one (an arrow on desktop, a touch dot on a phone) and a ripple on press. */
@@ -60,7 +68,7 @@ const cursorScript = (kind) => `
  * screen's own video time.
  */
 export async function startTake(name, { headless = true, micFile } = {}) {
-  const dir = path.join(WORK, "takes", name);
+  const dir = within(path.join(WORK, "takes"), name);
   fs.rmSync(dir, { recursive: true, force: true });
   fs.mkdirSync(path.join(dir, "shots"), { recursive: true });
   const browser = await chromium.launch({

@@ -3,8 +3,8 @@
 import { execFileSync } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
-import QRCode from "qrcode";
-import { WORK } from "../rec/lib.mjs";
+import qrcode from "qrcode-generator";
+import { WORK, within } from "../rec/lib.mjs";
 import { at } from "./marks.mjs";
 import { timeline, GRID, QR_CODES } from "./timeline.mjs";
 
@@ -24,7 +24,7 @@ const videoInfo = new Map();
 function video(take, screen) {
   const key = `${take}/${screen}`;
   if (videoInfo.has(key)) return videoInfo.get(key);
-  const src = path.join(WORK, "takes", take, "video", `${screen}.webm`);
+  const src = within(path.join(WORK, "takes"), take, "video", `${screen}.webm`);
   const name = `${take}-${screen}.mp4`;
   const out = path.join(PUBLIC, name);
   if (!fresh(out, src)) ff("-i", src, "-vf", "fps=30", "-c:v", "libx264", "-preset", "veryfast", "-crf", "14", "-pix_fmt", "yuv420p", "-an", out);
@@ -64,8 +64,11 @@ for (const spec of timeline().filter((x) => !only || only.includes(x.say))) {
   if (spec.layout === "qr") {
     item.codes = [];
     for (const [i, c] of QR_CODES.entries()) {
-      const img = `qr-${i}.png`;
-      await QRCode.toFile(path.join(PUBLIC, img), c.url, { width: 600, margin: 1, color: { dark: "#181818", light: "#ffffff" } });
+      const img = `qr-${i}.svg`;
+      const code = qrcode(0, "M");
+      code.addData(c.url);
+      code.make();
+      fs.writeFileSync(path.join(PUBLIC, img), code.createSvgTag({ cellSize: 10, margin: 1, scalable: true }));
       item.codes.push({ ...c, img });
     }
   }
