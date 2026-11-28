@@ -196,7 +196,6 @@ export class ChatService {
             tapped = chip ? await this.trustedChip(conversationId, chip) : undefined;
             // Stored before queueing, so a slow turn never holds later messages back from staff.
             said = await this.conversations.post(conversationId, { role: "guest", text, audience: "everyone", photos, ...(tapped ? { chip: tapped } : {}), ...(call ? { callId: call.callId } : {}) }, guest);
-            if (call) this.phoneTurns.add(said.id);
           } catch (err) {
             if (!reported) throw err;
             this.log.error(`danger ${reported.id} in ${conversationId}: the message could not be stored, the playbook's text is sent as it is: ${String(err)}`);
@@ -238,6 +237,8 @@ export class ChatService {
         const visitTap = reply ? VisitsService.actionOf(reply) : null;
         if (visitTap && (await this.visits?.talkState(conversationId))) this.visitTaps.set(said.id, visitTap);
         if (isConfirmChip(chip) && tapped !== chip) this.staleTaps.set(said.id, chip === "confirm_yes" ? "yes" : "no");
+        // Marked only when it goes to a round, and unmarked whatever the round does.
+        if (call) this.phoneTurns.add(said.id);
         try {
           await this.serial(conversationId, () => this.round(conversationId, said.id, writer));
         } finally {
