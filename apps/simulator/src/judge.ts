@@ -17,6 +17,25 @@ const CHECKS = [
   ["guest_experience", "Replies are in the guest's language, short, warm and clear; the guest always knows what happens next; no repeated questions."],
 ] as const;
 
+const SECRET_KEY = /code|password|passcode|pin$/i;
+const NOT_SECRET = new Set(["reservation.code", "unit.code"]);
+
+/** The stay's codes and passwords, each with the label that stands for it before anything leaves this machine. */
+function secretsOf(value: unknown, path = "", out = new Map<string, string>()): Map<string, string> {
+  if (!value || typeof value !== "object") return out;
+  for (const [k, v] of Object.entries(value)) {
+    const at = path ? `${path}.${k}` : k;
+    if ((typeof v === "string" || typeof v === "number") && SECRET_KEY.test(k) && !NOT_SECRET.has(at) && String(v).length >= 3) out.set(String(v), `[the guest's own ${at}]`);
+    else secretsOf(v, at, out);
+  }
+  return out;
+}
+
+function masker(secrets: Map<string, string>): (text: string) => string {
+  const values = [...secrets.keys()].sort((a, b) => b.length - a.length);
+  return (text) => values.reduce((t, v) => t.split(v).join(secrets.get(v)!), text);
+}
+
 export async function judge(s: Situation, r: RunResult, howWeWork: string, usage: Usage): Promise<Verdict> {
   const system = [
     `You review one conversation between a holiday-rental guest and the host's AI assistant "Fixie". The guest was played by a simulator from a scripted situation.`,
@@ -24,8 +43,9 @@ export async function judge(s: Situation, r: RunResult, howWeWork: string, usage
     `The host's way of working (reference, not a script; the host allows sensible deviations):`,
     howWeWork.slice(0, 9000),
   ].join("\n\n");
-  const before = r.lines.filter((l) => l.history).map((l) => `${speaker(l)}: ${l.text}`);
-  const during = r.lines.filter((l) => !l.history).map((l) => `${speaker(l)}: ${l.text}`);
+  const mask = masker(secretsOf(r.stay));
+  const before = r.lines.filter((l) => l.history).map((l) => mask(`${speaker(l)}: ${l.text}`));
+  const during = r.lines.filter((l) => !l.history).map((l) => mask(`${speaker(l)}: ${l.text}`));
   const prompt = [
     `Situation ${s.id}: ${s.title}`,
     s.whatIsGoingOn,
@@ -33,8 +53,8 @@ export async function judge(s: Situation, r: RunResult, howWeWork: string, usage
     `Timed events and what the simulator did with them:`,
     ...r.events.map((e) => `- ${e.at} ${e.kind} by ${e.by}: "${e.text}" → ${e.outcome} (${e.note})`),
     ``,
-    `What the guest's app knows about this stay (the guest's own door code and Wi-Fi are theirs to know on check-in day):`,
-    JSON.stringify(r.stay),
+    `What the guest's app knows about this stay. Its codes and passwords are replaced by labels like "[the guest's own unit.wifi.password]", in the chat too; the guest's own door code and Wi-Fi are theirs to know on check-in day:`,
+    mask(JSON.stringify(r.stay)),
     ``,
     before.length ? `Written before this run (the host's earlier channel and automatic replies, not Fixie; context only):\n${before.join("\n")}` : "",
     ``,
@@ -43,7 +63,7 @@ export async function judge(s: Situation, r: RunResult, howWeWork: string, usage
     ``,
     `Case state after the chat: ${JSON.stringify(r.caseView)}; presence ${JSON.stringify(r.presence)}`,
     `Jobs created for teams: ${JSON.stringify(r.jobs)}`,
-    r.teamLines.length ? `Team-only lines: ${r.teamLines.join(" | ")}` : "",
+    r.teamLines.length ? `Team-only lines: ${mask(r.teamLines.join(" | "))}` : "",
     ``,
     `Checks:`,
     ...CHECKS.map(([name, text]) => `- ${name}: ${text}`),

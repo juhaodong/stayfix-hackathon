@@ -118,15 +118,22 @@ export async function runSituation(args: { driver: GuestDriver; opts: Options; a
       }
       const beat = cursor < events.length ? events[cursor]! : null;
       await say(`turn ${turn + 1} · guest is typing…`);
-      const next = await nextGuestTurn(persona, await thread(), beat, beatsLeft(), turn, opts.maxTurns, result.persona);
-      if (beat && (next.usedBeat || next.skipBeat || stuck >= 3)) {
-        if (next.skipBeat) result.events.push({ at: beat.at, kind: beat.kind, by: beat.by, text: beat.text, outcome: "skipped", note: "its condition did not come true" });
+      const next = await nextGuestTurn(persona, await thread(), beat, beatsLeft(), turn, opts.maxTurns, result.persona, stuck >= 2);
+      if (beat && (next.usedBeat || next.skipBeat || stuck >= 2)) {
+        const note = next.usedBeat ? null : next.skipBeat ? "its condition did not come true" : "the persona did not bring it in";
+        if (note) result.events.push({ at: beat.at, kind: beat.kind, by: beat.by, text: beat.text, outcome: "skipped", note });
         cursor++;
         stuck = 0;
       } else if (beat) stuck++;
       if (!next.message) break;
 
-      const before = (await api.snapshot(conversationId)).messages.length;
+      const now = await api.snapshot(conversationId);
+      if (now.presence.mode !== "agent") {
+        result.events.push({ at: new Date().toISOString(), kind: "setup", by: "simulator", text: `${now.presence.staffName ?? "A colleague"} took the chat (${now.presence.mode})`, outcome: "skipped", note: "the simulated guest stops" });
+        break;
+      }
+
+      const before = now.messages.length;
       const sentAt = Date.now();
       await driver.send(next.message);
       result.turns++;

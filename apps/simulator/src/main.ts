@@ -46,7 +46,8 @@ async function main() {
   const api = new Api(opts.apiUrl, opts.staffId);
   if (opts.reset) {
     process.stdout.write("resetting the demo data… ");
-    console.log((await api.resetDemo()) ? "done" : "refused (DEMO_RESET off or a token is needed)");
+    if (!(await api.resetDemo())) throw new Error("the demo reset was refused (DEMO_RESET off, or DEMO_RESET_TOKEN needed)");
+    console.log("done");
   }
   await api.pickStaff(STAFF_CANDIDATES);
   const pack = await loadPack();
