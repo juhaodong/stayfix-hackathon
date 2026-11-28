@@ -16,6 +16,8 @@ import { bringBackProposal, failure, proposalsQuery } from "@/lib/queries-docs";
 import { actorName } from "./-ref/chapter-list";
 import { Failed, Loading, RefPage } from "./-ref/ref-page";
 import { isToday, stamp } from "./-ref/stamp";
+import { IdeaIcon } from "@stayfix/ui/compound/icon";
+import { EmptyState } from "@/components/shell/empty-state";
 
 /** A playbook is every manager's: a partner manager's person reads suggestions but does not decide them. */
 const DECIDES = !ME.scope;
@@ -96,7 +98,7 @@ function SuggestionsPage() {
       beside={pending.length > 0 ? <Status tone={DECIDES ? "attention" : "open"}>{`${pending.length} to decide`}</Status> : undefined}
     >
       {rows.length === 0 ? (
-        <p className="m-0 text-muted-foreground">No suggestions. Fixie looks at closed cases every night.</p>
+        <EmptyState mark={<IdeaIcon />} title="No suggestions" body="Fixie looks at closed cases every night and suggests changes here." />
       ) : (
         <div className="grid grid-cols-1 items-start gap-8 xl:grid-cols-[minmax(0,1fr)_460px]">
           <SuggestionTable pending={pending} decided={decided} chosen={chosen?.id} />

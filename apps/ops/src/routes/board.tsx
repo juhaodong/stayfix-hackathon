@@ -28,6 +28,7 @@ import { JobList, type CaseInfo, type SubJobsShown } from "@/components/jobs/job
 import { MapView } from "@/components/jobs/map-view";
 import { ICON_16, IB, QB } from "@/components/case-group/ui";
 import { FOCUS_RING, QuietButton } from "@/components/shell/buttons";
+import { EmptyState } from "@/components/shell/empty-state";
 import { PanelTitle } from "@/components/shell/panel";
 import { CantReach, StaleNote, useShellLine } from "@/components/shell/unreachable";
 import { useCaseCommand } from "@/components/ticket/commands";
@@ -366,7 +367,7 @@ function Board() {
         {data && mode === "list" && (
           <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-y-auto [scrollbar-width:none]">
             {all.length === 0 && done.length === 0 ? (
-              <p className="pt-2 text-base text-muted-foreground">No open jobs{scope === "mine" ? " for you" : ""} right now.</p>
+              <EmptyState mark={<CheckIcon />} title={scope === "mine" ? "No open jobs for you" : "No open jobs"} body="New work shows up here as soon as a case needs a team." />
             ) : (
               <JobList jobs={jobs} doneToday={done} subJobs={prefs.subJobs} groupBy={groupBy} cases={caseInfo} now={now} openCaseId={panel.case} onOpen={open} onOpenCase={(id) => panel.openCase(id)} onTake={take} takingId={takingId} />
             )}
@@ -376,7 +377,7 @@ function Board() {
           <div className="flex min-h-0 min-w-0 flex-1 gap-4">
             <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-y-auto [scrollbar-width:none]">
               {all.length === 0 && done.length === 0 ? (
-                <p className="pt-2 text-base text-muted-foreground">No open jobs{scope === "mine" ? " for you" : ""} right now.</p>
+                <EmptyState mark={<CheckIcon />} title={scope === "mine" ? "No open jobs for you" : "No open jobs"} body="New work shows up here as soon as a case needs a team." />
               ) : (
                 <Lanes jobs={jobs} doneToday={done} showDone={showDone} groupBy={groupBy} compact={compact} openCaseId={panel.case} now={now} onOpen={open} onTake={take} takingId={takingId} onMove={move} />
               )}

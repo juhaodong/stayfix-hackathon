@@ -1,5 +1,7 @@
 import type { ApartmentRow, CaseList, JobCard } from "@stayfix/contracts";
-import { BroomIcon, RepairIcon } from "@stayfix/ui/compound/icon";
+import { BroomIcon, CalendarIcon, CheckIcon, RepairIcon } from "@stayfix/ui/compound/icon";
+
+import { EmptyState } from "@/components/shell/empty-state";
 import { PersonAvatar } from "@stayfix/ui/compound/person-avatar";
 import { cn } from "@stayfix/ui/lib/utils";
 import { useQuery } from "@tanstack/react-query";
@@ -24,7 +26,7 @@ export function OpenCasesTab({ rows, now, onOpenCase }: { rows: ApartmentRow[]; 
   if (error) return <p className={EMPTY}>The cases did not load. They come back on their own once the server answers.</p>;
   if (!data) return <p className={EMPTY}>Loading the open cases…</p>;
   const cases = casesHere(data.items, rows);
-  if (!cases.length) return <p className={EMPTY}>No open cases at these apartments.</p>;
+  if (!cases.length) return <EmptyState mark={<CheckIcon />} title="No open cases" body="Nothing is open at these apartments." />;
   const columns: Column<CaseItem>[] = [
     { label: "Apartment", track: "minmax(0,1fr)", title: true, cell: (c) => c.placeRef?.label ?? c.place },
     { label: "Case", track: "72px", cell: (c) => <span className="tabular-nums">{c.caseKey}</span> },
@@ -71,7 +73,7 @@ export function ScheduledWorkTab({ rows, now, onOpenCase }: { rows: ApartmentRow
   if (error) return <p className={EMPTY}>The jobs did not load. They come back on their own once the server answers.</p>;
   if (!data) return <p className={EMPTY}>Loading the scheduled work…</p>;
   const days = workDays(data.jobs, rows, now);
-  if (!days.length) return <p className={EMPTY}>Nothing scheduled at these apartments in the next 7 days.</p>;
+  if (!days.length) return <EmptyState mark={<CalendarIcon />} title="Nothing scheduled" body="No cleaning or repair at these apartments in the next 7 days." />;
   const list: WorkRow[] = days.flatMap((d) => d.jobs.map((j) => ({ ...j, day: d.key, dayLabel: `${d.label} · ${d.jobs.length}` })));
   const columns: Column<WorkRow>[] = [
     { label: "Time", track: "64px", cell: (j) => <span className="tabular-nums text-muted-foreground">{jobWhen(j)?.time ?? ""}</span> },

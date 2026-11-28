@@ -3,6 +3,9 @@ import type { BoardQuery, TeamKind } from "@stayfix/contracts";
 import { isUnreachable, markFailed, markReached, serverDown } from "./reach";
 
 export const API_URL = import.meta.env.VITE_API_URL ?? "http://localhost:3000";
+/** The guest app's start page: `VITE_GUEST_URL`, else the deployed one beside a deployed console, else the local dev server. */
+export const GUEST_APP_URL: string =
+  import.meta.env.VITE_GUEST_URL ?? (typeof window !== "undefined" && window.location.hostname.endsWith(".vercel.app") ? "https://stayfix-guest.vercel.app" : "http://localhost:5173");
 
 /**
  * `VITE_FIXTURES=1` answers every read from `src/fixtures` instead of the api (for building and

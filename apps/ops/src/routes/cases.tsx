@@ -2,16 +2,19 @@ import type { BoardQuery, BoardScope } from "@stayfix/contracts";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuRadioGroup, DropdownMenuRadioItem, DropdownMenuTrigger } from "@stayfix/ui/core/components/ui/dropdown-menu";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { createFileRoute, redirect, useNavigate } from "@tanstack/react-router";
-import { ChevronDownIcon } from "@stayfix/ui/compound/icon";
+import { CheckIcon, ChevronDownIcon } from "@stayfix/ui/compound/icon";
 import { useEffect, useRef } from "react";
 
-import { BoardEmpty, BoardError, BoardLoading } from "@/components/board/states";
+import { BoardError, BoardLoading } from "@/components/board/states";
+import { demoQuery, useLoadDemoSituations } from "@/components/demo-menu";
+import { FixieAvatar } from "@/components/fixie/fixie-avatar";
+import { EmptyState } from "@/components/shell/empty-state";
 import { GroupList, rowsOf, type GroupRow } from "@/components/groups/group-list";
 import { CantReach, StaleNote, useShellLine } from "@/components/shell/unreachable";
 import { buttonClass, QuietButton } from "@/components/shell/buttons";
 import { cn } from "@stayfix/ui/lib/utils";
 import { PanelTitle } from "@/components/shell/panel";
-import { ME } from "@/lib/api";
+import { GUEST_APP_URL, ME } from "@/lib/api";
 import { useReadFailure } from "@/lib/reach";
 import { useBoardQuery, usePanel } from "@/lib/panel";
 import { boardCasesQuery, caseIdForTicket } from "@/lib/queries";
@@ -160,7 +163,7 @@ function Cases() {
         </div>
       )}
       {/* The menu names the filter (or "No such team"); the page says only that there is nothing. */}
-      {nothing && <div className="px-10">{filter || search.teamId ? <BoardEmpty title="None right now" /> : <BoardEmpty />}</div>}
+      {nothing && <div className="px-10">{filter || search.teamId ? <EmptyState mark={<CheckIcon />} title="None right now" body="No case under this filter." /> : <NoCases />}</div>}
       {data && !nothing && <GroupList rows={rows} me={ME.id} isOpen={isOpen} onOpen={open} />}
     </>
   );
@@ -168,3 +171,28 @@ function Cases() {
 
 /** A phone: the list stands alone, nothing opens beside it by itself. */
 const narrowScreen = () => typeof window !== "undefined" && window.matchMedia("(max-width: 767px)").matches;
+
+/** No open case at all: Fixie has every guest. A way to see the guest side, and on a demo, its situations. */
+function NoCases() {
+  const { data: demo } = useQuery(demoQuery);
+  const situations = useLoadDemoSituations();
+  return (
+    <EmptyState
+      mark={<FixieAvatar className="size-7" />}
+      title="No open cases"
+      body="Fixie is handling every guest right now."
+      actions={
+        <>
+          <a href={GUEST_APP_URL} target="_blank" rel="noreferrer" className={buttonClass("outlined", "sm")}>
+            Open the guest app
+          </a>
+          {demo && (
+            <QuietButton size="sm" disabled={situations.busy} onClick={() => void situations.load()}>
+              {situations.busy ? "Loading…" : "Load demo situations"}
+            </QuietButton>
+          )}
+        </>
+      }
+    />
+  );
+}
