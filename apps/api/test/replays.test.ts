@@ -7,7 +7,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { CaseSchema, ConversationSchema, MessageSchema } from "../src/entities/index.js";
 import { seedBase } from "../src/seed/base.js";
 import { readPack } from "../src/seed/pack.js";
-import { endsBefore, readReplays, restoreReplays } from "../src/seed/replays.js";
+import { endsBefore, readReplays, restoreReplays, withinDay } from "../src/seed/replays.js";
 import { createTestOrm } from "./db.js";
 
 let orm: MikroORM;
@@ -85,13 +85,21 @@ describe("frozen situations", () => {
 
   it("stagger the replays from a few minutes to about two hours before a reset at any hour", async () => {
     expect([0, 6, 13].map((i) => endsBefore(i, 14))).toEqual([3, 56, 118]);
+    // A slide never moves a replay off its day: at most half a day either way.
+    expect([0, 5, 13, 30, 72].map((h) => Math.abs(withinDay(h * 3_600_000)) / 3_600_000)).toEqual([0, 5, 11, 6, 0]);
     await seedBase(orm);
-    const now = new Date();
-    now.setHours(19, 28, 0, 0);
+    // A reset at 19:28 on the snapshot's Saturday: the latest move a few minutes before.
+    const now = new Date(Date.parse(pack.meta.snapshotAt) + (9 * 60 + 28) * 60_000);
     await restoreReplays(orm, { timezone: pack.meta.timezone, now });
-    const latest = (await orm.em.fork().find(MessageSchema, {}, { orderBy: { createdAt: "desc" }, limit: 1 }))[0]!;
-    const ago = (now.getTime() - latest.createdAt.getTime()) / 60_000;
+    const latest = async () => (await orm.em.fork().find(MessageSchema, {}, { orderBy: { createdAt: "desc" }, limit: 1 }))[0]!.createdAt;
+    const ago = (now.getTime() - (await latest()).getTime()) / 60_000;
     expect(ago).toBeGreaterThanOrEqual(3);
     expect(ago).toBeLessThan(5);
+    // A reset on the Tuesday after at 19:28: the stays moved by no week, so the replays stay on their Saturday, at the same time of day.
+    await seedBase(orm, { now: new Date(now.getTime() + 3 * 86_400_000) });
+    await restoreReplays(orm, { timezone: pack.meta.timezone, now: new Date(now.getTime() + 3 * 86_400_000) });
+    const tuesday = await latest();
+    expect(tuesday.toISOString().slice(0, 10)).toBe(new Date(now.getTime() - 5 * 60_000).toISOString().slice(0, 10));
+    expect(Math.abs(now.getTime() - 4 * 60_000 - tuesday.getTime())).toBeLessThan(2 * 60_000);
   });
 });

@@ -1,8 +1,8 @@
 /**
  * Frozen situations (`data/stayfix/replays/*.json`): the rows a recorded run left behind, put back as
- * they were, without a model. Each replay keeps its own spacing and ends a few minutes to about two
- * hours before now, staggered, so the console reads live at any hour; dates move by whole weeks from
- * the week the run was recorded in. A file that does not parse, whose stay is not in the pack, or
+ * they were, without a model. Dates move by whole weeks from the week the run was recorded in, as the
+ * stays do; within its day each replay keeps its own spacing and slides so its last move is at the time
+ * of day a few minutes to about two hours before now, staggered. A file that does not parse, whose stay is not in the pack, or
  * whose rows do not fit, is skipped with a warning.
  */
 import { existsSync, readdirSync, readFileSync } from "node:fs";
@@ -50,6 +50,10 @@ export const REPLAY_END_MINUTES = { first: 3, last: 118 } as const;
 /** Minutes before now the `i`th of `n` replays ends. */
 export const endsBefore = (i: number, n: number) =>
   n <= 1 ? REPLAY_END_MINUTES.first : Math.round(REPLAY_END_MINUTES.first + ((REPLAY_END_MINUTES.last - REPLAY_END_MINUTES.first) * i) / (n - 1));
+
+const DAY_MS = 86_400_000;
+/** The part of a shift that is less than half a day either way. */
+export const withinDay = (ms: number) => ms - Math.round(ms / DAY_MS) * DAY_MS;
 
 /** The replay's last move: its latest event or message. */
 function lastMove(replay: Replay): string | null {
@@ -109,7 +113,8 @@ export async function restoreReplays(
     const weeks = packClock({ timezone }, shift);
     const last = lastMove(replay);
     const end = now.getTime() - endsBefore(live.indexOf(replay.situation), live.length) * 60_000;
-    const toNow = last ? end - weeks(last).getTime() : 0;
+    // Only within the day: whole days stay the weekly shift's, so the replay keeps the dates of its stay and jobs.
+    const toNow = last ? withinDay(end - weeks(last).getTime()) : 0;
     const at = (iso: string) => new Date(weeks(iso).getTime() + toNow);
     try {
       await em.transactional(async (tx) => {
