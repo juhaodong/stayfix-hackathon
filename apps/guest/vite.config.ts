@@ -16,6 +16,8 @@ function refuseFixturesInProduction(mode: string, command: string) {
 }
 
 export default defineConfig(({ mode, command }) => (refuseFixturesInProduction(mode, command), {
+  // A worklet is loaded by URL; inlined as data: it would fail `script-src 'self'`.
+  build: { assetsInlineLimit: (file: string) => (file.endsWith(".worklet.js") ? false : undefined) },
   plugins: [
     // Must run before the React plugin. Generates src/routeTree.gen.ts from src/routes/.
     tanstackRouter({ target: "react", autoCodeSplitting: true }),

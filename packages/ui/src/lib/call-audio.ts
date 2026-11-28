@@ -4,40 +4,8 @@
  * to `onText`. The page parses them; this module knows nothing of the protocol's messages.
  */
 
-const CAPTURE_WORKLET = `
-class Capture extends AudioWorkletProcessor {
-  constructor(options) {
-    super();
-    this.rate = options.processorOptions.rate;
-    this.frame = options.processorOptions.frame;
-    this.step = sampleRate / this.rate;
-    this.pos = 0;
-    this.out = new Int16Array(this.frame);
-    this.n = 0;
-  }
-  process(inputs) {
-    const input = inputs[0] && inputs[0][0];
-    if (!input) return true;
-    while (this.pos < input.length) {
-      const i = Math.floor(this.pos);
-      const f = this.pos - i;
-      const a = input[i];
-      const b = i + 1 < input.length ? input[i + 1] : a;
-      const s = Math.max(-1, Math.min(1, a + (b - a) * f));
-      this.out[this.n++] = s < 0 ? s * 0x8000 : s * 0x7fff;
-      if (this.n === this.frame) {
-        this.port.postMessage(this.out.buffer, [this.out.buffer]);
-        this.out = new Int16Array(this.frame);
-        this.n = 0;
-      }
-      this.pos += this.step;
-    }
-    this.pos -= input.length;
-    return true;
-  }
-}
-registerProcessor("stayfix-capture", Capture);
-`;
+import captureWorklet from "./call-capture.worklet.js?url";
+
 
 export type CallLineOptions = {
   url: string;
@@ -99,12 +67,7 @@ export class CallLine {
       this.mic.getTracks().forEach((t) => t.stop());
       return null;
     }
-    const url = URL.createObjectURL(new Blob([CAPTURE_WORKLET], { type: "text/javascript" }));
-    try {
-      await ctx.audioWorklet.addModule(url);
-    } finally {
-      URL.revokeObjectURL(url);
-    }
+    await ctx.audioWorklet.addModule(captureWorklet);
     this.node = new AudioWorkletNode(ctx, "stayfix-capture", { processorOptions: { rate: this.options.rate, frame: (this.options.rate * 80) / 1000 } });
     this.node.port.onmessage = (e: MessageEvent<ArrayBuffer>) => {
       if (this.ws?.readyState === WebSocket.OPEN) this.ws.send(e.data);
