@@ -25,7 +25,7 @@ import { UndoToast } from "@/components/jobs/undo-toast";
 import { FilterPanel } from "@/components/jobs/filter-panel";
 import { applyFilters, boardJobsQuery, citiesOf, filterCount, NO_FILTERS, personName, PRIORITY_LABEL, teamKey, type Filters, type GroupBy } from "@/components/jobs/jobs";
 import { Lanes } from "@/components/jobs/lanes";
-import { JobList, type SubJobsShown } from "@/components/jobs/job-list";
+import { JobList, type CaseInfo, type SubJobsShown } from "@/components/jobs/job-list";
 import { MapView } from "@/components/jobs/map-view";
 import { ICON_16, IB, QB } from "@/components/case-group/ui";
 import { FOCUS_RING, QuietButton } from "@/components/shell/buttons";
@@ -33,6 +33,7 @@ import { PanelTitle } from "@/components/shell/panel";
 import { CantReach, StaleNote, useShellLine } from "@/components/shell/unreachable";
 import { useCaseCommand } from "@/components/ticket/commands";
 import { boardQueryFor, ME } from "@/lib/api";
+import { boardCasesQuery } from "@/lib/queries";
 import { usePanel } from "@/lib/panel";
 import { useReadFailure } from "@/lib/reach";
 import { useNow } from "@/lib/use-now";
@@ -84,7 +85,7 @@ const GROUP_LABEL: Record<GroupBy, string> = { none: "No grouping", team: "Group
 type Prefs = { groupBy: GroupBy; panel: boolean; technicians: boolean; mode: Mode; subJobs: SubJobsShown };
 const PREFS_KEY = "stayfix.board";
 function readPrefs(): Prefs {
-  const fallback: Prefs = { groupBy: "none", panel: true, technicians: true, mode: "list", subJobs: "nested" };
+  const fallback: Prefs = { groupBy: "case", panel: true, technicians: true, mode: "list", subJobs: "nested" };
   try {
     return { ...fallback, ...(JSON.parse(localStorage.getItem(PREFS_KEY) ?? "{}") as Partial<Prefs>) };
   } catch {
@@ -154,6 +155,15 @@ function Board() {
     filters,
   );
   const done = applyFilters(data?.doneToday ?? [], filters);
+  const { data: board } = useQuery(boardCasesQuery(base));
+  const caseInfo = new Map<string, CaseInfo>(
+    board
+      ? [...board.needsYou, ...(board.waitingForOthers ?? []), ...board.onTrack].map((c) => [
+          c.caseId,
+          { guestName: c.guestName, needsSomeone: c.handler?.state === "needs_someone", handler: c.handler?.state === "needs_someone" ? "Needs someone" : c.handler?.state === "fixie" ? "Fixie" : (c.handler?.person?.name.split(" ")[0] ?? null) },
+        ])
+      : [],
+  );
   const cities = data ? citiesOf(data) : [];
   const city = search.city && cities.includes(search.city) ? search.city : (cities[0] ?? "");
 
@@ -246,6 +256,22 @@ function Board() {
             </button>
           ))}
         </div>
+        {mode !== "map" && (
+          <div role="tablist" aria-label="Group the jobs" className="inline-flex h-9 gap-[2px] rounded-xl bg-muted p-[2px]">
+            {(["case", "none"] as const).map((g) => (
+              <button
+                key={g}
+                type="button"
+                role="tab"
+                aria-selected={groupBy === g || (g === "none" && groupBy === "team")}
+                onClick={() => (setPrefs({ groupBy: g }), search.group && void navigate({ search: (x) => ({ ...x, group: undefined }) }))}
+                className={SEG}
+              >
+                {g === "case" ? "By case" : "Flat"}
+              </button>
+            ))}
+          </div>
+        )}
         <ImportDemoData />
         <span className="flex-1" />
         {compact && !searching && !filters.text ? null : searching || filters.text ? (
@@ -344,7 +370,7 @@ function Board() {
             {all.length === 0 && done.length === 0 ? (
               <p className="pt-2 text-base text-muted-foreground">No open jobs{scope === "mine" ? " for you" : ""} right now.</p>
             ) : (
-              <JobList jobs={jobs} doneToday={done} subJobs={prefs.subJobs} now={now} openCaseId={panel.case} onOpen={open} onTake={take} takingId={takingId} />
+              <JobList jobs={jobs} doneToday={done} subJobs={prefs.subJobs} groupBy={groupBy} cases={caseInfo} now={now} openCaseId={panel.case} onOpen={open} onOpenCase={(id) => panel.openCase(id)} onTake={take} takingId={takingId} />
             )}
           </div>
         )}
