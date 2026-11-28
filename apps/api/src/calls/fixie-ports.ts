@@ -16,6 +16,7 @@ const CONCIERGE: Actor = { type: "agent", agentId: "concierge" };
 const staffActor = (c: Caller): Actor => ({ type: "staff", staffId: c.id, name: c.name });
 
 export const HANDED_OVER = "A colleague will join this call shortly. Please stay on the line.";
+const SECRETS_FOR_MS = 30_000;
 export const SORRY = "Sorry, I couldn't answer that just now. Could you say it again?";
 
 /** The call on record: its lines are the conversation's messages (line "phone"), its moments are events, and the team gets a summary. */
@@ -30,6 +31,7 @@ export class MessagesTranscript implements CallTranscript {
     private readonly workflow: CaseWorkflowService,
     private readonly bus: EventBus,
     private readonly agents: AgentsService,
+    private readonly chat: ChatService,
   ) {}
 
   async started(call: CallInfo) {
@@ -68,6 +70,8 @@ export class MessagesTranscript implements CallTranscript {
     await this.bus.run(async ({ emit }) =>
       emit(makeEvent("call.ended", SYSTEM, { conversationId: call.conversationId, callId: call.id, durationS, reason: call.endReason ?? "dropped" })),
     );
+    // The last turn's words and Fixie's reply are stored by the chat round: the summary reads them.
+    await this.chat.settled(call.conversationId);
     await this.summarise(call).catch((e: Error) => this.log.warn(`call summary for ${call.id}: ${e.message}`));
   }
 
@@ -98,6 +102,20 @@ export class FixieCallConcierge implements CallConcierge {
     private readonly conversations: ConversationsService,
   ) {}
 
+  /** Every stored door code and Wi-Fi password, longest first: none is ever said aloud. */
+  private secrets: string[] = [];
+  private secretsAt = 0;
+
+  private async loadSecrets() {
+    if (Date.now() - this.secretsAt < SECRETS_FOR_MS) return;
+    this.secrets = (await allSecrets(this.em.fork())).filter((s) => s.length >= 4).sort((a, b) => b.length - a.length);
+    this.secretsAt = Date.now();
+  }
+
+  unsaid(phrase: string): string {
+    return this.secrets.reduce((t, s) => t.split(s).join("the code in your chat"), phrase);
+  }
+
   /** A line Fixie says that no round stores (the handover, the apology): stored with the call. */
   private async said(call: RoundInput["call"], text: string) {
     await this.conversations.post(call.conversationId, { role: "agent", text, audience: "everyone", author: FIXIE_MEMBER, callId: call.id }, CONCIERGE);
@@ -122,9 +140,7 @@ export class FixieCallConcierge implements CallConcierge {
 
   async *round({ call, utterance }: RoundInput, signal: AbortSignal): AsyncIterable<RoundPiece> {
     const reader = this.chat.turn(call.conversationId, utterance.text, [], undefined, { callId: call.id }).getReader();
-    // Every stored door code and Wi-Fi password, longest first: none is ever said aloud.
-    const secrets = (await allSecrets(this.em.fork())).filter((s) => s.length >= 4).sort((a, b) => b.length - a.length);
-    const unsaid = (text: string) => secrets.reduce((t, s) => t.split(s).join("the code in your chat"), text);
+    await this.loadSecrets();
     const since = new Date(Date.parse(utterance.startedAt) - 1000);
     let handedOver = false;
     let spoke = false;
@@ -136,7 +152,7 @@ export class FixieCallConcierge implements CallConcierge {
         if (done) break;
         if (value.type === "text-delta") {
           spoke = true;
-          yield { text: unsaid(value.delta) };
+          yield { text: value.delta };
         } else if (value.type === "text-end") yield { text: " " };
         else if (value.type === "data-activity") yield { busy: (value.data as { label: string }).label };
         else if (value.type === "data-drop-reply") dropped = true;
@@ -153,8 +169,8 @@ export class FixieCallConcierge implements CallConcierge {
       if (signal.aborted) return;
       // A danger's rule lines replace the reply (or only the first was streamed): every one is said.
       const rules = await this.ruleLines(call, since, { dropped, stored });
-      if (dropped || !spoke) for (const line of rules) yield { text: ` ${unsaid(line)} ` };
-      else for (const line of rules.slice(1)) yield { text: ` ${unsaid(line)} ` };
+      if (dropped || !spoke) for (const line of rules) yield { text: ` ${line} ` };
+      else for (const line of rules.slice(1)) yield { text: ` ${line} ` };
     } finally {
       // The turn goes on storing its reply when the voice stops listening (the guest talked over it).
       void (async () => {

@@ -353,7 +353,7 @@ export class CallHub {
     const phrases = new Phrases();
     const out = (text: string) => {
       spoken.reply ??= this.begin(call, "listen", true);
-      this.say(spoken.reply, text);
+      this.say(spoken.reply, this.deps.concierge.unsaid?.(text) ?? text);
     };
     const filler = setTimeout(() => {
       if (!spoken.reply && !round.signal.aborted && !call.closed) out(FILLER);
@@ -383,6 +383,8 @@ export class CallHub {
     if (call.closed || call.info.state !== "agent") return;
     call.round?.abort();
     call.round = null;
+    // The round stores no reply once a person takes over: what the guest heard of it is kept here.
+    if (call.reply) call.reply.fromRound = false;
     if (call.reply) this.replyDone(call, true);
     call.warm?.close();
     call.warm = null;
