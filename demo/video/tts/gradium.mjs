@@ -4,6 +4,7 @@
 import { createHash } from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
+import { within } from "../rec/lib.mjs";
 
 export const VOICES = {
   narrator: process.env.VIDEO_NARRATOR_VOICE || "POBHtemksfWQbng0", // Garrett, en-us
@@ -70,7 +71,7 @@ export async function speakAll(lines, outDir) {
       const { text, voice } = typeof line === "string" ? { text: line, voice: VOICES.narrator } : { voice: VOICES.narrator, ...line };
       const voiceId = VOICES[voice] ?? voice;
       const hash = createHash("sha256").update(`${voiceId}\n${text}`).digest("hex").slice(0, 16);
-      const cached = path.join(cacheDir, `${hash}.pcm`);
+      const cached = within(cacheDir, `${hash}.pcm`);
       if (!fs.existsSync(cached)) {
         let pcm;
         for (let attempt = 1; ; attempt++) {
@@ -80,7 +81,7 @@ export async function speakAll(lines, outDir) {
         spoken++;
       }
       const pcm = fs.readFileSync(cached);
-      fs.writeFileSync(path.join(outDir, `${id}.wav`), wav(pcm));
+      fs.writeFileSync(within(outDir, `${id}.wav`), wav(pcm));
       durations[id] = +(pcm.length / 2 / RATE).toFixed(3);
     }
   }));
