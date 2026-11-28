@@ -13,6 +13,7 @@ export class AttachmentsController {
 
   @Get(":id")
   @Access.owns("attachment")
+  @Access.external("a photo said in the case of a job given to them, not a private one")
   @Access.guest("a photo of a message to everyone: the guest's own, and the owner portal's <img> (no headers); a team note's photo only for a colleague")
   async get(@Param("id") id: string, @Req() req: Request, @Res() res: Response) {
     const photo = await this.conversations.photo(id);

@@ -1,5 +1,6 @@
 import { Body, Controller, Get, HttpCode, Param, Post, Query, UnprocessableEntityException } from "@nestjs/common";
 import * as C from "@stayfix/contracts";
+import { FieldReportService } from "../domain/field-report.service.js";
 import { OwnersService } from "../domain/owners.service.js";
 import { actorStaffId } from "../domain/people.js";
 import { TicketsService } from "../domain/tickets.service.js";
@@ -21,6 +22,7 @@ export class JobsController {
     private readonly owners: OwnersService,
     private readonly jobs: JobViewService,
     private readonly access: AccessService,
+    private readonly reports: FieldReportService,
   ) {}
 
   /** The Board: the cards, the buildings for the map, the technicians the viewer may see. */
@@ -44,6 +46,22 @@ export class JobsController {
     const d = await this.jobs.detail(key);
     if (!(await this.external(actor))) return d;
     return { ...d, timeline: d.timeline.filter(externalEvent), conversation: d.conversation.filter((m) => m.audience === "everyone"), related: [] };
+  }
+
+  @Get("jobs/:key/place")
+  @Access.owns("ticket", "key", "job")
+  @Access.external("a job given to them: its apartment's address and how to get in")
+  place(@Param("key") key: string) {
+    return this.jobs.place(key);
+  }
+
+  /** "Report a problem" from the apartment: a team note in the job's case group (`FieldReportService`). */
+  @Post("jobs/:key/report")
+  @HttpCode(200)
+  @Access.owns("ticket", "key", "job")
+  @Access.external("a job given to them")
+  report(@Param("key") key: string, @Body() body: unknown, @CurrentActor() actor: C.Actor) {
+    return this.reports.report(key, parse(C.FieldReport, body), actor);
   }
 
   @Get("jobs/:key/timeline")

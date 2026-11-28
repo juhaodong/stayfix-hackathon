@@ -3,7 +3,7 @@ import { useSyncExternalStore } from "react";
 
 export type Me = SignInPerson;
 
-const KEY = "stayfix.tech.me";
+const KEY = "stayfix.field.me";
 const listeners = new Set<() => void>();
 
 function stored(): Me | null {
@@ -19,7 +19,10 @@ let current: Me | null = typeof window === "undefined" ? null : stored();
 
 export const me = () => current;
 
-/** `?staff=tom` in the address signs in as that person once the list is read. */
+/** A cleaner or a technician: the api answers them only about their own jobs. */
+export const isExternal = (m: Pick<Me, "type"> | null) => m?.type === "Cleaner" || m?.type === "Technician";
+
+/** `?staff=<person id>` in the address signs in as that person once the list is read. */
 export const askedFor = () => (typeof window === "undefined" ? null : new URLSearchParams(window.location.search).get("staff"));
 
 export function signIn(next: Me | null) {

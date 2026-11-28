@@ -1,10 +1,12 @@
 import type {
-  ApartmentAccessView,
   ApartmentCodeReveal,
-  ApartmentDetailsView,
   AccessSecret,
   CaseMessage,
+  CaseWork,
+  FieldReport,
+  FieldReportResult,
   JobDetail,
+  JobPlace,
   JobsView,
   JobView,
   MyLocation,
@@ -63,11 +65,11 @@ export const jobsQuery = () => queryOptions({ queryKey: ["jobs", me()?.id], quer
 
 export const jobQuery = (key: string) => queryOptions({ queryKey: ["job", key], queryFn: () => api<JobDetail>(`/jobs/${enc(key)}`) });
 
-export const detailsQuery = (code: string) =>
-  queryOptions({ queryKey: ["apartment-details", code], queryFn: () => api<ApartmentDetailsView>(`/apartments/${enc(code)}/details`), staleTime: 5 * 60_000 });
+export const placeQuery = (key: string) => queryOptions({ queryKey: ["job-place", key], queryFn: () => api<JobPlace>(`/jobs/${enc(key)}/place`), staleTime: 5 * 60_000, retry: false });
 
-export const accessQuery = (code: string) =>
-  queryOptions({ queryKey: ["apartment-access", code], queryFn: () => api<ApartmentAccessView>(`/apartments/${enc(code)}/access`), staleTime: 5 * 60_000 });
+/** A case's team notes (the console's Work tab). Not for cleaners and technicians. */
+export const teamNotesQuery = (caseId: string) =>
+  queryOptions({ queryKey: ["messages", caseId, "team"], queryFn: async () => (await api<CaseWork>(`/cases/${enc(caseId)}/work`)).teamNotes });
 
 export const messagesQuery = (caseId: string) => queryOptions({ queryKey: ["messages", caseId], queryFn: () => api<CaseMessage[]>(`/cases/${enc(caseId)}/messages`) });
 
@@ -77,7 +79,7 @@ export const myLocationQuery = () => queryOptions({ queryKey: ["my-location", me
 
 const send = (method: string, body: unknown): RequestInit => ({ method, body: JSON.stringify(body) });
 
-/** The same commands the console sends. */
+/** The console's commands, and the field app's own report. */
 export const commands = {
   take: (key: string) => api<JobView>(`/jobs/${enc(key)}/take`, send("POST", {})),
   move: (key: string, to: TicketStatus, reason?: string) => api<JobView>(`/jobs/${enc(key)}/move`, send("POST", { to, ...(reason ? { reason } : {}) })),
@@ -88,6 +90,7 @@ export const commands = {
   report: (p: { lat: number; lng: number; accuracy?: number }) => api<MyLocation>("/me/location", send("POST", p)),
   say: (caseId: string, text: string) => api(`/cases/${enc(caseId)}/messages`, send("POST", { text, audience: "everyone" })),
   note: (caseId: string, text: string) => api(`/cases/${enc(caseId)}/notes`, send("POST", { text })),
+  reportProblem: (key: string, report: Partial<FieldReport> & Pick<FieldReport, "problem">) => api<FieldReportResult>(`/jobs/${enc(key)}/report`, send("POST", report)),
   showCode: (code: string, which: AccessSecret) => api<ApartmentCodeReveal>(`/apartments/${enc(code)}/access/codes/${which}/show`, send("POST", {})),
 };
 

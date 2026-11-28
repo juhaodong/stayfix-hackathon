@@ -19,8 +19,22 @@ export function byPressing(a: JobCard, b: JobCard): number {
   return ORDER[a.status] - ORDER[b.status] || calm(a) - calm(b) || due(a) - due(b) || a.key.localeCompare(b.key);
 }
 
+const planned = (j: Pick<JobCard, "scheduledDate" | "scheduledTime">) => (j.scheduledDate ? `${j.scheduledDate} ${j.scheduledTime ?? "00:00"}` : "~");
+
+/** By the day and time it is planned for (unplanned last), then the most pressing first. */
+export function bySchedule(a: JobCard, b: JobCard): number {
+  return planned(a).localeCompare(planned(b)) || byPressing(a, b);
+}
+
 export function split(jobs: JobCard[]): { mine: JobCard[]; takeable: JobCard[] } {
-  return { mine: jobs.filter((j) => j.mine).sort(byPressing), takeable: jobs.filter((j) => !j.mine && j.takeable).sort(byPressing) };
+  return { mine: jobs.filter((j) => j.mine).sort(bySchedule), takeable: jobs.filter((j) => !j.mine && j.takeable).sort(byPressing) };
+}
+
+/** "Sat 28 Nov, 11:00" for a planned job (local to the apartment, as the plan says it). */
+export function plannedLine(j: Pick<JobCard, "scheduledDate" | "scheduledTime">): string | null {
+  if (!j.scheduledDate) return null;
+  const day = new Intl.DateTimeFormat("en-GB", { weekday: "short", day: "numeric", month: "short", timeZone: "UTC" }).format(new Date(`${j.scheduledDate}T00:00:00Z`));
+  return j.scheduledTime ? `${day}, ${j.scheduledTime}` : day;
 }
 
 const clock = (iso: string) => new Intl.DateTimeFormat("en-GB", { hour: "2-digit", minute: "2-digit" }).format(new Date(iso));

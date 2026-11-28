@@ -12,7 +12,7 @@ Setup and deploy: `README.md`. UI rules: `DESIGN.md` (wins over anything else ab
 | `apps/guest` | Guest app. Only the chat agent is real; the rest is mock. Port 5173 | React 19, Vite, TanStack Router + Query, Tailwind v4 |
 | `apps/ops` | Ops console: Cases (group list + one case), Board (jobs as lanes or on a map), Apartments, Playbooks, Teams. Port 5174 | same |
 | `apps/owner` | Owner portal: their apartments, repairs waiting for their OK. Mock sign-in (`?owner=<owner person id>`). Port 5175 | same |
-| `apps/tech` | Technician app (phone): my jobs, "on my way", the case's group, my day, on the console's routes. Mock sign-in (`GET /people`, `?staff=<person id>`). Port 5176 | same |
+| `apps/field` | Field app (phone) for employees, cleaners and technicians: my jobs, "on my way", report a problem, the case's group, my day. Mock sign-in (`GET /people`, `?staff=<person id>`). Port 5176 | same |
 | `apps/api` | The only backend: domain, event log, REST + SSE, agents' tools (`src/agents`). Port 3000 | NestJS, MikroORM (`defineEntity`), Postgres 17 |
 | `packages/contracts` | Zod schemas and domain event types shared by everything | zod 4 |
 | `packages/playbook` | The ontology: one playbook per kind of problem (intake, self-help steps, escalation, job templates, guest wording, staff tips) | TypeScript data |

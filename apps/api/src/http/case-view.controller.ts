@@ -178,6 +178,7 @@ export class CaseViewController {
   /** A team note (the Work tab's, never the chat's). */
   @Post(":id/notes")
   @Access.owns("case")
+  @Access.external("the case of a job given to them")
   async note(@Param("id") id: string, @Body() body: unknown, @CurrentActor() actor: C.Actor) {
     return this.room.post(await this.conversationOf(id), { text: parse(Note, withoutHint(body)).text, audience: "team" }, actor);
   }

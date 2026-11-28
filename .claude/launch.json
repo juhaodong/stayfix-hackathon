@@ -42,11 +42,11 @@
       "port": 5175
     },
     {
-      "name": "tech",
+      "name": "field",
       "runtimeExecutable": "pnpm",
       "runtimeArgs": [
         "--filter",
-        "@stayfix/tech",
+        "@stayfix/field",
         "dev"
       ],
       "port": 5176

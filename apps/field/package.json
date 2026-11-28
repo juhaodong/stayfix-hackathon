@@ -1,8 +1,8 @@
 {
-  "name": "@stayfix/tech",
+  "name": "@stayfix/field",
   "version": "0.0.0",
   "private": true,
-  "description": "Technician app: my jobs, on my way, the case's group, my day. Mock sign-in.",
+  "description": "Field app: my jobs, on my way, report a problem, the case's group, my day. Mock sign-in.",
   "type": "module",
   "scripts": {
     "dev": "vite --port 5176",

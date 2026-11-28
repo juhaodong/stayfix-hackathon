@@ -73,7 +73,7 @@ function SignIn() {
   }, [asked, list]); // eslint-disable-line react-hooks/exhaustive-deps
   return (
     <div className="mx-auto flex min-h-dvh max-w-xl flex-col gap-6 bg-background px-6 pt-12 pb-8">
-      <PageTitle title="StayFix for technicians" line="Who are you? Your jobs, your day and your location follow this choice." />
+      <PageTitle title="StayFix field app" line="Who are you? Your jobs, your day and your location follow this choice." />
       {error && !list && <p className="text-sm text-destructive">Can't reach the server. Trying again…</p>}
       <ul className="m-0 flex list-none flex-col gap-2 p-0">
         {people.map((p) => (
@@ -82,7 +82,7 @@ function SignIn() {
               <PersonAvatar name={p.name} className="size-10" />
               <span className="flex flex-col">
                 <span className="text-base font-medium">{p.name}</span>
-                <span className="text-sm text-muted-foreground">{p.team}</span>
+                <span className="text-sm text-muted-foreground">{p.team ?? p.type}</span>
               </span>
             </button>
           </li>

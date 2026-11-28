@@ -6,10 +6,12 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 
 import { JobStatus, PageTitle, ROW, Status } from "@/components/ui";
 import { jobsQuery } from "@/lib/api";
-import { split, waitLine } from "@/lib/jobs";
-import { useMe } from "@/lib/session";
+import { plannedLine, split, waitLine } from "@/lib/jobs";
+import { isExternal, useMe } from "@/lib/session";
 
 export const Route = createFileRoute("/")({ component: Jobs });
+
+const DEPARTMENT_WORD: Record<string, string> = { housekeeping: "Cleaning", maintenance: "Repair" };
 
 function Jobs() {
   const who = useMe()!;
@@ -18,7 +20,7 @@ function Jobs() {
   return (
     <div className="flex flex-col gap-8 px-4 pt-8 pb-8">
       <div className="px-2">
-        <PageTitle title="Jobs" line={`${who.name} · ${who.team}`} />
+        <PageTitle title="Jobs" line={[who.name, who.team ?? who.type].join(" · ")} />
       </div>
       {error && !data && <p className="px-2 text-sm text-destructive">Can't reach the server. Trying again…</p>}
       {!data && !error && (
@@ -30,7 +32,7 @@ function Jobs() {
       {data && (
         <>
           <List title="Yours" empty="Nothing of yours is open." jobs={mine} />
-          <List title="Your team can take" empty="Nothing for your team to take." jobs={takeable} />
+          {!(isExternal(who) && takeable.length === 0) && <List title="Your team can take" empty="Nothing for your team to take." jobs={takeable} />}
         </>
       )}
     </div>
@@ -60,16 +62,18 @@ function List({ title, empty, jobs }: { title: string; empty: string; jobs: JobC
 
 function JobRow({ job }: { job: JobCard }) {
   const line = waitLine(job);
+  const when = plannedLine(job);
   return (
     <Link to="/jobs/$key" params={{ key: job.key }} className={ROW}>
       <div className="flex min-w-0 flex-1 flex-col gap-1">
         <span className="text-sm text-muted-foreground">
-          {job.place.label} · {job.place.city}
+          {[DEPARTMENT_WORD[job.department ?? ""], job.place.label, job.place.city].filter(Boolean).join(" · ")}
         </span>
         <span className="text-base font-medium">{job.title}</span>
         <span className="flex flex-wrap items-center gap-2">
           <JobStatus status={job.status} late={job.facts.late} />
           {job.facts.guestWaitingSince && <Status tone="attention">Guest waiting</Status>}
+          {when && <span className="text-sm text-muted-foreground">{when}</span>}
           {line && <span className="text-sm text-muted-foreground">{line}</span>}
         </span>
       </div>

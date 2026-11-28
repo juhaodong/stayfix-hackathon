@@ -35,6 +35,7 @@ export class MeLocationController {
   @Post("jobs/:key/on-my-way")
   @HttpCode(200)
   @Access.owns("ticket", "key", "job")
+  @Access.external("a job given to them")
   onMyWay(@Param("key") key: string, @CurrentActor() actor: C.Actor) {
     return this.locations.startOnTheWay(staffOf(actor), key);
   }

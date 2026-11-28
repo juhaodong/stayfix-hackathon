@@ -25,7 +25,7 @@ export class PeopleController {
   }
 
   @Get("people")
-  @Access.public("the technician app's mock sign-in list, before anyone is signed in: id, name and team name only")
+  @Access.public("the field app's mock sign-in list, before anyone is signed in: id, name, type and team name only")
   signIn() {
     return this.people.signInList();
   }
@@ -39,8 +39,10 @@ export class PeopleController {
 
   @Get("people/:id/day")
   @Access.handler("a colleague only: the person, their team-mates and leads, the manager's leads (PeopleService.day, 404 otherwise)")
-  day(@Param("id") id: string, @Query() query: unknown, @CurrentActor() actor: C.Actor) {
+  @Access.external("their own day only")
+  async day(@Param("id") id: string, @Query() query: unknown, @CurrentActor() actor: C.Actor) {
     const viewer = colleagueOr404(actor, id);
+    if (viewer !== id && (await this.access.isExternal(viewer))) throw new NotFoundException(`No person ${id}`);
     return this.people.day(id, parse(DayQuery, query).date, viewer);
   }
 }

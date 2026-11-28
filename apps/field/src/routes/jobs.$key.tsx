@@ -1,5 +1,5 @@
-import type { AccessSecret, ApartmentCodeReveal, JobDetail } from "@stayfix/contracts";
-import { ChatIcon, ChevronLeftIcon, ChevronRightIcon, KeyIcon, MapPinIcon } from "@stayfix/ui/compound/icon";
+import { FIELD_PROBLEM_LABEL, FieldProblem, type AccessSecret, type ApartmentCodeReveal, type JobDetail, type JobPlace } from "@stayfix/contracts";
+import { CameraIcon, ChatIcon, ChevronLeftIcon, ChevronRightIcon, KeyIcon, MapPinIcon } from "@stayfix/ui/compound/icon";
 import { Skeleton } from "@stayfix/ui/core/components/ui/skeleton";
 import { cn } from "@stayfix/ui/lib/utils";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -8,16 +8,17 @@ import { useEffect, useState, type ReactNode } from "react";
 import { toast } from "sonner";
 
 import { Field, FOCUS_RING, JobStatus, Panel, PrimaryButton, QuietButton, quietLink, ROW, Section, Status } from "@/components/ui";
-import { accessQuery, commands, detailsQuery, failed, jobQuery, jobsQuery, photoUrl } from "@/lib/api";
+import { ApiError, commands, failed, jobQuery, jobsQuery, photoUrl, placeQuery } from "@/lib/api";
 import { nextStep, waitLine } from "@/lib/jobs";
 import { useLocationSharing } from "@/lib/location";
-import { useMe } from "@/lib/session";
+import { isExternal, useMe } from "@/lib/session";
 
 export const Route = createFileRoute("/jobs/$key")({ component: JobPage });
 
 const clock = (iso: string) => new Intl.DateTimeFormat("en-GB", { hour: "2-digit", minute: "2-digit" }).format(new Date(iso));
 const dayClock = (iso: string) => new Intl.DateTimeFormat("en-GB", { weekday: "short", hour: "2-digit", minute: "2-digit" }).format(new Date(iso));
 const firstName = (name: string) => name.split(" ")[0]!;
+const DEPARTMENT_WORD: Record<string, string> = { housekeeping: "Cleaning", maintenance: "Repair" };
 
 function JobPage() {
   const { key } = Route.useParams();
@@ -35,17 +36,17 @@ function JobPage() {
 }
 
 function Job({ job }: { job: JobDetail }) {
-  const unit = job.place.unitCodes.length === 1 ? job.place.unitCodes[0]! : null;
-  const { data: details } = useQuery({ ...detailsQuery(unit ?? ""), enabled: !!unit });
-  const address = details?.location.address ?? null;
-  const destination = address ? address.split(" · ")[0]! : job.place.buildingName ? `${job.place.buildingName}, ${job.place.city}` : null;
+  const { data: place } = useQuery(placeQuery(job.key));
+  const { data: list } = useQuery(jobsQuery());
+  const department = list?.jobs.find((j) => j.id === job.id)?.department;
+  const destination = place?.point ? `${place.point.lat},${place.point.lng}` : place ? place.address : job.place.buildingName ? `${job.place.buildingName}, ${job.place.city}` : null;
   const line = waitLine(job);
   const photos = job.conversation.filter((m) => m.role === "guest").flatMap((m) => m.attachments).reverse();
   return (
     <>
       <header className="flex flex-col gap-2">
         <span className="text-sm text-muted-foreground">
-          {job.key} · {job.place.label} · {job.place.city}
+          {[job.key, DEPARTMENT_WORD[department ?? ""], place?.name ?? job.place.label, job.place.city].filter(Boolean).join(" · ")}
         </span>
         <h1 className="text-lg font-semibold">{job.title}</h1>
         <span className="flex flex-wrap items-center gap-2">
@@ -59,8 +60,9 @@ function Job({ job }: { job: JobDetail }) {
 
       <Section title="Where">
         <div className="flex flex-col gap-4">
-          <Field label="Address">{address ?? job.place.buildingName ?? job.place.label}</Field>
-          {details?.location.entrance && <Field label="Entrance">{details.location.entrance}</Field>}
+          <Field label="Address">{place?.address ?? job.place.buildingName ?? job.place.label}</Field>
+          {place?.entrance && <Field label="Entrance">{place.entrance}</Field>}
+          {place?.whereInBuilding && <Field label="In the building">{place.whereInBuilding}</Field>}
         </div>
         {destination && (
           <a href={`https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(destination)}`} target="_blank" rel="noreferrer" className={cn(quietLink("sm"), "w-fit")}>
@@ -69,7 +71,7 @@ function Job({ job }: { job: JobDetail }) {
         )}
       </Section>
 
-      {unit && <GettingIn code={unit} />}
+      {place && place.steps.length > 0 && <GettingIn place={place} />}
 
       <Section title="What">
         <p className="text-base whitespace-pre-wrap">{job.description}</p>
@@ -93,11 +95,11 @@ function Job({ job }: { job: JobDetail }) {
         </Section>
       )}
 
-      {job.case && (
+      {job.caseId && (
         <Link to="/jobs/$key/chat" params={{ key: job.key }} className={ROW}>
           <ChatIcon className="shrink-0" />
           <span className="flex min-w-0 flex-1 flex-col">
-            <span className="text-base font-medium">Group · {job.case.key}</span>
+            <span className="text-base font-medium">Group{job.case ? ` · ${job.case.key}` : ""}</span>
             <span className="text-sm text-muted-foreground">{job.guest ? `Write to ${firstName(job.guest.name)} and the team` : "Write to the team"}</span>
           </span>
           <ChevronRightIcon className="shrink-0 text-muted-foreground" />
@@ -107,7 +109,7 @@ function Job({ job }: { job: JobDetail }) {
   );
 }
 
-type Form = null | "way" | "hold" | "estimate" | "done";
+type Form = null | "way" | "hold" | "estimate" | "done" | "report";
 
 function Actions({ job }: { job: JobDetail }) {
   const who = useMe()!;
@@ -133,6 +135,7 @@ function Actions({ job }: { job: JobDetail }) {
 
   if (next === "take") return <PrimaryButton disabled={busy} onClick={() => run(() => commands.take(job.key))}>Take it</PrimaryButton>;
   if (!mine) return <p className="text-sm text-muted-foreground">{job.person ? `${job.person.name} has this job.` : "This job is not your team's."}</p>;
+  const open = job.status !== "done" && job.status !== "cancelled";
 
   const primary: Record<Exclude<typeof next, "take" | null>, ReactNode> = {
     on_my_way: <PrimaryButton disabled={busy} onClick={() => setForm("way")}>On my way</PrimaryButton>,
@@ -149,7 +152,8 @@ function Actions({ job }: { job: JobDetail }) {
         {next === "start" && <QuietButton disabled={busy} onClick={() => setForm("way")}>Change the time</QuietButton>}
         {form === null && next === "on_my_way" && job.status === "acknowledged" && job.eta && <QuietButton disabled={busy} onClick={() => run(() => commands.move(job.key, "in_progress"))}>I'm there, start work</QuietButton>}
         {(job.status === "in_progress" || job.status === "acknowledged") && <QuietButton disabled={busy} onClick={() => setForm("hold")}>On hold</QuietButton>}
-        {job.status === "in_progress" && <QuietButton disabled={busy} onClick={() => setForm("estimate")}>Needs a cost OK</QuietButton>}
+        {job.status === "in_progress" && !isExternal(who) && <QuietButton disabled={busy} onClick={() => setForm("estimate")}>Needs a cost OK</QuietButton>}
+        {open && form !== "report" && <QuietButton disabled={busy} onClick={() => setForm("report")}>Report a problem</QuietButton>}
       </div>
       {onMyWay && guest && <p className="text-sm text-muted-foreground">{`${guest} sees where you are until you start the work.`}</p>}
       {form === "way" && (
@@ -169,6 +173,19 @@ function Actions({ job }: { job: JobDetail }) {
         />
       )}
       {form === "hold" && <HoldForm busy={busy} onCancel={close} onSend={(reason) => run(() => commands.move(job.key, "blocked", reason))} />}
+      {form === "report" && (
+        <ReportForm
+          busy={busy}
+          canHold={job.status !== "blocked"}
+          onCancel={close}
+          onSend={(report) =>
+            run(async () => {
+              const r = await commands.reportProblem(job.key, report);
+              toast.success(r.opened ? "Sent to Property Management in a new case group." : "Sent to the case group.");
+            })
+          }
+        />
+      )}
       {form === "estimate" && <EstimateForm busy={busy} onCancel={close} onSend={(eur, note) => run(() => commands.estimate(job.key, eur, note))} />}
       {form === "done" && (
         <Panel>
@@ -273,20 +290,26 @@ function EstimateForm({ busy, onSend, onCancel }: { busy: boolean; onSend: (eur:
 const CODE_WORD: Record<AccessSecret, string> = { door: "Door code", keybox: "Keybox code", wifi: "Wi-Fi password" };
 
 /** A code is shown behind a tap, logged in the apartment's access log, and hidden again when its time is up. */
-function GettingIn({ code }: { code: string }) {
-  const { data } = useQuery(accessQuery(code));
+function GettingIn({ place }: { place: JobPlace }) {
   const [shown, setShown] = useState<ApartmentCodeReveal | null>(null);
-  const show = useMutation({ mutationFn: (which: AccessSecret) => commands.showCode(code, which), onSuccess: setShown, onError: (e) => toast.error(failed(e, "The code did not show.")) });
+  const [refused, setRefused] = useState<string | null>(null);
+  const show = useMutation({
+    mutationFn: (which: AccessSecret) => commands.showCode(place.unitId, which),
+    onSuccess: (r) => {
+      setRefused(null);
+      setShown(r);
+    },
+    onError: (e) => (e instanceof ApiError && (e.status === 422 || e.status === 404) ? setRefused(e.message) : toast.error(failed(e, "The code did not show."))),
+  });
   useEffect(() => {
     if (!shown) return;
     const id = setTimeout(() => setShown(null), Math.max(0, Date.parse(shown.until) - Date.now()));
     return () => clearTimeout(id);
   }, [shown]);
-  if (!data) return null;
   return (
     <Section title="Getting in">
       <ol className="m-0 flex list-none flex-col gap-4 p-0">
-        {data.steps.map((s, i) => (
+        {place.steps.map((s, i) => (
           <li key={i} className="flex flex-col gap-2">
             <span className="text-base font-medium">{s.title}</span>
             {s.text && <span className="text-base text-muted-foreground">{s.text}</span>}
@@ -303,7 +326,81 @@ function GettingIn({ code }: { code: string }) {
           </li>
         ))}
       </ol>
+      {refused && <p className="text-sm text-muted-foreground">{refused}</p>}
       <span className="text-sm text-muted-foreground">Each time a code is shown, the apartment's access log says so.</span>
     </Section>
+  );
+}
+
+const PHOTO_MAX_BYTES = 5 * 1024 * 1024;
+
+const asDataUrl = (file: File) =>
+  new Promise<string>((resolve, reject) => {
+    const r = new FileReader();
+    r.onload = () => resolve(String(r.result));
+    r.onerror = () => reject(r.error);
+    r.readAsDataURL(file);
+  });
+
+function ReportForm({ busy, canHold, onSend, onCancel }: { busy: boolean; canHold: boolean; onSend: (r: { problem: FieldProblem; text: string; photo?: string; blocks: boolean }) => void; onCancel: () => void }) {
+  const [problem, setProblem] = useState<FieldProblem | null>(null);
+  const [text, setText] = useState("");
+  const [photo, setPhoto] = useState<{ name: string; url: string } | null>(null);
+  const [blocks, setBlocks] = useState(false);
+  const [photoError, setPhotoError] = useState<string | null>(null);
+  const ok = !!problem && (problem !== "other" || !!text.trim());
+  const pick = async (file: File | undefined) => {
+    setPhotoError(null);
+    if (!file) return;
+    if (!file.type.startsWith("image/") || file.size > PHOTO_MAX_BYTES) return setPhotoError("A photo up to 5 MB.");
+    setPhoto({ name: file.name, url: await asDataUrl(file) });
+  };
+  return (
+    <Panel>
+      <div className="flex flex-col gap-2">
+        <span className="text-base font-medium">What is wrong?</span>
+        <div role="radiogroup" aria-label="Problem" className="flex flex-col gap-2">
+          {FieldProblem.options.map((p) => (
+            <button
+              key={p}
+              type="button"
+              role="radio"
+              aria-checked={problem === p}
+              onClick={() => setProblem(p)}
+              className={cn("min-h-11 cursor-pointer rounded-xl border px-4 py-2 text-left text-base", problem === p ? "border-foreground font-medium" : "border-foreground/20 hover:bg-muted", FOCUS_RING)}
+            >
+              {FIELD_PROBLEM_LABEL[p]}
+            </button>
+          ))}
+        </div>
+      </div>
+      <label className="flex flex-col gap-2">
+        <span className="text-base font-medium">{problem === "other" ? "Say what is wrong" : "Anything to add"}</span>
+        <textarea value={text} onChange={(e) => setText(e.target.value)} rows={2} className={cn(INPUT, "py-2")} />
+      </label>
+      <div className="flex flex-col gap-2">
+        <label className={cn(quietLink("sm"), "w-fit cursor-pointer")}>
+          <CameraIcon /> {photo ? "Another photo" : "Add a photo"}
+          <input type="file" accept="image/*" capture="environment" className="sr-only" onChange={(e) => void pick(e.target.files?.[0])} />
+        </label>
+        {photo && <img src={photo.url} alt="Photo to send" className="size-24 rounded-xl object-cover" />}
+        {photoError && <span className="text-sm text-destructive">{photoError}</span>}
+      </div>
+      {canHold && (
+        <label className="flex items-start gap-3 text-base">
+          <input type="checkbox" checked={blocks} onChange={(e) => setBlocks(e.target.checked)} className="mt-1 size-4" />
+          <span>
+            I can't go on with the work
+            <span className="block text-sm text-muted-foreground">The job goes on hold with this as the reason.</span>
+          </span>
+        </label>
+      )}
+      <div className="flex gap-2">
+        <PrimaryButton disabled={busy || !ok} onClick={() => problem && onSend({ problem, text: text.trim(), ...(photo ? { photo: photo.url } : {}), blocks })}>
+          Send
+        </PrimaryButton>
+        <QuietButton onClick={onCancel}>Cancel</QuietButton>
+      </div>
+    </Panel>
   );
 }

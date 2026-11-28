@@ -31,7 +31,7 @@ function MePage() {
         <PersonAvatar name={who.name} className="size-12" />
         <div className="flex flex-col">
           <h1 className="text-lg font-semibold">{who.name}</h1>
-          <span className="text-sm text-muted-foreground">{who.team}</span>
+          <span className="text-sm text-muted-foreground">{who.team ?? who.type}</span>
         </div>
       </div>
       <Section title="Location">

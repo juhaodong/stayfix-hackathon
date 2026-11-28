@@ -5,7 +5,7 @@ From guest problem to fixed. Built for Arbio's hackathon challenge.
 - **Guest app** — chat with an agent that actually fixes the problem, or gets the right people moving.
 - **Ops console** — cases as group chats and a board of jobs that keep themselves up to date, with an assistant for the person who takes over.
 - **Owner portal** — owners see their apartments and decide on repairs above their limit.
-- **Technician app** — a phone app for the people on site: my jobs, "on my way", the case's group chat, my day.
+- **Field app** — a phone app for the people on site (employees, cleaners, technicians): my jobs, "on my way", report a problem, the case's group chat, my day.
 
 All of them read one **playbook**: what to do in each kind of case.
 
@@ -28,7 +28,7 @@ pnpm dev
 | guest app (`apps/guest`) | 5173 |
 | ops console (`apps/ops`) | 5174 |
 | owner portal (`apps/owner`) | 5175 |
-| technician app (`apps/tech`) | 5176 |
+| field app (`apps/field`) | 5176 |
 
 Without a model key the guest concierge runs on rules and the whole demo works offline.
 

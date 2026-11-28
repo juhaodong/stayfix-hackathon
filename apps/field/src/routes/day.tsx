@@ -25,7 +25,7 @@ function Day() {
     const f = new Intl.DateTimeFormat("en-GB", { hour: "2-digit", minute: "2-digit", timeZone: data?.timeZone });
     return `${f.format(new Date(b.start))}–${f.format(new Date(b.end))}`;
   };
-  const jobOf = (b: DayBlock): JobCard | undefined => (b.caseId ? jobs?.jobs.find((j) => j.mine && j.case?.id === b.caseId) : undefined);
+  const jobOf = (b: DayBlock): JobCard | undefined => jobs?.jobs.find((j) => j.mine && (b.jobKey ? j.key === b.jobKey : !!b.caseId && j.case?.id === b.caseId));
   return (
     <div className="flex flex-col gap-6 px-4 pt-8 pb-8">
       <div className="flex items-center gap-2 px-2">

@@ -8,7 +8,7 @@ import { actionFailed, api, ME } from "./api";
 /**
  * A technician's own location sharing. Their choice, off until they turn it on in their menu. While it is
  * on and they are on duty, this browser tells the api where it is while the tab is open: about once a
- * minute, every 15 s after they tapped "On my way" for a guest's job in the technician app. The api keeps
+ * minute, every 15 s after they tapped "On my way" for a guest's job in the field app. The api keeps
  * only the latest position, and only while they are on duty. Their team and its leads see it on the Board's
  * map; that guest sees it until the work starts, the job is cancelled or given away, or the time runs out.
  */
