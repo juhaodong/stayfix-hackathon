@@ -204,7 +204,9 @@ const EXTERNAL_EVENTS: ReadonlySet<DomainEvent["type"]> = new Set<DomainEvent["t
   "ticket.status_changed",
   "ticket.scope_changed",
   "ticket.eta_set",
+  "ticket.eta_missed",
   "ticket.due_set",
+  "ticket.sla_breached",
   "ticket.assigned",
   "ticket.comment",
   "ticket.visit_ended",
@@ -212,6 +214,10 @@ const EXTERNAL_EVENTS: ReadonlySet<DomainEvent["type"]> = new Set<DomainEvent["t
   "conversation.members_changed",
   "case.status_changed",
 ]);
+
+/** Whether an event may reach an external partner at all: an allowlisted kind, the guest-visible chat, a comment that is not internal. */
+export const externalEvent = (e: DomainEvent): boolean =>
+  EXTERNAL_EVENTS.has(e.type) && !(e.type === "message.received" && e.audience !== "everyone") && !(e.type === "ticket.comment" && e.internal);
 
 /** Events that carry nothing of a manager (ids of the platform's playbooks only): they reach everyone. */
 const PLATFORM_EVENTS: ReadonlySet<DomainEvent["type"]> = new Set((Object.keys(EVENT_SUBJECT) as DomainEvent["type"][]).filter((t) => EVENT_SUBJECT[t] === "platform"));
@@ -374,7 +380,7 @@ export class AccessService {
   /** Whether a domain event may reach a partner's person on /stream/ops (about their manager, or the platform's playbooks). */
   async eventVisible(partner: Partner, e: DomainEvent, seen: Map<string, string | undefined> = new Seen(), external?: string): Promise<boolean> {
     if (external) {
-      if (!EXTERNAL_EVENTS.has(e.type) || (e.type === "message.received" && e.audience !== "everyone") || (e.type === "ticket.comment" && e.internal)) return false;
+      if (!externalEvent(e)) return false;
       const ref = eventRef(e);
       return !!ref && (ref.kind === "ticket" || ref.kind === "case" || ref.kind === "conversation") && (await this.externalVisible(external, ref.kind, ref.id));
     }
