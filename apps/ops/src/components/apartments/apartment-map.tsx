@@ -31,12 +31,12 @@ export function ApartmentCityMap({ city, buildings, chosen, onChoose }: { city: 
     const p = street.project(lat, lng);
     return p ? { left: `${p.x}px`, top: `${p.y}px` } : { left: `${(f.x(lng) / f.width) * 100}%`, top: `${(f.y(lat) / f.height) * 100}%` };
   };
-  const streetMap = street.tileKey && street.index;
+  const streetMap = street.cityKey;
   return (
     <div className="amap relative min-w-0 flex-1 overflow-hidden rounded-[20px] border border-border bg-muted/40">
       {streetMap && (
         <Suspense fallback={null}>
-          <StreetMap key={street.tileKey} tileKey={street.tileKey!} index={street.index!} bounds={map.bounds} onView={street.onView} />
+          <StreetMap key={street.cityKey} cityKey={street.cityKey!} bounds={map.bounds} onView={street.onView} />
         </Suspense>
       )}
       {!streetMap && <svg viewBox={`0 0 ${f.width} ${f.height}`} preserveAspectRatio="xMidYMid slice" className="base absolute inset-0 size-full" aria-hidden="true">
@@ -98,7 +98,7 @@ export function ApartmentCityMap({ city, buildings, chosen, onChoose }: { city: 
           Urgent case, nobody has taken it
         </span>
       </div>
-      {/* The street map says its own credit (MapLibre's attribution: © OpenStreetMap contributors). */}
+      {/* The street map says its own credit (MapLibre's attribution, from the base map's style). */}
       {!streetMap && <span className="absolute right-3 bottom-2 text-sm text-muted-foreground">© OpenStreetMap · OpenFreeMap</span>}
     </div>
   );

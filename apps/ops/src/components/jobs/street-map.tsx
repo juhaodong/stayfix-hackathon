@@ -9,24 +9,24 @@ import { useEffect, useRef } from "react";
 import { IB } from "@/components/case-group/ui";
 
 import type { CityMap } from "./city-maps";
-import type { TileIndex } from "./street-index";
-import { streetStyle } from "./street-style";
+import { streetStyleUrl } from "./street-style";
 
 /**
- * The street map: OpenStreetMap vector tiles for the cities that have them, served
- * from this console's own `/tiles/` (`scripts/map-tiles.mjs` puts them there; never a tile service, a
- * key or the network at run time), drawn in Protomaps' grey style. A city without tiles keeps the drawn
- * map (`city-maps.ts`). The buildings and technicians stay the console's own markers, placed on top.
+ * The street map: OpenFreeMap's hosted vector base map (`street-style.ts`), light or dark with the
+ * console. The buildings and technicians stay the console's own markers, placed on top.
  */
 
 // MapLibre draws in a worker of its own module; Vite serves it as a file (and does not pre-bundle maplibre-gl).
 setWorkerUrl(workerUrl);
 
+/** How far past the city's frame the map may be moved, in degrees. */
+const ROAM = 0.15;
+
 /**
  * The map itself, filling its container. It opens on the city as the drawn map frames it (`bounds`),
- * can be moved within the city's tiles, and tells its owner when the view changes so the markers follow.
+ * can be moved a little around it, and tells its owner when the view changes so the markers follow.
  */
-export function StreetMap({ tileKey, index, bounds, onView }: { tileKey: string; index: TileIndex; bounds: CityMap["bounds"]; onView: (map: MapLibre) => void }) {
+export function StreetMap({ cityKey, bounds, onView }: { cityKey: string; bounds: CityMap["bounds"]; onView: (map: MapLibre) => void }) {
   const box = useRef<HTMLDivElement>(null);
   const map = useRef<MapLibre | null>(null);
   const { resolvedTheme } = useTheme();
@@ -36,14 +36,13 @@ export function StreetMap({ tileKey, index, bounds, onView }: { tileKey: string;
 
   useEffect(() => {
     if (!box.current) return;
-    const tiles = index.cities[tileKey]!;
     const m = new MapLibre({
       container: box.current,
-      style: streetStyle(window.location.origin, tileKey, index, dark),
+      style: streetStyleUrl(dark),
       bounds: [bounds.west, bounds.south, bounds.east, bounds.north],
-      maxBounds: [tiles.west, tiles.south, tiles.east, tiles.north],
-      minZoom: index.minZoom,
-      maxZoom: index.maxZoom + 2,
+      maxBounds: [bounds.west - ROAM, bounds.south - ROAM, bounds.east + ROAM, bounds.north + ROAM],
+      minZoom: 10,
+      maxZoom: 18,
       attributionControl: { compact: false },
       dragRotate: false,
       pitchWithRotate: false,
@@ -74,18 +73,18 @@ export function StreetMap({ tileKey, index, bounds, onView }: { tileKey: string;
     };
     // The map is made once per city; the theme swaps its style below.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [tileKey, index]);
+  }, [cityKey]);
 
   useEffect(() => {
-    map.current?.setStyle(streetStyle(window.location.origin, tileKey, index, dark));
-  }, [dark, tileKey, index]);
+    map.current?.setStyle(streetStyleUrl(dark));
+  }, [dark]);
 
   return (
     <>
       {/* MapLibre makes its container `position: relative`: the container fills a wrapper that is placed. */}
-      {/* The OpenStreetMap credit is a link as the console draws links: underlined. */}
+      {/* The base map's credit is a link as the console draws links: underlined. */}
       <div className="absolute inset-0 [&_.maplibregl-ctrl-attrib_a]:!underline [&_.maplibregl-ctrl-attrib_a]:underline-offset-[3px]">
-        <div ref={box} className="size-full" data-street-map={tileKey} />
+        <div ref={box} className="size-full" data-street-map={cityKey} />
       </div>
       <div className="absolute top-4 right-4 z-10 flex flex-col gap-2">
         <button type="button" aria-label="Zoom in" title="Zoom in" className={IB + " bg-background"} onClick={() => map.current?.zoomIn()}>
