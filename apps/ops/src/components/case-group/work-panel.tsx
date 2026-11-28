@@ -6,6 +6,7 @@ import { useState, type ReactNode } from "react";
 import { toast } from "sonner";
 
 import { CaseActions, Callout } from "@/components/case/fix-tab";
+import { TodoList } from "./todo-list";
 import { FixDialogs, type FixDialog } from "@/components/case/fix-dialogs";
 import { calloutKey, fixTop } from "@/components/case/lead-callout";
 import { isClosed } from "@/components/case/closed";
@@ -25,7 +26,6 @@ type Job = NonNullable<NonNullable<PanelCase["group"]>["jobs"]>[number];
 
 const toneOf = (p: JobPhaseView | undefined): StatusTone => (p?.tone === "attention" ? "attention" : p?.tone === "hold" ? "hold" : p?.tone === "done" ? "done" : "open");
 const phaseWord = (p: JobPhaseView | undefined, status: string) => (p ? (p.tone === "done" ? p.label.replace(/^✓\s*/, "") : p.label) : status);
-const RANK: Record<string, number> = { p1: 0, p2: 1, p3: 2, p4: 3 };
 
 function PhaseMark({ job }: { job: Job }) {
   return (
@@ -48,24 +48,28 @@ export function WorkPanel({ d, notes }: { d: PanelCase; notes?: ReactNode }) {
   const jobs = d.group?.jobs ?? [];
   const open = panel.job ? jobs.find((j) => j.ticketKey === panel.job || j.ticketId === panel.job) : undefined;
   if (open) return <JobDetail d={d} job={open} onBack={() => panel.openJob(undefined)} />;
-  return <WorkList d={d} jobs={jobs} notes={notes} />;
+  return <WorkList d={d} notes={notes} />;
 }
 
-function WorkList({ d, jobs, notes }: { d: PanelCase; jobs: Job[]; notes?: ReactNode }) {
-  const panel = usePanel();
+function WorkList({ d, notes }: { d: PanelCase; notes?: ReactNode }) {
   const [dialog, setDialog] = useState<FixDialog | null>(null);
   const closed = isClosed(d);
   const { lead } = fixTop(d, undefined);
   const decision = lead && lead.kind !== "unassigned" && lead.kind !== "nothing_needed" && lead.kind !== "suggestion" ? lead : undefined;
-  const suggestions = d.fix.callouts.filter((c) => c.kind === "suggestion");
-  const order = (a: Job, b: Job) => Number(a.status === "done") - Number(b.status === "done") || (RANK[a.priority ?? "p3"] ?? 2) - (RANK[b.priority ?? "p3"] ?? 2);
-  const ids = new Set(jobs.map((j) => j.ticketId));
-  const sorted = jobs
-    .filter((j) => !j.parentId || !ids.has(j.parentId))
-    .sort(order)
-    .flatMap((p) => [p, ...jobs.filter((c) => c.parentId === p.ticketId).sort(order)]);
+  // Suggested jobs stand in the to-do; Fixie's other suggestions (a move, a priority) here.
+  const suggestions = d.fix.callouts.filter((c) => c.kind === "suggestion" && c.suggestion.change.kind !== "create");
   return (
     <div className="flex flex-col gap-8 px-6 pt-4 pb-10">
+      <div className="flex flex-col gap-3">
+        <TodoList d={d} closed={closed} />
+        {!closed && <CaseActions d={d} onDialog={setDialog} withoutClose={decision?.kind === "guest_answered"} />}
+      </div>
+      {decision && (
+        <section className="flex flex-col gap-3">
+          <h3 className={GROUP_TITLE}>Your decision</h3>
+          <Callout c={decision} d={d} primary={false} />
+        </section>
+      )}
       {suggestions.length > 0 && (
         <section className="flex flex-col gap-3" aria-label="Fixie suggests">
           <h3 className={GROUP_TITLE}>Fixie suggests</h3>
@@ -75,42 +79,6 @@ function WorkList({ d, jobs, notes }: { d: PanelCase; jobs: Job[]; notes?: React
         </section>
       )}
       <Brief d={d} />
-      {decision && (
-        <section className="flex flex-col gap-3">
-          <h3 className={GROUP_TITLE}>Your decision</h3>
-          <Callout c={decision} d={d} primary={false} />
-        </section>
-      )}
-      <section className="flex flex-col gap-1">
-        <h3 className={GROUP_TITLE}>{jobs.length === 1 ? "Job" : "Jobs"}</h3>
-        {sorted.length === 0 && <p className="text-base text-muted-foreground">No job yet.</p>}
-        <ul className="m-0 flex list-none flex-col p-0">
-          {sorted.map((j) => (
-            <li key={j.ticketId}>
-              <button type="button" onClick={() => panel.openJob(j.ticketKey)} className={cn(ROW_OPENS, "flex items-start gap-3 py-3 text-left", j.parentId && ids.has(j.parentId) && "pl-12")}>
-                <DeptIcon job={j} className="mt-0.5" />
-                <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-                  <span className="font-medium">{j.title}</span>
-                  <span className="flex items-center gap-2 text-sm text-muted-foreground">
-                    <span className="min-w-0">{`${j.ticketKey} · ${j.assignee ?? "Nobody yet"}`}</span>
-                    {j.external && <External />}
-                  </span>
-                  {j.status === "blocked" && j.blockReason && <span className="text-sm text-muted-foreground">{j.blockReason}</span>}
-                </span>
-                <span className="flex shrink-0 items-center gap-2 self-center">
-                  <PhaseMark job={j} />
-                  <RowChevron />
-                </span>
-              </button>
-            </li>
-          ))}
-        </ul>
-        {!closed && (
-          <div className="mt-2">
-            <CaseActions d={d} onDialog={setDialog} withoutClose={decision?.kind === "guest_answered"} />
-          </div>
-        )}
-      </section>
       {notes && <div className="-mx-6">{notes}</div>}
       <FixDialogs open={dialog} d={d} onClose={() => setDialog(null)} />
     </div>
@@ -126,25 +94,10 @@ function Brief({ d }: { d: PanelCase }) {
   const { data: messages } = useQuery(messagesQuery(d.conversationId));
   const guest = d.card.origin === "guest" && d.card.guestName ? firstName(d.card.guestName) : null;
   const told = guest ? lastToGuest(messages) : undefined;
-  const waits = d.waitingFor ?? [];
   return (
-    <section className="flex flex-col gap-3" aria-label="Brief">
-      <h3 className="text-lg font-semibold">{d.card.title}</h3>
+    <section className="flex flex-col gap-3" aria-label="Stay">
+      <h3 className={GROUP_TITLE}>Stay</h3>
       <dl className="m-0 grid grid-cols-[104px_1fr] gap-x-3 gap-y-2 text-base">
-        <dt className="text-muted-foreground">Now</dt>
-        <dd className="m-0">{d.now ?? d.card.line}</dd>
-        {waits.length > 0 && (
-          <>
-            <dt className="text-muted-foreground">Waiting for</dt>
-            <dd className="m-0 flex flex-wrap gap-2">
-              {waits.map((w) => (
-                <Status key={w.label} tone={w.you ? "attention" : "open"} size="compact">
-                  {w.label}
-                </Status>
-              ))}
-            </dd>
-          </>
-        )}
         {guest && (
           <>
             <dt className="text-muted-foreground">{guest} knows</dt>
@@ -153,7 +106,7 @@ function Brief({ d }: { d: PanelCase }) {
         )}
         {d.subtitle && (
           <>
-            <dt className="text-muted-foreground">Stay</dt>
+            <dt className="text-muted-foreground">Dates</dt>
             <dd className="m-0 text-muted-foreground">{d.subtitle}</dd>
           </>
         )}
