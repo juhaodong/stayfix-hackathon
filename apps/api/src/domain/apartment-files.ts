@@ -1,5 +1,6 @@
 import { withoutPageMarks as withoutPageMarksOf } from "@stayfix/agents";
 import type * as C from "@stayfix/contracts";
+import { alphanumericOnly } from "@stayfix/contracts";
 
 /**
  * The pure parts of an apartment's files as Fixie's knowledge: reading a file's pages, taking
@@ -174,7 +175,9 @@ const AFTER_CODE_WORD =
  */
 export function scrubCodes(text: string, secrets: readonly string[]): string | null {
   const lower = text.toLowerCase();
-  if (secrets.some((s) => s.trim().length >= 3 && lower.includes(s.trim().toLowerCase()))) return null;
+  const flat = alphanumericOnly(text);
+  const carries = (s: string) => (s.trim().length >= 3 && lower.includes(s.trim().toLowerCase())) || (alphanumericOnly(s).length >= 4 && flat.includes(alphanumericOnly(s)));
+  if (secrets.some(carries)) return null;
   return text.replace(AFTER_CODE_WORD, (all, lead: string, rest: string) => lead + rest.replace(/[\p{L}\p{N}#*-]*\p{N}[\p{L}\p{N}#*-]*/gu, "[number removed]")).replace(/(?<![\d.,])\d{4,8}(?![\d.,]\d)/g, (n, at: number) => {
     const year = n.length === 4 && /^(19|20)\d\d$/.test(n);
     return year || NOT_A_CODE_AFTER.test(text.slice(at + n.length)) ? n : "[number removed]";
