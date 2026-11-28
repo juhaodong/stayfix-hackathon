@@ -123,12 +123,21 @@ const PERSONAL_PATTERNS: RegExp[] = [
   /\b\d{4,}\b/,
 ];
 
+const asWord = (text: string, term: string) => {
+  for (let at = text.indexOf(term); at >= 0; at = text.indexOf(term, at + 1)) {
+    const before = text[at - 1];
+    const after = text[at + term.length];
+    if (!(before && /[\p{L}\p{N}]/u.test(before)) && !(after && /[\p{L}\p{N}]/u.test(after))) return true;
+  }
+  return false;
+};
+
 const bare = (text: string) => text.normalize("NFKC").toLocaleLowerCase().replace(/[^\p{L}\p{N}]+/gu, "");
 
 export function containsPersonalData(query: string, privateTerms: readonly string[] = [], secrets: readonly string[] = []): boolean {
   if (PERSONAL_PATTERNS.some((p) => p.test(query))) return true;
   const lower = query.toLocaleLowerCase();
-  if (privateTerms.some((term) => term.trim().length >= 3 && lower.includes(term.trim().toLocaleLowerCase()))) return true;
+  if (privateTerms.some((term) => term.trim().length >= 3 && asWord(lower, term.trim().toLocaleLowerCase()))) return true;
   const flat = bare(query);
   return secrets.some((secret) => bare(secret).length > 0 && flat.includes(bare(secret)));
 }
