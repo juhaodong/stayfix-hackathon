@@ -64,9 +64,14 @@ export class GuestController {
     while (this.made.length && now - this.made[0]!.at > NEW_STAY_WINDOW_MS) this.made.shift();
     const by = req.ip ?? "unknown";
     if (this.made.length >= NEW_STAYS_IN_ALL || this.made.filter((m) => m.by === by).length >= NEW_STAYS_PER_CALLER) throw new UnprocessableEntityException("Too many new guests just now: try again in a few minutes");
-    const made = await this.newStays.create(input);
-    if (!made) throw new UnprocessableEntityException("No apartment is free tonight for a new guest");
-    this.made.push({ at: now, by });
+    // Counted before the work starts, so requests at the same moment cannot all pass; given back if it fails.
+    const slot = { at: now, by };
+    this.made.push(slot);
+    const made = await this.newStays.create(input).catch(() => null);
+    if (!made) {
+      this.made.splice(this.made.indexOf(slot), 1);
+      throw new UnprocessableEntityException("No new guest could be made just now: try again in a moment");
+    }
     return made;
   }
 }
