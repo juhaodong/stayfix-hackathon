@@ -100,7 +100,7 @@ export function useAlerts() {
 }
 
 function show(a: Alert, go: () => void) {
-  toast(a.title, { id: a.key, description: a.body, duration: 15_000, action: { label: "Open", onClick: go } });
+  toast(a.title, { id: a.key, description: a.body, duration: 8000, action: { label: "Open", onClick: go } });
   if (!supported() || Notification.permission !== "granted") return;
   try {
     // Shown outside the console (lock screen, notification centre): no guest name or words.
