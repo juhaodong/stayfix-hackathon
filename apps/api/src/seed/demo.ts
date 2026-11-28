@@ -38,10 +38,7 @@ export const DEMO = {
 
 /** The situation the story scene tells live: its replay is not restored there. */
 export const STORY_SITUATION = "S01";
-/**
- * Not restored in the story scene: the story's own situation, and S12 (a past guest's refund on
- * the same apartment, Lindenhof Loft 31), so the apartment is clean on camera.
- */
+/** Not restored in the story scene: the story's own situation, and S12 (a past guest's refund on the same apartment, Lindenhof Loft 31). */
 export const STORY_SKIPS = [STORY_SITUATION, "S12"] as const;
 
 export async function seedDemo({ orm, settle, story = false, replays }: DemoDeps) {
