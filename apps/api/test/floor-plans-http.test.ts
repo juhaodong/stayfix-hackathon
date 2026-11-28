@@ -92,6 +92,10 @@ beforeAll(async () => {
   await createTeam(em, { manager: "m_partner", id: "t_partner_wien", kind: "property_management", name: "Partner Homes Wien", city: "Wien", people: [{ id: "petra", name: "Petra Brandl" }], leadId: "petra" });
   await em.flush();
   await em.nativeUpdate(UnitSchema, { idReference: PARTNER_APT }, { manager: "m_partner" });
+  // The apartments this file starts without a plan of their own: the seed draws one for every apartment.
+  const bare = await em.find(FloorPlanSchema, { unit: { idReference: { $in: [SAME_BUILDING, ELSEWHERE, PARTNER_APT] } } }, { fields: ["id"] });
+  await em.nativeDelete(PlanMarkerSchema, { floor: { $in: bare.map((f) => f.id) } });
+  await em.nativeDelete(FloorPlanSchema, { id: { $in: bare.map((f) => f.id) } });
   class TestApp {}
   Module({
     imports: [MikroOrmModule.forRoot({ ...config, clientUrl: orm.config.get("clientUrl") }), EventEmitterModule.forRoot({ wildcard: true, delimiter: "." }), DomainModule, AccessModule, ReadModule],
@@ -352,7 +356,7 @@ describe("a partner's person", () => {
       ["GET", `/cases/${c.id}/plan`],
     ];
     for (const [method, path, body] of routes) expect([method, path, (await call(method, path, PETRA, body)).status]).toEqual([method, path, 404]);
-    expect(await orm.em.fork().count(FloorPlanSchema, {})).toBe(10);
+    expect(await orm.em.fork().count(FloorPlanSchema, {})).toBe(16);
   });
 
   it("a building's shared floor is every manager's with an apartment there: Petra edits the courtyard once her manager runs one", async () => {

@@ -1,854 +1,4249 @@
 [
- {
-  "id": "fpl-a80ad1790001",
-  "unitId": "unt-a80ad179fd0b",
-  "buildingId": null,
-  "name": "Apartment · 3rd floor",
-  "order": 0,
-  "by": "Lena Hartmann",
-  "shapes": {
-   "size": [
-    9,
-    6
-   ],
-   "walls": [
-    {
-     "id": "w_n",
-     "from": [
-      -0.12,
-      -0.12
-     ],
-     "to": [
-      9.12,
-      -0.12
-     ],
-     "thick": 0.24,
-     "outer": true
+  {
+    "id": "fpl-a80ad1790001",
+    "unitId": "unt-a80ad179fd0b",
+    "buildingId": null,
+    "name": "Apartment · 3rd floor",
+    "order": 0,
+    "by": "Lena Hartmann",
+    "shapes": {
+      "size": [
+        9,
+        6
+      ],
+      "walls": [
+        {
+          "id": "w_n",
+          "from": [
+            -0.12,
+            -0.12
+          ],
+          "to": [
+            9.12,
+            -0.12
+          ],
+          "thick": 0.24,
+          "outer": true
+        },
+        {
+          "id": "w_e",
+          "from": [
+            9.12,
+            -0.12
+          ],
+          "to": [
+            9.12,
+            6.12
+          ],
+          "thick": 0.24,
+          "outer": true
+        },
+        {
+          "id": "w_s",
+          "from": [
+            -0.12,
+            6.12
+          ],
+          "to": [
+            9.12,
+            6.12
+          ],
+          "thick": 0.24,
+          "outer": true
+        },
+        {
+          "id": "w_w",
+          "from": [
+            -0.12,
+            -0.12
+          ],
+          "to": [
+            -0.12,
+            6.12
+          ],
+          "thick": 0.24,
+          "outer": true
+        },
+        {
+          "id": "w1",
+          "from": [
+            4.5,
+            -0.12
+          ],
+          "to": [
+            4.5,
+            3.5
+          ],
+          "thick": 0.1
+        },
+        {
+          "id": "w2",
+          "from": [
+            -0.12,
+            3.5
+          ],
+          "to": [
+            9.12,
+            3.5
+          ],
+          "thick": 0.1
+        },
+        {
+          "id": "w3",
+          "from": [
+            3,
+            3.5
+          ],
+          "to": [
+            3,
+            6.12
+          ],
+          "thick": 0.1
+        },
+        {
+          "id": "w4",
+          "from": [
+            5.5,
+            3.5
+          ],
+          "to": [
+            5.5,
+            6.12
+          ],
+          "thick": 0.1
+        }
+      ],
+      "openings": [
+        {
+          "id": "d_in",
+          "type": "door",
+          "wall": "w_s",
+          "at": 3.87,
+          "len": 0.9,
+          "hinge": "end",
+          "opens": "left",
+          "entrance": true,
+          "name": "Front door"
+        },
+        {
+          "id": "d_liv",
+          "type": "door",
+          "wall": "w2",
+          "at": 3.57,
+          "len": 0.8,
+          "hinge": "start",
+          "opens": "left"
+        },
+        {
+          "id": "d_bd1",
+          "type": "door",
+          "wall": "w2",
+          "at": 4.72,
+          "len": 0.8,
+          "hinge": "end",
+          "opens": "left"
+        },
+        {
+          "id": "d_bath",
+          "type": "door",
+          "wall": "w3",
+          "at": 0.5,
+          "len": 0.8,
+          "hinge": "start",
+          "opens": "right"
+        },
+        {
+          "id": "d_bd2",
+          "type": "door",
+          "wall": "w4",
+          "at": 0.5,
+          "len": 0.8,
+          "hinge": "start",
+          "opens": "left"
+        },
+        {
+          "id": "win_5",
+          "type": "window",
+          "wall": "w_n",
+          "at": 0.92,
+          "len": 1.5
+        },
+        {
+          "id": "win_6",
+          "type": "window",
+          "wall": "w_n",
+          "at": 3.02,
+          "len": 1.2
+        },
+        {
+          "id": "win_7",
+          "type": "window",
+          "wall": "w_w",
+          "at": 1.32,
+          "len": 1.3
+        },
+        {
+          "id": "win_8",
+          "type": "window",
+          "wall": "w_n",
+          "at": 5.52,
+          "len": 1.4
+        },
+        {
+          "id": "win_9",
+          "type": "window",
+          "wall": "w_n",
+          "at": 7.42,
+          "len": 1.2
+        },
+        {
+          "id": "win_10",
+          "type": "window",
+          "wall": "w_w",
+          "at": 4.42,
+          "len": 0.8
+        },
+        {
+          "id": "win_11",
+          "type": "window",
+          "wall": "w_e",
+          "at": 4.22,
+          "len": 1.2
+        }
+      ],
+      "rooms": [
+        {
+          "id": "liv",
+          "name": "Living room with kitchen",
+          "label": [
+            2.95,
+            3.2
+          ]
+        },
+        {
+          "id": "bd1",
+          "name": "Bedroom",
+          "label": [
+            6.0,
+            2.7
+          ]
+        },
+        {
+          "id": "bath",
+          "name": "Bathroom",
+          "label": [
+            1.55,
+            4.85
+          ]
+        },
+        {
+          "id": "hall",
+          "name": "Hallway",
+          "label": [
+            4.3,
+            4.75
+          ]
+        },
+        {
+          "id": "bd2",
+          "name": "Gallery",
+          "label": [
+            7.3,
+            3.85
+          ]
+        }
+      ],
+      "furniture": [
+        {
+          "id": "f_cup",
+          "type": "cupboard",
+          "name": "Tall cupboard",
+          "x": 0,
+          "y": 0,
+          "w": 0.6,
+          "h": 0.6,
+          "rot": 0
+        },
+        {
+          "id": "f_ctr",
+          "type": "counter",
+          "name": "Kitchen counter",
+          "x": 0.6,
+          "y": 0,
+          "w": 1.8,
+          "h": 0.6,
+          "rot": 0
+        },
+        {
+          "id": "f_sink",
+          "type": "sink",
+          "name": "Sink",
+          "x": 0.72,
+          "y": 0.05,
+          "w": 0.66,
+          "h": 0.5,
+          "rot": 0
+        },
+        {
+          "id": "f_hob",
+          "type": "hob",
+          "name": "Hob",
+          "x": 1.65,
+          "y": 0.05,
+          "w": 0.6,
+          "h": 0.5,
+          "rot": 0
+        },
+        {
+          "id": "f_fridge",
+          "type": "fridge",
+          "name": "Fridge",
+          "x": 2.4,
+          "y": 0,
+          "w": 0.6,
+          "h": 0.65,
+          "rot": 0
+        },
+        {
+          "id": "f_table",
+          "type": "table",
+          "name": "Dining table",
+          "x": 0.5,
+          "y": 1.45,
+          "w": 1.6,
+          "h": 1.4,
+          "rot": 0
+        },
+        {
+          "id": "f_sofa",
+          "type": "sofa",
+          "name": "Sofa",
+          "x": 3.55,
+          "y": 0.55,
+          "w": 0.9,
+          "h": 2.1,
+          "rot": 90
+        },
+        {
+          "id": "f_wr1",
+          "type": "wardrobe",
+          "name": "Wardrobe",
+          "x": 4.55,
+          "y": 0.25,
+          "w": 0.6,
+          "h": 1.8,
+          "rot": 270
+        },
+        {
+          "id": "f_desk",
+          "type": "desk",
+          "name": "Stairs to the gallery",
+          "x": 5.5,
+          "y": 0,
+          "w": 1.2,
+          "h": 0.95,
+          "rot": 0
+        },
+        {
+          "id": "f_bed1",
+          "type": "bed2",
+          "name": "Double bed",
+          "x": 7.0,
+          "y": 0.9,
+          "w": 2.0,
+          "h": 1.6,
+          "rot": 90
+        },
+        {
+          "id": "f_basin",
+          "type": "basin",
+          "name": "Washbasin",
+          "x": 0.25,
+          "y": 3.55,
+          "w": 0.6,
+          "h": 0.48,
+          "rot": 0
+        },
+        {
+          "id": "f_wc",
+          "type": "wc",
+          "name": "WC",
+          "x": 1.15,
+          "y": 3.55,
+          "w": 0.45,
+          "h": 0.7,
+          "rot": 0
+        },
+        {
+          "id": "f_bath",
+          "type": "bath",
+          "name": "Bath",
+          "x": 0,
+          "y": 5.25,
+          "w": 1.75,
+          "h": 0.75,
+          "rot": 0
+        },
+        {
+          "id": "f_wash",
+          "type": "washer",
+          "name": "Towel shelf",
+          "x": 2.35,
+          "y": 5.35,
+          "w": 0.6,
+          "h": 0.6,
+          "rot": 0
+        },
+        {
+          "id": "f_hcab",
+          "type": "cabinet",
+          "name": "Hallway cupboard",
+          "x": 3.05,
+          "y": 5.0,
+          "w": 0.45,
+          "h": 0.95,
+          "rot": 270
+        },
+        {
+          "id": "f_shoe",
+          "type": "cabinet",
+          "name": "Shoe cabinet",
+          "x": 4.8,
+          "y": 5.62,
+          "w": 0.65,
+          "h": 0.38,
+          "rot": 180
+        },
+        {
+          "id": "f_bed2",
+          "type": "bed2",
+          "name": "Double bed",
+          "x": 6.6,
+          "y": 4.0,
+          "w": 1.4,
+          "h": 2.0,
+          "rot": 180
+        },
+        {
+          "id": "f_wr2",
+          "type": "wardrobe",
+          "name": "Wardrobe",
+          "x": 8.1,
+          "y": 3.55,
+          "w": 0.9,
+          "h": 0.55,
+          "rot": 0
+        },
+        {
+          "id": "f_rad",
+          "type": "radiator",
+          "name": "Radiator",
+          "x": 8.85,
+          "y": 4.1,
+          "w": 0.15,
+          "h": 1.2,
+          "rot": 90
+        }
+      ]
     },
-    {
-     "id": "w_e",
-     "from": [
-      9.12,
-      -0.12
-     ],
-     "to": [
-      9.12,
-      6.12
-     ],
-     "thick": 0.24,
-     "outer": true
-    },
-    {
-     "id": "w_s",
-     "from": [
-      -0.12,
-      6.12
-     ],
-     "to": [
-      9.12,
-      6.12
-     ],
-     "thick": 0.24,
-     "outer": true
-    },
-    {
-     "id": "w_w",
-     "from": [
-      -0.12,
-      -0.12
-     ],
-     "to": [
-      -0.12,
-      6.12
-     ],
-     "thick": 0.24,
-     "outer": true
-    },
-    {
-     "id": "w1",
-     "from": [
-      4.5,
-      -0.12
-     ],
-     "to": [
-      4.5,
-      3.5
-     ],
-     "thick": 0.1
-    },
-    {
-     "id": "w2",
-     "from": [
-      -0.12,
-      3.5
-     ],
-     "to": [
-      9.12,
-      3.5
-     ],
-     "thick": 0.1
-    },
-    {
-     "id": "w3",
-     "from": [
-      3,
-      3.5
-     ],
-     "to": [
-      3,
-      6.12
-     ],
-     "thick": 0.1
-    },
-    {
-     "id": "w4",
-     "from": [
-      5.5,
-      3.5
-     ],
-     "to": [
-      5.5,
-      6.12
-     ],
-     "thick": 0.1
-    }
-   ],
-   "openings": [
-    {
-     "id": "d_in",
-     "type": "door",
-     "wall": "w_s",
-     "at": 3.87,
-     "len": 0.9,
-     "hinge": "end",
-     "opens": "left",
-     "entrance": true,
-     "name": "Front door"
-    },
-    {
-     "id": "d_liv",
-     "type": "door",
-     "wall": "w2",
-     "at": 3.57,
-     "len": 0.8,
-     "hinge": "start",
-     "opens": "left"
-    },
-    {
-     "id": "d_bd1",
-     "type": "door",
-     "wall": "w2",
-     "at": 4.72,
-     "len": 0.8,
-     "hinge": "end",
-     "opens": "left"
-    },
-    {
-     "id": "d_bath",
-     "type": "door",
-     "wall": "w3",
-     "at": 0.5,
-     "len": 0.8,
-     "hinge": "start",
-     "opens": "right"
-    },
-    {
-     "id": "d_bd2",
-     "type": "door",
-     "wall": "w4",
-     "at": 0.5,
-     "len": 0.8,
-     "hinge": "start",
-     "opens": "left"
-    },
-    {
-     "id": "win_5",
-     "type": "window",
-     "wall": "w_n",
-     "at": 0.92,
-     "len": 1.5
-    },
-    {
-     "id": "win_6",
-     "type": "window",
-     "wall": "w_n",
-     "at": 3.02,
-     "len": 1.2
-    },
-    {
-     "id": "win_7",
-     "type": "window",
-     "wall": "w_w",
-     "at": 1.32,
-     "len": 1.3
-    },
-    {
-     "id": "win_8",
-     "type": "window",
-     "wall": "w_n",
-     "at": 5.52,
-     "len": 1.4
-    },
-    {
-     "id": "win_9",
-     "type": "window",
-     "wall": "w_n",
-     "at": 7.42,
-     "len": 1.2
-    },
-    {
-     "id": "win_10",
-     "type": "window",
-     "wall": "w_w",
-     "at": 4.42,
-     "len": 0.8
-    },
-    {
-     "id": "win_11",
-     "type": "window",
-     "wall": "w_e",
-     "at": 4.22,
-     "len": 1.2
-    }
-   ],
-   "rooms": [
-    {
-     "id": "liv",
-     "name": "Living room with kitchen",
-     "label": [
-      2.95,
-      3.2
-     ]
-    },
-    {
-     "id": "bd1",
-     "name": "Bedroom",
-     "label": [
-      6.0,
-      2.7
-     ]
-    },
-    {
-     "id": "bath",
-     "name": "Bathroom",
-     "label": [
-      1.55,
-      4.85
-     ]
-    },
-    {
-     "id": "hall",
-     "name": "Hallway",
-     "label": [
-      4.3,
-      4.75
-     ]
-    },
-    {
-     "id": "bd2",
-     "name": "Gallery",
-     "label": [
-      7.3,
-      3.85
-     ]
-    }
-   ],
-   "furniture": [
-    {
-     "id": "f_cup",
-     "type": "cupboard",
-     "name": "Tall cupboard",
-     "x": 0,
-     "y": 0,
-     "w": 0.6,
-     "h": 0.6,
-     "rot": 0
-    },
-    {
-     "id": "f_ctr",
-     "type": "counter",
-     "name": "Kitchen counter",
-     "x": 0.6,
-     "y": 0,
-     "w": 1.8,
-     "h": 0.6,
-     "rot": 0
-    },
-    {
-     "id": "f_sink",
-     "type": "sink",
-     "name": "Sink",
-     "x": 0.72,
-     "y": 0.05,
-     "w": 0.66,
-     "h": 0.5,
-     "rot": 0
-    },
-    {
-     "id": "f_hob",
-     "type": "hob",
-     "name": "Hob",
-     "x": 1.65,
-     "y": 0.05,
-     "w": 0.6,
-     "h": 0.5,
-     "rot": 0
-    },
-    {
-     "id": "f_fridge",
-     "type": "fridge",
-     "name": "Fridge",
-     "x": 2.4,
-     "y": 0,
-     "w": 0.6,
-     "h": 0.65,
-     "rot": 0
-    },
-    {
-     "id": "f_table",
-     "type": "table",
-     "name": "Dining table",
-     "x": 0.5,
-     "y": 1.45,
-     "w": 1.6,
-     "h": 1.4,
-     "rot": 0
-    },
-    {
-     "id": "f_sofa",
-     "type": "sofa",
-     "name": "Sofa",
-     "x": 3.55,
-     "y": 0.55,
-     "w": 0.9,
-     "h": 2.1,
-     "rot": 90
-    },
-    {
-     "id": "f_wr1",
-     "type": "wardrobe",
-     "name": "Wardrobe",
-     "x": 4.55,
-     "y": 0.25,
-     "w": 0.6,
-     "h": 1.8,
-     "rot": 270
-    },
-    {
-     "id": "f_desk",
-     "type": "desk",
-     "name": "Stairs to the gallery",
-     "x": 5.5,
-     "y": 0,
-     "w": 1.2,
-     "h": 0.95,
-     "rot": 0
-    },
-    {
-     "id": "f_bed1",
-     "type": "bed2",
-     "name": "Double bed",
-     "x": 7.0,
-     "y": 0.9,
-     "w": 2.0,
-     "h": 1.6,
-     "rot": 90
-    },
-    {
-     "id": "f_basin",
-     "type": "basin",
-     "name": "Washbasin",
-     "x": 0.25,
-     "y": 3.55,
-     "w": 0.6,
-     "h": 0.48,
-     "rot": 0
-    },
-    {
-     "id": "f_wc",
-     "type": "wc",
-     "name": "WC",
-     "x": 1.15,
-     "y": 3.55,
-     "w": 0.45,
-     "h": 0.7,
-     "rot": 0
-    },
-    {
-     "id": "f_bath",
-     "type": "bath",
-     "name": "Bath",
-     "x": 0,
-     "y": 5.25,
-     "w": 1.75,
-     "h": 0.75,
-     "rot": 0
-    },
-    {
-     "id": "f_wash",
-     "type": "washer",
-     "name": "Towel shelf",
-     "x": 2.35,
-     "y": 5.35,
-     "w": 0.6,
-     "h": 0.6,
-     "rot": 0
-    },
-    {
-     "id": "f_hcab",
-     "type": "cabinet",
-     "name": "Hallway cupboard",
-     "x": 3.05,
-     "y": 5.0,
-     "w": 0.45,
-     "h": 0.95,
-     "rot": 270
-    },
-    {
-     "id": "f_shoe",
-     "type": "cabinet",
-     "name": "Shoe cabinet",
-     "x": 4.8,
-     "y": 5.62,
-     "w": 0.65,
-     "h": 0.38,
-     "rot": 180
-    },
-    {
-     "id": "f_bed2",
-     "type": "bed2",
-     "name": "Double bed",
-     "x": 6.6,
-     "y": 4.0,
-     "w": 1.4,
-     "h": 2.0,
-     "rot": 180
-    },
-    {
-     "id": "f_wr2",
-     "type": "wardrobe",
-     "name": "Wardrobe",
-     "x": 8.1,
-     "y": 3.55,
-     "w": 0.9,
-     "h": 0.55,
-     "rot": 0
-    },
-    {
-     "id": "f_rad",
-     "type": "radiator",
-     "name": "Radiator",
-     "x": 8.85,
-     "y": 4.1,
-     "w": 0.15,
-     "h": 1.2,
-     "rot": 90
-    }
-   ]
+    "markers": [
+      {
+        "id": "pmk-a80ad1790000",
+        "kind": "fuse_box",
+        "name": "Fuse box",
+        "x": 5.12,
+        "y": 5.3,
+        "anchor": {
+          "furnitureId": "f_shoe",
+          "rel": "above"
+        },
+        "note": "Next to the entrance, white cover. Switches up = on.",
+        "applianceKind": null,
+        "visibility": "everyone",
+        "aliases": []
+      },
+      {
+        "id": "pmk-a80ad1790001",
+        "kind": "router",
+        "name": "Wi-Fi router",
+        "x": 3.28,
+        "y": 5.2,
+        "anchor": {
+          "furnitureId": "f_hcab",
+          "rel": "on"
+        },
+        "note": "FRITZ!Box on the floor. Unplug it for 10 seconds to restart it.",
+        "applianceKind": "router",
+        "visibility": "everyone",
+        "aliases": [
+          "fritz box"
+        ]
+      },
+      {
+        "id": "pmk-a80ad1790002",
+        "kind": "spare_key",
+        "name": "Spare key",
+        "x": 3.28,
+        "y": 5.75,
+        "anchor": {
+          "furnitureId": "f_hcab",
+          "rel": "in"
+        },
+        "note": "Locked drawer, top.",
+        "applianceKind": null,
+        "visibility": "team",
+        "aliases": []
+      },
+      {
+        "id": "pmk-a80ad1790003",
+        "kind": "fire_extinguisher",
+        "name": "Fire extinguisher",
+        "x": 3.64,
+        "y": 5.75,
+        "anchor": null,
+        "note": "On the floor.",
+        "applianceKind": null,
+        "visibility": "everyone",
+        "aliases": []
+      },
+      {
+        "id": "pmk-a80ad1790004",
+        "kind": "boiler",
+        "name": "Gas boiler",
+        "x": 0.4,
+        "y": 3.75,
+        "anchor": {
+          "furnitureId": "f_basin",
+          "rel": "next to"
+        },
+        "note": "Vaillant ecoTEC on the wall. F.28 means it did not ignite: hold the round button with the flame for 3 seconds once.",
+        "applianceKind": "boiler",
+        "visibility": "everyone",
+        "aliases": [
+          "Gastherme",
+          "Therme",
+          "boiler"
+        ]
+      },
+      {
+        "id": "pmk-a80ad1790005",
+        "kind": "first_aid",
+        "name": "First aid kit",
+        "x": 1.05,
+        "y": 0.4,
+        "anchor": {
+          "furnitureId": "f_sink",
+          "rel": "under"
+        },
+        "note": "Kitchen, the drawer under the sink.",
+        "applianceKind": null,
+        "visibility": "everyone",
+        "aliases": []
+      },
+      {
+        "id": "pmk-a80ad1790006",
+        "kind": "water_main",
+        "name": "Water valve",
+        "x": 0.55,
+        "y": 3.85,
+        "anchor": {
+          "furnitureId": "f_basin",
+          "rel": "under"
+        },
+        "note": "Under the washbasin, red handle. Turn it clockwise to close it.",
+        "applianceKind": "water_main",
+        "visibility": "everyone",
+        "aliases": []
+      },
+      {
+        "id": "pmk-a80ad1790007",
+        "kind": "heating",
+        "name": "Electric heater",
+        "x": 3.28,
+        "y": 5.6,
+        "anchor": {
+          "furnitureId": "f_hcab",
+          "rel": "in"
+        },
+        "note": "One Rowenta heater, for the living room.",
+        "applianceKind": "heating",
+        "visibility": "team",
+        "aliases": [
+          "heater",
+          "Heizlüfter"
+        ]
+      },
+      {
+        "id": "pmk-a80ad1790008",
+        "kind": "other",
+        "name": "Travel cot",
+        "x": 3.5,
+        "y": 5.6,
+        "anchor": {
+          "furnitureId": "f_hcab",
+          "rel": "in"
+        },
+        "note": "Folded, next to the heater.",
+        "applianceKind": null,
+        "visibility": "everyone",
+        "aliases": [
+          "cot",
+          "baby bed",
+          "Reisebett"
+        ]
+      }
+    ]
   },
-  "markers": [
-   {
-    "id": "pmk-a80ad1790000",
-    "kind": "fuse_box",
-    "name": "Fuse box",
-    "x": 5.12,
-    "y": 5.3,
-    "anchor": {
-     "furnitureId": "f_shoe",
-     "rel": "above"
+  {
+    "id": "fpl-650cdd7b0001",
+    "unitId": null,
+    "buildingId": "bld-650cdd7b0c00",
+    "name": "Courtyard · Lindenhof",
+    "order": 1,
+    "by": "Lena Hartmann",
+    "shapes": {
+      "size": [
+        9,
+        6
+      ],
+      "walls": [
+        {
+          "id": "w_n",
+          "from": [
+            -0.12,
+            -0.12
+          ],
+          "to": [
+            9.12,
+            -0.12
+          ],
+          "thick": 0.24,
+          "outer": true
+        },
+        {
+          "id": "w_e",
+          "from": [
+            9.12,
+            -0.12
+          ],
+          "to": [
+            9.12,
+            6.12
+          ],
+          "thick": 0.24,
+          "outer": true
+        },
+        {
+          "id": "w_s",
+          "from": [
+            -0.12,
+            6.12
+          ],
+          "to": [
+            9.12,
+            6.12
+          ],
+          "thick": 0.24,
+          "outer": true
+        },
+        {
+          "id": "w_w",
+          "from": [
+            -0.12,
+            -0.12
+          ],
+          "to": [
+            -0.12,
+            6.12
+          ],
+          "thick": 0.24,
+          "outer": true
+        },
+        {
+          "id": "y1",
+          "from": [
+            6,
+            -0.12
+          ],
+          "to": [
+            6,
+            6.12
+          ],
+          "thick": 0.1
+        },
+        {
+          "id": "y2",
+          "from": [
+            6,
+            2.5
+          ],
+          "to": [
+            9.12,
+            2.5
+          ],
+          "thick": 0.1
+        },
+        {
+          "id": "y3",
+          "from": [
+            6,
+            4
+          ],
+          "to": [
+            9.12,
+            4
+          ],
+          "thick": 0.1
+        }
+      ],
+      "openings": [
+        {
+          "id": "y_arch",
+          "type": "opening",
+          "wall": "w_s",
+          "at": 2.52,
+          "len": 1.2,
+          "entrance": true,
+          "name": "Courtyard gate"
+        },
+        {
+          "id": "y_stb",
+          "type": "door",
+          "wall": "y1",
+          "at": 0.92,
+          "len": 1,
+          "hinge": "start",
+          "opens": "left"
+        },
+        {
+          "id": "y_bk",
+          "type": "door",
+          "wall": "y1",
+          "at": 2.92,
+          "len": 0.9,
+          "hinge": "start",
+          "opens": "left"
+        },
+        {
+          "id": "y_cl",
+          "type": "door",
+          "wall": "y1",
+          "at": 4.62,
+          "len": 0.9,
+          "hinge": "start",
+          "opens": "left"
+        }
+      ],
+      "rooms": [
+        {
+          "id": "cy",
+          "name": "Courtyard",
+          "label": [
+            3,
+            3.4
+          ]
+        },
+        {
+          "id": "stb",
+          "name": "Back building staircase",
+          "label": [
+            7.5,
+            1.4
+          ]
+        },
+        {
+          "id": "bk",
+          "name": "Bike room",
+          "label": [
+            7.5,
+            3.35
+          ]
+        },
+        {
+          "id": "cl",
+          "name": "Cellar",
+          "label": [
+            7.5,
+            5.1
+          ]
+        }
+      ],
+      "furniture": [
+        {
+          "id": "f_bins",
+          "type": "bins",
+          "name": "Bins",
+          "x": 4.2,
+          "y": 0.3,
+          "w": 1.6,
+          "h": 0.7,
+          "rot": 0
+        },
+        {
+          "id": "f_racks",
+          "type": "racks",
+          "name": "Bike racks",
+          "x": 6.6,
+          "y": 2.6,
+          "w": 2.2,
+          "h": 0.5,
+          "rot": 0
+        }
+      ]
     },
-    "note": "Next to the entrance, white cover. Switches up = on.",
-    "applianceKind": null,
-    "visibility": "everyone",
-    "aliases": []
-   },
-   {
-    "id": "pmk-a80ad1790001",
-    "kind": "router",
-    "name": "Wi-Fi router",
-    "x": 3.28,
-    "y": 5.2,
-    "anchor": {
-     "furnitureId": "f_hcab",
-     "rel": "on"
-    },
-    "note": "FRITZ!Box on the floor. Unplug it for 10 seconds to restart it.",
-    "applianceKind": "router",
-    "visibility": "everyone",
-    "aliases": [
-     "fritz box"
+    "markers": [
+      {
+        "id": "pmk-650cdd7b0000",
+        "kind": "bins",
+        "name": "Bins",
+        "x": 5.0,
+        "y": 1.45,
+        "anchor": {
+          "furnitureId": "f_bins",
+          "rel": "next to"
+        },
+        "note": "Yellow is for packaging, brown for food, grey for the rest.",
+        "applianceKind": null,
+        "visibility": "everyone",
+        "aliases": []
+      },
+      {
+        "id": "pmk-650cdd7b0001",
+        "kind": "other",
+        "name": "Bike room",
+        "x": 7.6,
+        "y": 3.6,
+        "anchor": null,
+        "note": "Left side of the courtyard.",
+        "applianceKind": null,
+        "visibility": "everyone",
+        "aliases": [
+          "bikes",
+          "bicycle"
+        ]
+      },
+      {
+        "id": "pmk-650cdd7b0002",
+        "kind": "water_main",
+        "name": "Main water valve (building)",
+        "x": 8.4,
+        "y": 5.5,
+        "anchor": null,
+        "note": "In the cellar, locked. The building management has the key.",
+        "applianceKind": null,
+        "visibility": "team",
+        "aliases": []
+      },
+      {
+        "id": "pmk-650cdd7b0003",
+        "kind": "keybox",
+        "name": "Backup key box",
+        "x": 7.4,
+        "y": 3.9,
+        "anchor": null,
+        "note": "Only when the keypad does not work. Ask the team.",
+        "applianceKind": null,
+        "visibility": "team",
+        "aliases": [
+          "key box",
+          "Schlüsselbox"
+        ]
+      }
     ]
-   },
-   {
-    "id": "pmk-a80ad1790002",
-    "kind": "spare_key",
-    "name": "Spare key",
-    "x": 3.28,
-    "y": 5.75,
-    "anchor": {
-     "furnitureId": "f_hcab",
-     "rel": "in"
-    },
-    "note": "Locked drawer, top.",
-    "applianceKind": null,
-    "visibility": "team",
-    "aliases": []
-   },
-   {
-    "id": "pmk-a80ad1790003",
-    "kind": "fire_extinguisher",
-    "name": "Fire extinguisher",
-    "x": 3.64,
-    "y": 5.75,
-    "anchor": null,
-    "note": "On the floor.",
-    "applianceKind": null,
-    "visibility": "everyone",
-    "aliases": []
-   },
-   {
-    "id": "pmk-a80ad1790004",
-    "kind": "boiler",
-    "name": "Gas boiler",
-    "x": 0.4,
-    "y": 3.75,
-    "anchor": {
-     "furnitureId": "f_basin",
-     "rel": "next to"
-    },
-    "note": "Vaillant ecoTEC on the wall. F.28 means it did not ignite: hold the round button with the flame for 3 seconds once.",
-    "applianceKind": "boiler",
-    "visibility": "everyone",
-    "aliases": [
-     "Gastherme",
-     "Therme",
-     "boiler"
-    ]
-   },
-   {
-    "id": "pmk-a80ad1790005",
-    "kind": "first_aid",
-    "name": "First aid kit",
-    "x": 1.05,
-    "y": 0.4,
-    "anchor": {
-     "furnitureId": "f_sink",
-     "rel": "under"
-    },
-    "note": "Kitchen, the drawer under the sink.",
-    "applianceKind": null,
-    "visibility": "everyone",
-    "aliases": []
-   },
-   {
-    "id": "pmk-a80ad1790006",
-    "kind": "water_main",
-    "name": "Water valve",
-    "x": 0.55,
-    "y": 3.85,
-    "anchor": {
-     "furnitureId": "f_basin",
-     "rel": "under"
-    },
-    "note": "Under the washbasin, red handle. Turn it clockwise to close it.",
-    "applianceKind": "water_main",
-    "visibility": "everyone",
-    "aliases": []
-   },
-   {
-    "id": "pmk-a80ad1790007",
-    "kind": "heating",
-    "name": "Electric heater",
-    "x": 3.28,
-    "y": 5.6,
-    "anchor": {
-     "furnitureId": "f_hcab",
-     "rel": "in"
-    },
-    "note": "One Rowenta heater, for the living room.",
-    "applianceKind": "heating",
-    "visibility": "team",
-    "aliases": [
-     "heater",
-     "Heizlüfter"
-    ]
-   },
-   {
-    "id": "pmk-a80ad1790008",
-    "kind": "other",
-    "name": "Travel cot",
-    "x": 3.5,
-    "y": 5.6,
-    "anchor": {
-     "furnitureId": "f_hcab",
-     "rel": "in"
-    },
-    "note": "Folded, next to the heater.",
-    "applianceKind": null,
-    "visibility": "everyone",
-    "aliases": [
-     "cot",
-     "baby bed",
-     "Reisebett"
-    ]
-   }
-  ]
- },
- {
-  "id": "fpl-650cdd7b0001",
-  "unitId": null,
-  "buildingId": "bld-650cdd7b0c00",
-  "name": "Courtyard · Lindenhof",
-  "order": 1,
-  "by": "Lena Hartmann",
-  "shapes": {
-   "size": [
-    9,
-    6
-   ],
-   "walls": [
-    {
-     "id": "w_n",
-     "from": [
-      -0.12,
-      -0.12
-     ],
-     "to": [
-      9.12,
-      -0.12
-     ],
-     "thick": 0.24,
-     "outer": true
-    },
-    {
-     "id": "w_e",
-     "from": [
-      9.12,
-      -0.12
-     ],
-     "to": [
-      9.12,
-      6.12
-     ],
-     "thick": 0.24,
-     "outer": true
-    },
-    {
-     "id": "w_s",
-     "from": [
-      -0.12,
-      6.12
-     ],
-     "to": [
-      9.12,
-      6.12
-     ],
-     "thick": 0.24,
-     "outer": true
-    },
-    {
-     "id": "w_w",
-     "from": [
-      -0.12,
-      -0.12
-     ],
-     "to": [
-      -0.12,
-      6.12
-     ],
-     "thick": 0.24,
-     "outer": true
-    },
-    {
-     "id": "y1",
-     "from": [
-      6,
-      -0.12
-     ],
-     "to": [
-      6,
-      6.12
-     ],
-     "thick": 0.1
-    },
-    {
-     "id": "y2",
-     "from": [
-      6,
-      2.5
-     ],
-     "to": [
-      9.12,
-      2.5
-     ],
-     "thick": 0.1
-    },
-    {
-     "id": "y3",
-     "from": [
-      6,
-      4
-     ],
-     "to": [
-      9.12,
-      4
-     ],
-     "thick": 0.1
-    }
-   ],
-   "openings": [
-    {
-     "id": "y_arch",
-     "type": "opening",
-     "wall": "w_s",
-     "at": 2.52,
-     "len": 1.2,
-     "entrance": true,
-     "name": "Courtyard gate"
-    },
-    {
-     "id": "y_stb",
-     "type": "door",
-     "wall": "y1",
-     "at": 0.92,
-     "len": 1,
-     "hinge": "start",
-     "opens": "left"
-    },
-    {
-     "id": "y_bk",
-     "type": "door",
-     "wall": "y1",
-     "at": 2.92,
-     "len": 0.9,
-     "hinge": "start",
-     "opens": "left"
-    },
-    {
-     "id": "y_cl",
-     "type": "door",
-     "wall": "y1",
-     "at": 4.62,
-     "len": 0.9,
-     "hinge": "start",
-     "opens": "left"
-    }
-   ],
-   "rooms": [
-    {
-     "id": "cy",
-     "name": "Courtyard",
-     "label": [
-      3,
-      3.4
-     ]
-    },
-    {
-     "id": "stb",
-     "name": "Back building staircase",
-     "label": [
-      7.5,
-      1.4
-     ]
-    },
-    {
-     "id": "bk",
-     "name": "Bike room",
-     "label": [
-      7.5,
-      3.35
-     ]
-    },
-    {
-     "id": "cl",
-     "name": "Cellar",
-     "label": [
-      7.5,
-      5.1
-     ]
-    }
-   ],
-   "furniture": [
-    {
-     "id": "f_bins",
-     "type": "bins",
-     "name": "Bins",
-     "x": 4.2,
-     "y": 0.3,
-     "w": 1.6,
-     "h": 0.7,
-     "rot": 0
-    },
-    {
-     "id": "f_racks",
-     "type": "racks",
-     "name": "Bike racks",
-     "x": 6.6,
-     "y": 2.6,
-     "w": 2.2,
-     "h": 0.5,
-     "rot": 0
-    }
-   ]
   },
-  "markers": [
-   {
-    "id": "pmk-650cdd7b0000",
-    "kind": "bins",
-    "name": "Bins",
-    "x": 5.0,
-    "y": 1.45,
-    "anchor": {
-     "furnitureId": "f_bins",
-     "rel": "next to"
+  {
+    "id": "fpl-9cb0d8d360df",
+    "unitId": "unt-04d1cfc2733a",
+    "buildingId": null,
+    "name": "Apartment · floor 1",
+    "order": 0,
+    "by": "Lena Hartmann",
+    "shapes": {
+      "size": [
+        5.3,
+        5.0
+      ],
+      "walls": [
+        {
+          "id": "w_n",
+          "from": [
+            -0.12,
+            -0.12
+          ],
+          "to": [
+            5.42,
+            -0.12
+          ],
+          "thick": 0.24,
+          "outer": true
+        },
+        {
+          "id": "w_e",
+          "from": [
+            5.42,
+            -0.12
+          ],
+          "to": [
+            5.42,
+            5.12
+          ],
+          "thick": 0.24,
+          "outer": true
+        },
+        {
+          "id": "w_s",
+          "from": [
+            -0.12,
+            5.12
+          ],
+          "to": [
+            5.42,
+            5.12
+          ],
+          "thick": 0.24,
+          "outer": true
+        },
+        {
+          "id": "w_w",
+          "from": [
+            -0.12,
+            -0.12
+          ],
+          "to": [
+            -0.12,
+            5.12
+          ],
+          "thick": 0.24,
+          "outer": true
+        },
+        {
+          "id": "w_hall",
+          "from": [
+            -0.12,
+            3.7
+          ],
+          "to": [
+            5.42,
+            3.7
+          ],
+          "thick": 0.1
+        },
+        {
+          "id": "w_r1",
+          "from": [
+            2.65,
+            -0.12
+          ],
+          "to": [
+            2.65,
+            3.7
+          ],
+          "thick": 0.1
+        }
+      ],
+      "openings": [
+        {
+          "id": "d_in",
+          "type": "door",
+          "wall": "w_s",
+          "at": 0.4,
+          "len": 0.9,
+          "hinge": "end",
+          "opens": "left",
+          "entrance": true,
+          "name": "Front door"
+        },
+        {
+          "id": "d_r0",
+          "type": "door",
+          "wall": "w_hall",
+          "at": 0.92,
+          "len": 0.8,
+          "hinge": "start",
+          "opens": "left"
+        },
+        {
+          "id": "win_r0",
+          "type": "window",
+          "wall": "w_n",
+          "at": 0.72,
+          "len": 1.2
+        },
+        {
+          "id": "d_r1",
+          "type": "door",
+          "wall": "w_hall",
+          "at": 3.57,
+          "len": 0.8,
+          "hinge": "start",
+          "opens": "left"
+        }
+      ],
+      "rooms": [
+        {
+          "id": "r0",
+          "name": "Living and sleeping",
+          "label": [
+            1.32,
+            1.85
+          ]
+        },
+        {
+          "id": "r1",
+          "name": "Shower room",
+          "label": [
+            3.97,
+            1.85
+          ]
+        }
+      ],
+      "furniture": [
+        {
+          "id": "f_ctr0",
+          "type": "counter",
+          "name": "Kitchen counter",
+          "x": 0.2,
+          "y": 0.1,
+          "w": 1.8,
+          "h": 0.6,
+          "rot": 0
+        },
+        {
+          "id": "f_sofa0",
+          "type": "sofa",
+          "name": "Sofa",
+          "x": 0.2,
+          "y": 2.0,
+          "w": 1.8,
+          "h": 0.8,
+          "rot": 0
+        },
+        {
+          "id": "f_shower",
+          "type": "shower",
+          "name": "Shower",
+          "x": 2.85,
+          "y": 0.1,
+          "w": 0.9,
+          "h": 0.9,
+          "rot": 0
+        },
+        {
+          "id": "f_wc",
+          "type": "wc",
+          "name": "Toilet",
+          "x": 2.85,
+          "y": 1.3,
+          "w": 0.4,
+          "h": 0.6,
+          "rot": 0
+        },
+        {
+          "id": "f_basin",
+          "type": "basin",
+          "name": "Basin",
+          "x": 2.85,
+          "y": 2.2,
+          "w": 0.6,
+          "h": 0.4,
+          "rot": 0
+        },
+        {
+          "id": "f_shoe",
+          "type": "cabinet",
+          "name": "Shoe cabinet",
+          "x": 1.5,
+          "y": 4.5,
+          "w": 0.8,
+          "h": 0.35,
+          "rot": 0
+        }
+      ]
     },
-    "note": "Yellow is for packaging, brown for food, grey for the rest.",
-    "applianceKind": null,
-    "visibility": "everyone",
-    "aliases": []
-   },
-   {
-    "id": "pmk-650cdd7b0001",
-    "kind": "other",
-    "name": "Bike room",
-    "x": 7.6,
-    "y": 3.6,
-    "anchor": null,
-    "note": "Left side of the courtyard.",
-    "applianceKind": null,
-    "visibility": "everyone",
-    "aliases": [
-     "bikes",
-     "bicycle"
+    "markers": [
+      {
+        "id": "pmk-574ccfbaf6eb",
+        "kind": "fuse_box",
+        "name": "Fuse box",
+        "x": 0.3,
+        "y": 4.7,
+        "anchor": null,
+        "note": "Next to the front door, white cover. Switches up = on.",
+        "applianceKind": null,
+        "visibility": "everyone",
+        "aliases": []
+      },
+      {
+        "id": "pmk-fdd049448acf",
+        "kind": "router",
+        "name": "Wi-Fi router",
+        "x": 1.9,
+        "y": 4.4,
+        "anchor": null,
+        "note": "On the shelf next to the TV. Unplug it for 10 seconds to restart it.",
+        "applianceKind": "router",
+        "visibility": "everyone",
+        "aliases": []
+      },
+      {
+        "id": "pmk-a9d2c90859f5",
+        "kind": "water_main",
+        "name": "Water main",
+        "x": 2.95,
+        "y": 2.8,
+        "anchor": null,
+        "note": "Under the basin, blue tap: turn clockwise to close.",
+        "applianceKind": null,
+        "visibility": "everyone",
+        "aliases": []
+      },
+      {
+        "id": "pmk-b2069933f8d7",
+        "kind": "fire_extinguisher",
+        "name": "Fire extinguisher",
+        "x": 0.9,
+        "y": 4.7,
+        "anchor": null,
+        "note": "Next to the front door.",
+        "applianceKind": null,
+        "visibility": "everyone",
+        "aliases": []
+      }
     ]
-   },
-   {
-    "id": "pmk-650cdd7b0002",
-    "kind": "water_main",
-    "name": "Main water valve (building)",
-    "x": 8.4,
-    "y": 5.5,
-    "anchor": null,
-    "note": "In the cellar, locked. The building management has the key.",
-    "applianceKind": null,
-    "visibility": "team",
-    "aliases": []
-   },
-   {
-    "id": "pmk-650cdd7b0003",
-    "kind": "keybox",
-    "name": "Backup key box",
-    "x": 7.4,
-    "y": 3.9,
-    "anchor": null,
-    "note": "Only when the keypad does not work. Ask the team.",
-    "applianceKind": null,
-    "visibility": "team",
-    "aliases": [
-     "key box",
-     "Schlüsselbox"
+  },
+  {
+    "id": "fpl-6f57b024ca81",
+    "unitId": "unt-6afae923ccc8",
+    "buildingId": null,
+    "name": "Apartment · floor 2",
+    "order": 0,
+    "by": "Lena Hartmann",
+    "shapes": {
+      "size": [
+        9.2,
+        5.0
+      ],
+      "walls": [
+        {
+          "id": "w_n",
+          "from": [
+            -0.12,
+            -0.12
+          ],
+          "to": [
+            9.319999999999999,
+            -0.12
+          ],
+          "thick": 0.24,
+          "outer": true
+        },
+        {
+          "id": "w_e",
+          "from": [
+            9.319999999999999,
+            -0.12
+          ],
+          "to": [
+            9.319999999999999,
+            5.12
+          ],
+          "thick": 0.24,
+          "outer": true
+        },
+        {
+          "id": "w_s",
+          "from": [
+            -0.12,
+            5.12
+          ],
+          "to": [
+            9.319999999999999,
+            5.12
+          ],
+          "thick": 0.24,
+          "outer": true
+        },
+        {
+          "id": "w_w",
+          "from": [
+            -0.12,
+            -0.12
+          ],
+          "to": [
+            -0.12,
+            5.12
+          ],
+          "thick": 0.24,
+          "outer": true
+        },
+        {
+          "id": "w_hall",
+          "from": [
+            -0.12,
+            3.7
+          ],
+          "to": [
+            9.319999999999999,
+            3.7
+          ],
+          "thick": 0.1
+        },
+        {
+          "id": "w_r1",
+          "from": [
+            2.3,
+            -0.12
+          ],
+          "to": [
+            2.3,
+            3.7
+          ],
+          "thick": 0.1
+        },
+        {
+          "id": "w_r2",
+          "from": [
+            4.6,
+            -0.12
+          ],
+          "to": [
+            4.6,
+            3.7
+          ],
+          "thick": 0.1
+        },
+        {
+          "id": "w_r3",
+          "from": [
+            6.9,
+            -0.12
+          ],
+          "to": [
+            6.9,
+            3.7
+          ],
+          "thick": 0.1
+        }
+      ],
+      "openings": [
+        {
+          "id": "d_in",
+          "type": "door",
+          "wall": "w_s",
+          "at": 0.4,
+          "len": 0.9,
+          "hinge": "end",
+          "opens": "left",
+          "entrance": true,
+          "name": "Front door"
+        },
+        {
+          "id": "d_r0",
+          "type": "door",
+          "wall": "w_hall",
+          "at": 0.75,
+          "len": 0.8,
+          "hinge": "start",
+          "opens": "left"
+        },
+        {
+          "id": "win_r0",
+          "type": "window",
+          "wall": "w_n",
+          "at": 0.55,
+          "len": 1.2
+        },
+        {
+          "id": "d_r1",
+          "type": "door",
+          "wall": "w_hall",
+          "at": 3.05,
+          "len": 0.8,
+          "hinge": "start",
+          "opens": "left"
+        },
+        {
+          "id": "win_r1",
+          "type": "window",
+          "wall": "w_n",
+          "at": 2.85,
+          "len": 1.2
+        },
+        {
+          "id": "d_r2",
+          "type": "door",
+          "wall": "w_hall",
+          "at": 5.35,
+          "len": 0.8,
+          "hinge": "start",
+          "opens": "left"
+        },
+        {
+          "id": "win_r2",
+          "type": "window",
+          "wall": "w_n",
+          "at": 5.15,
+          "len": 1.2
+        },
+        {
+          "id": "d_r3",
+          "type": "door",
+          "wall": "w_hall",
+          "at": 7.65,
+          "len": 0.8,
+          "hinge": "start",
+          "opens": "left"
+        }
+      ],
+      "rooms": [
+        {
+          "id": "r0",
+          "name": "Bedroom",
+          "label": [
+            1.15,
+            1.85
+          ]
+        },
+        {
+          "id": "r1",
+          "name": "Living room",
+          "label": [
+            3.45,
+            1.85
+          ]
+        },
+        {
+          "id": "r2",
+          "name": "Kitchen",
+          "label": [
+            5.75,
+            1.85
+          ]
+        },
+        {
+          "id": "r3",
+          "name": "Bathroom",
+          "label": [
+            8.05,
+            1.85
+          ]
+        }
+      ],
+      "furniture": [
+        {
+          "id": "f_bed0",
+          "type": "bed2",
+          "name": "Bed",
+          "x": 0.2,
+          "y": 0.4,
+          "w": 1.6,
+          "h": 2.0,
+          "rot": 0
+        },
+        {
+          "id": "f_ctr1",
+          "type": "counter",
+          "name": "Kitchen counter",
+          "x": 2.5,
+          "y": 0.1,
+          "w": 1.8,
+          "h": 0.6,
+          "rot": 0
+        },
+        {
+          "id": "f_sofa1",
+          "type": "sofa",
+          "name": "Sofa",
+          "x": 2.5,
+          "y": 2.0,
+          "w": 1.8,
+          "h": 0.8,
+          "rot": 0
+        },
+        {
+          "id": "f_ctr2",
+          "type": "counter",
+          "name": "Kitchen counter",
+          "x": 4.8,
+          "y": 0.1,
+          "w": 1.8,
+          "h": 0.6,
+          "rot": 0
+        },
+        {
+          "id": "f_sofa2",
+          "type": "sofa",
+          "name": "Sofa",
+          "x": 4.8,
+          "y": 2.0,
+          "w": 1.8,
+          "h": 0.8,
+          "rot": 0
+        },
+        {
+          "id": "f_shower",
+          "type": "shower",
+          "name": "Shower",
+          "x": 7.1,
+          "y": 0.1,
+          "w": 0.9,
+          "h": 0.9,
+          "rot": 0
+        },
+        {
+          "id": "f_wc",
+          "type": "wc",
+          "name": "Toilet",
+          "x": 7.1,
+          "y": 1.3,
+          "w": 0.4,
+          "h": 0.6,
+          "rot": 0
+        },
+        {
+          "id": "f_basin",
+          "type": "basin",
+          "name": "Basin",
+          "x": 7.1,
+          "y": 2.2,
+          "w": 0.6,
+          "h": 0.4,
+          "rot": 0
+        },
+        {
+          "id": "f_shoe",
+          "type": "cabinet",
+          "name": "Shoe cabinet",
+          "x": 1.5,
+          "y": 4.5,
+          "w": 0.8,
+          "h": 0.35,
+          "rot": 0
+        }
+      ]
+    },
+    "markers": [
+      {
+        "id": "pmk-bc15a4b4fea3",
+        "kind": "fuse_box",
+        "name": "Fuse box",
+        "x": 0.3,
+        "y": 4.7,
+        "anchor": null,
+        "note": "Next to the front door, white cover. Switches up = on.",
+        "applianceKind": null,
+        "visibility": "everyone",
+        "aliases": []
+      },
+      {
+        "id": "pmk-5d698eceed6c",
+        "kind": "router",
+        "name": "Wi-Fi router",
+        "x": 1.9,
+        "y": 4.4,
+        "anchor": null,
+        "note": "Hallway, white box on the wall. Unplug it for 10 seconds to restart it.",
+        "applianceKind": "router",
+        "visibility": "everyone",
+        "aliases": []
+      },
+      {
+        "id": "pmk-f07d4083fc36",
+        "kind": "water_main",
+        "name": "Water main",
+        "x": 7.2,
+        "y": 2.8,
+        "anchor": null,
+        "note": "Under the basin, blue tap: turn clockwise to close.",
+        "applianceKind": null,
+        "visibility": "everyone",
+        "aliases": []
+      },
+      {
+        "id": "pmk-7c8960faf8e3",
+        "kind": "fire_extinguisher",
+        "name": "Fire extinguisher",
+        "x": 0.9,
+        "y": 4.7,
+        "anchor": null,
+        "note": "Next to the front door.",
+        "applianceKind": null,
+        "visibility": "everyone",
+        "aliases": []
+      },
+      {
+        "id": "pmk-7b956454fc31",
+        "kind": "washing_machine",
+        "name": "Washing machine",
+        "x": 7.7,
+        "y": 0.5,
+        "anchor": null,
+        "note": "Bathroom.",
+        "applianceKind": "washing_machine",
+        "visibility": "everyone",
+        "aliases": [
+          "washer"
+        ]
+      }
     ]
-   }
-  ]
- }
+  },
+  {
+    "id": "fpl-c0f715f6f776",
+    "unitId": "unt-f781c5368a2e",
+    "buildingId": null,
+    "name": "Apartment · floor 0",
+    "order": 0,
+    "by": "Lena Hartmann",
+    "shapes": {
+      "size": [
+        12.2,
+        5.0
+      ],
+      "walls": [
+        {
+          "id": "w_n",
+          "from": [
+            -0.12,
+            -0.12
+          ],
+          "to": [
+            12.319999999999999,
+            -0.12
+          ],
+          "thick": 0.24,
+          "outer": true
+        },
+        {
+          "id": "w_e",
+          "from": [
+            12.319999999999999,
+            -0.12
+          ],
+          "to": [
+            12.319999999999999,
+            5.12
+          ],
+          "thick": 0.24,
+          "outer": true
+        },
+        {
+          "id": "w_s",
+          "from": [
+            -0.12,
+            5.12
+          ],
+          "to": [
+            12.319999999999999,
+            5.12
+          ],
+          "thick": 0.24,
+          "outer": true
+        },
+        {
+          "id": "w_w",
+          "from": [
+            -0.12,
+            -0.12
+          ],
+          "to": [
+            -0.12,
+            5.12
+          ],
+          "thick": 0.24,
+          "outer": true
+        },
+        {
+          "id": "w_hall",
+          "from": [
+            -0.12,
+            3.7
+          ],
+          "to": [
+            12.319999999999999,
+            3.7
+          ],
+          "thick": 0.1
+        },
+        {
+          "id": "w_r1",
+          "from": [
+            2.44,
+            -0.12
+          ],
+          "to": [
+            2.44,
+            3.7
+          ],
+          "thick": 0.1
+        },
+        {
+          "id": "w_r2",
+          "from": [
+            4.88,
+            -0.12
+          ],
+          "to": [
+            4.88,
+            3.7
+          ],
+          "thick": 0.1
+        },
+        {
+          "id": "w_r3",
+          "from": [
+            7.32,
+            -0.12
+          ],
+          "to": [
+            7.32,
+            3.7
+          ],
+          "thick": 0.1
+        },
+        {
+          "id": "w_r4",
+          "from": [
+            9.76,
+            -0.12
+          ],
+          "to": [
+            9.76,
+            3.7
+          ],
+          "thick": 0.1
+        }
+      ],
+      "openings": [
+        {
+          "id": "d_in",
+          "type": "door",
+          "wall": "w_s",
+          "at": 0.4,
+          "len": 0.9,
+          "hinge": "end",
+          "opens": "left",
+          "entrance": true,
+          "name": "Front door"
+        },
+        {
+          "id": "d_r0",
+          "type": "door",
+          "wall": "w_hall",
+          "at": 0.82,
+          "len": 0.8,
+          "hinge": "start",
+          "opens": "left"
+        },
+        {
+          "id": "win_r0",
+          "type": "window",
+          "wall": "w_n",
+          "at": 0.62,
+          "len": 1.2
+        },
+        {
+          "id": "d_r1",
+          "type": "door",
+          "wall": "w_hall",
+          "at": 3.26,
+          "len": 0.8,
+          "hinge": "start",
+          "opens": "left"
+        },
+        {
+          "id": "win_r1",
+          "type": "window",
+          "wall": "w_n",
+          "at": 3.06,
+          "len": 1.2
+        },
+        {
+          "id": "d_r2",
+          "type": "door",
+          "wall": "w_hall",
+          "at": 5.7,
+          "len": 0.8,
+          "hinge": "start",
+          "opens": "left"
+        },
+        {
+          "id": "win_r2",
+          "type": "window",
+          "wall": "w_n",
+          "at": 5.5,
+          "len": 1.2
+        },
+        {
+          "id": "d_r3",
+          "type": "door",
+          "wall": "w_hall",
+          "at": 8.14,
+          "len": 0.8,
+          "hinge": "start",
+          "opens": "left"
+        },
+        {
+          "id": "win_r3",
+          "type": "window",
+          "wall": "w_n",
+          "at": 7.94,
+          "len": 1.2
+        },
+        {
+          "id": "d_r4",
+          "type": "door",
+          "wall": "w_hall",
+          "at": 10.58,
+          "len": 0.8,
+          "hinge": "start",
+          "opens": "left"
+        }
+      ],
+      "rooms": [
+        {
+          "id": "r0",
+          "name": "Bedroom 1",
+          "label": [
+            1.22,
+            1.85
+          ]
+        },
+        {
+          "id": "r1",
+          "name": "Bedroom 2",
+          "label": [
+            3.66,
+            1.85
+          ]
+        },
+        {
+          "id": "r2",
+          "name": "Living room",
+          "label": [
+            6.1,
+            1.85
+          ]
+        },
+        {
+          "id": "r3",
+          "name": "Kitchen",
+          "label": [
+            8.54,
+            1.85
+          ]
+        },
+        {
+          "id": "r4",
+          "name": "Bathroom",
+          "label": [
+            10.98,
+            1.85
+          ]
+        }
+      ],
+      "furniture": [
+        {
+          "id": "f_bed0",
+          "type": "bed2",
+          "name": "Bed",
+          "x": 0.2,
+          "y": 0.4,
+          "w": 1.6,
+          "h": 2.0,
+          "rot": 0
+        },
+        {
+          "id": "f_bed1",
+          "type": "bed2",
+          "name": "Bed",
+          "x": 2.64,
+          "y": 0.4,
+          "w": 1.6,
+          "h": 2.0,
+          "rot": 0
+        },
+        {
+          "id": "f_ctr2",
+          "type": "counter",
+          "name": "Kitchen counter",
+          "x": 5.08,
+          "y": 0.1,
+          "w": 1.8,
+          "h": 0.6,
+          "rot": 0
+        },
+        {
+          "id": "f_sofa2",
+          "type": "sofa",
+          "name": "Sofa",
+          "x": 5.08,
+          "y": 2.0,
+          "w": 1.8,
+          "h": 0.8,
+          "rot": 0
+        },
+        {
+          "id": "f_ctr3",
+          "type": "counter",
+          "name": "Kitchen counter",
+          "x": 7.52,
+          "y": 0.1,
+          "w": 1.8,
+          "h": 0.6,
+          "rot": 0
+        },
+        {
+          "id": "f_sofa3",
+          "type": "sofa",
+          "name": "Sofa",
+          "x": 7.52,
+          "y": 2.0,
+          "w": 1.8,
+          "h": 0.8,
+          "rot": 0
+        },
+        {
+          "id": "f_shower",
+          "type": "shower",
+          "name": "Shower",
+          "x": 9.96,
+          "y": 0.1,
+          "w": 0.9,
+          "h": 0.9,
+          "rot": 0
+        },
+        {
+          "id": "f_wc",
+          "type": "wc",
+          "name": "Toilet",
+          "x": 9.96,
+          "y": 1.3,
+          "w": 0.4,
+          "h": 0.6,
+          "rot": 0
+        },
+        {
+          "id": "f_basin",
+          "type": "basin",
+          "name": "Basin",
+          "x": 9.96,
+          "y": 2.2,
+          "w": 0.6,
+          "h": 0.4,
+          "rot": 0
+        },
+        {
+          "id": "f_shoe",
+          "type": "cabinet",
+          "name": "Shoe cabinet",
+          "x": 1.5,
+          "y": 4.5,
+          "w": 0.8,
+          "h": 0.35,
+          "rot": 0
+        }
+      ]
+    },
+    "markers": [
+      {
+        "id": "pmk-67aed7fa701d",
+        "kind": "fuse_box",
+        "name": "Fuse box",
+        "x": 0.3,
+        "y": 4.7,
+        "anchor": null,
+        "note": "Next to the front door, white cover. Switches up = on.",
+        "applianceKind": null,
+        "visibility": "everyone",
+        "aliases": []
+      },
+      {
+        "id": "pmk-0b67cfd745eb",
+        "kind": "router",
+        "name": "Wi-Fi router",
+        "x": 1.9,
+        "y": 4.4,
+        "anchor": null,
+        "note": "Living room, behind the TV. Unplug it for 10 seconds to restart it.",
+        "applianceKind": "router",
+        "visibility": "everyone",
+        "aliases": []
+      },
+      {
+        "id": "pmk-be647afb090d",
+        "kind": "water_main",
+        "name": "Water main",
+        "x": 10.06,
+        "y": 2.8,
+        "anchor": null,
+        "note": "Under the basin, blue tap: turn clockwise to close.",
+        "applianceKind": null,
+        "visibility": "everyone",
+        "aliases": []
+      },
+      {
+        "id": "pmk-4ed54c27b54d",
+        "kind": "fire_extinguisher",
+        "name": "Fire extinguisher",
+        "x": 0.9,
+        "y": 4.7,
+        "anchor": null,
+        "note": "Next to the front door.",
+        "applianceKind": null,
+        "visibility": "everyone",
+        "aliases": []
+      },
+      {
+        "id": "pmk-96ef90cba7c2",
+        "kind": "washing_machine",
+        "name": "Washing machine",
+        "x": 10.56,
+        "y": 0.5,
+        "anchor": null,
+        "note": "Bathroom.",
+        "applianceKind": "washing_machine",
+        "visibility": "everyone",
+        "aliases": [
+          "washer"
+        ]
+      },
+      {
+        "id": "pmk-3c9c3fc54e93",
+        "kind": "boiler",
+        "name": "Gas boiler",
+        "x": 10.66,
+        "y": 1.6,
+        "anchor": null,
+        "note": "On the bathroom wall. Reset: hold the reset button for 3 seconds.",
+        "applianceKind": "boiler",
+        "visibility": "everyone",
+        "aliases": [
+          "heater"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "fpl-c66be4fb9d7d",
+    "unitId": "unt-01c572fed84c",
+    "buildingId": null,
+    "name": "Apartment · floor 4",
+    "order": 0,
+    "by": "Lena Hartmann",
+    "shapes": {
+      "size": [
+        15.0,
+        5.0
+      ],
+      "walls": [
+        {
+          "id": "w_n",
+          "from": [
+            -0.12,
+            -0.12
+          ],
+          "to": [
+            15.12,
+            -0.12
+          ],
+          "thick": 0.24,
+          "outer": true
+        },
+        {
+          "id": "w_e",
+          "from": [
+            15.12,
+            -0.12
+          ],
+          "to": [
+            15.12,
+            5.12
+          ],
+          "thick": 0.24,
+          "outer": true
+        },
+        {
+          "id": "w_s",
+          "from": [
+            -0.12,
+            5.12
+          ],
+          "to": [
+            15.12,
+            5.12
+          ],
+          "thick": 0.24,
+          "outer": true
+        },
+        {
+          "id": "w_w",
+          "from": [
+            -0.12,
+            -0.12
+          ],
+          "to": [
+            -0.12,
+            5.12
+          ],
+          "thick": 0.24,
+          "outer": true
+        },
+        {
+          "id": "w_hall",
+          "from": [
+            -0.12,
+            3.7
+          ],
+          "to": [
+            15.12,
+            3.7
+          ],
+          "thick": 0.1
+        },
+        {
+          "id": "w_r1",
+          "from": [
+            3.0,
+            -0.12
+          ],
+          "to": [
+            3.0,
+            3.7
+          ],
+          "thick": 0.1
+        },
+        {
+          "id": "w_r2",
+          "from": [
+            6.0,
+            -0.12
+          ],
+          "to": [
+            6.0,
+            3.7
+          ],
+          "thick": 0.1
+        },
+        {
+          "id": "w_r3",
+          "from": [
+            9.0,
+            -0.12
+          ],
+          "to": [
+            9.0,
+            3.7
+          ],
+          "thick": 0.1
+        },
+        {
+          "id": "w_r4",
+          "from": [
+            12.0,
+            -0.12
+          ],
+          "to": [
+            12.0,
+            3.7
+          ],
+          "thick": 0.1
+        }
+      ],
+      "openings": [
+        {
+          "id": "d_in",
+          "type": "door",
+          "wall": "w_s",
+          "at": 0.4,
+          "len": 0.9,
+          "hinge": "end",
+          "opens": "left",
+          "entrance": true,
+          "name": "Front door"
+        },
+        {
+          "id": "d_r0",
+          "type": "door",
+          "wall": "w_hall",
+          "at": 1.1,
+          "len": 0.8,
+          "hinge": "start",
+          "opens": "left"
+        },
+        {
+          "id": "win_r0",
+          "type": "window",
+          "wall": "w_n",
+          "at": 0.9,
+          "len": 1.2
+        },
+        {
+          "id": "d_r1",
+          "type": "door",
+          "wall": "w_hall",
+          "at": 4.1,
+          "len": 0.8,
+          "hinge": "start",
+          "opens": "left"
+        },
+        {
+          "id": "win_r1",
+          "type": "window",
+          "wall": "w_n",
+          "at": 3.9,
+          "len": 1.2
+        },
+        {
+          "id": "d_r2",
+          "type": "door",
+          "wall": "w_hall",
+          "at": 7.1,
+          "len": 0.8,
+          "hinge": "start",
+          "opens": "left"
+        },
+        {
+          "id": "win_r2",
+          "type": "window",
+          "wall": "w_n",
+          "at": 6.9,
+          "len": 1.2
+        },
+        {
+          "id": "d_r3",
+          "type": "door",
+          "wall": "w_hall",
+          "at": 10.1,
+          "len": 0.8,
+          "hinge": "start",
+          "opens": "left"
+        },
+        {
+          "id": "win_r3",
+          "type": "window",
+          "wall": "w_n",
+          "at": 9.9,
+          "len": 1.2
+        },
+        {
+          "id": "d_r4",
+          "type": "door",
+          "wall": "w_hall",
+          "at": 13.1,
+          "len": 0.8,
+          "hinge": "start",
+          "opens": "left"
+        }
+      ],
+      "rooms": [
+        {
+          "id": "r0",
+          "name": "Bedroom 1",
+          "label": [
+            1.5,
+            1.85
+          ]
+        },
+        {
+          "id": "r1",
+          "name": "Bedroom 2",
+          "label": [
+            4.5,
+            1.85
+          ]
+        },
+        {
+          "id": "r2",
+          "name": "Living room",
+          "label": [
+            7.5,
+            1.85
+          ]
+        },
+        {
+          "id": "r3",
+          "name": "Kitchen",
+          "label": [
+            10.5,
+            1.85
+          ]
+        },
+        {
+          "id": "r4",
+          "name": "Bathroom",
+          "label": [
+            13.5,
+            1.85
+          ]
+        }
+      ],
+      "furniture": [
+        {
+          "id": "f_bed0",
+          "type": "bed2",
+          "name": "Bed",
+          "x": 0.2,
+          "y": 0.4,
+          "w": 1.6,
+          "h": 2.0,
+          "rot": 0
+        },
+        {
+          "id": "f_bed1",
+          "type": "bed2",
+          "name": "Bed",
+          "x": 3.2,
+          "y": 0.4,
+          "w": 1.6,
+          "h": 2.0,
+          "rot": 0
+        },
+        {
+          "id": "f_ctr2",
+          "type": "counter",
+          "name": "Kitchen counter",
+          "x": 6.2,
+          "y": 0.1,
+          "w": 1.8,
+          "h": 0.6,
+          "rot": 0
+        },
+        {
+          "id": "f_sofa2",
+          "type": "sofa",
+          "name": "Sofa",
+          "x": 6.2,
+          "y": 2.0,
+          "w": 1.8,
+          "h": 0.8,
+          "rot": 0
+        },
+        {
+          "id": "f_ctr3",
+          "type": "counter",
+          "name": "Kitchen counter",
+          "x": 9.2,
+          "y": 0.1,
+          "w": 1.8,
+          "h": 0.6,
+          "rot": 0
+        },
+        {
+          "id": "f_sofa3",
+          "type": "sofa",
+          "name": "Sofa",
+          "x": 9.2,
+          "y": 2.0,
+          "w": 1.8,
+          "h": 0.8,
+          "rot": 0
+        },
+        {
+          "id": "f_shower",
+          "type": "shower",
+          "name": "Shower",
+          "x": 12.2,
+          "y": 0.1,
+          "w": 0.9,
+          "h": 0.9,
+          "rot": 0
+        },
+        {
+          "id": "f_wc",
+          "type": "wc",
+          "name": "Toilet",
+          "x": 12.2,
+          "y": 1.3,
+          "w": 0.4,
+          "h": 0.6,
+          "rot": 0
+        },
+        {
+          "id": "f_basin",
+          "type": "basin",
+          "name": "Basin",
+          "x": 12.2,
+          "y": 2.2,
+          "w": 0.6,
+          "h": 0.4,
+          "rot": 0
+        },
+        {
+          "id": "f_shoe",
+          "type": "cabinet",
+          "name": "Shoe cabinet",
+          "x": 1.5,
+          "y": 4.5,
+          "w": 0.8,
+          "h": 0.35,
+          "rot": 0
+        }
+      ]
+    },
+    "markers": [
+      {
+        "id": "pmk-8db6787e5131",
+        "kind": "fuse_box",
+        "name": "Fuse box",
+        "x": 0.3,
+        "y": 4.7,
+        "anchor": null,
+        "note": "Next to the front door, white cover. Switches up = on.",
+        "applianceKind": null,
+        "visibility": "everyone",
+        "aliases": []
+      },
+      {
+        "id": "pmk-2d267e339a51",
+        "kind": "router",
+        "name": "Wi-Fi router",
+        "x": 1.9,
+        "y": 4.4,
+        "anchor": null,
+        "note": "Hallway cupboard. Unplug it for 10 seconds to restart it.",
+        "applianceKind": "router",
+        "visibility": "everyone",
+        "aliases": []
+      },
+      {
+        "id": "pmk-6cde620a61bc",
+        "kind": "water_main",
+        "name": "Water main",
+        "x": 12.3,
+        "y": 2.8,
+        "anchor": null,
+        "note": "Under the basin, blue tap: turn clockwise to close.",
+        "applianceKind": null,
+        "visibility": "everyone",
+        "aliases": []
+      },
+      {
+        "id": "pmk-24722f09aff2",
+        "kind": "fire_extinguisher",
+        "name": "Fire extinguisher",
+        "x": 0.9,
+        "y": 4.7,
+        "anchor": null,
+        "note": "Next to the front door.",
+        "applianceKind": null,
+        "visibility": "everyone",
+        "aliases": []
+      },
+      {
+        "id": "pmk-493d8b3596da",
+        "kind": "washing_machine",
+        "name": "Washing machine",
+        "x": 12.8,
+        "y": 0.5,
+        "anchor": null,
+        "note": "Bathroom.",
+        "applianceKind": "washing_machine",
+        "visibility": "everyone",
+        "aliases": [
+          "washer"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "fpl-9ffc6ab24755",
+    "unitId": "unt-467bd4d4d64f",
+    "buildingId": null,
+    "name": "Apartment · floor 0",
+    "order": 0,
+    "by": "Lena Hartmann",
+    "shapes": {
+      "size": [
+        7.8,
+        5.0
+      ],
+      "walls": [
+        {
+          "id": "w_n",
+          "from": [
+            -0.12,
+            -0.12
+          ],
+          "to": [
+            7.92,
+            -0.12
+          ],
+          "thick": 0.24,
+          "outer": true
+        },
+        {
+          "id": "w_e",
+          "from": [
+            7.92,
+            -0.12
+          ],
+          "to": [
+            7.92,
+            5.12
+          ],
+          "thick": 0.24,
+          "outer": true
+        },
+        {
+          "id": "w_s",
+          "from": [
+            -0.12,
+            5.12
+          ],
+          "to": [
+            7.92,
+            5.12
+          ],
+          "thick": 0.24,
+          "outer": true
+        },
+        {
+          "id": "w_w",
+          "from": [
+            -0.12,
+            -0.12
+          ],
+          "to": [
+            -0.12,
+            5.12
+          ],
+          "thick": 0.24,
+          "outer": true
+        },
+        {
+          "id": "w_hall",
+          "from": [
+            -0.12,
+            3.7
+          ],
+          "to": [
+            7.92,
+            3.7
+          ],
+          "thick": 0.1
+        },
+        {
+          "id": "w_r1",
+          "from": [
+            1.95,
+            -0.12
+          ],
+          "to": [
+            1.95,
+            3.7
+          ],
+          "thick": 0.1
+        },
+        {
+          "id": "w_r2",
+          "from": [
+            3.9,
+            -0.12
+          ],
+          "to": [
+            3.9,
+            3.7
+          ],
+          "thick": 0.1
+        },
+        {
+          "id": "w_r3",
+          "from": [
+            5.85,
+            -0.12
+          ],
+          "to": [
+            5.85,
+            3.7
+          ],
+          "thick": 0.1
+        }
+      ],
+      "openings": [
+        {
+          "id": "d_in",
+          "type": "door",
+          "wall": "w_s",
+          "at": 0.4,
+          "len": 0.9,
+          "hinge": "end",
+          "opens": "left",
+          "entrance": true,
+          "name": "Front door"
+        },
+        {
+          "id": "d_r0",
+          "type": "door",
+          "wall": "w_hall",
+          "at": 0.57,
+          "len": 0.8,
+          "hinge": "start",
+          "opens": "left"
+        },
+        {
+          "id": "win_r0",
+          "type": "window",
+          "wall": "w_n",
+          "at": 0.38,
+          "len": 1.2
+        },
+        {
+          "id": "d_r1",
+          "type": "door",
+          "wall": "w_hall",
+          "at": 2.52,
+          "len": 0.8,
+          "hinge": "start",
+          "opens": "left"
+        },
+        {
+          "id": "win_r1",
+          "type": "window",
+          "wall": "w_n",
+          "at": 2.32,
+          "len": 1.2
+        },
+        {
+          "id": "d_r2",
+          "type": "door",
+          "wall": "w_hall",
+          "at": 4.47,
+          "len": 0.8,
+          "hinge": "start",
+          "opens": "left"
+        },
+        {
+          "id": "win_r2",
+          "type": "window",
+          "wall": "w_n",
+          "at": 4.28,
+          "len": 1.2
+        },
+        {
+          "id": "d_r3",
+          "type": "door",
+          "wall": "w_hall",
+          "at": 6.42,
+          "len": 0.8,
+          "hinge": "start",
+          "opens": "left"
+        }
+      ],
+      "rooms": [
+        {
+          "id": "r0",
+          "name": "Bedroom",
+          "label": [
+            0.97,
+            1.85
+          ]
+        },
+        {
+          "id": "r1",
+          "name": "Living room with desk",
+          "label": [
+            2.92,
+            1.85
+          ]
+        },
+        {
+          "id": "r2",
+          "name": "Kitchen",
+          "label": [
+            4.88,
+            1.85
+          ]
+        },
+        {
+          "id": "r3",
+          "name": "Bathroom",
+          "label": [
+            6.82,
+            1.85
+          ]
+        }
+      ],
+      "furniture": [
+        {
+          "id": "f_bed0",
+          "type": "bed2",
+          "name": "Bed",
+          "x": 0.2,
+          "y": 0.4,
+          "w": 1.5499999999999998,
+          "h": 2.0,
+          "rot": 0
+        },
+        {
+          "id": "f_ctr1",
+          "type": "counter",
+          "name": "Kitchen counter",
+          "x": 2.15,
+          "y": 0.1,
+          "w": 1.5499999999999998,
+          "h": 0.6,
+          "rot": 0
+        },
+        {
+          "id": "f_sofa1",
+          "type": "sofa",
+          "name": "Sofa",
+          "x": 2.15,
+          "y": 2.0,
+          "w": 1.5499999999999998,
+          "h": 0.8,
+          "rot": 0
+        },
+        {
+          "id": "f_ctr2",
+          "type": "counter",
+          "name": "Kitchen counter",
+          "x": 4.1,
+          "y": 0.1,
+          "w": 1.5499999999999998,
+          "h": 0.6,
+          "rot": 0
+        },
+        {
+          "id": "f_sofa2",
+          "type": "sofa",
+          "name": "Sofa",
+          "x": 4.1,
+          "y": 2.0,
+          "w": 1.5499999999999998,
+          "h": 0.8,
+          "rot": 0
+        },
+        {
+          "id": "f_shower",
+          "type": "shower",
+          "name": "Shower",
+          "x": 6.05,
+          "y": 0.1,
+          "w": 0.9,
+          "h": 0.9,
+          "rot": 0
+        },
+        {
+          "id": "f_wc",
+          "type": "wc",
+          "name": "Toilet",
+          "x": 6.05,
+          "y": 1.3,
+          "w": 0.4,
+          "h": 0.6,
+          "rot": 0
+        },
+        {
+          "id": "f_basin",
+          "type": "basin",
+          "name": "Basin",
+          "x": 6.05,
+          "y": 2.2,
+          "w": 0.6,
+          "h": 0.4,
+          "rot": 0
+        },
+        {
+          "id": "f_shoe",
+          "type": "cabinet",
+          "name": "Shoe cabinet",
+          "x": 1.5,
+          "y": 4.5,
+          "w": 0.8,
+          "h": 0.35,
+          "rot": 0
+        }
+      ]
+    },
+    "markers": [
+      {
+        "id": "pmk-c5ff7b483e3a",
+        "kind": "fuse_box",
+        "name": "Fuse box",
+        "x": 0.3,
+        "y": 4.7,
+        "anchor": null,
+        "note": "Next to the front door, white cover. Switches up = on.",
+        "applianceKind": null,
+        "visibility": "everyone",
+        "aliases": []
+      },
+      {
+        "id": "pmk-650e4d97f245",
+        "kind": "router",
+        "name": "Wi-Fi router",
+        "x": 1.9,
+        "y": 4.4,
+        "anchor": null,
+        "note": "Hallway cupboard, top shelf. Unplug it for 10 seconds to restart it.",
+        "applianceKind": "router",
+        "visibility": "everyone",
+        "aliases": []
+      },
+      {
+        "id": "pmk-af37e827b534",
+        "kind": "water_main",
+        "name": "Water main",
+        "x": 6.15,
+        "y": 2.8,
+        "anchor": null,
+        "note": "Under the basin, blue tap: turn clockwise to close.",
+        "applianceKind": null,
+        "visibility": "everyone",
+        "aliases": []
+      },
+      {
+        "id": "pmk-d7cba5a4024c",
+        "kind": "fire_extinguisher",
+        "name": "Fire extinguisher",
+        "x": 0.9,
+        "y": 4.7,
+        "anchor": null,
+        "note": "Next to the front door.",
+        "applianceKind": null,
+        "visibility": "everyone",
+        "aliases": []
+      },
+      {
+        "id": "pmk-598304dca13b",
+        "kind": "washing_machine",
+        "name": "Washing machine",
+        "x": 1.0,
+        "y": 0.5,
+        "anchor": null,
+        "note": "Kitchen.",
+        "applianceKind": "washing_machine",
+        "visibility": "everyone",
+        "aliases": [
+          "washer"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "fpl-ab4a893d7698",
+    "unitId": "unt-a3bd2dc97b50",
+    "buildingId": null,
+    "name": "Apartment · floor 1",
+    "order": 0,
+    "by": "Lena Hartmann",
+    "shapes": {
+      "size": [
+        8.3,
+        5.0
+      ],
+      "walls": [
+        {
+          "id": "w_n",
+          "from": [
+            -0.12,
+            -0.12
+          ],
+          "to": [
+            8.42,
+            -0.12
+          ],
+          "thick": 0.24,
+          "outer": true
+        },
+        {
+          "id": "w_e",
+          "from": [
+            8.42,
+            -0.12
+          ],
+          "to": [
+            8.42,
+            5.12
+          ],
+          "thick": 0.24,
+          "outer": true
+        },
+        {
+          "id": "w_s",
+          "from": [
+            -0.12,
+            5.12
+          ],
+          "to": [
+            8.42,
+            5.12
+          ],
+          "thick": 0.24,
+          "outer": true
+        },
+        {
+          "id": "w_w",
+          "from": [
+            -0.12,
+            -0.12
+          ],
+          "to": [
+            -0.12,
+            5.12
+          ],
+          "thick": 0.24,
+          "outer": true
+        },
+        {
+          "id": "w_hall",
+          "from": [
+            -0.12,
+            3.7
+          ],
+          "to": [
+            8.42,
+            3.7
+          ],
+          "thick": 0.1
+        },
+        {
+          "id": "w_r1",
+          "from": [
+            2.08,
+            -0.12
+          ],
+          "to": [
+            2.08,
+            3.7
+          ],
+          "thick": 0.1
+        },
+        {
+          "id": "w_r2",
+          "from": [
+            4.15,
+            -0.12
+          ],
+          "to": [
+            4.15,
+            3.7
+          ],
+          "thick": 0.1
+        },
+        {
+          "id": "w_r3",
+          "from": [
+            6.23,
+            -0.12
+          ],
+          "to": [
+            6.23,
+            3.7
+          ],
+          "thick": 0.1
+        }
+      ],
+      "openings": [
+        {
+          "id": "d_in",
+          "type": "door",
+          "wall": "w_s",
+          "at": 0.4,
+          "len": 0.9,
+          "hinge": "end",
+          "opens": "left",
+          "entrance": true,
+          "name": "Front door"
+        },
+        {
+          "id": "d_r0",
+          "type": "door",
+          "wall": "w_hall",
+          "at": 0.64,
+          "len": 0.8,
+          "hinge": "start",
+          "opens": "left"
+        },
+        {
+          "id": "win_r0",
+          "type": "window",
+          "wall": "w_n",
+          "at": 0.44,
+          "len": 1.2
+        },
+        {
+          "id": "d_r1",
+          "type": "door",
+          "wall": "w_hall",
+          "at": 2.71,
+          "len": 0.8,
+          "hinge": "start",
+          "opens": "left"
+        },
+        {
+          "id": "win_r1",
+          "type": "window",
+          "wall": "w_n",
+          "at": 2.51,
+          "len": 1.2
+        },
+        {
+          "id": "d_r2",
+          "type": "door",
+          "wall": "w_hall",
+          "at": 4.79,
+          "len": 0.8,
+          "hinge": "start",
+          "opens": "left"
+        },
+        {
+          "id": "win_r2",
+          "type": "window",
+          "wall": "w_n",
+          "at": 4.59,
+          "len": 1.2
+        },
+        {
+          "id": "d_r3",
+          "type": "door",
+          "wall": "w_hall",
+          "at": 6.86,
+          "len": 0.8,
+          "hinge": "start",
+          "opens": "left"
+        }
+      ],
+      "rooms": [
+        {
+          "id": "r0",
+          "name": "Bedroom",
+          "label": [
+            1.04,
+            1.85
+          ]
+        },
+        {
+          "id": "r1",
+          "name": "Living room",
+          "label": [
+            3.11,
+            1.85
+          ]
+        },
+        {
+          "id": "r2",
+          "name": "Kitchen",
+          "label": [
+            5.19,
+            1.85
+          ]
+        },
+        {
+          "id": "r3",
+          "name": "Bathroom",
+          "label": [
+            7.26,
+            1.85
+          ]
+        }
+      ],
+      "furniture": [
+        {
+          "id": "f_bed0",
+          "type": "bed2",
+          "name": "Bed",
+          "x": 0.2,
+          "y": 0.4,
+          "w": 1.6,
+          "h": 2.0,
+          "rot": 0
+        },
+        {
+          "id": "f_ctr1",
+          "type": "counter",
+          "name": "Kitchen counter",
+          "x": 2.28,
+          "y": 0.1,
+          "w": 1.6750000000000003,
+          "h": 0.6,
+          "rot": 0
+        },
+        {
+          "id": "f_sofa1",
+          "type": "sofa",
+          "name": "Sofa",
+          "x": 2.28,
+          "y": 2.0,
+          "w": 1.6750000000000003,
+          "h": 0.8,
+          "rot": 0
+        },
+        {
+          "id": "f_ctr2",
+          "type": "counter",
+          "name": "Kitchen counter",
+          "x": 4.35,
+          "y": 0.1,
+          "w": 1.6750000000000003,
+          "h": 0.6,
+          "rot": 0
+        },
+        {
+          "id": "f_sofa2",
+          "type": "sofa",
+          "name": "Sofa",
+          "x": 4.35,
+          "y": 2.0,
+          "w": 1.6750000000000003,
+          "h": 0.8,
+          "rot": 0
+        },
+        {
+          "id": "f_shower",
+          "type": "shower",
+          "name": "Shower",
+          "x": 6.43,
+          "y": 0.1,
+          "w": 0.9,
+          "h": 0.9,
+          "rot": 0
+        },
+        {
+          "id": "f_wc",
+          "type": "wc",
+          "name": "Toilet",
+          "x": 6.43,
+          "y": 1.3,
+          "w": 0.4,
+          "h": 0.6,
+          "rot": 0
+        },
+        {
+          "id": "f_basin",
+          "type": "basin",
+          "name": "Basin",
+          "x": 6.43,
+          "y": 2.2,
+          "w": 0.6,
+          "h": 0.4,
+          "rot": 0
+        },
+        {
+          "id": "f_shoe",
+          "type": "cabinet",
+          "name": "Shoe cabinet",
+          "x": 1.5,
+          "y": 4.5,
+          "w": 0.8,
+          "h": 0.35,
+          "rot": 0
+        }
+      ]
+    },
+    "markers": [
+      {
+        "id": "pmk-c8ab48a71ed1",
+        "kind": "fuse_box",
+        "name": "Fuse box",
+        "x": 0.3,
+        "y": 4.7,
+        "anchor": null,
+        "note": "Next to the front door, white cover. Switches up = on.",
+        "applianceKind": null,
+        "visibility": "everyone",
+        "aliases": []
+      },
+      {
+        "id": "pmk-d45d60b3f530",
+        "kind": "router",
+        "name": "Wi-Fi router",
+        "x": 1.9,
+        "y": 4.4,
+        "anchor": null,
+        "note": "Living room, on the bookshelf. Unplug it for 10 seconds to restart it.",
+        "applianceKind": "router",
+        "visibility": "everyone",
+        "aliases": []
+      },
+      {
+        "id": "pmk-50f7036ef36e",
+        "kind": "water_main",
+        "name": "Water main",
+        "x": 6.53,
+        "y": 2.8,
+        "anchor": null,
+        "note": "Under the basin, blue tap: turn clockwise to close.",
+        "applianceKind": null,
+        "visibility": "everyone",
+        "aliases": []
+      },
+      {
+        "id": "pmk-19944f7e8d3f",
+        "kind": "fire_extinguisher",
+        "name": "Fire extinguisher",
+        "x": 0.9,
+        "y": 4.7,
+        "anchor": null,
+        "note": "Next to the front door.",
+        "applianceKind": null,
+        "visibility": "everyone",
+        "aliases": []
+      },
+      {
+        "id": "pmk-f78bc917f02b",
+        "kind": "washing_machine",
+        "name": "Washing machine",
+        "x": 7.03,
+        "y": 0.5,
+        "anchor": null,
+        "note": "Bathroom.",
+        "applianceKind": "washing_machine",
+        "visibility": "everyone",
+        "aliases": [
+          "washer"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "fpl-e3542b3bdd2b",
+    "unitId": "unt-7c8c5824772c",
+    "buildingId": null,
+    "name": "Apartment · floor 2",
+    "order": 0,
+    "by": "Lena Hartmann",
+    "shapes": {
+      "size": [
+        12.9,
+        5.0
+      ],
+      "walls": [
+        {
+          "id": "w_n",
+          "from": [
+            -0.12,
+            -0.12
+          ],
+          "to": [
+            13.02,
+            -0.12
+          ],
+          "thick": 0.24,
+          "outer": true
+        },
+        {
+          "id": "w_e",
+          "from": [
+            13.02,
+            -0.12
+          ],
+          "to": [
+            13.02,
+            5.12
+          ],
+          "thick": 0.24,
+          "outer": true
+        },
+        {
+          "id": "w_s",
+          "from": [
+            -0.12,
+            5.12
+          ],
+          "to": [
+            13.02,
+            5.12
+          ],
+          "thick": 0.24,
+          "outer": true
+        },
+        {
+          "id": "w_w",
+          "from": [
+            -0.12,
+            -0.12
+          ],
+          "to": [
+            -0.12,
+            5.12
+          ],
+          "thick": 0.24,
+          "outer": true
+        },
+        {
+          "id": "w_hall",
+          "from": [
+            -0.12,
+            3.7
+          ],
+          "to": [
+            13.02,
+            3.7
+          ],
+          "thick": 0.1
+        },
+        {
+          "id": "w_r1",
+          "from": [
+            2.58,
+            -0.12
+          ],
+          "to": [
+            2.58,
+            3.7
+          ],
+          "thick": 0.1
+        },
+        {
+          "id": "w_r2",
+          "from": [
+            5.16,
+            -0.12
+          ],
+          "to": [
+            5.16,
+            3.7
+          ],
+          "thick": 0.1
+        },
+        {
+          "id": "w_r3",
+          "from": [
+            7.74,
+            -0.12
+          ],
+          "to": [
+            7.74,
+            3.7
+          ],
+          "thick": 0.1
+        },
+        {
+          "id": "w_r4",
+          "from": [
+            10.32,
+            -0.12
+          ],
+          "to": [
+            10.32,
+            3.7
+          ],
+          "thick": 0.1
+        }
+      ],
+      "openings": [
+        {
+          "id": "d_in",
+          "type": "door",
+          "wall": "w_s",
+          "at": 0.4,
+          "len": 0.9,
+          "hinge": "end",
+          "opens": "left",
+          "entrance": true,
+          "name": "Front door"
+        },
+        {
+          "id": "d_r0",
+          "type": "door",
+          "wall": "w_hall",
+          "at": 0.89,
+          "len": 0.8,
+          "hinge": "start",
+          "opens": "left"
+        },
+        {
+          "id": "win_r0",
+          "type": "window",
+          "wall": "w_n",
+          "at": 0.69,
+          "len": 1.2
+        },
+        {
+          "id": "d_r1",
+          "type": "door",
+          "wall": "w_hall",
+          "at": 3.47,
+          "len": 0.8,
+          "hinge": "start",
+          "opens": "left"
+        },
+        {
+          "id": "win_r1",
+          "type": "window",
+          "wall": "w_n",
+          "at": 3.27,
+          "len": 1.2
+        },
+        {
+          "id": "d_r2",
+          "type": "door",
+          "wall": "w_hall",
+          "at": 6.05,
+          "len": 0.8,
+          "hinge": "start",
+          "opens": "left"
+        },
+        {
+          "id": "win_r2",
+          "type": "window",
+          "wall": "w_n",
+          "at": 5.85,
+          "len": 1.2
+        },
+        {
+          "id": "d_r3",
+          "type": "door",
+          "wall": "w_hall",
+          "at": 8.63,
+          "len": 0.8,
+          "hinge": "start",
+          "opens": "left"
+        },
+        {
+          "id": "win_r3",
+          "type": "window",
+          "wall": "w_n",
+          "at": 8.43,
+          "len": 1.2
+        },
+        {
+          "id": "d_r4",
+          "type": "door",
+          "wall": "w_hall",
+          "at": 11.21,
+          "len": 0.8,
+          "hinge": "start",
+          "opens": "left"
+        }
+      ],
+      "rooms": [
+        {
+          "id": "r0",
+          "name": "Bedroom 1",
+          "label": [
+            1.29,
+            1.85
+          ]
+        },
+        {
+          "id": "r1",
+          "name": "Bedroom 2 (kids)",
+          "label": [
+            3.87,
+            1.85
+          ]
+        },
+        {
+          "id": "r2",
+          "name": "Living room",
+          "label": [
+            6.45,
+            1.85
+          ]
+        },
+        {
+          "id": "r3",
+          "name": "Kitchen",
+          "label": [
+            9.03,
+            1.85
+          ]
+        },
+        {
+          "id": "r4",
+          "name": "Bathroom",
+          "label": [
+            11.61,
+            1.85
+          ]
+        }
+      ],
+      "furniture": [
+        {
+          "id": "f_bed0",
+          "type": "bed2",
+          "name": "Bed",
+          "x": 0.2,
+          "y": 0.4,
+          "w": 1.6,
+          "h": 2.0,
+          "rot": 0
+        },
+        {
+          "id": "f_bed1",
+          "type": "bed2",
+          "name": "Bed",
+          "x": 2.78,
+          "y": 0.4,
+          "w": 1.6,
+          "h": 2.0,
+          "rot": 0
+        },
+        {
+          "id": "f_ctr2",
+          "type": "counter",
+          "name": "Kitchen counter",
+          "x": 5.36,
+          "y": 0.1,
+          "w": 1.8,
+          "h": 0.6,
+          "rot": 0
+        },
+        {
+          "id": "f_sofa2",
+          "type": "sofa",
+          "name": "Sofa",
+          "x": 5.36,
+          "y": 2.0,
+          "w": 1.8,
+          "h": 0.8,
+          "rot": 0
+        },
+        {
+          "id": "f_ctr3",
+          "type": "counter",
+          "name": "Kitchen counter",
+          "x": 7.94,
+          "y": 0.1,
+          "w": 1.8,
+          "h": 0.6,
+          "rot": 0
+        },
+        {
+          "id": "f_sofa3",
+          "type": "sofa",
+          "name": "Sofa",
+          "x": 7.94,
+          "y": 2.0,
+          "w": 1.8,
+          "h": 0.8,
+          "rot": 0
+        },
+        {
+          "id": "f_shower",
+          "type": "shower",
+          "name": "Shower",
+          "x": 10.52,
+          "y": 0.1,
+          "w": 0.9,
+          "h": 0.9,
+          "rot": 0
+        },
+        {
+          "id": "f_wc",
+          "type": "wc",
+          "name": "Toilet",
+          "x": 10.52,
+          "y": 1.3,
+          "w": 0.4,
+          "h": 0.6,
+          "rot": 0
+        },
+        {
+          "id": "f_basin",
+          "type": "basin",
+          "name": "Basin",
+          "x": 10.52,
+          "y": 2.2,
+          "w": 0.6,
+          "h": 0.4,
+          "rot": 0
+        },
+        {
+          "id": "f_shoe",
+          "type": "cabinet",
+          "name": "Shoe cabinet",
+          "x": 1.5,
+          "y": 4.5,
+          "w": 0.8,
+          "h": 0.35,
+          "rot": 0
+        }
+      ]
+    },
+    "markers": [
+      {
+        "id": "pmk-def1738f64ec",
+        "kind": "fuse_box",
+        "name": "Fuse box",
+        "x": 0.3,
+        "y": 4.7,
+        "anchor": null,
+        "note": "Next to the front door, white cover. Switches up = on.",
+        "applianceKind": null,
+        "visibility": "everyone",
+        "aliases": []
+      },
+      {
+        "id": "pmk-a43b0b1000da",
+        "kind": "router",
+        "name": "Wi-Fi router",
+        "x": 1.9,
+        "y": 4.4,
+        "anchor": null,
+        "note": "Hallway. Unplug it for 10 seconds to restart it.",
+        "applianceKind": "router",
+        "visibility": "everyone",
+        "aliases": []
+      },
+      {
+        "id": "pmk-d00725224b52",
+        "kind": "water_main",
+        "name": "Water main",
+        "x": 10.62,
+        "y": 2.8,
+        "anchor": null,
+        "note": "Under the basin, blue tap: turn clockwise to close.",
+        "applianceKind": null,
+        "visibility": "everyone",
+        "aliases": []
+      },
+      {
+        "id": "pmk-76dffc59d55f",
+        "kind": "fire_extinguisher",
+        "name": "Fire extinguisher",
+        "x": 0.9,
+        "y": 4.7,
+        "anchor": null,
+        "note": "Next to the front door.",
+        "applianceKind": null,
+        "visibility": "everyone",
+        "aliases": []
+      },
+      {
+        "id": "pmk-c85293e7b031",
+        "kind": "washing_machine",
+        "name": "Washing machine",
+        "x": 11.12,
+        "y": 0.5,
+        "anchor": null,
+        "note": "Bathroom.",
+        "applianceKind": "washing_machine",
+        "visibility": "everyone",
+        "aliases": [
+          "washer"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "fpl-cd77382c0c19",
+    "unitId": "unt-f7264edf7620",
+    "buildingId": null,
+    "name": "Apartment · floor 5",
+    "order": 0,
+    "by": "Lena Hartmann",
+    "shapes": {
+      "size": [
+        16.3,
+        5.0
+      ],
+      "walls": [
+        {
+          "id": "w_n",
+          "from": [
+            -0.12,
+            -0.12
+          ],
+          "to": [
+            16.42,
+            -0.12
+          ],
+          "thick": 0.24,
+          "outer": true
+        },
+        {
+          "id": "w_e",
+          "from": [
+            16.42,
+            -0.12
+          ],
+          "to": [
+            16.42,
+            5.12
+          ],
+          "thick": 0.24,
+          "outer": true
+        },
+        {
+          "id": "w_s",
+          "from": [
+            -0.12,
+            5.12
+          ],
+          "to": [
+            16.42,
+            5.12
+          ],
+          "thick": 0.24,
+          "outer": true
+        },
+        {
+          "id": "w_w",
+          "from": [
+            -0.12,
+            -0.12
+          ],
+          "to": [
+            -0.12,
+            5.12
+          ],
+          "thick": 0.24,
+          "outer": true
+        },
+        {
+          "id": "w_hall",
+          "from": [
+            -0.12,
+            3.7
+          ],
+          "to": [
+            16.42,
+            3.7
+          ],
+          "thick": 0.1
+        },
+        {
+          "id": "w_r1",
+          "from": [
+            3.26,
+            -0.12
+          ],
+          "to": [
+            3.26,
+            3.7
+          ],
+          "thick": 0.1
+        },
+        {
+          "id": "w_r2",
+          "from": [
+            6.52,
+            -0.12
+          ],
+          "to": [
+            6.52,
+            3.7
+          ],
+          "thick": 0.1
+        },
+        {
+          "id": "w_r3",
+          "from": [
+            9.78,
+            -0.12
+          ],
+          "to": [
+            9.78,
+            3.7
+          ],
+          "thick": 0.1
+        },
+        {
+          "id": "w_r4",
+          "from": [
+            13.04,
+            -0.12
+          ],
+          "to": [
+            13.04,
+            3.7
+          ],
+          "thick": 0.1
+        },
+        {
+          "id": "w_r5",
+          "from": [
+            16.3,
+            -0.12
+          ],
+          "to": [
+            16.3,
+            3.7
+          ],
+          "thick": 0.1
+        }
+      ],
+      "openings": [
+        {
+          "id": "d_in",
+          "type": "door",
+          "wall": "w_s",
+          "at": 0.4,
+          "len": 0.9,
+          "hinge": "end",
+          "opens": "left",
+          "entrance": true,
+          "name": "Front door"
+        },
+        {
+          "id": "d_r0",
+          "type": "door",
+          "wall": "w_hall",
+          "at": 1.23,
+          "len": 0.8,
+          "hinge": "start",
+          "opens": "left"
+        },
+        {
+          "id": "win_r0",
+          "type": "window",
+          "wall": "w_n",
+          "at": 1.03,
+          "len": 1.2
+        },
+        {
+          "id": "d_r1",
+          "type": "door",
+          "wall": "w_hall",
+          "at": 4.49,
+          "len": 0.8,
+          "hinge": "start",
+          "opens": "left"
+        },
+        {
+          "id": "win_r1",
+          "type": "window",
+          "wall": "w_n",
+          "at": 4.29,
+          "len": 1.2
+        },
+        {
+          "id": "d_r2",
+          "type": "door",
+          "wall": "w_hall",
+          "at": 7.75,
+          "len": 0.8,
+          "hinge": "start",
+          "opens": "left"
+        },
+        {
+          "id": "win_r2",
+          "type": "window",
+          "wall": "w_n",
+          "at": 7.55,
+          "len": 1.2
+        },
+        {
+          "id": "d_r3",
+          "type": "door",
+          "wall": "w_hall",
+          "at": 11.01,
+          "len": 0.8,
+          "hinge": "start",
+          "opens": "left"
+        },
+        {
+          "id": "win_r3",
+          "type": "window",
+          "wall": "w_n",
+          "at": 10.81,
+          "len": 1.2
+        },
+        {
+          "id": "d_r4",
+          "type": "door",
+          "wall": "w_hall",
+          "at": 14.27,
+          "len": 0.8,
+          "hinge": "start",
+          "opens": "left"
+        },
+        {
+          "id": "d_r5",
+          "type": "door",
+          "wall": "w_hall",
+          "at": 17.53,
+          "len": 0.8,
+          "hinge": "start",
+          "opens": "left"
+        }
+      ],
+      "rooms": [
+        {
+          "id": "r0",
+          "name": "Bedroom 1",
+          "label": [
+            1.63,
+            1.85
+          ]
+        },
+        {
+          "id": "r1",
+          "name": "Bedroom 2",
+          "label": [
+            4.89,
+            1.85
+          ]
+        },
+        {
+          "id": "r2",
+          "name": "Living room",
+          "label": [
+            8.15,
+            1.85
+          ]
+        },
+        {
+          "id": "r3",
+          "name": "Kitchen",
+          "label": [
+            11.41,
+            1.85
+          ]
+        },
+        {
+          "id": "r4",
+          "name": "Bathroom 1",
+          "label": [
+            14.67,
+            1.85
+          ]
+        },
+        {
+          "id": "r5",
+          "name": "Bathroom 2",
+          "label": [
+            17.93,
+            1.85
+          ]
+        }
+      ],
+      "furniture": [
+        {
+          "id": "f_bed0",
+          "type": "bed2",
+          "name": "Bed",
+          "x": 0.2,
+          "y": 0.4,
+          "w": 1.6,
+          "h": 2.0,
+          "rot": 0
+        },
+        {
+          "id": "f_bed1",
+          "type": "bed2",
+          "name": "Bed",
+          "x": 3.46,
+          "y": 0.4,
+          "w": 1.6,
+          "h": 2.0,
+          "rot": 0
+        },
+        {
+          "id": "f_ctr2",
+          "type": "counter",
+          "name": "Kitchen counter",
+          "x": 6.72,
+          "y": 0.1,
+          "w": 1.8,
+          "h": 0.6,
+          "rot": 0
+        },
+        {
+          "id": "f_sofa2",
+          "type": "sofa",
+          "name": "Sofa",
+          "x": 6.72,
+          "y": 2.0,
+          "w": 1.8,
+          "h": 0.8,
+          "rot": 0
+        },
+        {
+          "id": "f_ctr3",
+          "type": "counter",
+          "name": "Kitchen counter",
+          "x": 9.98,
+          "y": 0.1,
+          "w": 1.8,
+          "h": 0.6,
+          "rot": 0
+        },
+        {
+          "id": "f_sofa3",
+          "type": "sofa",
+          "name": "Sofa",
+          "x": 9.98,
+          "y": 2.0,
+          "w": 1.8,
+          "h": 0.8,
+          "rot": 0
+        },
+        {
+          "id": "f_shower",
+          "type": "shower",
+          "name": "Shower",
+          "x": 13.24,
+          "y": 0.1,
+          "w": 0.9,
+          "h": 0.9,
+          "rot": 0
+        },
+        {
+          "id": "f_wc",
+          "type": "wc",
+          "name": "Toilet",
+          "x": 13.24,
+          "y": 1.3,
+          "w": 0.4,
+          "h": 0.6,
+          "rot": 0
+        },
+        {
+          "id": "f_basin",
+          "type": "basin",
+          "name": "Basin",
+          "x": 13.24,
+          "y": 2.2,
+          "w": 0.6,
+          "h": 0.4,
+          "rot": 0
+        },
+        {
+          "id": "f_shower",
+          "type": "shower",
+          "name": "Shower",
+          "x": 16.5,
+          "y": 0.1,
+          "w": 0.9,
+          "h": 0.9,
+          "rot": 0
+        },
+        {
+          "id": "f_wc",
+          "type": "wc",
+          "name": "Toilet",
+          "x": 16.5,
+          "y": 1.3,
+          "w": 0.4,
+          "h": 0.6,
+          "rot": 0
+        },
+        {
+          "id": "f_basin",
+          "type": "basin",
+          "name": "Basin",
+          "x": 16.5,
+          "y": 2.2,
+          "w": 0.6,
+          "h": 0.4,
+          "rot": 0
+        },
+        {
+          "id": "f_shoe",
+          "type": "cabinet",
+          "name": "Shoe cabinet",
+          "x": 1.5,
+          "y": 4.5,
+          "w": 0.8,
+          "h": 0.35,
+          "rot": 0
+        }
+      ]
+    },
+    "markers": [
+      {
+        "id": "pmk-68c47a72d338",
+        "kind": "fuse_box",
+        "name": "Fuse box",
+        "x": 0.3,
+        "y": 4.7,
+        "anchor": null,
+        "note": "Next to the front door, white cover. Switches up = on.",
+        "applianceKind": null,
+        "visibility": "everyone",
+        "aliases": []
+      },
+      {
+        "id": "pmk-793ccf07b792",
+        "kind": "router",
+        "name": "Wi-Fi router",
+        "x": 1.9,
+        "y": 4.4,
+        "anchor": null,
+        "note": "Living room. Unplug it for 10 seconds to restart it.",
+        "applianceKind": "router",
+        "visibility": "everyone",
+        "aliases": []
+      },
+      {
+        "id": "pmk-c1435405ee6b",
+        "kind": "water_main",
+        "name": "Water main",
+        "x": 13.34,
+        "y": 2.8,
+        "anchor": null,
+        "note": "Under the basin, blue tap: turn clockwise to close.",
+        "applianceKind": null,
+        "visibility": "everyone",
+        "aliases": []
+      },
+      {
+        "id": "pmk-5011c1f50738",
+        "kind": "fire_extinguisher",
+        "name": "Fire extinguisher",
+        "x": 0.9,
+        "y": 4.7,
+        "anchor": null,
+        "note": "Next to the front door.",
+        "applianceKind": null,
+        "visibility": "everyone",
+        "aliases": []
+      }
+    ]
+  },
+  {
+    "id": "fpl-9c38f75f0552",
+    "unitId": "unt-cab3955b7c25",
+    "buildingId": null,
+    "name": "Apartment · floor 3",
+    "order": 0,
+    "by": "Lena Hartmann",
+    "shapes": {
+      "size": [
+        5.0,
+        5.0
+      ],
+      "walls": [
+        {
+          "id": "w_n",
+          "from": [
+            -0.12,
+            -0.12
+          ],
+          "to": [
+            5.12,
+            -0.12
+          ],
+          "thick": 0.24,
+          "outer": true
+        },
+        {
+          "id": "w_e",
+          "from": [
+            5.12,
+            -0.12
+          ],
+          "to": [
+            5.12,
+            5.12
+          ],
+          "thick": 0.24,
+          "outer": true
+        },
+        {
+          "id": "w_s",
+          "from": [
+            -0.12,
+            5.12
+          ],
+          "to": [
+            5.12,
+            5.12
+          ],
+          "thick": 0.24,
+          "outer": true
+        },
+        {
+          "id": "w_w",
+          "from": [
+            -0.12,
+            -0.12
+          ],
+          "to": [
+            -0.12,
+            5.12
+          ],
+          "thick": 0.24,
+          "outer": true
+        },
+        {
+          "id": "w_hall",
+          "from": [
+            -0.12,
+            3.7
+          ],
+          "to": [
+            5.12,
+            3.7
+          ],
+          "thick": 0.1
+        },
+        {
+          "id": "w_r1",
+          "from": [
+            2.5,
+            -0.12
+          ],
+          "to": [
+            2.5,
+            3.7
+          ],
+          "thick": 0.1
+        }
+      ],
+      "openings": [
+        {
+          "id": "d_in",
+          "type": "door",
+          "wall": "w_s",
+          "at": 0.4,
+          "len": 0.9,
+          "hinge": "end",
+          "opens": "left",
+          "entrance": true,
+          "name": "Front door"
+        },
+        {
+          "id": "d_r0",
+          "type": "door",
+          "wall": "w_hall",
+          "at": 0.85,
+          "len": 0.8,
+          "hinge": "start",
+          "opens": "left"
+        },
+        {
+          "id": "win_r0",
+          "type": "window",
+          "wall": "w_n",
+          "at": 0.65,
+          "len": 1.2
+        },
+        {
+          "id": "d_r1",
+          "type": "door",
+          "wall": "w_hall",
+          "at": 3.35,
+          "len": 0.8,
+          "hinge": "start",
+          "opens": "left"
+        }
+      ],
+      "rooms": [
+        {
+          "id": "r0",
+          "name": "Studio",
+          "label": [
+            1.25,
+            1.85
+          ]
+        },
+        {
+          "id": "r1",
+          "name": "Shower room",
+          "label": [
+            3.75,
+            1.85
+          ]
+        }
+      ],
+      "furniture": [
+        {
+          "id": "f_ctr0",
+          "type": "counter",
+          "name": "Kitchen counter",
+          "x": 0.2,
+          "y": 0.1,
+          "w": 1.8,
+          "h": 0.6,
+          "rot": 0
+        },
+        {
+          "id": "f_sofa0",
+          "type": "sofa",
+          "name": "Sofa",
+          "x": 0.2,
+          "y": 2.0,
+          "w": 1.8,
+          "h": 0.8,
+          "rot": 0
+        },
+        {
+          "id": "f_shower",
+          "type": "shower",
+          "name": "Shower",
+          "x": 2.7,
+          "y": 0.1,
+          "w": 0.9,
+          "h": 0.9,
+          "rot": 0
+        },
+        {
+          "id": "f_wc",
+          "type": "wc",
+          "name": "Toilet",
+          "x": 2.7,
+          "y": 1.3,
+          "w": 0.4,
+          "h": 0.6,
+          "rot": 0
+        },
+        {
+          "id": "f_basin",
+          "type": "basin",
+          "name": "Basin",
+          "x": 2.7,
+          "y": 2.2,
+          "w": 0.6,
+          "h": 0.4,
+          "rot": 0
+        },
+        {
+          "id": "f_shoe",
+          "type": "cabinet",
+          "name": "Shoe cabinet",
+          "x": 1.5,
+          "y": 4.5,
+          "w": 0.8,
+          "h": 0.35,
+          "rot": 0
+        }
+      ]
+    },
+    "markers": [
+      {
+        "id": "pmk-c73dbc9f73c1",
+        "kind": "fuse_box",
+        "name": "Fuse box",
+        "x": 0.3,
+        "y": 4.7,
+        "anchor": null,
+        "note": "Next to the front door, white cover. Switches up = on.",
+        "applianceKind": null,
+        "visibility": "everyone",
+        "aliases": []
+      },
+      {
+        "id": "pmk-5ce071dbb73d",
+        "kind": "router",
+        "name": "Wi-Fi router",
+        "x": 1.9,
+        "y": 4.4,
+        "anchor": null,
+        "note": "Under the TV. Unplug it for 10 seconds to restart it.",
+        "applianceKind": "router",
+        "visibility": "everyone",
+        "aliases": []
+      },
+      {
+        "id": "pmk-7c9e61bce419",
+        "kind": "water_main",
+        "name": "Water main",
+        "x": 2.8,
+        "y": 2.8,
+        "anchor": null,
+        "note": "Under the basin, blue tap: turn clockwise to close.",
+        "applianceKind": null,
+        "visibility": "everyone",
+        "aliases": []
+      },
+      {
+        "id": "pmk-1fd4774a26f4",
+        "kind": "fire_extinguisher",
+        "name": "Fire extinguisher",
+        "x": 0.9,
+        "y": 4.7,
+        "anchor": null,
+        "note": "Next to the front door.",
+        "applianceKind": null,
+        "visibility": "everyone",
+        "aliases": []
+      }
+    ]
+  }
 ]
