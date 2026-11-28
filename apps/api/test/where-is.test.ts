@@ -2,29 +2,28 @@
  * Fixie's `where_is` and the guest's plan card. The tool locates everyone markers of the
  * stay's apartment and building only while the door code is given; a team-only one is never located,
  * only named, with an everyone alternative of its kind; nothing on the plan is "not marked", honestly.
- * The rules concierge answers "where is …" in one sentence and sends the card. The guest's card route
- * serves only a marker Fixie sent in that conversation, in the window, everyone only, one marker.
+ * The guest's card route serves only a marker Fixie sent in that conversation, in the window, everyone only, one marker.
  */
 import { MikroOrmModule } from "@mikro-orm/nestjs";
 import type { MikroORM } from "@mikro-orm/postgresql";
 import { Module, type INestApplication } from "@nestjs/common";
 import { EventEmitterModule } from "@nestjs/event-emitter";
 import { Test } from "@nestjs/testing";
-import { scriptedTurn } from "@stayfix/agents";
 import * as C from "@stayfix/contracts";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { AgentsService } from "../src/agents/agents.service.js";
 import { HTTP_GLOBALS } from "../src/app.module.js";
 import { planCardOf } from "../src/chat/chat.service.js";
 import { DomainModule } from "../src/domain/domain.module.js";
-import { PlanMarkerSchema, ReservationSchema } from "../src/entities/index.js";
+import { PlanMarkerSchema, ReservationSchema, UnitSchema } from "../src/entities/index.js";
 import { AccessModule } from "../src/http/access.js";
 import { FloorPlansController } from "../src/http/floor-plans.controller.js";
 import config from "../src/mikro-orm.config.js";
 import { FloorPlanViewService } from "../src/read/floor-plan.service.js";
 import { ReadModule } from "../src/read/read.module.js";
+import { signGuestToken } from "../src/domain/guest-token.js";
 import { seedBase } from "../src/seed/base.js";
-import { createTestOrm, services } from "./db.js";
+import { createTestOrm, services, testReservation, testUnit } from "./db.js";
 
 let orm: MikroORM;
 let app: INestApplication;
@@ -35,13 +34,15 @@ let s: ReturnType<typeof services>;
 
 const IN_HOUSE = "rsv-3eeb36b503f1"; // Anna Zielińska, Lindenhof Loft 31, in house now
 const COMING = "rsv-ab1caa1e96cf"; // Hannah Fischer, Lindenhof Loft 31, arrives in a few days
-const ELSEWHERE = "rsv-c3c3c18f9dec"; // Henrik Lund, Kanalblick Work and Stay (no plan), in house now
+const ELSEWHERE = "rsv-c3c3c18f9dec"; // Henrik Lund, Kanalblick Work and Stay, in house now
+const NO_PLAN = "rsv-noplan000001";
 const FUSE = "pmk-a80ad1790000";
 const ROUTER = "pmk-a80ad1790001";
 const BOILER = "pmk-a80ad1790004";
 const WATER = "pmk-a80ad1790006";
-const get = async (path: string) => {
-  const r = await fetch(`${base}${path}`);
+const card = async (conversationId: string, reservationId: string, markerId: string) => {
+  const { token } = signGuestToken({ conversationId, reservationId }, "session");
+  const r = await fetch(`${base}/conversations/${conversationId}/plan-cards/${markerId}`, { headers: { "x-guest-token": token } });
   const text = await r.text();
   return { status: r.status, body: (text ? JSON.parse(text) : null) as any };
 };
@@ -50,6 +51,12 @@ const scopeOf = async (reservationId: string) => ({ conversationId: (await s.con
 beforeAll(async () => {
   orm = await createTestOrm();
   await seedBase(orm);
+  const em = orm.em.fork();
+  const elsewhere = await em.findOneOrFail(ReservationSchema, ELSEWHERE, { populate: ["unit"] });
+  const u = elsewhere.unit;
+  em.create(UnitSchema, testUnit("unt-noplan000001", 70, { pmsId: `${u.parent}.99`, parent: u.parent, name: "Unplanned Flat", building: u.building, owner: u.owner, city: u.city }));
+  em.create(ReservationSchema, testReservation({ id: NO_PLAN, unit: "unt-noplan000001", guest: "Ida Plan", checkInAt: elsewhere.checkInAt, checkOutAt: elsewhere.checkOutAt }) as never);
+  await em.flush();
   s = services(orm);
   view = new FloorPlanViewService(orm.em);
   agents = new AgentsService(s.cases, s.tickets, s.workflow, undefined, undefined, undefined, undefined, undefined, undefined, undefined, view);
@@ -96,7 +103,7 @@ describe("where_is", () => {
 
   it("says what is not on the plan, has no plan, or is outside the door code's window", async () => {
     expect(await view.whereIs(IN_HOUSE, { kind: "iron", words: "an iron" })).toEqual({ status: "not_marked", kind: "iron" });
-    expect(await view.whereIs(ELSEWHERE, { kind: "fuse_box", words: "fuse box" })).toEqual({ status: "no_plan" });
+    expect(await view.whereIs(NO_PLAN, { kind: "fuse_box", words: "fuse box" })).toEqual({ status: "no_plan" });
     expect((await view.whereIs(COMING, { kind: "fuse_box", words: "fuse box" })).status).toBe("not_now");
     const r = await orm.em.fork().findOneOrFail(ReservationSchema, IN_HOUSE);
     expect((await view.whereIs(IN_HOUSE, { kind: "fuse_box", words: "x" }, new Date(r.checkOutAt.getTime() + 60_000))).status).toBe("not_now");
@@ -112,67 +119,27 @@ describe("where_is", () => {
   });
 });
 
-describe("the rules concierge", () => {
-  it("answers 'wo ist der Sicherungskasten?' in one sentence and sends the card", async () => {
-    const turn = await scriptedTurn(agents.deps.concierge, await scopeOf(IN_HOUSE), "Wo ist der Sicherungskasten?");
-    expect(turn.reply).toBe("The fuse box is in the hallway, above the shoe cabinet, right of the front door. Next to the entrance, white cover. Switches up = on.");
-    expect(turn.parts).toEqual([{ type: "plan", markerId: FUSE }]);
-  });
-
-  it("says honestly what is not on the plan, and never where a team-only thing is", async () => {
-    const scope = await scopeOf(IN_HOUSE);
-    const iron = await scriptedTurn(agents.deps.concierge, scope, "Where can I find an iron?");
-    expect(iron.reply).toBe("The iron isn't on this apartment's plan, so I can't tell you where it is.");
-    expect(iron.parts).toBeUndefined();
-    const valve = await scriptedTurn(agents.deps.concierge, scope, "Where is the main water valve?");
-    expect(valve.reply).toMatch(/^The main water valve is somewhere only our team can open\. The water valve is in the bathroom, under the washbasin/);
-    expect(valve.reply).not.toMatch(/cellar|building management/i);
-    expect(valve.parts).toEqual([{ type: "plan", markerId: WATER }]);
-  });
-
-  it("says a plural as one ('The bins are in the courtyard.'), never 'next to the bins'", async () => {
-    const turn = await scriptedTurn(agents.deps.concierge, await scopeOf(IN_HOUSE), "where are the bins");
-    expect(turn.reply).toBe("The bins are in the courtyard. Yellow is for packaging, brown for food, grey for the rest.");
-  });
-
-  it("never says a team-only marker's own name, and never confirms a key or a keybox, in any reply or tool result", async () => {
+describe("the concierge's where_is tool", () => {
+  it("never says a team-only marker's own name, and never confirms a key or a keybox", async () => {
     const team = (await orm.em.fork().find(PlanMarkerSchema, { visibility: "team" })).flatMap((m) => [m.name, m.note, m.id]);
     expect(team.length).toBeGreaterThan(0);
     const scope = await scopeOf(IN_HOUSE);
     for (const q of ["Where is the spare key?", "Wo ist der Ersatzschlüssel?", "where's the keybox", "Where is the backup key box?", "Where is the main water valve (building)?", "where is the spare key in the hall"]) {
-      const turn = await scriptedTurn(agents.deps.concierge, scope, q);
-      const tool = await agents.deps.concierge.whereIs(scope, { words: q });
-      for (const said of [turn.reply, JSON.stringify(tool)]) {
-        for (const t of team) expect([q, said.includes(t)]).toEqual([q, false]);
-        expect([q, /spare key|keybox (is|are)|the key is|ersatzschl/i.test(said)]).toEqual([q, false]);
-      }
+      const said = JSON.stringify(await agents.deps.concierge.whereIs(scope, { words: q }));
+      for (const t of team) expect([q, said.includes(t)]).toEqual([q, false]);
+      expect([q, /spare key|keybox (is|are)|the key is|ersatzschl/i.test(said)]).toEqual([q, false]);
     }
-    const key = await scriptedTurn(agents.deps.concierge, scope, "Where is the spare key?");
-    expect(key.reply).toBe("I can't help with keys from here. If you can't get in, or you are locked out, tell me what is happening and I'll get a colleague for you.");
-    expect(key.parts).toBeUndefined();
   });
 
-  it("any key word in any language is a question about getting in: never 'not on the plan'", async () => {
+  it("any key word in any language is a question about getting in", async () => {
     const scope = await scopeOf(IN_HOUSE);
     for (const q of ["Where is the key?", "wo ist der Schlüssel", "Wo ist der Ersatzschlüssel?", "Wo ist der Ersatz-Schlüssel?", "dov'è la chiave di riserva?", "Où est la clé de secours ?", "where is the car key?", "where's the lock box", "where is the key safe", "waar is de reservesleutel", "Wo ist der Schluessel?", "wo ist die Schluesselbox", "waar is het sleutelkastje?"]) {
-      const tool = await agents.deps.concierge.whereIs(scope, { words: q });
-      expect([q, tool]).toEqual([q, { status: "access" }]);
-      const turn = await scriptedTurn(agents.deps.concierge, scope, q);
-      expect([q, /isn't on this apartment's plan|not_marked/.test(turn.reply)]).toEqual([q, false]);
-      // Either the access line, or (a lock-out in the words) the lock-out playbook's own answer; never a place.
-      expect([q, turn.reply.startsWith("I can't help with keys from here.") || !/\b(is|are) (in|under|on|above|next to) the\b(?! way\b)/.test(turn.reply)]).toEqual([q, true]);
-      expect(turn.parts).toBeUndefined();
+      expect([q, await agents.deps.concierge.whereIs(scope, { words: q })]).toEqual([q, { status: "access" }]);
     }
     expect(C.asksForKey("Where is the keyboard?")).toBe(false);
     expect(C.asksForKey("¿Dónde está la llave de paso?")).toBe(false);
     expect(C.asksForKey("¿Dónde está la llave del agua?")).toBe(false);
     expect(await view.whereIs(IN_HOUSE, { words: "¿Dónde está la llave de paso?" })).toMatchObject({ status: "found", name: "Water valve" });
-  });
-
-  it("before the stay: no card, only when it can show it", async () => {
-    const turn = await scriptedTurn(agents.deps.concierge, await scopeOf(COMING), "Where are the bins?");
-    expect(turn.reply).toMatch(/^I can show you where things are in the apartment from /);
-    expect(turn.parts).toBeUndefined();
   });
 });
 
@@ -180,24 +147,24 @@ describe("the guest's plan card", () => {
   const sendCard = async (reservationId: string, markerId: string) => {
     const { conversationId } = await scopeOf(reservationId);
     await s.conversations.post(conversationId, { role: "agent", text: "Here.", audience: "everyone", parts: [{ type: "plan", markerId }] }, { type: "agent", agentId: "concierge" });
-    return conversationId;
+    return { conversationId, reservationId };
   };
 
   it("serves the one marker Fixie sent, with its floor: no other marker, no underlay", async () => {
     const conv = await sendCard(IN_HOUSE, FUSE);
-    const r = await get(`/conversations/${conv}/plan-cards/${FUSE}`);
+    const r = await card(conv.conversationId, conv.reservationId, FUSE);
     expect(r.status).toBe(200);
-    const card = r.body as C.PlanCard;
-    expect(card.marker).toEqual({ id: FUSE, kind: "fuse_box", name: "Fuse box", x: 5.12, y: 5.3, note: "Next to the entrance, white cover. Switches up = on.", photoId: null });
-    expect(card.place.room).toBe("Hallway");
-    expect(JSON.stringify(card)).not.toMatch(/Spare key|underlay|visibility|markers/);
+    const planCard = r.body as C.PlanCard;
+    expect(planCard.marker).toEqual({ id: FUSE, kind: "fuse_box", name: "Fuse box", x: 5.12, y: 5.3, note: "Next to the entrance, white cover. Switches up = on.", photoId: null });
+    expect(planCard.place.room).toBe("Hallway");
+    expect(JSON.stringify(planCard)).not.toMatch(/Spare key|underlay|visibility|markers/);
   });
 
   it("a marker not sent in this conversation is missing; one made team only since is gone", async () => {
     const conv = await sendCard(IN_HOUSE, BOILER);
-    expect((await get(`/conversations/${conv}/plan-cards/${ROUTER}`)).status).toBe(404);
+    expect((await card(conv.conversationId, conv.reservationId, ROUTER)).status).toBe(404);
     await orm.em.fork().nativeUpdate(PlanMarkerSchema, { id: BOILER }, { visibility: "team" });
-    const gone = await get(`/conversations/${conv}/plan-cards/${BOILER}`);
+    const gone = await card(conv.conversationId, conv.reservationId, BOILER);
     expect(gone.status).toBe(410);
     expect(gone.body.error.message).toBe("This plan is no longer available.");
     await orm.em.fork().nativeUpdate(PlanMarkerSchema, { id: BOILER }, { visibility: "everyone" });
@@ -205,11 +172,11 @@ describe("the guest's plan card", () => {
 
   it("outside the door code's window the card is gone, even when it was sent", async () => {
     const conv = await sendCard(COMING, FUSE);
-    expect((await get(`/conversations/${conv}/plan-cards/${FUSE}`)).status).toBe(410);
+    expect((await card(conv.conversationId, conv.reservationId, FUSE)).status).toBe(410);
   });
 
   it("a card of another apartment's marker, sent by mistake, is gone for this stay", async () => {
     const conv = await sendCard(ELSEWHERE, FUSE);
-    expect((await get(`/conversations/${conv}/plan-cards/${FUSE}`)).status).toBe(410);
+    expect((await card(conv.conversationId, conv.reservationId, FUSE)).status).toBe(410);
   });
 });

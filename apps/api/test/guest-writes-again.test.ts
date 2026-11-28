@@ -262,9 +262,9 @@ it("2. never names a colleague or claims presence in the status line; Fixie says
   await ctrl.leave(conv.id, "lena", lena);
   await settle();
   expect((await s.cases.get(c.id)).guestStatus).not.toMatch(/Lena|here now/);
-  // The escalation's answer to the guest says who will answer (the rules concierge sends it as Fixie's reply).
+  // Lena left the room: the escalation's answer names nobody, the team was told.
   const again = await s.workflow.escalate({ caseId: c.id, selfServeFailed: false, selfServeRounds: 0, guestRequestedHuman: true }, concierge);
-  expect(again.guestMessage).toBe("Lena from our team will answer you here.");
+  expect(again.guestMessage).toBe("I've passed this to our team, and a colleague will answer you here.");
   expect(said.join(" ")).not.toMatch(/here now/);
 });
 

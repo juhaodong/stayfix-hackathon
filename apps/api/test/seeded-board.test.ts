@@ -1,6 +1,6 @@
 /**
- * The demo seed's opening board holds still. Ten minutes after seeding, guest comms read the same guests
- * waiting for an answer in the same order, Anna among them, and no chat ends on an unanswered guest line.
+ * The demo seed's board holds still. Once Anna writes in the room Lena took, guest comms read the same
+ * guests waiting for an answer in the same order ten minutes later, and no chat ends on an unanswered guest line.
  */
 import type { MikroORM } from "@mikro-orm/postgresql";
 import { afterAll, beforeAll, expect, it } from "vitest";
@@ -29,12 +29,15 @@ it("opens on the guests who wait for an answer, Anna among them, and keeps it th
 
   const lena = { staffId: CAST.lena.staffId, name: CAST.lena.name };
   const cb = new CaseViewService(orm.em);
+  const annaRoom = await s.conversations.findOrStart({ reservationId: DEMO.anna.reservationId, channel: "app_chat" });
+  await s.conversations.post(annaRoom.id, { role: "guest", text: "The boiler shows F.28 again and the flat is down to 15 degrees.", audience: "everyone" }, { type: "guest" });
+  await settle();
   const waiting: string[][] = [];
   for (const minutes of [0, 10]) {
     const now = new Date(Date.now() + minutes * 60_000);
     const board = await cb.board({ scope: "all", team: "guest_communication" }, lena, now);
     waiting.push(board.needsYou.filter((c) => c.needsYou?.reason === "guest_waiting").map((c) => c.guestName ?? ""));
-    expect(board.needsYou.find((c) => c.guestName === "Anna Zielińska")).toMatchObject({ place: "LST-7304", needsYou: { reason: "guest_waiting", headline: "Anna Zielińska is waiting for an answer" } });
+    expect(board.needsYou.find((c) => c.guestName === "Anna Zielińska")).toMatchObject({ place: "Lindenhof Loft 31", needsYou: { reason: "guest_waiting", headline: "Anna Zielińska is waiting for an answer" } });
     expect(board.chatting.map((c) => c.line).filter((l) => l.endsWith("Nobody has answered."))).toEqual([]);
   }
   expect(waiting[0]).toContain("Anna Zielińska");
@@ -49,19 +52,21 @@ it("opens on the guests who wait for an answer, Anna among them, and keeps it th
   const after = await cb.board({ scope: "all" }, lena, new Date(Date.now() + 60_000));
   expect(after.needsYou.find((c) => c.caseId === anna.caseId)).toMatchObject({ answering: "person", needsYou: { reason: "unassigned", body: expect.stringMatching(/^Nobody has taken it yet\. /) } });
 
-  // The jobs' room lines run: Jonas takes the repair, the quote is above the owner's limit, the room says both.
+  // The jobs' room lines run: Sophie takes the heater, Jonas the repair, the quote is above the owner's limit, the room says both.
   const em = orm.em.fork();
-  const repair = await em.findOneOrFail(TicketSchema, { case: anna.caseId, team: "property_management" });
+  const [repair, heater] = await em.find(TicketSchema, { case: anna.caseId, team: "property_management" }, { orderBy: { createdAt: "asc" } });
+  expect(heater?.title).toBe("Bring an electric heater to Lindenhof Loft 31");
+  await s.tickets.take(heater!.id, { assignee: CAST.sophie.name }, CAST.sophie);
   const unit = await em.findOneOrFail(UnitSchema, DEMO.anna.unitId, { populate: ["owner"] });
   const owner = unit.owner;
-  await s.tickets.take(repair.id, { assignee: CAST.jonas.name }, CAST.jonas);
-  await s.owners.estimate(repair.id, { amountEur: owner.approvalLimitEur + 140 }, CAST.jonas);
+  await s.tickets.take(repair!.id, { assignee: CAST.jonas.name }, CAST.jonas);
+  await s.owners.estimate(repair!.id, { amountEur: owner.approvalLimitEur + 140 }, CAST.jonas);
   await settle();
   const later = await cb.board({ scope: "all" }, lena, new Date(Date.now() + 60_000));
   expect(later.waitingForOthers?.map((c) => [c.caseId, c.needsYou?.reason, c.waitingFor?.name])).toEqual([[anna.caseId, "blocked", owner.name]]);
   const panel = await cb.detail(anna.caseId, lena);
   const room = (await s.conversations.messages(panel.conversationId, { includeInternal: true })).map((m) => m.text);
   expect(room.some((t) => /^Jonas Albrecht \(.+\) took “.+” and joined the room\.$/.test(t))).toBe(true);
-  expect(room).toContain(`The owner was asked to approve €${owner.approvalLimitEur + 140} for “${repair.title}”.`);
-  expect(panel.members.map((m) => m.name).sort()).toEqual(["Fixie", "Jonas Albrecht", "Lena Hartmann"]);
+  expect(room).toContain(`The owner was asked to approve €${owner.approvalLimitEur + 140} for “${repair!.title}”.`);
+  expect(panel.members.map((m) => m.name).sort()).toEqual(["Fixie", "Jonas Albrecht", "Lena Hartmann", "Sophie Wendt"]);
 });

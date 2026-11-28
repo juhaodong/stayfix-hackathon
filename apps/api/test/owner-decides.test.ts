@@ -5,8 +5,8 @@
 import type { MikroORM } from "@mikro-orm/postgresql";
 import type { Actor } from "@stayfix/contracts";
 import { afterAll, beforeAll, beforeEach, expect, it } from "vitest";
-import { DocumentsService } from "../src/documents/documents.service.js";
-import { DecisionSchema, OwnerSchema, ReservationSchema, TeamSchema, UnitSchema } from "../src/entities/index.js";
+import { RefundsService } from "../src/domain/refunds.service.js";
+import { DecisionSchema, OwnerSchema, ReservationSchema, UnitSchema } from "../src/entities/index.js";
 import { OwnerPortalService } from "../src/read/owner-portal.service.js";
 import { movedLine } from "../src/read/owner-sentences.js";
 import { wireDemoListeners } from "../src/seed/listeners.js";
@@ -37,7 +37,7 @@ afterAll(async () => {
 beforeEach(async () => {
   await resetDb(orm);
   const em = orm.em.fork();
-  // u2 has another owner (one building, two owners); the boiler in u1 was serviced 20 days ago.
+  // u2 has another owner (one building, two owners).
   em.create(OwnerSchema, { id: "o2", name: "Otto Zweit", email: "otto@example.com", language: "de", approvalLimitEur: 300 });
   (await em.findOneOrFail(UnitSchema, "u2")).owner = em.getReference(OwnerSchema, "o2");
   (await em.findOneOrFail(UnitSchema, "u1")).equipmentAndAmenities = equipmentOf([
@@ -57,7 +57,6 @@ async function ownerDecides(decisions: DecisionsService, ownerId: string, ticket
 async function hotWater() {
   const s = services(orm);
   const settle = wireDemoListeners({ orm, emitter: s.emitter, conversations: s.conversations, tickets: s.tickets, workflow: s.workflow, cases: s.cases });
-  const documents = new DocumentsService(orm.em, s.emitter, s.conversations, s.cases);
   const conv = await s.conversations.findOrStart({ reservationId: "r1", channel: "app_chat" });
   await s.conversations.post(conv.id, { role: "guest", text: "No hot water! Call me on +49 170 5550101", audience: "everyone" }, { type: "guest" });
   const c = await s.cases.open({ conversationId: conv.id, playbookId: "no_hot_water", summary: "No hot water for Anna Test" }, agent);
@@ -69,7 +68,9 @@ async function hotWater() {
   await s.owners.estimate(fix.id, { amountEur: 980, note: "Heat exchanger is cracked, needs a new one" }, tom);
   await settle();
   const portal = new OwnerPortalService(orm.em);
-  return { s, settle, documents, c, conv, fix, portal, controller: new OwnersController(portal), decisions: new DecisionsService(orm.em, s.owners, documents, portal, new AccessService(orm.em), new DecidersService(orm.em)) };
+  const deciders = new DecidersService(orm.em);
+  const refunds = new RefundsService(orm.em, s.bus, s.conversations, s.cases, s.tickets, deciders);
+  return { s, settle, c, conv, fix, portal, controller: new OwnersController(portal), decisions: new DecisionsService(orm.em, s.owners, refunds, portal, new AccessService(orm.em), deciders) };
 }
 
 const view = async (portal: OwnerPortalService, owner: string, key: string) => {
@@ -77,7 +78,7 @@ const view = async (portal: OwnerPortalService, owner: string, key: string) => {
   return { o, t: [...o.awaitingApproval, ...o.recent].find((x) => x.key === key)!, all: JSON.stringify(o) };
 };
 
-it("the approval card says who is affected, the next arrival within 7 days, what is true about the warranty, and who asks with their trade", async () => {
+it("the approval card says who is affected, the next arrival within 7 days, and who asks with their trade", async () => {
   const em = orm.em.fork();
   const soon = new Date(Date.now() + 2 * DAY);
   soon.setUTCMinutes(0, 0, 0);
@@ -88,34 +89,11 @@ it("the approval card says who is affected, the next arrival within 7 days, what
   const { portal, fix } = await hotWater();
   const { t, all } = await view(portal, "o1", fix.key);
   expect(t.situation).toEqual(["Guests are staying there now.", `The next guests arrive on ${at(soon)}.`]);
-  // Before the claim is sent: the fact from the appliance's record and what is true about it, no promise.
-  const served = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "long", timeZone: TZ }).format(new Date(Date.now() - 20 * DAY));
-  expect(t.warranty).toBe(`The boiler was serviced on ${served}. We are checking whether the warranty covers this.`);
   expect(t.timeZone).toBe(TZ);
   // To an owner: the company and what the team does, never a person's name.
   expect(t.askedByTeam).toBe("Arbio repair");
   expect(all).not.toMatch(PRIVATE);
   expect(all).not.toContain("Bea");
-});
-
-it("the warranty belongs to its job: a second job of the case asking the owner says nothing about it; a dismissed claim says nothing", async () => {
-  const { s, settle, documents, portal, c, fix } = await hotWater();
-  const other = await s.tickets.create({ caseId: c.id, title: "Replace the shower mixer at Unit u1", description: "", team: "property_management", scope: { kind: "unit", unitId: "u1" }, priority: "p3", slaMinutes: null, playbookStep: null, guestFacing: false }, lena);
-  await s.owners.estimate(other.id, { amountEur: 400, note: "A new mixer" }, tom);
-  await settle();
-  const claim = (await documents.listForCase(c.id)).find((d) => d.kind === "warranty_claim")!;
-  expect(claim.status).toBe("needs_ok");
-  await documents.decide(claim.id, { decision: "send" }, lena);
-  const o = await portal.overview("o1");
-  expect(o.awaitingApproval.find((x) => x.key === fix.key)!.warranty).toMatch(/^We have asked Heizungsservice Krüger to pay/);
-  expect(o.awaitingApproval.find((x) => x.key === other.key)!.warranty).toBeNull();
-});
-
-it("a dismissed warranty claim is not mentioned", async () => {
-  const { documents, portal, c, fix } = await hotWater();
-  const claim = (await documents.listForCase(c.id)).find((d) => d.kind === "warranty_claim")!;
-  await documents.decide(claim.id, { decision: "dismiss" }, lena);
-  expect((await view(portal, "o1", fix.key)).t.warranty).toBeNull();
 });
 
 it("nobody staying: the card says so; the other owner of the building gets no situation of a request that is not theirs", async () => {
@@ -132,7 +110,7 @@ it("nobody staying: the card says so; the other owner of the building gets no si
 });
 
 it("after the decision: what happens next, with a time still to come; a decline with a note says the team has it", async () => {
-  const { s, portal, fix, decisions } = await hotWater();
+  const { s, settle, portal, fix, decisions } = await hotWater();
   const declined = await ownerDecides(decisions, "o1", fix.id, { approved: false, note: "Too expensive. Is this not under warranty?" }, helga);
   expect(declined.outcome).toBe("You declined €980. The team has your note.");
   expect((await view(portal, "o1", fix.key)).t.onHold).toMatch(/^You declined €980 on \w+day\.$/);
@@ -143,6 +121,7 @@ it("after the decision: what happens next, with a time still to come; a decline 
   const eta = new Date(Date.now() + DAY);
   eta.setUTCMinutes(0, 0, 0);
   await s.tickets.setEta(fix.id, { eta: eta.toISOString() }, tom);
+  await settle();
   const { t, all } = await view(portal, "o1", fix.key);
   expect(t.onHold).toBeNull();
   expect(t.outcome).toBe(`You approved €850. The team goes on with the repair. They expect to go on ${at(eta)}.`);
@@ -167,92 +146,30 @@ it("the decision's answer does not fail on what comes after it", async () => {
   expect(r).toMatchObject({ decision: { ticketId: fix.id, status: "decided" }, outcome: null });
 });
 
-it("the portal and its papers answer only the owner signed in: header and path must agree", async () => {
-  const { documents, c, controller } = await hotWater();
+it("the portal and the decisions answer only the owner signed in: header and path must agree, matched by ids even when two owners share a name", async () => {
+  const { decisions, controller, fix } = await hotWater();
   const otto: Actor = { type: "owner", ownerId: "o2", name: "Otto Zweit" };
   expect(() => controller.overview("o1", otto)).toThrow(/Sign in as this owner/);
   expect(() => controller.overview("o1", lena)).toThrow(/Sign in as this owner/);
-  const approval = (await documents.listForCase(c.id)).find((d) => d.kind === "cost_approval")!;
-  expect(() => controller.paper("o1", approval.id, otto)).toThrow(/Sign in as this owner/);
   await expect(controller.overview("o1", helga)).resolves.toMatchObject({ owner: { id: "o1" } });
-});
-
-it("a cost approval opens as written: valid dates, the owner's and the issuer's names intact (an owner and a guest share a surname), no guest name", async () => {
-  const { portal, documents, c, fix } = await hotWater();
-  const approval = (await documents.listForCase(c.id)).find((d) => d.kind === "cost_approval")!;
-  expect((await view(portal, "o1", fix.key)).t.papers?.map((p) => p.id)).toEqual([approval.id]);
-  const sheet = await portal.paper("o1", approval.id);
-  expect(sheet.body.to.name).toBe("Helga Test"); // the guest is Anna Test: "Test" stays in the owner's name
-  expect(sheet.body.issuer).toBe("Arbio");
-  const signs = sheet.body.sections.flatMap((x) => (x.kind === "signatures" ? x.rows : []));
-  expect(signs.length).toBeGreaterThan(0);
-  for (const r of signs) if (r.signedAt) expect(Number.isNaN(Date.parse(r.signedAt))).toBe(false);
-  expect(JSON.stringify(sheet)).not.toMatch(/\[phone\]|\[email\]|the guest 1|Anna|5550101/);
-  expect(sheet).toEqual({ id: approval.id, title: approval.title, body: (await documents.get(approval.id)).body });
-});
-
-it("papers: declined ones open, a dismissed one and other people's are refused; matched by ids even when two owners share a name", async () => {
-  const { s, settle, documents, portal, c, fix } = await hotWater();
   // Two owners, one name: only ids tell them apart.
   const em = orm.em.fork();
   (await em.findOneOrFail(OwnerSchema, "o2")).name = "Helga Test";
   await em.flush();
-  // The first request is replaced before an answer (dismissed), the second declined.
-  await s.owners.estimate(fix.id, { amountEur: 1200, note: "Heat exchanger and pump" }, tom);
-  await settle();
-  await s.owners.decide(fix.id, "o1", { approved: false, note: "No" }, helga);
-  await settle();
-  const papers = (await documents.listForCase(c.id)).filter((d) => d.kind === "cost_approval");
-  const declined = papers.find((d) => d.status === "declined")!;
-  expect(declined).toBeDefined();
-  expect((await portal.paper("o1", declined.id)).body.to.name).toBe("Helga Test");
-  for (const d of papers.filter((x) => !["sent", "waiting_signature", "signed", "declined"].includes(x.status))) {
-    await expect(portal.paper("o1", d.id)).rejects.toThrow(/not sent to you/);
-  }
-  expect((await view(portal, "o1", fix.key)).t.papers?.map((p) => p.id)).toEqual(papers.filter((x) => ["sent", "waiting_signature", "signed", "declined"].includes(x.status)).map((x) => x.id));
-  // The other Helga Test (o2) reads none of them.
-  for (const d of papers) await expect(portal.paper("o2", d.id)).rejects.toThrow(/not sent to you/);
-
-  // One ticket of a shared building, a request to each owner: each reads only their own paper.
-  await s.tickets.changeScope(fix.id, { scope: { kind: "building", buildingId: "b1", unitIds: ["u2", "u1"] }, reason: "the whole building" }, lena);
-  await s.owners.estimate(fix.id, { amountEur: 700, note: "Shared riser" }, tom);
-  await settle();
-  const ottos = (await documents.listForCase(c.id)).find((d) => d.kind === "cost_approval" && d.status === "waiting_signature")!;
-  expect((await portal.paper("o2", ottos.id)).body.to.name).toBe("Helga Test");
-  await expect(portal.paper("o1", ottos.id)).rejects.toThrow(/not sent to you/);
+  const twin: Actor = { type: "owner", ownerId: "o2", name: "Helga Test" };
+  const mine = await decisions.list("mine", helga, null);
+  expect(mine.map((d) => d.ticketId)).toEqual([fix.id]);
+  expect(await decisions.list("mine", twin, null)).toEqual([]);
+  await expect(ownerDecides(decisions, "o1", fix.id, { approved: true }, twin)).rejects.toThrow(/No decision/);
 });
 
-it("the incident report the owner opens never says where the guest went; no owner's or supplier's paper is posted in the guest's chat", async () => {
-  const { s, settle, documents, portal, c, conv, fix } = await hotWater();
-  const claim = (await documents.listForCase(c.id)).find((d) => d.kind === "warranty_claim")!;
-  await documents.decide(claim.id, { decision: "send" }, lena);
-  await s.owners.decide(fix.id, "o1", { approved: true }, helga);
-  await s.relocation.relocate(c.id, { unitId: "u2" }, lena);
-  await settle();
-  // The guest's own paper: the apartment change is a draft a person sends to the guest.
-  const change = (await documents.listForCase(c.id)).find((d) => d.kind === "apartment_change");
-  expect(change).toBeDefined();
-  await documents.decide(change!.id, { decision: "send" }, lena);
-  await expect(portal.paper("o1", change!.id)).rejects.toThrow(/not sent to you/);
-
-  await s.tickets.changeStatus(fix.id, { to: "done" }, tom);
-  await settle();
-  const report = (await documents.listForCase(c.id)).find((d) => d.kind === "incident_report")!;
-  expect(report.status).toBe("draft");
-  await expect(portal.paper("o1", report.id)).rejects.toThrow(/not sent to you/); // a draft is not sent
-  await documents.decide(report.id, { decision: "send" }, lena);
-  const listed = (await view(portal, "o1", fix.key)).t.papers?.map((p) => p.title);
-  expect(listed).toContain("Incident report");
-  const sheet = JSON.stringify((await portal.paper("o1", report.id)).body);
-  expect(sheet).toContain("The guest was moved to another apartment for the rest of the stay.");
-  expect(sheet).not.toContain("U2");
-  expect(sheet).toContain("Helga Test");
-  expect(sheet).not.toMatch(/Anna|5550101|\[phone\]/);
-  await expect(portal.paper("o2", report.id)).rejects.toThrow(/not sent to you/);
-
-  // The guest's chat holds the apartment change (theirs) and none of the owner's or the supplier's papers.
-  const chat = (await s.conversations.messages(conv.id, { includeInternal: false })).map((m) => m.text).join("\n");
-  expect(chat).not.toMatch(/Incident report|Cost approval|Warranty claim/);
+it("the owner's name stays intact where the guest shares a surname; the owner's decisions never name the guest", async () => {
+  const { decisions, portal, fix } = await hotWater();
+  const o = await portal.overview("o1");
+  expect(o.owner.name).toBe("Helga Test"); // the guest is Anna Test: "Test" stays in the owner's name
+  const rows = await decisions.list("mine", helga, null);
+  expect(rows).toEqual([expect.objectContaining({ ticketId: fix.id, kind: "owner_cost", status: "open", amountCents: 98_000 })]);
+  expect(JSON.stringify(rows)).not.toMatch(/Anna|5550101|rude|ring twice/);
 });
 
 it("the apartment card says why it is free after a move and lists what is open there, in the owner's words", async () => {

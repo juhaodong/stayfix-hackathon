@@ -1,8 +1,8 @@
 /**
  * Decisions over http, on the demo seed: one decision table for the owner's OK on a cost and a lead's OK
- * on a refund; a sent refund is a charge of the stay, paid with its job; the playbook trace
+ * on a refund; an approved refund is a charge of the stay, paid with its job; the playbook trace
  * (`case.escalated`, `guest_case.playbook_trace` as `PlaybookProgress`); a case's kind and its playbook
- * are two fields; the send of a refund waits for the stay's lock.
+ * are two fields; a refund's ask waits for the stay's lock.
  */
 import { MikroOrmModule } from "@mikro-orm/nestjs";
 import type { MikroORM } from "@mikro-orm/postgresql";
@@ -20,7 +20,7 @@ import { DomainModule } from "../src/domain/domain.module.js";
 import { OwnersService } from "../src/domain/owners.service.js";
 import { TicketsService } from "../src/domain/tickets.service.js";
 import { tracer } from "../src/domain/trace.js";
-import { DocumentSchema } from "../src/documents/document.entity.js";
+import { askDecision, answerDecision } from "../src/domain/decisions.js";
 import { CaseSchema, DecisionSchema, EventSchema, ReservationChargeSchema, ReservationSchema, UnitSchema } from "../src/entities/index.js";
 import { AccessModule } from "../src/http/access.js";
 import { HTTP_GLOBALS } from "../src/app.module.js";
@@ -65,15 +65,9 @@ const call = async (method: string, path: string, who: Record<string, string>, b
 };
 const get = (path: string, who: Record<string, string>) => call("GET", path, who);
 
-/** A lead's answer to a refund above the limit: the paper's decision, `POST /decisions/:id/decide`; answers with the paper. */
-const lead = async (docId: string, who: Record<string, string>, body: { decision: "approve" | "decline"; note?: string }) => {
-  const id = (await orm.em.fork().findOneOrFail(DocumentSchema, docId)).decision?.id ?? "dec_none";
-  const r = await call("POST", `/decisions/${id}/decide`, who, { outcome: body.decision, ...(body.note ? { note: body.note } : {}) });
-  return { status: r.status, body: (r.body.document ?? r.body) as Record<string, any> };
-};
-const refund = async (c: Case) => (await call("POST", `/cases/${c.id}/documents`, LENA, { kind: "compensation" })).body;
-const send = (id: string, cents: number, who = LENA, reason?: string) => call("POST", `/documents/${id}/send`, who, { amountCents: cents, ...(reason ? { reason } : {}) });
-const decisionsOf = (documentId: string) => orm.em.fork().find(DecisionSchema, { documentId }, { orderBy: { askedAt: "asc" } });
+const propose = async (c: Case, cents: number, reason: string, who = LENA) => call("POST", `/cases/${c.id}/refunds`, who, { amountCents: cents, reason });
+const decide = (id: string, who: Record<string, string>, body: { outcome: "approve" | "decline"; note?: string }) => call("POST", `/decisions/${id}/decide`, who, body);
+const decisionsOf = (caseId: string) => orm.em.fork().find(DecisionSchema, { case: caseId, kind: "refund" }, { orderBy: { askedAt: "asc" } });
 const traceOf = async (caseId: string) => (await orm.em.fork().findOneOrFail(CaseSchema, caseId)).playbookTrace as PlaybookProgress | null;
 const eventsOf = async (caseId: string) => (await orm.em.fork().find(EventSchema, { caseId }, { orderBy: { at: "asc" } })).map((e) => e.payload as DomainEvent);
 
@@ -120,62 +114,69 @@ afterAll(async () => {
 describe("decisions", () => {
   it("a refund above the limit is a decision: asked, declined with a note, asked again, approved; the stay gets a refund charge, paid with its job", async () => {
     const c = await freshCase(UNIT.loft31);
-    const d = await refund(c);
-    const asked = await send(d.id, 18_000, LENA, "Two nights without hot water.");
-    expect(asked.body).toMatchObject({ status: "waiting_lead", askedBy: { name: "Lena Hartmann" }, askReason: "Two nights without hot water." });
-    const [first] = await decisionsOf(d.id);
-    expect(first).toMatchObject({ kind: "refund", decider: "lead", status: "open", amountCents: 18_000, limitCents: 10_000, reason: "Two nights without hot water.", waitingFor: MONEY_LEADS });
-    expect(first!.facts).toMatch(/a night by the list price/);
+    const asked = await propose(c, 18_000, "Two nights without hot water.");
+    expect(asked.status).toBe(201);
+    expect(asked.body).toMatchObject({ kind: "refund", decider: "lead", status: "open", askedBy: { name: "Lena Hartmann" }, reason: "Two nights without hot water." });
+    const [first] = await decisionsOf(c.id);
+    expect(first).toMatchObject({ id: asked.body.id, kind: "refund", decider: "lead", status: "open", amountCents: 18_000, limitCents: 10_000, reason: "Two nights without hot water." });
+    expect(first!.waitingFor).toEqual(expect.arrayContaining(MONEY_LEADS));
+    expect(first!.waitingFor).toHaveLength(MONEY_LEADS.length);
+    expect(first!.facts).toMatch(new RegExp(`^${c.first} stays at ${c.unit} until \\d{4}-\\d\\d-\\d\\d\\.$`));
     expect(Math.abs(first!.dueAt!.getTime() - first!.askedAt.getTime() - 24 * 3_600_000)).toBeLessThan(1_000);
-    expect((await eventsOf(c.id)).filter((e) => e.type === "decision.requested")).toEqual([expect.objectContaining({ decisionId: first!.id, kind: "refund", documentId: d.id, ticketId: null, amountEur: 180 })]);
+    expect((await eventsOf(c.id)).filter((e) => e.type === "decision.requested")).toEqual([expect.objectContaining({ decisionId: first!.id, kind: "refund", ticketId: null, amountEur: 180 })]);
 
-    const no = await lead(d.id, PRIYA, { decision: "decline", note: "Offer €60 instead." });
-    expect(no.body).toMatchObject({ status: "draft", leadNote: "Offer €60 instead." });
-    expect((await decisionsOf(d.id))[0]).toMatchObject({ status: "decided", outcome: "declined", note: "Offer €60 instead.", decidedBy: { name: "Priya Menon" } });
+    expect((await decide(first!.id, LENA, { outcome: "approve" })).status).toBe(403);
+    const no = await decide(first!.id, PRIYA, { outcome: "decline", note: "Offer €60 instead." });
+    expect(no.status).toBe(200);
+    expect(no.body.decision).toMatchObject({ status: "decided", outcome: "declined", note: "Offer €60 instead.", decidedBy: { name: "Priya Menon" } });
 
-    expect((await send(d.id, 15_000, LENA, "She has a baby.")).body.status).toBe("waiting_lead");
-    const yes = await lead(d.id, PRIYA, { decision: "approve" });
-    expect(yes.body).toMatchObject({ status: "sent", decidedBy: { name: "Lena Hartmann" } });
-    const all = await decisionsOf(d.id);
+    const again = await propose(c, 15_000, "She has a baby.");
+    expect(again.body).toMatchObject({ decider: "lead", status: "open", alreadyCents: 0 });
+    const yes = await decide(again.body.id, PRIYA, { outcome: "approve" });
+    expect(yes.body.decision).toMatchObject({ status: "decided", outcome: "approved", amountCents: 15_000, decidedBy: { name: "Priya Menon" } });
+    const all = await decisionsOf(c.id);
     expect(all.map((x) => [x.status, x.outcome])).toEqual([["decided", "declined"], ["decided", "approved"]]);
-    expect(all[1]).toMatchObject({ amountCents: 15_000, decidedBy: { name: "Priya Menon" } });
 
-    const charge = await orm.em.fork().findOneOrFail(ReservationChargeSchema, { documentId: d.id });
+    const charge = await orm.em.fork().findOneOrFail(ReservationChargeSchema, { decisionId: again.body.id });
     expect(charge).toMatchObject({ kind: "refund", amountCents: 15_000, status: "pending" });
-    const pay = ((await get(`/cases/${c.id}/jobs`, LENA)).body.items as unknown as { id: string; playbookStep: string | null }[]).find((t) => t.playbookStep?.startsWith("pay_refund:"))!;
-    expect((await call("POST", `/jobs/${pay.id}/move`, LENA, { to: "done", reason: "Paid to the card" })).status).toBe(200);
-    expect((await orm.em.fork().findOneOrFail(ReservationChargeSchema, { documentId: d.id })).status).toBe("paid");
+    const pay = ((await get(`/cases/${c.id}/jobs`, LENA)).body.items as unknown as { key: string; playbookStep: string | null }[]).find((t) => t.playbookStep === `pay_refund:${again.body.id}`)!;
+    expect((await call("POST", `/jobs/${pay.key}/move`, LENA, { to: "done", reason: "Paid to the card" })).status).toBe(200);
+    expect((await orm.em.fork().findOneOrFail(ReservationChargeSchema, { decisionId: again.body.id })).status).toBe("paid");
   });
 
   it("taking back a refund that waits for a lead withdraws its decision", async () => {
     const c = await freshCase(UNIT.studio11);
-    const d = await refund(c);
-    expect((await send(d.id, 20_000, LENA, "The whole stay was cold.")).body.status).toBe("waiting_lead");
-    const gone = await call("POST", `/documents/${d.id}/dismiss`, LENA, {});
-    expect(gone.body).toMatchObject({ status: "dismissed", askedBy: null, waitingFor: null });
-    expect((await decisionsOf(d.id)).map((x) => x.status)).toEqual(["withdrawn"]);
+    const asked = await propose(c, 20_000, "The whole stay was cold.");
+    expect(asked.body.decider).toBe("lead");
+    const gone = await call("POST", `/decisions/${asked.body.id}/withdraw`, LENA, {});
+    expect(gone.status).toBe(200);
+    expect(gone.body).toMatchObject({ status: "withdrawn", waitingFor: [] });
+    expect((await decisionsOf(c.id)).map((x) => x.status)).toEqual(["withdrawn"]);
+    expect((await decide(asked.body.id, PRIYA, { outcome: "approve" })).status).toBe(409);
+    expect(await orm.em.fork().count(ReservationChargeSchema, { decisionId: asked.body.id })).toBe(0);
   });
 
-  it("an approved refund that did not reach the guest is the proposer's to put right, not the lead's", async () => {
+  it("an approved refund whose message does not reach the guest is still approved, charged and paid with its job", async () => {
     const c = await freshCase(UNIT.hofgarten3);
-    const d = await refund(c);
-    expect((await send(d.id, 15_000, LENA, "Cold for two days.")).body.status).toBe("waiting_lead");
+    const asked = await propose(c, 15_000, "Cold for two days.");
     const conversations = app.get(ConversationsService);
     const post = conversations.post.bind(conversations);
     const spy = vi.spyOn(conversations, "post").mockImplementation(async (id, input, actor) => {
       if (input.role === "agent" && input.audience === "everyone") throw new Error("chat is down");
       return post(id, input, actor);
     });
-    const r = await lead(d.id, PRIYA, { decision: "approve" });
+    const r = await decide(asked.body.id, PRIYA, { outcome: "approve" });
     spy.mockRestore();
     expect(r.status, JSON.stringify(r.body).slice(0, 300)).toBe(200);
-    expect((await get(`/documents/${d.id}`, LENA)).body).toMatchObject({ status: "sent", undelivered: true, waitingFor: [{ id: LENA_ID, name: "Lena Hartmann" }] });
+    expect(r.body.decision).toMatchObject({ status: "decided", outcome: "approved" });
+    expect(await orm.em.fork().findOne(ReservationChargeSchema, { decisionId: asked.body.id })).toMatchObject({ status: "pending", amountCents: 15_000 });
+    const jobs = (await get(`/cases/${c.id}/jobs`, LENA)).body.items as unknown as { playbookStep: string | null }[];
+    expect(jobs.some((t) => t.playbookStep === `pay_refund:${asked.body.id}`)).toBe(true);
   });
 
-  it("the send of a refund waits for the stay's lock and then reads the stay's new total", async () => {
+  it("a refund's ask waits for the stay's lock and then reads the stay's new total", async () => {
     const c = await freshCase(UNIT.balcony21);
-    const d = await refund(c);
-    // Another unit of work holds the stay (as a second send on another case of this stay would).
+    // Another unit of work holds the stay (as a refund on another case of this stay would).
     const holder = orm.em.fork();
     let release!: () => void;
     const held = new Promise<void>((r) => (release = r));
@@ -185,42 +186,26 @@ describe("decisions", () => {
       await tx.getConnection().execute(`select id from reservation where id = ? for update`, [c.reservationId], "all", tx.getTransactionContext());
       locked();
       await held;
-      // While it holds the stay, €80 is sent on it (as on another case of this stay): the waiting send must count it.
-      const paper = await tx.findOneOrFail(DocumentSchema, d.id);
-      tx.create(DocumentSchema, {
-        id: "doc_other_refund",
-        case: paper.case,
-        unit: paper.unit,
-        reservation: paper.reservation,
-        kind: "compensation",
-        serial: 99,
-        ref: "other",
-        status: "sent",
-        audience: "guest",
-        title: "Refund",
-        line: "Sent",
-        body: paper.body,
-        createdBy: { type: "system" },
-        amountCents: 8_000,
-        sentAt: new Date(),
-      });
+      // While it holds the stay, €80 is approved on it: the waiting ask must count it.
+      const other = askDecision(tx, { kind: "refund", caseId: c.id, reservationId: c.reservationId, title: "Refund €80", decider: "team", askedBy: { type: "system" }, askedAt: new Date(), limitCents: 10_000, amountCents: 8_000, reason: "Another refund" });
+      answerDecision(other, true, null, { type: "system" }, new Date());
     });
     await isLocked;
     let finished = false;
-    const sending = send(d.id, 5_000).then((r) => {
+    const asking = propose(c, 5_000, "Cold shower.").then((r) => {
       finished = true;
       return r;
     });
     await settle(400);
     expect(finished).toBe(false);
-    expect((await orm.em.fork().findOneOrFail(DocumentSchema, d.id)).status).toBe("draft");
+    expect(await decisionsOf(c.id)).toEqual([]);
     release();
     await holding;
-    // €80 already sent + €50 is above the €100 limit for the stay: read after the lock, not before it.
-    const r = await sending;
-    expect(r.status).toBe(400);
-    expect(JSON.stringify(r.body)).toMatch(/Say in one sentence why/);
-    expect((await orm.em.fork().findOneOrFail(DocumentSchema, d.id)).status).toBe("draft");
+    // €80 already given + €50 is above the €100 limit for the stay: read after the lock, not before it.
+    const r = await asking;
+    expect(r.status).toBe(201);
+    expect(r.body).toMatchObject({ decider: "lead", alreadyCents: 8_000, amountCents: 5_000 });
+    expect((await decide(r.body.id, LENA, { outcome: "approve" })).status).toBe(403);
   });
 
   it("the owner's OK on a cost is a decision held by the job; the job still says it as ownerApproval", async () => {

@@ -133,19 +133,28 @@ describe("1. quick replies under steps follow the fact, not the words", () => {
     expect((await s.workflow.guestCaseView(c.id)).tryingSteps).toBe(false);
   });
 
-  it("the rules concierge marks the steps it says; a German guest's chips resolve and escalate", async () => {
-    const { s, chat, streams } = setup(null);
+  it("a German guest's chips: read by their meaning, the steps' chips appear, and they escalate or resolve", async () => {
+    const steps = { text: "Das tut mir leid!\n1. Öffnen Sie den Schrank links neben der Spüle.\n2. Halten Sie die Flammentaste drei Sekunden gedrückt.\nSagen Sie mir, ob es geklappt hat." };
+    const { s, chat, streams, prompts } = setup([
+      openAndSteps,
+      steps,
+      { tools: [{ name: "report_progress", input: { selfServeFailed: true, selfServeRounds: 1, guestRequestedHuman: false } }] },
+      { text: "Das tut mir leid. Ich habe es an unser Team weitergegeben." },
+    ]);
     const conv = await s.conversations.findOrStart({ reservationId: "r1", channel: "app_chat" });
     await drain(chat.turn(conv.id, "Es gibt kein warmes Wasser", [], "start_hot_water"));
+    expect(JSON.stringify(prompts[0])).toContain("There's no hot water");
     expect(await streams.chipsOffered(conv.id)).toEqual(["worked", "not_working", "person"]);
     await drain(chat.turn(conv.id, "Geht immer noch nicht", [], "not_working"));
+    expect(JSON.stringify(prompts[2])).toContain("Still not working");
     expect((await s.cases.openCaseOf(conv.id))?.status).toBe("escalated");
 
     await resetDb(orm);
-    const again = setup(null);
+    const again = setup([openAndSteps, steps, { tools: [{ name: "confirm_fixed", input: {} }] }, { text: "Wunderbar, das freut mich!" }]);
     const conv2 = await again.s.conversations.findOrStart({ reservationId: "r1", channel: "app_chat" });
     await drain(again.chat.turn(conv2.id, "Es gibt kein warmes Wasser", [], "start_hot_water"));
     await drain(again.chat.turn(conv2.id, "Das hat geklappt", [], "worked"));
+    expect(JSON.stringify(again.prompts[2])).toContain("That worked, it works now");
     expect((await again.s.cases.latestCaseOf(conv2.id))?.status).toBe("resolved");
   });
 });

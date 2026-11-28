@@ -4,7 +4,7 @@
  */
 import type { MikroORM } from "@mikro-orm/postgresql";
 import type { Actor } from "@stayfix/contracts";
-import { claimsComing, clearLanguageOf, detectLanguage, newFactsOnly, shortTitle, TruthNet, truthful } from "@stayfix/agents";
+import { clearLanguageOf, detectLanguage, newFactsOnly, shortTitle, TruthNet, truthful } from "@stayfix/agents";
 import { PERSON_CALL_RANK, PERSON_CALL_WORDS } from "@stayfix/playbook";
 import { readUIMessageStream, type UIMessageChunk } from "ai";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
@@ -60,13 +60,6 @@ function withModel(steps: Parameters<typeof scriptedModel>[0]) {
   const { model, prompts } = scriptedModel(steps);
   const agents = new AgentsService(s.cases, s.tickets, s.workflow, model);
   return { s, prompts, chat: new ChatService(agents, s.conversations) };
-}
-
-function withRules() {
-  const s = services(orm);
-  const agents = new AgentsService(s.cases, s.tickets, s.workflow);
-  expect(agents.hasModel).toBe(false);
-  return { s, chat: new ChatService(agents, s.conversations) };
 }
 
 const notes = async (s: ReturnType<typeof services>, conversationId: string) =>
@@ -134,15 +127,6 @@ describe("nothing is coming before someone accepted", () => {
     expect(prompt).toContain("German (the language of the guest's latest message)");
   });
 
-  it("the rules concierge's own lines are true: no 'sending a colleague' before anyone accepted", async () => {
-    const { s, chat } = withRules();
-    const conv = await s.conversations.findOrStart({ reservationId: "r1", channel: "app_chat" });
-    const c = await s.cases.open({ conversationId: conv.id, playbookId: "locked_out", summary: "Locked out" }, agent);
-    await s.workflow.escalate({ caseId: c.id, selfServeFailed: true, selfServeRounds: 2, guestRequestedHuman: false }, agent);
-    const { text } = await drain(chat.turn(conv.id, "Okay, I'm still outside"));
-    expect(claimsComing(text)).toBe(false);
-    expect(text).toContain("I've asked the team to send someone with a key. I'll tell you here as soon as someone is on the way.");
-  });
 });
 
 describe("the safety net, sentence by sentence", () => {
@@ -184,10 +168,10 @@ describe("the safety net, sentence by sentence", () => {
   it("a colleague pulled in who has not written is not handling it, whatever the job's state", () => {
     const net = new TruthNet({ progress: undefined, playbookId: "noise_at_night" }, { lang: "de" });
     net.setNames(["Lena"], ["Lena"]);
-    expect(net.check("Lena aus unserem Team kümmert sich um Ihren Wunsch.")).toBe("Lena aus unserem Team antwortet Ihnen hier.");
+    expect(net.check("Lena aus unserem Team kümmert sich um Ihren Wunsch.")).toBe("Eine Kollegin oder ein Kollege aus unserem Team antwortet Ihnen hier.");
     const en = new TruthNet(null, { lang: "en" });
     en.setNames(["Lena"], ["Lena"]);
-    expect(en.check("Lena is already looking into your refund.")).toBe("Lena from our team will answer you here.");
+    expect(en.check("Lena is already looking into your refund.")).toBe("A colleague from our team will answer you here.");
     en.setNames(["Lena"], []);
     expect(en.check("Lena is looking into it.")).toBe("Lena is looking into it.");
   });
@@ -321,93 +305,41 @@ describe("money is a person's decision, at once", () => {
     const water = await s.cases.open({ conversationId: conv.id, playbookId: "no_hot_water", summary: "No hot water" }, agent);
     await s.workflow.resolve({ caseId: water.id, guestConfirmed: true }, agent);
     await s.workflow.callPerson({ conversationId: conv.id, reservationId: "r1" }, { kind: "money", reason: "Anna asks for a refund for the cold night." }, agent);
+    // The closed case takes no new request: the refund is a case of its own.
+    const refund = (await s.cases.latestCaseOf(conv.id))!;
+    expect(refund).toMatchObject({ summary: "Refund request" });
+    expect(refund.id).not.toBe(water.id);
     const wifi = await s.cases.open({ conversationId: conv.id, playbookId: "wifi_down", summary: "Wi-Fi down" }, agent);
-    expect(wifi.id).not.toBe(water.id);
+    expect(wifi.id).not.toBe(refund.id);
     const view = await board().board({ scope: "all" }, viewer);
-    expect(view.needsYou.find((x) => x.caseId === water.id)?.needsYou).toMatchObject({ headline: "Anna Test asks for a refund" });
+    expect(view.needsYou.find((x) => x.caseId === refund.id)?.needsYou).toMatchObject({ headline: "Anna Test asks for a refund" });
     // Lena answers in the room: the reaction closes every open hand-over of the conversation.
     const closed = await s.workflow.closeHandover(conv.id, lena);
-    expect(closed.map((t) => t.caseId)).toEqual([water.id]);
+    expect(closed.map((t) => t.caseId)).toEqual([refund.id]);
     expect(await orm.em.fork().count(TicketSchema, { playbookStep: "guest_asked_for_person", status: "todo" })).toBe(0);
   });
 
-  it("the rules concierge does the same: a person now, no amount, no date, the guest's own word once", async () => {
-    const { s, chat } = withRules();
-    const conv = await s.conversations.findOrStart({ reservationId: "r1", channel: "app_chat" });
-    const { text } = await drain(chat.turn(conv.id, "I want a refund for last night."));
-    expect(text).toBe("A colleague from our team decides about a refund, so I can't promise anything myself. Lena from our team will answer you here.");
-    const c = (await s.cases.latestCaseOf(conv.id))!;
-    expect(await s.tickets.list({ caseId: c.id })).toEqual([expect.objectContaining({ handoverKind: "money" })]);
-    expect(await notes(s, conv.id)).toEqual(["Fixie added Lena Meyer: Anna asks for a refund."]);
-    const again = await drain(chat.turn(conv.id, "Bekommen wir eine Entschädigung?"));
-    expect(again.text).toBe("A colleague from our team already has your question and will answer you here. I can't promise anything myself.");
-  });
-
-  it("the rules concierge: compensation for a problem fixed yesterday is money first, no new case and no reset steps", async () => {
-    const { s, chat } = withRules();
+  it("compensation for a problem fixed yesterday is money first: a case of its own, the fixed one stays closed", async () => {
+    const { s, chat } = withModel([
+      { tools: [{ name: "call_colleague", input: { kind: "money", reason: "Anna asks for compensation for yesterday's cold water." } }] },
+      { text: "A colleague from our team decides about compensation and will answer you here." },
+    ]);
     const conv = await s.conversations.findOrStart({ reservationId: "r1", channel: "app_chat" });
     const water = await s.cases.open({ conversationId: conv.id, playbookId: "no_hot_water", summary: "No hot water" }, agent);
     await s.workflow.resolve({ caseId: water.id, guestConfirmed: true }, agent);
-    const { text } = await drain(chat.turn(conv.id, "We had no hot water yesterday, we want compensation."));
-    expect(text).toBe("A colleague from our team decides about compensation, so I can't promise anything myself. Lena from our team will answer you here.");
-    expect((await s.cases.list({ conversationId: conv.id })).map((x) => x.id)).toEqual([water.id]);
+    await drain(chat.turn(conv.id, "We had no hot water yesterday, we want compensation."));
+    expect((await s.cases.get(water.id)).status).toBe("resolved");
+    const refund = (await s.cases.latestCaseOf(conv.id))!;
+    expect(refund).toMatchObject({ summary: "Refund request" });
+    expect(await s.tickets.list({ caseId: refund.id })).toEqual([expect.objectContaining({ handoverKind: "money" })]);
+    expect(await s.tickets.list({ caseId: water.id })).toEqual([]);
   });
 
-  it("the rules concierge asks a person for 'when?' without a time, as 'waiting for an answer'", async () => {
-    const { s, chat } = withRules();
-    const conv = await s.conversations.findOrStart({ reservationId: "r1", channel: "app_chat" });
-    const c = await s.cases.open({ conversationId: conv.id, playbookId: "no_hot_water", summary: "No hot water" }, agent);
-    await s.workflow.escalate({ caseId: c.id, selfServeFailed: true, selfServeRounds: 1, guestRequestedHuman: false }, agent);
-    const { text } = await drain(chat.turn(conv.id, "Can someone come this morning? When?"));
-    expect(text).toBe("There is no time yet, Anna. Lena from our team will answer you here.");
-    expect(await notes(s, conv.id)).toContain("Fixie added Lena Meyer: Anna asks when someone comes; there is no time yet.");
-    expect((await s.tickets.list({ caseId: c.id })).find((t) => t.team === "guest_communication")).toMatchObject({ handoverKind: "needs_answer" });
-  });
-
-  it("the rules' word lists: no false money, move or when", () => {
+  it("the person-call word lists: no false money, move or when", () => {
     for (const t of ["devolución de las llaves", "Is there a voucher for the gym?"]) expect(PERSON_CALL_WORDS.money.test(t)).toBe(false);
     for (const t of ["No hay devolución del dinero?", "I want a refund", "Können wir eine Erstattung bekommen?"]) expect(PERSON_CALL_WORDS.money.test(t)).toBe(true);
     expect(PERSON_CALL_WORDS.move.test("The noise is from the other apartment.")).toBe(false);
     expect(PERSON_CALL_WORDS.move.test("Can we move to another apartment?")).toBe(true);
-  });
-});
-
-describe("do what was offered, without a confirmation word", () => {
-  it("the rules concierge asks a person in the turn the guest asks to move, and never asks for a 'yes'", async () => {
-    const { s, chat } = withRules();
-    const conv = await s.conversations.findOrStart({ reservationId: "r1", channel: "app_chat" });
-    const c = await s.cases.open({ conversationId: conv.id, playbookId: "noise_at_night", summary: "Noise" }, agent);
-    await s.cases.setStatus(c.id, "self_serve", agent);
-    const { text } = await drain(chat.turn(conv.id, "It's still loud... can we move to another room?"));
-    expect(text).not.toMatch(/\b(reply|say|type) .?yes/i);
-    expect(claimsComing(text)).toBe(false);
-    expect(await notes(s, conv.id)).toContain("Fixie added Lena Meyer: Anna asks to move to another apartment.");
-    expect((await s.tickets.list({ caseId: c.id })).find((t) => t.team === "guest_communication")).toMatchObject({ handoverKind: "needs_answer" });
-  });
-
-  it("the rules concierge does not ask how long after the guest said it, and reads no 'when' in 'third time'", async () => {
-    const { s, chat } = withRules();
-    const conv = await s.conversations.findOrStart({ reservationId: "r1", channel: "app_chat" });
-    await drain(chat.turn(conv.id, "The neighbours upstairs are so loud, music, I can't sleep."));
-    const two = await drain(chat.turn(conv.id, "Upstairs, for an hour now."));
-    expect(two.text).not.toContain("How long");
-  });
-});
-
-describe("no line twice (each change of the work is posted in the chat)", () => {
-  it("the rules concierge does not answer with the line the chat's last update already says", async () => {
-    const { s, chat } = withRules();
-    const conv = await s.conversations.findOrStart({ reservationId: "r1", channel: "app_chat" });
-    const c = await s.cases.open({ conversationId: conv.id, playbookId: "no_hot_water", summary: "No hot water" }, agent);
-    await s.workflow.escalate({ caseId: c.id, selfServeFailed: true, selfServeRounds: 1, guestRequestedHuman: false }, agent);
-    const [job] = (await s.tickets.list({ caseId: c.id })).filter((t) => t.guestFacing);
-    await s.tickets.changeStatus(job!.id, { to: "acknowledged" }, tom);
-    await s.workflow.syncGuestStatus(c.id, { type: "system" });
-    const status = (await s.workflow.guestCaseView(c.id)).guestStatus!;
-    const last = (await s.conversations.messages(conv.id, { includeInternal: false })).at(-1)!;
-    expect(last.text).toContain(status);
-    const { text } = await drain(chat.turn(conv.id, "Okay"));
-    expect(text).not.toContain(status);
   });
 });
 

@@ -176,7 +176,7 @@ it("a take-over mid-reply: the reply stops and is not stored; the message waitin
   expect(prompts).toHaveLength(1);
 });
 
-it("a timeout: the rules answer and the team gets a note; the next message gets its own round", async () => {
+it("a timeout: the guest gets the fixed line and the team gets a note; the next message gets its own round", async () => {
   const never = gate();
   const { s, conv } = await serve([{ text: "This answer never comes.", gate: never.p }, { text: "Here again." }], (c) => {
     c.turnTimeoutMs = 50;
@@ -184,23 +184,23 @@ it("a timeout: the rules answer and the team gets a note; the next message gets 
   const first = await send(conv.id, "There's no hot water").done;
   expect(first.text).not.toContain("never comes");
   const all = await s.conversations.messages(conv.id, { includeInternal: true });
-  expect(all.find((m) => m.internal && m.role === "system")?.text).toMatch(/^Fixie could not answer: no answer within 0 s — Fixie answered from the playbook instead\./);
-  // The rules answered the guest (the hot-water playbook's words), stored as Fixie's reply.
+  expect(all.find((m) => m.internal && m.role === "system")?.text).toBe("Fixie could not answer: no answer within 0 s");
   const reply = all.find((m) => m.role === "agent" && !m.internal)!;
   expect(first.text).toBe(reply.text);
-  expect(reply.text).toContain("Sorry about the cold water");
+  expect(reply.text).toBe("Sorry, I can't answer right now. A colleague will reply here. In an emergency, call 112.");
   const second = await send(conv.id, "ok thanks").done;
   expect(second.chunks.some((c) => c.type === "data-answered-with")).toBe(false);
   expect(second.text).toBeTruthy();
 });
 
-it("a model error: the rules answer and the team gets a note", async () => {
+it("a model error: the guest gets the fixed line, the team gets a note and a colleague is called in", async () => {
   const { s, conv } = await serve([{ fail: "overloaded" }]);
   const r = await send(conv.id, "There's no hot water").done;
   expect(JSON.stringify(r.chunks)).not.toContain("overloaded");
   const all = await s.conversations.messages(conv.id, { includeInternal: true });
-  expect(all.map((m) => [m.role, m.internal])).toEqual([["guest", false], ["system", true], ["agent", false]]);
-  expect(r.text).toBe(all[2]!.text);
+  expect(all.map((m) => [m.role, m.internal])).toEqual([["guest", false], ["system", true], ["agent", true], ["agent", false]]);
+  expect(all[2]!.text).toBe("Fixie added Lena Meyer: Fixie could not answer (the model failed).");
+  expect(r.text).toBe(all[3]!.text);
 });
 
 it("a guest app that goes away mid-reply: its message is stored and the reply is stored for when it comes back", async () => {

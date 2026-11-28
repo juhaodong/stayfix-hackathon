@@ -123,17 +123,18 @@ it("runs turns of one conversation one after another; two messages that arrive t
   expect(roles).toEqual(["guest", "guest", "agent:first", "guest", "agent:second"]);
 });
 
-it("lets the rules concierge answer when the model can't be reached, and leaves the staff a note", async () => {
+it("gives the guest the fixed line when the model can't be reached, calls a colleague in, and leaves the staff a note", async () => {
   const { s, chat } = setup([{ fail: "overloaded" }]);
   const conv = await s.conversations.findOrStart({ reservationId: "r1", channel: "app_chat" });
-  const { chunks } = await drain(chat.turn(conv.id, "There's no hot water"));
+  const { chunks, message } = await drain(chat.turn(conv.id, "There's no hot water"));
   expect(chunks.some((c) => c.type === "error")).toBe(false);
   expect(JSON.stringify(chunks)).not.toContain("overloaded");
+  expect(message?.parts.flatMap((p) => (p.type === "text" ? [p.text] : [])).join(" ")).toBe("Sorry, I can't answer right now. A colleague will reply here. In an emergency, call 112.");
   const all = await s.conversations.messages(conv.id, { includeInternal: true });
-  expect(all.map((m) => [m.role, m.internal])).toEqual([["guest", false], ["system", true], ["agent", false]]);
+  expect(all.map((m) => [m.role, m.internal])).toEqual([["guest", false], ["system", true], ["agent", false], ["agent", true]]);
   expect(all[1]!.text).toContain("overloaded");
-  expect(all[1]!.text).toContain("Fixie answered from the playbook instead");
-  expect(await s.cases.openCaseOf(conv.id)).toMatchObject({ playbookId: "no_hot_water" });
+  expect(all[3]!.text).toBe("Fixie could not answer (the model failed).");
+  expect(await s.cases.openCaseOf(conv.id)).toMatchObject({ status: "escalated" });
 });
 
 it("apologises when the model fails halfway through a reply", async () => {

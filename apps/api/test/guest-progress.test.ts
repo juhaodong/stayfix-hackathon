@@ -2,10 +2,9 @@ import type { MikroORM } from "@mikro-orm/postgresql";
 import type { Actor, GuestStreamEvent } from "@stayfix/contracts";
 import { afterAll, beforeAll, beforeEach, expect, it } from "vitest";
 import { workProgress } from "../src/domain/guest-view.js";
-import { ManagerSchema, ReservationSchema, TeamSchema, TicketSchema, UnitSchema } from "../src/entities/index.js";
-import { GuestController } from "../src/http/guest.controller.js";
+import { ManagerSchema, TeamSchema, TicketSchema, UnitSchema } from "../src/entities/index.js";
 import { StreamService } from "../src/stream/stream.service.js";
-import { createTeam, createTestOrm, resetDb, services, settle, equipmentOf, legacyReservation } from "./db.js";
+import { createTeam, createTestOrm, resetDb, services, settle, equipmentOf } from "./db.js";
 
 const agent: Actor = { type: "agent", agentId: "concierge" };
 const tech: Actor = { type: "staff", staffId: "tom", name: "Tom Weber" };
@@ -149,49 +148,6 @@ it("taking over the answering makes a colleague here without a message", async (
   expect((await streams.guestSnapshot(conv.id)).presence).toMatchObject({ mode: "agent", people: ["Lena"], asked: [] });
 });
 
-it("one guest per apartment link: nobody in house says so, a remembered stay counts only after a move out of that apartment", async () => {
-  const s = services(orm);
-  const guest = new GuestController(orm.em, s.conversations, s.workflow);
-  const em = orm.em.fork();
-  const day = 86_400_000;
-  em.create(ReservationSchema, legacyReservation({
-    id: "r2",
-    code: "R-2",
-    unit: "u2",
-    guest: { name: "Ben Other", email: "ben@example.com", language: "en" },
-    checkIn: new Date(Date.now() - day),
-    checkOut: new Date(Date.now() + 2 * day),
-    guests: 1,
-    channel: "direct",
-    status: "in_house",
-    purpose: "leisure",
-  }));
-  await em.flush();
-
-  // Each link, its own guest.
-  expect((await guest.session({ unitCode: "U1" })).stay.reservation.code).toBe("R-1");
-  expect((await guest.session({ unitCode: "U2" })).stay.reservation.code).toBe("R-2");
-  // A stay this device found for another apartment is never offered for this one.
-  expect((await guest.session({ unitCode: "U1", reservationCode: "R-2" })).stay.reservation.code).toBe("R-1");
-
-  // Ben checks out: nobody lives in Unit u2, and Anna's stay (found for Unit u1) is not shown for Unit u2.
-  (await em.findOneOrFail(ReservationSchema, "r2")).lifecycleState = "completed";
-  await em.flush();
-  await expect(guest.session({ unitCode: "U2" })).rejects.toThrow(/No stay/);
-  await expect(guest.session({ unitCode: "U2", reservationCode: "R-1" })).rejects.toThrow(/No stay/);
-
-  // Anna is moved from U1 to U2: her old link with her remembered stay still finds her…
-  const conv = await s.conversations.findOrStart({ reservationId: "r1", channel: "app_chat" });
-  const c = await s.cases.open({ conversationId: conv.id, playbookId: "no_hot_water", summary: "No hot water" }, agent);
-  await s.relocation.relocate(c.id, { unitId: "u2" }, lena);
-  expect((await guest.session({ unitCode: "U1", reservationCode: "R-1" })).stay.reservation.code).toBe("R-1");
-  // …and the old link without it, or with someone else's, is an empty apartment.
-  await expect(guest.session({ unitCode: "U1" })).rejects.toThrow(/No stay/);
-  await expect(guest.session({ unitCode: "U1", reservationCode: "R-2" })).rejects.toThrow(/No stay/);
-  // The new apartment's link is hers now.
-  expect((await guest.session({ unitCode: "U2" })).stay.reservation.code).toBe("R-1");
-});
-
 it("asked lasts while the case it was for is open, and only for a colleague pulled in for the guest", async () => {
   const { s, conv, c } = await openCase("other");
   const streams = new StreamService(s.emitter, orm.em, s.workflow, s.cases, s.conversations);
@@ -229,47 +185,4 @@ it("leaving ends an ask; a colleague invited by another colleague is asked", asy
   expect((await streams.guestSnapshot(conv.id)).presence.asked).toEqual(["Jonas"]);
   await s.conversations.setMember(conv.id, { id: "jonas", name: "Jonas Becker" }, false, lena);
   expect((await streams.guestSnapshot(conv.id)).presence.asked).toEqual([]);
-});
-
-it("a moved guest's link stays theirs when the old apartment is let again; future and overlapping stays", async () => {
-  const s = services(orm);
-  const guest = new GuestController(orm.em, s.conversations, s.workflow);
-  const em = orm.em.fork();
-  const day = 86_400_000;
-  const stay = (id: string, unit: string, name: string, fromDays: number, status: "in_house" | "upcoming") =>
-    em.create(ReservationSchema, legacyReservation({
-      id,
-      code: id.toUpperCase(),
-      unit,
-      guest: { name, email: `${id}@example.com`, language: "en" },
-      checkIn: new Date(Date.now() + fromDays * day),
-      checkOut: new Date(Date.now() + (fromDays + 3) * day),
-      guests: 1,
-      channel: "direct",
-      status,
-      purpose: "leisure",
-    }));
-  // A guest booked for next week in Unit u1: never shown before they are in house.
-  stay("r_future", "u1", "Fay Future", 7, "upcoming");
-  await em.flush();
-  expect((await guest.session({ unitCode: "U1" })).stay.reservation.code).toBe("R-1");
-
-  // Anna (U1) is moved to U2; U1 is let again while her stay goes on.
-  const conv = await s.conversations.findOrStart({ reservationId: "r1", channel: "app_chat" });
-  const c = await s.cases.open({ conversationId: conv.id, playbookId: "no_hot_water", summary: "No hot water" }, agent);
-  await s.relocation.relocate(c.id, { unitId: "u2" }, lena);
-  stay("r_next", "u1", "Nico Next", 0, "in_house");
-  await em.flush();
-  // Her tab (it remembers R-1 for Unit u1) keeps her; a tab with no memory of U1 gets the new guest.
-  expect((await guest.session({ unitCode: "U1", reservationCode: "R-1" })).stay.reservation.code).toBe("R-1");
-  expect((await guest.session({ unitCode: "U1" })).stay.reservation.code).toBe("R_NEXT");
-
-  // Two stays in house in one apartment at once: each tab keeps its own; without memory, the latest arrival.
-  stay("r_over", "u2", "Olga Overlap", -0.5, "in_house");
-  await em.flush();
-  expect((await guest.session({ unitCode: "U2", reservationCode: "R-1" })).stay.reservation.code).toBe("R-1");
-  expect((await guest.session({ unitCode: "U2", reservationCode: "R_OVER" })).stay.reservation.code).toBe("R_OVER");
-  expect((await guest.session({ unitCode: "U2" })).stay.reservation.code).toBe("R_OVER");
-  // A remembered stay from another apartment is never this one's.
-  expect((await guest.session({ unitCode: "U2", reservationCode: "R_NEXT" })).stay.reservation.code).toBe("R_OVER");
 });

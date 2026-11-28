@@ -1,22 +1,20 @@
 /**
  * A case without a playbook works like the others. The job a person adds can be the job the
  * guest waits for: the guest's line and chat follow it, the board's main job is the work (not the
- * hand-over), money goes to it, Fixie and the copilot read it, and the incident report says it.
+ * hand-over), money goes to it, and Fixie and the copilot read it.
  */
 import type { MikroORM } from "@mikro-orm/postgresql";
-import type { Actor, DomainEvent, Message } from "@stayfix/contracts";
+import type { Actor, Message } from "@stayfix/contracts";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { copilotFacts } from "../src/copilot/copilot.service.js";
-import { DocumentsService } from "../src/documents/documents.service.js";
-import { DOMAIN_EVENT } from "../src/domain/event-bus.js";
-import { TeamSchema, UnitSchema } from "../src/entities/index.js";
+import { RefundsService } from "../src/domain/refunds.service.js";
+import { MessageSchema, TicketSchema, UnitSchema } from "../src/entities/index.js";
+import { DecidersService } from "../src/domain/deciders.js";
 import { CaseViewService } from "../src/read/case-view/service.js";
 import { OwnerPortalService } from "../src/read/owner-portal.service.js";
 import { RoomFactsService } from "../src/read/room-facts.service.js";
 import { JobViewService } from "../src/read/job-view.js";
 import { wireDemoListeners } from "../src/seed/listeners.js";
-import { KINDS } from "../src/documents/kinds.js";
-import { loadCase, problemNameForGuest } from "../src/documents/record.js";
 import { ReservationSchema } from "../src/entities/index.js";
 import { createTeam, createTestOrm, resetDb, services, equipmentOf } from "./db.js";
 
@@ -45,16 +43,7 @@ beforeEach(async () => {
 /** An oven nobody's playbook covers: the catch-all case, escalated, and Lena adds the real job. */
 async function oven(opts: { guestWaits?: boolean; summary?: string } = {}) {
   const s = services(orm);
-  const settleListeners = wireDemoListeners({ orm, emitter: s.emitter, conversations: s.conversations, tickets: s.tickets, workflow: s.workflow });
-  const documents = new DocumentsService(orm.em, s.emitter, s.conversations, s.cases);
-  const docsRunning: Promise<void>[] = [];
-  s.emitter.on(DOMAIN_EVENT, (e: DomainEvent) => docsRunning.push(documents.handle(e)));
-  const settle = async () => {
-    for (let i = 0; i < 3; i++) {
-      await settleListeners();
-      while (docsRunning.length) await Promise.all(docsRunning.splice(0));
-    }
-  };
+  const settle = wireDemoListeners({ orm, emitter: s.emitter, conversations: s.conversations, tickets: s.tickets, workflow: s.workflow });
   const conv = await s.conversations.findOrStart({ reservationId: "r1", channel: "app_chat" });
   await s.conversations.post(conv.id, { role: "guest", text: "The oven does not heat, the light comes on but it stays cold. Anna", audience: "everyone" }, { type: "guest" });
   const c = await s.cases.open({ conversationId: conv.id, playbookId: "other", summary: opts.summary ?? "Oven does not heat: light comes on but stays cold. Anna Test has dinner guests at 19:00." }, concierge);
@@ -68,7 +57,7 @@ async function oven(opts: { guestWaits?: boolean; summary?: string } = {}) {
   const visible = async (): Promise<Message[]> => (await s.conversations.messages(conv.id, { includeInternal: false })).filter((m) => m.role !== "guest");
   const view = () => s.workflow.guestCaseView(c.id);
   const board = () => new CaseViewService(orm.em).detail(c.id, { staffId: "lena", name: "Lena Meyer" });
-  return { s, c, conv, job, settle, visible, view, board, documents };
+  return { s, c, conv, job, settle, visible, view, board };
 }
 
 describe("the job a person adds is the job the guest waits for", () => {
@@ -132,7 +121,7 @@ describe("the job a person adds is the job the guest waits for", () => {
     expect(JSON.stringify(overview)).toContain(JOB);
     expect(JSON.stringify(overview)).not.toContain("Guest needs help");
     expect(JSON.stringify(overview)).not.toContain("Anna");
-    await s.owners.decide(job.id, "o1", { approved: true, note: null }, helga);
+    await s.owners.decide(job.id, "o1", { approved: true }, helga);
     await settle();
     expect((await s.tickets.get(job.id)).status).toBe("acknowledged");
     const history = JSON.stringify((await board()).fix.steps);
@@ -151,29 +140,6 @@ describe("the job a person adds is the job the guest waits for", () => {
     const facts = copilotFacts(detail, "Berlin", c.createdAt, new Date(), new Map(), null);
     expect(facts).toMatch(/a technician: someone has it, accepted, expected/);
     expect(facts).not.toMatch(/Work for the guest: none/);
-  });
-
-  it("the incident report names the job, what was reported and the real job's times and cost", async () => {
-    const { s, c, job, settle, documents } = await oven();
-    await s.tickets.take(job.id, { assignee: "Tom Weber" }, tom);
-    await s.owners.estimate(job.id, { amountEur: 450, note: "New heating element and fitting" }, lena);
-    await s.owners.decide(job.id, "o1", { approved: true, note: null }, helga);
-    await settle();
-    await s.tickets.changeStatus(job.id, { to: "done" }, tom);
-    await settle();
-    await s.workflow.resolve({ caseId: c.id, guestConfirmed: true }, concierge);
-    await settle();
-    const report = (await documents.listForCase(c.id)).filter((d) => d.kind === "incident_report").at(-1)!;
-    const body = (await documents.get(report.id)).body;
-    expect(body.about.name).toBe(JOB);
-    const text = JSON.stringify(body);
-    expect(text).toContain("What was reported: Oven does not heat: light comes on but stays cold.");
-    expect(text).not.toContain("A problem at");
-    expect(text).not.toContain("Anna");
-    const times = body.sections.find((x) => x.kind === "times") as { rows: { text: string }[] };
-    expect(times.rows.map((r) => r.text)).toEqual(expect.arrayContaining(["A technician took the job.", "Fixed."]));
-    const cost = body.sections.find((x) => x.heading === "What it cost") as { rows: { label: string }[] };
-    expect(cost.rows[0]!.label).toBe(`${JOB}, approved by you`);
   });
 });
 
@@ -287,29 +253,28 @@ describe("one job the guest waits for, and what reaches the guest", () => {
     expect(review.status).toBe("todo");
   });
 
-  it("guest papers never take a job's title; the owner's report never prints a phone number from the summary", async () => {
-    const { s, c, settle, documents } = await oven({ guestWaits: false, summary: "Oven does not heat, call me on +49 170 5550101" });
-    await s.tickets.create(job(c.id, "Order heating element from supplier", false), lena);
+  it("a refund never takes a job's title; the owner never reads a phone number from the summary", async () => {
+    const { s, c, conv, settle } = await oven({ guestWaits: false, summary: "Oven does not heat, call me on +49 170 5550101" });
+    const order = await s.tickets.create(job(c.id, "Order heating element from supplier", false), lena);
     await settle();
-    const rec = (await loadCase(orm.em.fork(), c.id))!;
-    expect(problemNameForGuest(rec)).toBe("A problem with the apartment");
-    const refund = KINDS.compensation.render(rec, { status: "draft", amountCents: 6000, serial: 1, writtenAt: new Date(), sentAt: null, signedAt: null } as never, new Map());
-    const text = JSON.stringify(refund);
-    // The apartment's code once, as the line under the name.
-    expect((refund.body as { about: { name: string; line: string } }).about).toEqual({ name: "A problem with the apartment", line: "U1" });
-    expect(text).not.toContain("heating element");
-    expect(text).not.toContain(JOB);
-    // The owner's report: the case's own title with the phone number taken out.
-    const all = (await s.tickets.list({ caseId: c.id })).filter((t) => t.status !== "done");
-    for (const t of all) await s.tickets.changeStatus(t.id, { to: "done" }, lena);
-    await s.workflow.resolve({ caseId: c.id, guestConfirmed: true }, concierge);
+    const refunds = new RefundsService(orm.em, s.bus, s.conversations, s.cases, s.tickets, new DecidersService(orm.em));
+    const d = await refunds.propose(c.id, { amountCents: 6000, reason: "A dinner without an oven" }, lena);
+    expect(d.title).toBe("Refund €60 for Anna");
+    await refunds.decide(d.id, { outcome: "approve" }, lena);
     await settle();
-    const report = (await documents.listForCase(c.id)).filter((d) => d.kind === "incident_report").at(-1)!;
-    expect(report.status).toBe("draft");
-    const body = JSON.stringify((await documents.get(report.id)).body);
-    expect(body).not.toContain("5550101");
-    expect(body).not.toContain("heating element");
-    expect(body).not.toContain(JOB);
+    const told = (await orm.em.fork().find(MessageSchema, { conversation: conv.id, audience: "everyone", role: "agent" })).map((m) => m.text).join("\n");
+    expect(told).toContain("we are refunding €60");
+    const pay = await orm.em.fork().findOneOrFail(TicketSchema, { playbookStep: `pay_refund:${d.id}` });
+    for (const text of [told, d.title, pay.title]) {
+      expect(text).not.toContain("heating element");
+      expect(text).not.toContain(JOB);
+    }
+    // The owner reads the work by its titles, never the case's summary with the guest's number.
+    await s.owners.estimate(order.id, { amountEur: 450, note: "New heating element" }, lena);
+    await settle();
+    const overview = JSON.stringify(await new OwnerPortalService(orm.em).overview("o1"));
+    expect(overview).toContain("Order heating element from supplier");
+    expect(overview).not.toContain("5550101");
+    expect(overview).not.toContain("Anna");
   });
 });
-

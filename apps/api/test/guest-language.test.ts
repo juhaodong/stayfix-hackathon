@@ -224,7 +224,7 @@ describe("what the rules say reaches the guest in their language, fixed when it 
     }
   });
 
-  it("the status line: translated when it is set, read from the cache; without that, English and no call", async () => {
+  it("the status line: translated when it is set or first read, read from the cache; English until then", async () => {
     const { s, streams, translations, delivery } = setup([{ text: translatesBy({ "Thanks for trying. I've asked for a technician to fix the boiler.": "Danke fürs Ausprobieren. Ich habe einen Techniker gebeten, den Boiler zu reparieren." }) }]);
     const conv = await s.conversations.findOrStart({ reservationId: "r1", channel: "app_chat" });
     await say(s, conv.id, "Es gibt kein warmes Wasser in der Dusche");
@@ -232,10 +232,10 @@ describe("what the rules say reaches the guest in their language, fixed when it 
     await s.cases.setGuestStatus(c.id, "Thanks for trying. I've asked for a technician to fix the boiler.", agent);
     const before = await streams.guestSnapshot(conv.id);
     expect(before.case?.guestStatus).toBe("Thanks for trying. I've asked for a technician to fix the boiler.");
-    expect(translations.calls).toBe(0);
     await delivery.deliverStatus(c.id);
     const after = await streams.guestSnapshot(conv.id);
     expect(after.case?.guestStatus).toBe("Danke fürs Ausprobieren. Ich habe einen Techniker gebeten, den Boiler zu reparieren.");
+    expect(translations.calls).toBe(1);
   });
 
   it("a status line a person wrote is theirs: never translated, never kept", async () => {
@@ -411,17 +411,31 @@ describe("a quick reply is read by its id", () => {
     return text;
   };
 
-  it("the rules concierge understands a German chip it offered, and ignores one it did not", async () => {
-    const { s, chat: c, streams } = await chat(null);
+  const openAndSteps = { tools: [{ name: "open_case", input: { playbookId: "no_hot_water", summary: "No hot water" } }, { name: "give_steps", input: {} }] };
+  const germanSteps = { text: "Das tut mir leid!\n1. Öffnen Sie den Schrank links neben der Spüle.\n2. Halten Sie die Flammentaste drei Sekunden gedrückt.\nSagen Sie mir, ob es geklappt hat." };
+
+  it("a German chip it offered is read by its meaning; one it did not offer is only the guest's words", async () => {
+    const { s, chat: c, streams, prompts } = await chat([
+      openAndSteps,
+      germanSteps,
+      { tools: [{ name: "give_steps", input: {} }] },
+      germanSteps,
+      { tools: [{ name: "report_progress", input: { selfServeFailed: true, selfServeRounds: 1, guestRequestedHuman: false } }] },
+      { text: "Das tut mir leid. Ich habe einen Techniker gebeten, den Boiler zu reparieren." },
+    ]);
     const conv = await s.conversations.findOrStart({ reservationId: "r1", channel: "app_chat" });
     await drain(c.turn(conv.id, "Es gibt kein warmes Wasser", [], "start_hot_water"));
     expect((await s.cases.openCaseOf(conv.id))?.playbookId).toBe("no_hot_water");
     expect(await streams.chipsOffered(conv.id)).toEqual(["worked", "not_working", "person"]);
-    // A chip the api did not offer now is no answer: its words alone (German) mean nothing to the rules.
+    const status = (await s.cases.openCaseOf(conv.id))?.status;
+    // A chip the api did not offer now is no answer: the model reads its words, and nothing is closed.
     await drain(c.turn(conv.id, "Ja, es funktioniert", [], "confirm_yes"));
-    expect((await s.cases.openCaseOf(conv.id))?.status).toBe("self_serve");
-    const reply = await drain(c.turn(conv.id, "Geht immer noch nicht", [], "not_working"));
-    expect(reply).toContain("technician");
+    expect(JSON.stringify(prompts[2])).toContain("Ja, es funktioniert");
+    expect(JSON.stringify(prompts[2])).not.toContain("Yes, it works");
+    expect((await s.cases.openCaseOf(conv.id))?.status).toBe(status);
+    expect(await streams.chipsOffered(conv.id)).toEqual(["worked", "not_working", "person"]);
+    await drain(c.turn(conv.id, "Geht immer noch nicht", [], "not_working"));
+    expect(JSON.stringify(prompts[4])).toContain('meaning \\"Still not working\\"');
     expect((await s.cases.openCaseOf(conv.id))?.status).toBe("escalated");
     const said = (await s.conversations.messages(conv.id, { includeInternal: false })).filter((m) => m.role === "guest");
     expect(said.map((m) => [m.text, m.chip ?? null])).toEqual([
@@ -431,15 +445,8 @@ describe("a quick reply is read by its id", () => {
     ]);
   });
 
-  it("a tapped chip keeps its meaning when the model fails and the rules answer", async () => {
-    const { s, chat: c } = await chat([{ fail: "overloaded" }]);
-    const conv = await s.conversations.findOrStart({ reservationId: "r1", channel: "app_chat" });
-    await drain(c.turn(conv.id, "Kein warmes Wasser", [], "start_hot_water"));
-    expect((await s.cases.openCaseOf(conv.id))?.playbookId).toBe("no_hot_water");
-  });
-
   it("the quick replies follow who is in the room: a colleague pulled in, no \"a person\" chip", async () => {
-    const { s, chat: c, streams } = await chat(null);
+    const { s, chat: c, streams } = await chat([openAndSteps, germanSteps]);
     const conv = await s.conversations.findOrStart({ reservationId: "r1", channel: "app_chat" });
     await drain(c.turn(conv.id, "Es gibt kein warmes Wasser", [], "start_hot_water"));
     expect(await streams.chipsOffered(conv.id)).toContain("person");

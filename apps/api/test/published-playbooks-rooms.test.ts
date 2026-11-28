@@ -3,7 +3,7 @@
  * Fixie team note per guest turn; several guest messages read together and answered once.
  */
 import type { MikroORM } from "@mikro-orm/postgresql";
-import { guestWordsForCase, scriptedTurn } from "@stayfix/agents";
+import { CHIP_MEANING, conversationContext, guestWordsForCase } from "@stayfix/agents";
 import type { Actor, DomainEvent } from "@stayfix/contracts";
 import { codePlaybook, resetLearnedPlaybooks, selfHelpSkipped, setLearnedPlaybooks } from "@stayfix/playbook";
 import type { UIMessageChunk } from "ai";
@@ -88,31 +88,44 @@ function collect(stream: ReadableStream<UIMessageChunk>) {
   return Object.assign(read, { queued: inQueue });
 }
 
+type Tool = { execute: (input: unknown, ctx?: unknown) => Promise<unknown> };
+
+/** The concierge's tools bound to one conversation, called the way the model calls them. */
+async function toolsOf(agents: AgentsService, scope: { conversationId: string; reservationId: string }) {
+  const tools = (await agents.mastra.getAgent("concierge").listTools()) as Record<string, Tool>;
+  const ctx = { requestContext: conversationContext(scope) };
+  return { call: (name: string, input: object = {}) => tools[name]!.execute(input, ctx) };
+}
+
+/** The guest said `text` at u1 and the concierge opened the hot-water case. */
+async function conciergeOn(text: string) {
+  const s = services(orm);
+  const conv = await s.conversations.findOrStart({ reservationId: "r1", channel: "app_chat" });
+  await s.conversations.post(conv.id, { role: "guest", text, audience: "everyone" }, { type: "guest" });
+  const tools = await toolsOf(new AgentsService(s.cases, s.tickets, s.workflow), { conversationId: conv.id, reservationId: "r1" });
+  await tools.call("open_case", { playbookId: "no_hot_water", summary: "No hot water" });
+  return { s, conv, ...tools };
+}
+
 // ---------------------------------------------------------------------------------------------
 // 1. A published change is followed in full
 
-it("the rules concierge: before publishing it offers the reset; after, the same sentence gets no steps", async () => {
-  const s = services(orm);
-  const agents = new AgentsService(s.cases, s.tickets, s.workflow);
-  const conv = await s.conversations.findOrStart({ reservationId: "r1", channel: "app_chat" });
-  const scope = { conversationId: conv.id, reservationId: "r1" };
-  const before = await scriptedTurn(agents.deps.concierge, scope, F28, []);
-  expect(before.reply).toContain(RESET);
+it("before publishing the guest gets the steps; after, the same sentence hands over at once", async () => {
+  const before = await conciergeOn(F28);
+  const tried = (await before.call("report_progress", { selfServeFailed: false, selfServeRounds: 0, guestRequestedHuman: false })) as Record<string, any>;
+  expect(tried.escalated).toBe(false);
+  expect((await before.s.cases.openCaseOf(before.conv.id))?.status).toBe("self_serve");
 
   await resetDb(orm);
   const em = orm.em.fork();
   (await em.findOneOrFail(UnitSchema, "u1")).equipmentAndAmenities = equipmentOf([{ kind: "boiler", model: "Junkers Cerapur", selfHelpSteps: [RESET], lastServicedAt: null, servicedBy: null } as never]);
   await em.flush();
   publishF28();
-  const s2 = services(orm);
-  const agents2 = new AgentsService(s2.cases, s2.tickets, s2.workflow);
-  const conv2 = await s2.conversations.findOrStart({ reservationId: "r1", channel: "app_chat" });
-  await s2.conversations.post(conv2.id, { role: "guest", text: F28, audience: "everyone" }, { type: "guest" });
-  const after = await scriptedTurn(agents2.deps.concierge, { conversationId: conv2.id, reservationId: "r1" }, F28, []);
-  expect(after.reply).not.toContain(RESET);
-  expect(after.reply.toLowerCase()).not.toContain("reset");
-  // People took over at once (the rule's escalation).
-  expect((await s2.cases.openCaseOf(conv2.id))?.status).toBe("escalated");
+  const after = await conciergeOn(F28);
+  const handed = (await after.call("report_progress", { selfServeFailed: false, selfServeRounds: 0, guestRequestedHuman: false })) as Record<string, any>;
+  expect(handed.escalated).toBe(true);
+  expect(String(handed.guestMessage).toLowerCase()).not.toContain("reset");
+  expect((await after.s.cases.openCaseOf(after.conv.id))?.status).toBe("escalated");
 });
 
 it("the model: the context note, get_stay and read_playbook carry no steps after publishing, and say why in one line", async () => {
@@ -247,22 +260,6 @@ it("messages that wait when a reply starts are read together and answered once; 
   expect(stored.filter((m) => m.role === "agent")).toHaveLength(2);
 });
 
-it("the rules concierge reads the waiting messages together too", async () => {
-  const s = services(orm);
-  const agents = new AgentsService(s.cases, s.tickets, s.workflow);
-  const chat = new ChatService(agents, s.conversations);
-  // No model in tests: the rules concierge answers.
-  const conv = await s.conversations.findOrStart({ reservationId: "r1", channel: "app_chat" });
-  const release = busy(chat, conv.id);
-  const all = ["hello", "there is no hot water", "the boiler shows F28"].map((t) => collect(chat.turn(conv.id, t)));
-  await Promise.all(all.map((r) => r.queued));
-  release();
-  const done = await Promise.all(all);
-  expect(done.filter((o) => o.chunks.some((c) => c.type === "data-agent-stored"))).toHaveLength(1);
-  // "hello" alone would have opened a case of another kind; read together, it is no hot water.
-  expect((await s.cases.openCaseOf(conv.id))?.playbookId).toBe("no_hot_water");
-});
-
 it("only a rule marked skipsSelfHelp skips: a learned playbook's 'no power' rule with a line keeps the child-lock step", () => {
   const hob = { ...codePlaybook("other")!, id: "hob_wont_turn_on", selfServe: { fallbackSteps: ["Hold the key symbol for 3 seconds to turn off the child lock."], maxRounds: 1 }, escalateWhen: [{ kind: "guest_says" as const, anyOf: ["no power", "fuse"], line: "Nothing else in the kitchen has power, or the guest smells burning." }] };
   expect(selfHelpSkipped(hob as never, "the hob has no power")).toBeNull();
@@ -281,9 +278,11 @@ it("after a skip, nothing announces the reset: no intro, and the escalation line
   const note = JSON.stringify(contextNote(stay, await s.conversations.messages(conv.id, { includeInternal: false })));
   expect(note).not.toContain("boiler reset fixes it");
   expect(note).not.toContain("Thanks for trying");
-  const turn = await scriptedTurn(agents.deps.concierge, { conversationId: conv.id, reservationId: "r1" }, F28, []);
-  expect(turn.reply).not.toContain("Thanks for trying");
-  expect(turn.reply).toContain("I've asked for a technician to fix the boiler.");
+  const tools = await toolsOf(agents, { conversationId: conv.id, reservationId: "r1" });
+  await tools.call("open_case", { playbookId: "no_hot_water", summary: "No hot water" });
+  const handed = (await tools.call("report_progress", { selfServeFailed: false, selfServeRounds: 0, guestRequestedHuman: false })) as Record<string, any>;
+  expect(handed.guestMessage).not.toContain("Thanks for trying");
+  expect(handed.guestMessage).toContain("I've asked for a technician to fix the boiler.");
 });
 
 it("what counts is what the guest said about this problem: since the last case ended (or a move), not since our last message", () => {
@@ -333,22 +332,22 @@ it("after a skip the status line and read_playbook do not thank for trying or an
   expect(line).toBe("I've asked for a technician to fix the boiler. I'll tell you here as soon as someone is on the way.");
 });
 
-it("a tapped quick reply inside a burst is read by its meaning: the rules concierge is given the meaning, not the words", async () => {
+it("a tapped quick reply inside a burst is read by its meaning: the model is given the meaning, not only the words", async () => {
   const s = services(orm);
   const streams = { chipsOffered: async () => ["worked"] } as never;
-  const chat = new ChatService(new AgentsService(s.cases, s.tickets, s.workflow), s.conversations, streams);
+  const { model, prompts } = scriptedModel([{ text: "Glad it works now." }]);
+  const chat = new ChatService(new AgentsService(s.cases, s.tickets, s.workflow, model), s.conversations, streams);
   const conv = await s.conversations.findOrStart({ reservationId: "r1", channel: "app_chat" });
-  // The steps first, so a "yes, it works" closes the case.
-  await collect(chat.turn(conv.id, "There is no hot water."));
   const release = busy(chat, conv.id);
-  // Words the rules cannot read (an emoji), tapped as "worked"; and a thank-you.
   const all = [collect(chat.turn(conv.id, "👍👍", [], "worked")), collect(chat.turn(conv.id, "danke!"))];
   await Promise.all(all.map((r) => r.queued));
   release();
-  const replies = (await Promise.all(all)).map((r) => r.text).join(" ");
-  // The rules read "That worked, it works now": the case is confirmed fixed.
-  expect(replies).toContain("glad that worked");
-  expect(await s.cases.openCaseOf(conv.id)).toBeNull();
+  const replies = (await Promise.all(all)).filter((r) => r.text);
+  expect(replies.map((r) => r.text)).toEqual(["Glad it works now."]);
+  expect(prompts).toHaveLength(1);
+  const read = JSON.stringify(prompts[0]);
+  expect(read).toContain(CHIP_MEANING.worked);
+  expect(read).toContain("danke!");
 });
 
 it("several held notes of one turn say the guest's language once", async () => {
@@ -432,7 +431,7 @@ it("a message stored after a round read what waited is not seen by that round, a
   expect(JSON.stringify(p.at(-2)!.content)).toContain("Sorry about the boiler.");
 });
 
-it("tried or not is one fact: steps handed, 'just send someone' — no thanks in the reply, the status line or the next update", async () => {
+it("tried or not is one fact: steps handed, 'just send someone' — no thanks in the hand-over, the status line or the next update", async () => {
   const s = services(orm);
   const em = orm.em.fork();
   await createTeam(em, { manager: "7f3c2a10-5b8e-4c61-9d2f-0a1b2c3d4e5f", id: "t_m", kind: "property_management", name: "Maintenance Berlin", city: "Berlin" });
@@ -440,14 +439,24 @@ it("tried or not is one fact: steps handed, 'just send someone' — no thanks in
   const reaction = new GuestStatusReaction(s.workflow);
   const running: Promise<void>[] = [];
   s.emitter.on(DOMAIN_EVENT, (e: DomainEvent) => void running.push(reaction.handle(e)));
-  const chat = new ChatService(new AgentsService(s.cases, s.tickets, s.workflow), s.conversations);
+  const { model, prompts } = scriptedModel([
+    { tools: [{ name: "open_case", input: { playbookId: "no_hot_water", summary: "No hot water" } }] },
+    { tools: [{ name: "report_progress", input: { selfServeFailed: false, selfServeRounds: 0, guestRequestedHuman: false } }] },
+    { tools: [{ name: "give_steps", input: {} }] },
+    { text: `I'm sorry. Please try this:\n1. ${RESET}\nTell me whether it worked.` },
+    { tools: [{ name: "report_progress", input: { selfServeFailed: false, selfServeRounds: 1, guestRequestedHuman: true } }] },
+    { text: "A technician is asked." },
+  ]);
+  const chat = new ChatService(new AgentsService(s.cases, s.tickets, s.workflow, model), s.conversations);
   const conv = await s.conversations.findOrStart({ reservationId: "r1", channel: "app_chat" });
   const first = await collect(chat.turn(conv.id, "There is no hot water."));
-  expect(first.text).toContain(RESET); // the steps were handed
-  const second = await collect(chat.turn(conv.id, "Just send someone please."));
-  expect(second.text).not.toContain("Thanks for trying");
-  expect(second.text).toContain("I've asked for a technician to fix the boiler.");
+  expect(first.text).toContain(RESET);
+  await collect(chat.turn(conv.id, "Just send someone please."));
+  const handOver = JSON.stringify((prompts.at(-1) as { role: string; content: unknown }[]).filter((m) => m.role === "tool"));
+  expect(handOver).toContain("I've asked for a technician to fix the boiler.");
+  expect(handOver).not.toContain("Thanks for trying");
   const c = (await s.cases.openCaseOf(conv.id))!;
+  expect(c.status).toBe("escalated");
   expect(c.guestStatus).not.toContain("Thanks for trying");
   // The job is taken, then cancelled: the case waits for a team again and the escalation's line is said
   // in the chat as an update, still without thanks.
