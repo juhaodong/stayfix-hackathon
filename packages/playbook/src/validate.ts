@@ -90,6 +90,7 @@ const DangerTexts = z.strictObject({
   next: text(300),
   person: text(200),
   noPerson: text(200),
+  unreachable: text(200).optional(),
   intake: z.array(text(300)).max(5),
   repeat: text(200),
   falseAlarm: text(400),

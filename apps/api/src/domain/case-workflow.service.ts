@@ -1291,8 +1291,8 @@ export class CaseWorkflowService {
 
   /**
    * Run a danger's unit of work; when it fails (the database, the escalation), the guest still gets
-   * the playbook's text in this turn: the safety message (then who answers, without a name) or its
-   * repeat, from the playbook with the country's numbers. It is stored if the database takes it now;
+   * the playbook's text in this turn: the safety message (then `unreachable`, which never says anyone
+   * was told) or its repeat, from the playbook with the country's numbers. It is stored if the database takes it now;
    * nothing retries it later. The error is logged.
    */
   private async withFallback(conv: Conversation, playbookId: string, lang: DangerLang, kind: "raise" | "repeat", work: () => Promise<DangerReply>): Promise<DangerReply> {
@@ -1304,7 +1304,7 @@ export class CaseWorkflowService {
       const t = p.danger!.texts[lang];
       const unit = conv.reservation!.unit;
       const safety = safetyMessage(t, this.dangerFacts(p, unit.building, appliancesOfUnit(unit), lang));
-      const texts = kind === "raise" ? [safety, nextMessage(t, null)] : [`${t.repeat}\n\n${safety}`];
+      const texts = kind === "raise" ? [safety, ...(t.unreachable ? [t.unreachable] : [])] : [`${t.repeat}\n\n${safety}`];
       const messages: DangerReply["messages"] = [];
       for (const text of texts) {
         const stored = await this.conversations.post(conv.id, { role: "agent", text, audience: "everyone", asWritten: true }, FIXIE_UPDATE).catch(() => null);
