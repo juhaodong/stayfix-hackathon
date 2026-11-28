@@ -23,8 +23,9 @@ export function databaseUrl(): string {
 }
 
 /**
- * Times in the pack's frame: what the seed wrote moves back by its week shift, and what the run
- * wrote moves so that `until` lands on the snapshot (it reads as what happened just before 10:00).
+ * Times in the pack's frame: what is older than `since` moves back by the seed's week shift; what is
+ * newer (the seed's own demo work, written at seed time, and the run) moves so that `until` lands
+ * on the snapshot, as what happened just before 10:00.
  */
 function shifter(since: Date, until: Date, snapshot: Date, seedShiftMs: number): (v: unknown) => unknown {
   const byRun = snapshot.getTime() - until.getTime();
@@ -63,7 +64,9 @@ export async function freeze(args: { situation: string; reservationId: string; p
     const [stay] = await q("select arrival_date from reservation where id = $1", [args.reservationId]);
     if (!stay) throw new Error(`reservation ${args.reservationId} is not in the database`);
     const seedShiftMs = Date.parse(`${stay.arrival_date as string}T00:00:00Z`) - Date.parse(`${args.packArrivalDate}T00:00:00Z`);
-    const move = shifter(args.since, args.until, new Date(args.snapshot), seedShiftMs);
+    const seededSnapshot = new Date(Date.parse(args.snapshot) + seedShiftMs);
+    const since = args.since < seededSnapshot ? args.since : seededSnapshot;
+    const move = shifter(since, args.until, new Date(args.snapshot), seedShiftMs);
     for (const t of TABLES) rows[t] = rows[t].map((r) => move(r) as Row);
     const replay: Replay = { situation: args.situation, snapshot: args.snapshot, refs: { reservationResourceId: args.reservationId }, rows };
     mkdirSync(REPLAYS_DIR, { recursive: true });
