@@ -29,6 +29,7 @@ const comes = (who: string | null, role: string) => (who ? `${who}, a ${role},` 
 export function offerSay(input: { lines?: VisitSettings["guestLines"]; role: string; who: string | null; options: string[] }): Say {
   const replies: QuickReply[] = [...input.options.map((label, i) => ({ id: `slot:${i}`, label, kind: "slot" as const })), NONE_REPLY];
   const times = input.options.join(" or ");
+  if (input.lines?.offer) return { text: fill(input.lines.offer, { role: input.role }), values: [], replies };
   return { text: `${comes(input.who, input.role)} can come ${times}. Which works for you?`, values: [...(input.who ? [input.who] : []), ...input.options], replies };
 }
 
@@ -58,8 +59,9 @@ export function missedSay(who: string | null, personLine: string | null): Say {
   return { text: `${who ?? "The technician"} came and nobody was in. ${line}`, values: who ? [who] : [] };
 }
 
-export function handedSay(personLine: string | null): Say {
-  return { text: `Okay. ${(personLine ?? "A colleague from our team will find another time with you here.").replace(/will answer you here\.$/, "will find another time with you here.")}`, values: [] };
+export function handedSay(personLine: string | null, keeps: string | null): Say {
+  const line = (personLine ?? "A colleague from our team will find another time with you here.").replace(/will answer you here\.$/, "will find another time with you here.");
+  return { text: `Okay. ${line}${keeps ? ` Your visit on ${keeps} stays until then.` : ""}`, values: keeps ? [keeps] : [] };
 }
 
 /** The guest moved: the visit they were told about stays with the old apartment. */

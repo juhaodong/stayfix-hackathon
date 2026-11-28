@@ -25,6 +25,15 @@ const staysAt = (r: Reservation, at: Date) => !isOff(r.lifecycleState) && r.chec
 
 
 
+/** An ISO time with a zone as it is; a local "YYYY-MM-DDTHH:MM" as that time in `timeZone`. */
+export function instantIn(value: string, timeZone: string): Date {
+  if (/(Z|[+-]\d{2}:?\d{2})$/.test(value)) return new Date(value);
+  const asUtc = new Date(`${value}Z`);
+  const parts = Object.fromEntries(new Intl.DateTimeFormat("en-CA", { timeZone, year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", second: "2-digit", hourCycle: "h23" }).formatToParts(asUtc).map((p) => [p.type, p.value]));
+  const shown = Date.UTC(+parts.year!, +parts.month! - 1, +parts.day!, +parts.hour!, +parts.minute!, +parts.second!);
+  return new Date(asUtc.getTime() - (shown - asUtc.getTime()));
+}
+
 type Ctx = { t: Ticket; caseId: string | null; conversationId: string | null; guest: Reservation | null; unit: Unit; timeZone: string; settings: typeof DEFAULTS; role: string };
 
 /**
@@ -78,7 +87,10 @@ export class VisitsService {
       const personId = input.personId ?? x.t.assignee?.id ?? null;
       if (personId && !(await u.em.findOne(PersonSchema, { id: personId, type: { $in: ["Technician", "Employee"] } }))) throw new UnprocessableEntityException(`Who is ${personId}? Pick a technician or a colleague.`);
       const options = input.options
-        .map((o) => ({ start: new Date(o.start), end: o.end ? new Date(o.end) : new Date(new Date(o.start).getTime() + x.settings.minutes * 60_000) }))
+        .map((o) => {
+          const start = instantIn(o.start, x.timeZone);
+          return { start, end: o.end ? instantIn(o.end, x.timeZone) : new Date(start.getTime() + x.settings.minutes * 60_000) };
+        })
         .sort((a, b) => a.start.getTime() - b.start.getTime());
       if (options.some((o) => o.start.getTime() < now.getTime() - 5 * 60_000 || o.end <= o.start)) throw new BadRequestException("Each time must be in the future and end after it starts.");
       const a =
@@ -204,7 +216,8 @@ export class VisitsService {
       await u.em.flush();
       u.emit(makeEvent("appointment.no_time_fits", actor, this.keys(x)));
     });
-    return handedSay(await this.pullColleague(x, conversationId, `None of the times offered for “${x.t.title}” works for the guest: find another with the technician.`, actor));
+    const keeps = open.status === "booked" && open.start && open.end ? visitWhen(open.start, open.end, x.timeZone) : null;
+    return handedSay(await this.pullColleague(x, conversationId, `None of the times offered for “${x.t.title}” works for the guest: find another with the technician.`, actor), keeps);
   }
 
   private async pullColleague(x: Ctx, conversationId: string, reason: string, actor: C.Actor): Promise<string | null> {

@@ -145,7 +145,7 @@ function VisitForm({ ticketId, personId, job, onDone }: { ticketId: string; pers
   const people = [...new Map((teams ?? []).filter((t) => t.kind === "property_management").flatMap((t) => t.people ?? []).map((p) => [p.id, p])).values()];
   const cmd = useCaseCommand();
   const save = () => {
-    const options = [first, second].filter(Boolean).map((v) => ({ start: new Date(v).toISOString() }));
+    const options = [first, second].filter(Boolean).map((v) => ({ start: v }));
     if (!options.length) return;
     cmd.mutate(
       { kind: "visit", ticketId, body: { options, ...(who ? { personId: who } : {}), ...(note.trim() ? { note: note.trim() } : {}) } },

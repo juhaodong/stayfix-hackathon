@@ -260,7 +260,7 @@ function Chat({ session }: { session: GuestSession }) {
         at: offer.createdAt,
         key: `replies-${offer.id}`,
         speaker: speakerOf(offer) ?? "fixie",
-        render: () => <QuickReplies key={`replies-${offer.id}`} replies={offer.replies!} picked={picked} onPick={answer || talking ? undefined : (r) => submit(r.label, undefined, r.id)} />,
+        render: () => <QuickReplies key={`replies-${offer.id}`} replies={offer.replies!} picked={picked} onPick={answer || talking || c.busy || outbox.active(conv) ? undefined : (r) => submit(r.label, undefined, r.id)} />,
       });
       rows.sort((a, b) => a.at.localeCompare(b.at));
     }

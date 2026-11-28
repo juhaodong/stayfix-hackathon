@@ -122,7 +122,8 @@ export type PersonDay = z.infer<typeof PersonDay>;
  * and the technician uses the key.
  */
 export const RecordVisit = z.object({
-  options: z.array(z.object({ start: z.iso.datetime(), end: z.iso.datetime().optional() })).min(1).max(2),
+  /** An ISO time with its zone, or "YYYY-MM-DDTHH:MM" local to the apartment. */
+  options: z.array(z.object({ start: z.union([z.iso.datetime({ offset: true }), z.iso.datetime({ local: true })]), end: z.union([z.iso.datetime({ offset: true }), z.iso.datetime({ local: true })]).optional() })).min(1).max(2),
   /** Who comes: a technician company or a colleague of Field Ops. Default: the job's person. */
   personId: z.string().optional(),
   note: z.string().max(200).optional(),

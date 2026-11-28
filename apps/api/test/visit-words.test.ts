@@ -1,7 +1,9 @@
 import type * as C from "@stayfix/contracts";
 import { describe, expect, it } from "vitest";
 import { pickedTime, visitActionOf } from "@stayfix/agents";
+import * as Contracts from "@stayfix/contracts";
 import { doesWhat, guestIsIn } from "../src/domain/visits/guest-visit.js";
+import { instantIn } from "../src/domain/visits/visits.service.js";
 
 describe("the guest's typed words about a visit (rules)", () => {
   const offered = ["Today, 12:00–13:00", "Mon 30 Nov, 08:00–09:00", "Mon 30 Nov, 12:00–13:00"];
@@ -85,5 +87,15 @@ describe("what the pinned visit says they come for", () => {
     expect(doesWhat("Swap the router", "technician")).toBe("swaps the router");
     expect(doesWhat(null, "technician")).toBe("does the repair");
     expect(doesWhat(null, "cleaner")).toBe("does the cleaning");
+  });
+});
+
+describe("a time the colleague typed", () => {
+  it("is local to the apartment unless it carries a zone", () => {
+    expect(instantIn("2026-11-29T10:00", "Europe/Berlin").toISOString()).toBe("2026-11-29T09:00:00.000Z");
+    expect(instantIn("2026-07-01T10:00", "Europe/Vienna").toISOString()).toBe("2026-07-01T08:00:00.000Z");
+    expect(instantIn("2026-11-29T10:00:00Z", "Europe/Berlin").toISOString()).toBe("2026-11-29T10:00:00.000Z");
+    expect(Contracts.RecordVisit.safeParse({ options: [{ start: "2026-11-29T10:00" }] }).success).toBe(true);
+    expect(Contracts.RecordVisit.safeParse({ options: [{ start: "tomorrow" }] }).success).toBe(false);
   });
 });
