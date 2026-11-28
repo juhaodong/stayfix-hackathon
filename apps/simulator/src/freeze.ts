@@ -66,12 +66,15 @@ const LABEL = /^(\d{1,2}[:.]\d{2}|\d{4}-\d{2}-\d{2}.*|\d{1,2}\.\d{1,2}\.(\d{2,4}
 /**
  * Values the api filled into a message are masked unless they come from a source that holds no
  * secret: names on file, the stay's booking number and apartment, its equipment, the case's own
- * summary; or are a time, date, day label or amount. A code a colleague set has none of these.
+ * summary; or are a time, date, day label or amount. A value the message shows in bold is the code
+ * a colleague set ("The new one is **…**") and is always masked, whatever it looks like.
  */
 function filledSecrets(messages: Row[], open: ReadonlySet<string>): string[] {
-  return messages
-    .flatMap((m) => (Array.isArray(m.filled_values) ? (m.filled_values as unknown[]) : []))
-    .filter((v): v is string => typeof v === "string" && v.length >= 4 && !LABEL.test(v) && !open.has(v));
+  return messages.flatMap((m) => {
+    const values = (Array.isArray(m.filled_values) ? (m.filled_values as unknown[]) : []).filter((v): v is string => typeof v === "string" && v.length >= 2);
+    const text = typeof m.text === "string" ? m.text : "";
+    return values.filter((v) => text.includes(`**${v}**`) || (v.length >= 4 && !LABEL.test(v) && !open.has(v)));
+  });
 }
 
 export async function freeze(args: { situation: string; reservationId: string; packArrivalDate: string; snapshot: string; since: Date; until: Date }): Promise<string> {
