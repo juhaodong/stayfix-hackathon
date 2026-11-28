@@ -18,6 +18,8 @@ export const weekdayDayMonth = (d: Date, tz: string) => fmt(d, tz, { weekday: "s
 export const weekdayDay = (d: Date, tz: string) => fmt(d, tz, { weekday: "short", day: "numeric" });
 /** "Fri 27 Nov, 14:20". */
 export const at = (d: Date, tz: string) => `${weekdayDayMonth(d, tz)}, ${clock(d, tz)}`;
+/** A stay's times on the calendar: "in Sat 15:00 → out Wed 11:00". */
+export const stayWhen = (checkIn: Date, checkOut: Date, tz: string) => `in ${fmt(checkIn, tz, { weekday: "short" })} ${clock(checkIn, tz)} → out ${fmt(checkOut, tz, { weekday: "short" })} ${clock(checkOut, tz)}`;
 /** A local date (YYYY-MM-DD) as "Sun 29 Nov". */
 export const dayLabel = (ymd: string) => fmt(new Date(`${ymd}T12:00:00Z`), "UTC", { weekday: "short", day: "numeric", month: "short" });
 

@@ -7,7 +7,7 @@ import { ICON_16 } from "@/components/case-group/ui";
 import { FOCUS_RING } from "@/components/shell/buttons";
 import { Status } from "@/components/shell/status";
 
-import { Btn, Person, SectionHead } from "./detail-ui";
+import { Btn, Person } from "./detail-ui";
 
 /**
  * The apartment's calendar: five weeks by night or one week by the
@@ -32,37 +32,6 @@ export const weekTitle = (monday: string) => `Mon ${fmt(monday, { day: "numeric"
 const KIND_ICON = { visit: CalendarIcon, job: BroomIcon, check: KeyIcon, maintenance: RepairIcon } as const;
 const HATCH = "[background:repeating-linear-gradient(135deg,transparent_0_8px,var(--color-border)_8px_9px)]";
 
-/** The legend: the stays' looks and the items' icons. */
-export function CalendarLegend() {
-  const sw = (cls: string, label: string) => (
-    <span className="inline-flex items-center gap-[6px]">
-      <i aria-hidden="true" className={cn("inline-block h-3 w-5 rounded-[4px]", cls)} />
-      {label}
-    </span>
-  );
-  const ic = (kind: keyof typeof KIND_ICON, label: string) => {
-    const I = KIND_ICON[kind];
-    return (
-      <span className="inline-flex items-center gap-[6px]">
-        <I aria-hidden="true" style={ICON_16} />
-        {label}
-      </span>
-    );
-  };
-  return (
-    <div className="flex flex-wrap items-center gap-4 text-muted-foreground">
-      {sw("bg-foreground", "Here now")}
-      {sw("border border-input bg-muted", "Coming")}
-      {sw("border border-border", "Left")}
-      {sw("border border-input [background:repeating-linear-gradient(135deg,transparent_0_3px,var(--color-input)_3px_4px)]", "Blocked")}
-      {ic("visit", "Visit")}
-      {ic("job", "Job due")}
-      {ic("check", "Check")}
-      {ic("maintenance", "Maintenance")}
-    </div>
-  );
-}
-
 /** Stays (and, in the month, blocked days) as bars on a week's 14 half-days: from the second half of the first night's day. */
 function Bars({ start, stays, blocks, onStay }: { start: string; stays: CalendarStay[]; blocks: ApartmentCalendar["blocks"]; onStay?: (s: CalendarStay) => void }) {
   const out: ReactNode[] = [];
@@ -78,7 +47,7 @@ function Bars({ start, stays, blocks, onStay }: { start: string; stays: Calendar
         key={s.reservationCode}
         type="button"
         onClick={onStay ? () => onStay(s) : undefined}
-        title={`${s.label} · ${s.state === "here" ? "Here now" : s.state === "left" ? "Left" : "Coming"}`}
+        title={[s.label, s.when, s.state === "here" ? "Here now" : s.state === "left" ? "Left" : "Coming"].filter(Boolean).join(" · ")}
         style={{ gridColumn: `${a} / ${b}`, gridRow: 1 }}
         className={cn(
           "mx-[2px] flex h-7 cursor-pointer items-center gap-[6px] overflow-hidden rounded-lg px-2 text-sm font-medium whitespace-nowrap",
@@ -238,6 +207,15 @@ export function MonthCalendar({ cal, openItem }: { cal: ApartmentCalendar; openI
   );
 }
 
+/** The day's check-outs and check-ins at their local time ("↗ 11:00 Michael out", "↘ 15:00 Carlos in"), check-outs first. */
+function turnovers(stays: CalendarStay[], day: string): { key: string; time: string; name: string; out: boolean }[] {
+  const first = (n: string) => n.split(" ")[0] ?? n;
+  return [
+    ...stays.filter((s) => s.checkOut === day && s.outTime).map((s) => ({ key: `${s.reservationCode}-out`, time: s.outTime!, name: first(s.name), out: true })),
+    ...stays.filter((s) => s.checkIn === day && s.inTime).map((s) => ({ key: `${s.reservationCode}-in`, time: s.inTime!, name: first(s.name), out: false })),
+  ];
+}
+
 const HOUR_PX = 48;
 const FIRST_HOUR = 8;
 const hourOf = (t: string) => Number(t.slice(0, 2)) + Number(t.slice(3)) / 60;
@@ -268,14 +246,28 @@ export function WeekCalendar({ cal }: { cal: ApartmentCalendar }) {
             </div>
           ))}
         </div>
-        {days.map((d) => (
+        {days.map((d) => {
+          const slotted = cal.items.filter((i) => i.day === d && i.slot);
+          const outs = turnovers(cal.stays, d);
+          // A check-in or check-out that would cover a slot stands just under it; its words keep its time.
+          const at = (t: string) => slotted.reduce((h, i) => (hourOf(i.slot!.start) < h + 0.5 && hourOf(i.slot!.end) > h ? hourOf(i.slot!.end) : h), hourOf(t));
+          return (
           <div
             key={d}
             className={cn("relative h-[576px] border-l border-border [background-image:repeating-linear-gradient(to_bottom,transparent_0_47px,var(--color-border)_47px_48px)]", d === cal.today && "bg-muted/60")}
           >
-            {cal.items
-              .filter((i) => i.day === d && i.slot)
-              .map((i) => {
+            {outs.map((t) => (
+              <span
+                key={t.key}
+                title={`${t.time} ${t.name} ${t.out ? "out" : "in"}`}
+                style={{ top: Math.min(Math.max(at(t.time) - FIRST_HOUR, 0), 11.5) * HOUR_PX }}
+                className="absolute right-1 left-1 z-[1] flex h-6 items-center gap-1 overflow-hidden rounded-md bg-muted px-2 text-sm whitespace-nowrap"
+              >
+                <span aria-hidden="true">{t.out ? "↗" : "↘"}</span>
+                <span className="tabular-nums">{t.time}</span> {t.name} {t.out ? "out" : "in"}
+              </span>
+            ))}
+            {slotted.map((i) => {
                 const s = hourOf(i.slot!.start);
                 const e = hourOf(i.slot!.end);
                 return (
@@ -300,19 +292,17 @@ export function WeekCalendar({ cal }: { cal: ApartmentCalendar }) {
               <div aria-label={`Now ${cal.nowTime}`} className="absolute right-0 left-0 z-[2] h-[2px] bg-foreground before:absolute before:-top-[3px] before:-left-1 before:size-2 before:rounded-full before:bg-foreground" style={{ top: (hourOf(cal.nowTime) - FIRST_HOUR) * HOUR_PX }} />
             )}
           </div>
-        ))}
+          );
+        })}
       </div>
     </div>
   );
 }
 
-/** The Calendar tab: the legend, the bar (dates, earlier / later, Today, Week / Month), the view, the note. */
+/** The Calendar tab: the bar (dates, earlier / later, Today, Week / Month), the view, the note. */
 export function CalendarTab({ cal, view, onView, openItem }: { cal: ApartmentCalendar; view: "month" | "week"; onView: (v: "month" | "week") => void; openItem?: string | null }) {
   return (
-    <section className="grid content-start gap-3">
-      <SectionHead title="Calendar" bare>
-        <CalendarLegend />
-      </SectionHead>
+    <section aria-label="Calendar" className="grid content-start gap-3">
       <div className="overflow-hidden rounded-[20px] border border-border">
         <div className="flex items-center gap-2 border-b border-border px-4 py-3">
           <span className="mr-2 text-base font-semibold">{view === "week" ? weekTitle(cal.weekOf) : monthTitle(cal.from, cal.weeks)}</span>

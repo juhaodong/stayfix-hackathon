@@ -152,7 +152,8 @@ export class ApartmentViewService {
     const viewer = await this.viewer(em, staffId, teams);
     const duty = await this.duty(em, teams, now);
     const facts = new Map((await loadFactsOf(em, cases.map((c) => c.id), now)).map((f) => [f.id, f]));
-    const buildingCase = (u: LoadedUnit) => cases.find((c) => c.unit.building.id === u.building.id && (c.wholeBuilding || work.some((t) => t.case?.id === c.id && t.scope.kind === "building")));
+    const ofBuilding = (u: LoadedUnit, c: (typeof cases)[number]) => c.unit.building.id === u.building.id && (c.wholeBuilding || work.some((t) => t.case?.id === c.id && t.scope.kind === "building"));
+    const buildingCase = (u: LoadedUnit) => cases.find((c) => ofBuilding(u, c));
     return units
       .map((u) => {
         const own = cases.find((c) => c.unit.id === u.id);
@@ -175,6 +176,7 @@ export class ApartmentViewService {
           managedBy: { id: u.manager.id, name: u.manager.name, kind: u.manager.kind, onDuty },
           nights: nightsOf(u, stays, blocks, today),
           maintenance: { count: planned.length, titles: planned },
+          openCases: cases.filter((x) => x.unit.id === u.id || ofBuilding(u, x)).map((x) => ({ key: x.key, title: facts.get(x.id)?.title ?? x.summary })),
           openCase:
             c && word
               ? { caseId: c.id, key: c.key, title: f?.title ?? c.summary, wholeBuilding: !own, waitingFor: word.waitingFor, status: word.status }
@@ -220,7 +222,7 @@ export class ApartmentViewService {
       code: u.idReference,
       name: u.name,
       lead: `${u.name} · ${u.building.address}${u.floor != null ? `, floor ${u.floor}` : ""} · ${n(u.bedrooms, "bedroom", "bedrooms")}, sleeps ${u.maxOccupancy} · Managed by ${u.manager.name}`,
-      place: { city: u.building.city, lat: u.building.lat ?? null, lng: u.building.lng ?? null },
+      place: { city: u.building.city, buildingId: u.building.id, lat: u.building.lat ?? null, lng: u.building.lng ?? null },
       owner: { id: u.owner.id, name: u.owner.name, approvalLimitEur: u.owner.approvalLimitEur },
       status: tonight ? { word: "Guest here now", tone: "open" } : blockedToday ? { word: "Out of use", tone: "hold" } : { word: "Free tonight", tone: "done" },
       facts: {
@@ -315,6 +317,9 @@ export class ApartmentViewService {
         label: `${r.guest.fullName} · ${r.guest.composition.numberOfGuests} ${r.guest.composition.numberOfGuests === 1 ? "guest" : "guests"}`,
         checkIn: nightOf(r.checkInAt),
         checkOut: nightOf(r.checkOutAt),
+        inTime: S.clock(r.checkInAt, tz),
+        outTime: S.clock(r.checkOutAt, tz),
+        when: S.stayWhen(r.checkInAt, r.checkOutAt, tz),
         state: staysNow(r, now) ? "here" : r.checkOutAt <= now ? "left" : "coming",
         caseId: cases.find((c) => c.reservation?.id === r.id && c.status !== "resolved" && c.status !== "closed")?.id ?? null,
       })),

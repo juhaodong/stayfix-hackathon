@@ -32,12 +32,6 @@ export function nightTitle(n: ApartmentRow["nights"][number]): string {
   return `${day} · ${what}`;
 }
 
-/** The open case's second line: the whole building's says so; else who it waits for, as the api says it. */
-export function caseLine(c: NonNullable<ApartmentRow["openCase"]>): string {
-  if (c.wholeBuilding) return `${c.title}, whole building`;
-  return c.waitingFor ?? c.status.word;
-}
-
 /** Tonight, in one word: who is there is the row's, not this list's. */
 export function tonightWord(r: Pick<ApartmentRow, "staying" | "nights">): string {
   if (r.staying) return "Staying";
@@ -133,16 +127,19 @@ export function cityLists(options: CityOption[]): { mine: CityOption[]; all: Cit
 
 type CaseItem = CaseList["items"][number];
 
+/** An apartment: its code and its building (a whole building's case or job counts for it too). */
+export type Place = { code: string; buildingId: string | null };
+
 /** Whether a case is at one of these apartments, or at the whole of a building one of them is in (no apartment code). */
-function hereOf(rows: Pick<ApartmentRow, "code" | "building">[]) {
-  const codes = new Set(rows.map((r) => r.code));
-  const buildings = new Set(rows.map((r) => r.building.id));
+function hereOf(places: Place[]) {
+  const codes = new Set(places.map((p) => p.code));
+  const buildings = new Set(places.flatMap((p) => (p.buildingId ? [p.buildingId] : [])));
   return (code: string | null, buildingId: string | null) => (code ? codes.has(code) : !!buildingId && buildings.has(buildingId));
 }
 
-/** The "Open cases" tab: the open cases at these apartments, what needs someone first, then the longest waiting. */
-export function casesHere(items: CaseItem[], rows: Pick<ApartmentRow, "code" | "building">[]): CaseItem[] {
-  const here = hereOf(rows);
+/** The apartment page's "Open cases": the open cases here, what needs someone first, then the longest waiting. */
+export function casesHere(items: CaseItem[], places: Place[]): CaseItem[] {
+  const here = hereOf(places);
   const rank = (c: CaseItem) => (c.group === "needs_you" ? 0 : c.group === "waiting" ? 1 : 2);
   const since = (c: CaseItem) => c.facts?.guestWaitingSince ?? c.needsYou?.since ?? c.waitingFor?.since ?? c.updatedAt;
   return items
@@ -179,12 +176,12 @@ export function jobWhen(j: Pick<JobCard, "visit" | "scheduledDate" | "scheduledT
 export type WorkDay = { key: string; label: string; jobs: JobCard[] };
 
 /**
- * The "Scheduled maintenance" tab: the open repairs, cleanings and visits at these apartments by day
+ * The apartment page's "Maintenance": the open repairs, cleanings and visits here by day
  * (Guest Communication's jobs are conversations, not work there). Late first ("Overdue"), then today and
  * the next six days, then those with no day yet; later days are left out.
  */
-export function workDays(jobs: JobCard[], rows: Pick<ApartmentRow, "code" | "building">[], now: Date): WorkDay[] {
-  const at = hereOf(rows);
+export function workDays(jobs: JobCard[], places: Place[], now: Date): WorkDay[] {
+  const at = hereOf(places);
   // A whole building's job is labelled "Kanalblick (6 apts)" by the api (read/job-view.ts).
   const here = (j: JobCard) => at(/\(\d+ apts\)$/.test(j.place.label) ? null : j.place.label, j.place.buildingId);
   const today = localDay(now);

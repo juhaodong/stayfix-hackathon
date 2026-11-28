@@ -6,10 +6,9 @@ import { cn } from "@stayfix/ui/lib/utils";
 import { useState, type ReactNode } from "react";
 
 import { FOCUS_RING, QuietButton } from "@/components/shell/buttons";
-import { Status } from "@/components/shell/status";
 import { ICON_16 } from "@/components/case-group/ui";
 
-import { addressLine, caseLine, cityLists, limitLine, nightsWord, nightTitle, sizeLine, STATE_FILTERS, type StateKey } from "./apartments";
+import { addressLine, cityLists, limitLine, nightsWord, nightTitle, sizeLine, STATE_FILTERS, type StateKey } from "./apartments";
 
 /**
  * The Apartments page's pieces: its header with the
@@ -39,8 +38,7 @@ export function ApartmentsHeader({
 }: {
   city: string;
   summary: string;
-  /** The list or map; absent on the tabs that have neither. */
-  view?: ApartmentsView;
+  view: ApartmentsView;
   onView: (v: ApartmentsView) => void;
   cities: CityOption[];
   onCity: (city: string) => void;
@@ -59,7 +57,6 @@ export function ApartmentsHeader({
           Apartments <span className="text-base leading-[1.5] font-normal text-muted-foreground">{summary}</span>
         </h1>
         <div className="flex items-center gap-2">
-          {view && (
           <div role="tablist" aria-label="View" className="inline-flex h-9 overflow-hidden rounded-lg border border-input">
             {(["list", "map"] as const).map((v) => (
               <button
@@ -74,7 +71,6 @@ export function ApartmentsHeader({
               </button>
             ))}
           </div>
-          )}
           <QuietButton size="compact" aria-label="Expand" className={cn(CONTROL, "w-9 px-0")}>
             <ExpandIcon style={ICON_16} />
           </QuietButton>
@@ -196,38 +192,23 @@ const TH = "border-b border-border px-3 py-2 text-left align-bottom font-normal 
 const TD = "border-b border-border p-3 align-middle";
 
 /** The open case: its key as a status mark, then who it waits for (a whole building's says so). */
-/** The open case as its key; hover or focus says where it stands. */
-function OpenCase({ c }: { c: NonNullable<ApartmentRow["openCase"]> }) {
-  return (
-    <Tooltip>
-      <TooltipTrigger render={<span tabIndex={0} aria-label={`${c.key}: ${caseLine(c)}`} className="inline-flex rounded-md outline-none focus-visible:ring-3 focus-visible:ring-ring/50" />}>
-        <Status tone={c.status.tone} size="compact">
-          {c.key}
-        </Status>
-      </TooltipTrigger>
-      <TooltipContent>
-        {c.title} · {caseLine(c)}
-      </TooltipContent>
-    </Tooltip>
-  );
-}
-
 /**
  * The apartments as one flat table, as the api sorts them (by address): Apartment · Address · Owner ·
- * Managed by · Next 7 nights · Maintenance (7 days) · Open case. A row opens the apartment.
+ * Managed by · Next 7 nights · Maintenance (7 days) · Open cases. A row opens the apartment; a count
+ * opens it on that tab.
  */
-export function ApartmentTable({ rows, onOpen }: { rows: ApartmentRow[]; onOpen?: (r: ApartmentRow) => void }) {
+export function ApartmentTable({ rows, onOpen }: { rows: ApartmentRow[]; onOpen?: (r: ApartmentRow, section?: "work" | "cases") => void }) {
   const cell = (children: ReactNode, className?: string) => <td className={cn(TD, className)}>{children}</td>;
   return (
     <table className="w-full table-fixed border-collapse text-sm leading-[1.5]">
       <colgroup>
         <col className="w-[156px]" />
-        <col className="w-[196px]" />
-        <col className="w-[184px]" />
-        <col className="w-[132px]" />
-        <col className="w-[148px]" />
-        <col className="w-[112px]" />
         <col />
+        <col className="w-[200px]" />
+        <col className="w-[132px]" />
+        <col className="w-[168px]" />
+        <col className="w-[112px]" />
+        <col className="w-[88px]" />
         <col className="w-[36px]" />
       </colgroup>
       <thead>
@@ -241,7 +222,7 @@ export function ApartmentTable({ rows, onOpen }: { rows: ApartmentRow[]; onOpen?
             Maintenance
             <div>7 days</div>
           </th>
-          <th className={TH}>Open case</th>
+          <th className={TH}>Open cases</th>
           <th className={TH} aria-label="Open" />
         </tr>
       </thead>
@@ -281,8 +262,8 @@ export function ApartmentTable({ rows, onOpen }: { rows: ApartmentRow[]; onOpen?
               </span>,
             )}
             {cell(<NightBars nights={r.nights} word={nightsWord(r)} />)}
-            {cell(r.maintenance.count ? <MaintenanceChip titles={r.maintenance.titles} /> : null)}
-            {cell(r.openCase ? <OpenCase c={r.openCase} /> : null)}
+            {cell(r.maintenance.count ? <CountChip what="planned" lines={r.maintenance.titles} onOpen={onOpen ? () => onOpen(r, "work") : undefined} /> : null)}
+            {cell(openCasesOf(r).length ? <CountChip what="open" lines={openCasesOf(r).map((c) => `${c.key} · ${c.title}`)} onOpen={onOpen ? () => onOpen(r, "cases") : undefined} /> : null)}
             {cell(<ChevronRightIcon aria-hidden="true" data-row-chevron="" style={ICON_16} className="text-muted-foreground" />)}
           </tr>
         ))}
@@ -291,19 +272,31 @@ export function ApartmentTable({ rows, onOpen }: { rows: ApartmentRow[]; onOpen?
   );
 }
 
-/** How many maintenance jobs are planned in the next 7 days; hover or focus lists them. */
-function MaintenanceChip({ titles }: { titles: string[] }) {
+/** The row's open cases; from an older api, the one it names. */
+const openCasesOf = (r: ApartmentRow) => r.openCases ?? (r.openCase ? [{ key: r.openCase.key, title: r.openCase.title }] : []);
+
+/** A count (maintenance planned, open cases): hover or focus lists them, a click opens the apartment on that tab. */
+function CountChip({ what, lines, onOpen }: { what: string; lines: string[]; onOpen?: () => void }) {
   return (
     <Tooltip>
       <TooltipTrigger
         render={
-          <span tabIndex={0} aria-label={`${titles.length} planned: ${titles.join(", ")}`} className="inline-flex h-6 min-w-6 items-center justify-center rounded-md bg-muted px-2 text-sm font-medium tabular-nums outline-none focus-visible:ring-3 focus-visible:ring-ring/50" />
+          <button
+            type="button"
+            aria-label={`${lines.length} ${what}: ${lines.join(", ")}`}
+            onClick={(e) => {
+              e.stopPropagation();
+              onOpen?.();
+            }}
+            onKeyDown={(e) => e.stopPropagation()}
+            className={cn("inline-flex h-7 min-w-7 cursor-pointer items-center justify-center rounded-lg border border-input bg-background px-2 text-sm font-medium tabular-nums hover:bg-muted", FOCUS_RING)}
+          />
         }
       >
-        {titles.length}
+        {lines.length}
       </TooltipTrigger>
       <TooltipContent className="flex-col items-start gap-1">
-        {titles.map((t) => (
+        {lines.map((t) => (
           <span key={t}>{t}</span>
         ))}
       </TooltipContent>

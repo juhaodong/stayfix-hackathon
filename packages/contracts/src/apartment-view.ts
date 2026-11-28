@@ -31,7 +31,7 @@ export const ApartmentView = z.object({
   /** The header's mark: "Guest here now", "Free tonight", "Out of use". */
   status: StatusMark,
   /** Where it is: the city (its map) and the building's coordinates. */
-  place: z.object({ city: z.string(), lat: z.number().nullable(), lng: z.number().nullable() }),
+  place: z.object({ city: z.string(), buildingId: z.string().optional(), lat: z.number().nullable(), lng: z.number().nullable() }),
   /** The owner and their limit, for what decides above it (an estimate's dialog). */
   owner: z.object({ id: z.string(), name: z.string(), approvalLimitEur: z.number().int() }),
   /** The four facts under the header, each a label and its value. */
@@ -66,6 +66,11 @@ export const CalendarStay = z.object({
   checkIn: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
   checkOut: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
   state: z.enum(["here", "coming", "left"]),
+  /** Local check-in and check-out times, a late check-out or early check-in included ("15:00", "11:00"). */
+  inTime: z.string().regex(/^\d{2}:\d{2}$/).optional(),
+  outTime: z.string().regex(/^\d{2}:\d{2}$/).optional(),
+  /** "in Sat 15:00 → out Wed 11:00". */
+  when: z.string().optional(),
   /** Its case's group on Cases, when it has one. */
   caseId: z.string().nullable(),
 });

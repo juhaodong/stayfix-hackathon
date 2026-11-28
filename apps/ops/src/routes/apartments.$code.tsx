@@ -4,6 +4,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
 
+import { MaintenanceTab, OpenCasesTab } from "@/components/apartments/apartment-work";
 import { CalendarTab } from "@/components/apartments/detail-calendar";
 import { ApartmentHeader, FactStrip } from "@/components/apartments/detail-header";
 import { AccessPage, ChangeCodeDialog, DetailsPage, TeamsTable } from "@/components/apartments/detail-tabs";
@@ -15,16 +16,19 @@ import { FOCUS_RING } from "@/components/shell/buttons";
 import { PAGE_COLUMN } from "@/components/shell/panel";
 import { api, API_URL, ApiError, ME, send } from "@/lib/api";
 import { usePanel } from "@/lib/panel";
+import { useNow } from "@/lib/use-now";
 
 import { Failed, Loading } from "./-ref/ref-page";
 
-type Tab = "calendar" | "plan" | "files" | "teams" | "access" | "details";
+type Tab = "plan" | "files" | "access" | "details" | "teams" | "cases" | "work" | "calendar";
 const TABS: { id: Tab; label: string }[] = [
   { id: "plan", label: "Plan" },
   { id: "files", label: "Files" },
   { id: "access", label: "Access" },
   { id: "details", label: "Details" },
   { id: "teams", label: "Teams" },
+  { id: "cases", label: "Open cases" },
+  { id: "work", label: "Maintenance" },
   { id: "calendar", label: "Calendar" },
 ];
 
@@ -43,8 +47,8 @@ export const Route = createFileRoute("/apartments/$code")({
  * One apartment's knowledge: the header with Book a visit and the four facts on top; then the tabs: Plan
  * (the floor plan and its markers), Files (manuals and guides as Fixie's knowledge), Access (the steps,
  * the codes behind a logged Show, the Wi-Fi, the changes), Details (where it is, the owner, good to know,
- * the appliances), Teams, and Calendar (by night or by the hour). Its open cases and work are on the
- * Apartments page's own tabs.
+ * the appliances) and Teams; then its open cases (the whole building's too), its maintenance by day, and
+ * Calendar (by night or by the hour).
  */
 function Apartment() {
   const { code } = Route.useParams();
@@ -52,6 +56,7 @@ function Apartment() {
   const tab: Tab = search.section ?? "plan";
   const navigate = useNavigate();
   const panel = usePanel();
+  const now = new Date(useNow(60_000));
   const qc = useQueryClient();
   const view = useQuery(apartmentViewQuery(code));
   const cal = useQuery({ ...apartmentCalendarQuery(code), enabled: tab === "calendar" });
@@ -167,6 +172,8 @@ function Apartment() {
           />
         )}
         {tab === "teams" && teams.data && <TeamsTable view={teams.data} />}
+        {tab === "cases" && <OpenCasesTab place={{ code, buildingId: v.place.buildingId ?? null }} now={now} onOpenCase={(id) => panel.openCase(id)} />}
+        {tab === "work" && <MaintenanceTab place={{ code, buildingId: v.place.buildingId ?? null }} now={now} onOpenCase={(id) => panel.openCase(id)} />}
         {tab === "access" && access.data && <AccessPage view={access.data} onShow={reveal} onChange={setChanging} />}
         {tab === "details" && details.data && <DetailsPage view={details.data} city={v.place.city} at={v.place.lat !== null && v.place.lng !== null ? { lat: v.place.lat, lng: v.place.lng } : null} />}
       </div>
