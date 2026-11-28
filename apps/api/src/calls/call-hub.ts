@@ -35,7 +35,7 @@ export type HubDeps = {
 
 /** Digits a voice must not read out (a door code, a password, a card): the chat has them. */
 const CODE = /\b\d(?:[\s-]?\d){3,}\b/g;
-export const unspeakable = (text: string) => text.replace(CODE, "the code in your chat");
+export const unspeakable = (text: string) => text.replace(CODE, "the code in your chat").replace(/\s*•\s*/g, " ").replace(/\s+/g, " ").trim();
 
 /** Starts reading at once and keeps what arrives until it is asked for. */
 function prefetch<T>(source: AsyncIterable<T>, signal: AbortSignal): AsyncIterable<T> {

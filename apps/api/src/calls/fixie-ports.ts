@@ -1,10 +1,13 @@
+import { EntityManager } from "@mikro-orm/postgresql";
 import { Injectable, Logger } from "@nestjs/common";
 import { FIXIE_MEMBER, type Actor, type CallInfo, type CallUtterance } from "@stayfix/contracts";
 import { AgentsService } from "../agents/agents.service.js";
 import { ChatService } from "../chat/chat.service.js";
+import { allSecrets } from "../domain/access-codes.js";
 import { CaseWorkflowService } from "../domain/case-workflow.service.js";
 import { ConversationsService } from "../domain/conversations.service.js";
 import { EventBus, makeEvent } from "../domain/event-bus.js";
+import { MessageSchema } from "../entities/index.js";
 import type { CallConcierge, CallTranscript, Caller, RoundInput, RoundPiece } from "./ports.js";
 
 const SYSTEM: Actor = { type: "system" };
@@ -19,6 +22,8 @@ export const SORRY = "Sorry, I couldn't answer that just now. Could you say it a
 @Injectable()
 export class MessagesTranscript implements CallTranscript {
   private readonly log = new Logger("CallTranscript");
+  /** Each call's writes, in order: the call ends and is summarised only after the last one. */
+  private readonly writes = new Map<string, Promise<void>>();
 
   constructor(
     private readonly conversations: ConversationsService,
@@ -40,6 +45,12 @@ export class MessagesTranscript implements CallTranscript {
 
   async utterance(call: CallInfo, u: CallUtterance, stored: boolean) {
     if (stored || !u.text.trim()) return;
+    const write = (this.writes.get(call.id) ?? Promise.resolve()).then(() => this.store(call, u));
+    this.writes.set(call.id, write.catch(() => undefined));
+    await write;
+  }
+
+  private async store(call: CallInfo, u: CallUtterance) {
     const at = new Date(u.startedAt);
     if (u.speaker === "guest") await this.conversations.post(call.conversationId, { role: "guest", text: u.text, audience: "everyone", callId: call.id, at }, GUEST);
     else if (u.speaker === "agent") await this.conversations.post(call.conversationId, { role: "agent", text: u.text, audience: "everyone", author: FIXIE_MEMBER, callId: call.id, at }, CONCIERGE);
@@ -51,6 +62,8 @@ export class MessagesTranscript implements CallTranscript {
   }
 
   async ended(call: CallInfo) {
+    await this.writes.get(call.id);
+    this.writes.delete(call.id);
     const durationS = Math.max(0, Math.round((Date.parse(call.endedAt ?? call.startedAt) - Date.parse(call.startedAt)) / 1000));
     await this.bus.run(async ({ emit }) =>
       emit(makeEvent("call.ended", SYSTEM, { conversationId: call.conversationId, callId: call.id, durationS, reason: call.endReason ?? "dropped" })),
@@ -79,23 +92,69 @@ export class MessagesTranscript implements CallTranscript {
  */
 @Injectable()
 export class FixieCallConcierge implements CallConcierge {
-  constructor(private readonly chat: ChatService) {}
+  constructor(
+    private readonly chat: ChatService,
+    private readonly em: EntityManager,
+    private readonly conversations: ConversationsService,
+  ) {}
+
+  /** A line Fixie says that no round stores (the handover, the apology): stored with the call. */
+  private async said(call: RoundInput["call"], text: string) {
+    await this.conversations.post(call.conversationId, { role: "agent", text, audience: "everyone", author: FIXIE_MEMBER, callId: call.id }, CONCIERGE);
+  }
+
+  /**
+   * The rules' own lines for this turn (a danger's safety text and who answers): written for the
+   * chat, so they join the call and the voice says each of them.
+   */
+  private async ruleLines(call: RoundInput["call"], since: Date, taken: { dropped: boolean; stored: string[] }): Promise<string[]> {
+    const em = this.em.fork();
+    const lines = await em.find(
+      MessageSchema,
+      { conversation: call.conversationId, audience: "everyone", role: { $ne: "guest" }, callId: null, createdAt: { $gte: since } },
+      { orderBy: { seq: "asc" } },
+    );
+    // Only a turn the danger check took: its reply was dropped, or what it streamed is a rule's line.
+    if (!lines.length || !(taken.dropped || lines.some((m) => taken.stored.includes(m.id)))) return [];
+    await em.nativeUpdate(MessageSchema, { id: { $in: lines.map((m) => m.id) } }, { communicationType: "phone", callId: call.id });
+    return lines.map((m) => m.text);
+  }
 
   async *round({ call, utterance }: RoundInput, signal: AbortSignal): AsyncIterable<RoundPiece> {
     const reader = this.chat.turn(call.conversationId, utterance.text, [], undefined, { callId: call.id }).getReader();
+    // Every stored door code and Wi-Fi password, longest first: none is ever said aloud.
+    const secrets = (await allSecrets(this.em.fork())).filter((s) => s.length >= 4).sort((a, b) => b.length - a.length);
+    const unsaid = (text: string) => secrets.reduce((t, s) => t.split(s).join("the code in your chat"), text);
+    const since = new Date(Date.parse(utterance.startedAt) - 1000);
     let handedOver = false;
+    let spoke = false;
+    let dropped = false;
+    const stored: string[] = [];
     try {
       while (!signal.aborted) {
         const { done, value } = await reader.read();
-        if (done) return;
-        if (value.type === "text-delta") yield { text: value.delta };
-        else if (value.type === "text-end") yield { text: " " };
+        if (done) break;
+        if (value.type === "text-delta") {
+          spoke = true;
+          yield { text: unsaid(value.delta) };
+        } else if (value.type === "text-end") yield { text: " " };
         else if (value.type === "data-activity") yield { busy: (value.data as { label: string }).label };
+        else if (value.type === "data-drop-reply") dropped = true;
+        else if (value.type === "data-agent-stored") stored.push((value.data as { messageId: string }).messageId);
         else if (value.type === "data-handoff" && !handedOver) {
           handedOver = true;
+          await this.said(call, HANDED_OVER);
           yield { text: HANDED_OVER };
-        } else if (value.type === "error") yield { text: SORRY };
+        } else if (value.type === "error") {
+          await this.said(call, SORRY);
+          yield { text: SORRY };
+        }
       }
+      if (signal.aborted) return;
+      // A danger's rule lines replace the reply (or only the first was streamed): every one is said.
+      const rules = await this.ruleLines(call, since, { dropped, stored });
+      if (dropped || !spoke) for (const line of rules) yield { text: ` ${unsaid(line)} ` };
+      else for (const line of rules.slice(1)) yield { text: ` ${unsaid(line)} ` };
     } finally {
       // The turn goes on storing its reply when the voice stops listening (the guest talked over it).
       void (async () => {
