@@ -417,6 +417,11 @@ export class CallHub {
       }, PROGRESS_AFTER_MS);
     };
     const filler = setTimeout(fill, FILLER_AFTER_MS);
+    const answer = (text: string, flush = true) => {
+      answered = true;
+      clearTimeout(progress);
+      out(text, flush);
+    };
     try {
       for await (const piece of pieces) {
         if (round.signal.aborted || call.closed) return;
@@ -424,18 +429,14 @@ export class CallHub {
           fill();
           continue;
         }
-        if (piece.text.trim()) {
-          answered = true;
-          clearTimeout(progress);
-        }
         if (byWord) {
           words += piece.text;
           const cut = words.search(/\s\S*$/);
           if (cut > 0) {
-            out(words.slice(0, cut + 1), false);
+            answer(words.slice(0, cut + 1), false);
             words = words.slice(cut + 1);
           }
-        } else for (const phrase of phrases.push(piece.text)) out(phrase);
+        } else for (const phrase of phrases.push(piece.text)) answer(phrase);
       }
     } finally {
       clearTimeout(filler);
