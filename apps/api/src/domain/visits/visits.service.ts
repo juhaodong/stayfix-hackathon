@@ -242,6 +242,13 @@ export class VisitsService {
     });
   }
 
+  /** A job whose visit nobody was in for starts only once a new time is booked: nobody enters without the guest. */
+  async mayStart(key: string): Promise<void> {
+    const t = await this.em.fork().findOne(TicketSchema, key.startsWith("job-") ? { id: key } : { key });
+    const a = t ? await this.row(this.em.fork(), t.id) : null;
+    if (a?.status === "missed") throw new UnprocessableEntityException("Nobody was in and the guest did not allow the key: a colleague books a new time first.");
+  }
+
   /** After nobody was in: the guest is told and a colleague pulled in to find a new time (the reaction). */
   async afterMissed(ticketId: string, actor: C.Actor): Promise<Say | null> {
     const x = await this.ctx(this.em.fork(), ticketId);
