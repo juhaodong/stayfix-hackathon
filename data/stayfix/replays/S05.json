@@ -1,0 +1,525 @@
+{
+  "situation": "S05",
+  "snapshot": "2026-11-28T10:00:00+01:00",
+  "refs": {
+    "reservationResourceId": "rsv-7d4f21c4d58c"
+  },
+  "rows": {
+    "conversation": [
+      {
+        "id": "1e2de511-150a-400c-abf6-6657f77a0710",
+        "reservation_id": "rsv-7d4f21c4d58c",
+        "channel": "app_chat",
+        "mode": "agent",
+        "language": "es",
+        "external_id": "1096623",
+        "external_reservation_id": "98572413",
+        "source": "channel_manager",
+        "channel_type": "airbnb",
+        "created_at": "2026-10-20T20:49:00.000Z"
+      }
+    ],
+    "conversation_member": [
+      {
+        "id": "cmb-00a35d8d4abb",
+        "conversation_id": "1e2de511-150a-400c-abf6-6657f77a0710",
+        "kind": "guest",
+        "staff_id": null,
+        "agent_id": null,
+        "role": null,
+        "answering": false,
+        "joined_at": "2026-10-20T20:49:00.000Z",
+        "left_at": null
+      },
+      {
+        "id": "cmb-13ab3719ea84",
+        "conversation_id": "1e2de511-150a-400c-abf6-6657f77a0710",
+        "kind": "agent",
+        "staff_id": null,
+        "agent_id": "fixie",
+        "role": null,
+        "answering": false,
+        "joined_at": "2026-11-28T08:59:08.697Z",
+        "left_at": null
+      }
+    ],
+    "message": [
+      {
+        "id": "msg-1ca4e9a4e38c",
+        "conversation_id": "1e2de511-150a-400c-abf6-6657f77a0710",
+        "role": "guest",
+        "text": "¡Genial, muchas gracias por confirmarlo! Ya estamos en camino y llegaremos sobre las 15:00 para recoger las llaves y aparcar. Un saludo.",
+        "audience": "everyone",
+        "private_to": null,
+        "sources": null,
+        "parts": null,
+        "attachments": null,
+        "author": null,
+        "kind": null,
+        "cause": null,
+        "round": "msg-1ca4e9a4e38c",
+        "round_at": "232",
+        "lang": "es",
+        "text_en": "Great, thank you very much for confirming! We are already on our way and will arrive around 15:00 to pick up the keys and park. Best regards.",
+        "guest_text": null,
+        "rule_line": false,
+        "as_written": false,
+        "filled_values": null,
+        "chip": null,
+        "sent_by": null,
+        "is_automation": false,
+        "external_id": null,
+        "communication_type": null,
+        "is_incoming": null,
+        "sent_via_channel_manager": null,
+        "attachment_notes": null,
+        "answers_message_id": null,
+        "created_at": "2026-11-28T08:58:51.313Z"
+      },
+      {
+        "id": "msg-95576f2d4444",
+        "conversation_id": "1e2de511-150a-400c-abf6-6657f77a0710",
+        "role": "agent",
+        "text": "Looked up a place nearby on the web: \"laundromat open Sunday near 12047, Berlin\". The sources indicate that the SB-Waschsalon Schnell & Sauber at Reuterstrasse 34, 12047 Berlin Neukölln is a self-service laundromat. The laundromat chains in Berlin generally operate seven days a week, including Sundays, from 06:00 to 22:00 or 23:00. Therefore, it is likely that the SB-Waschsalon Schnell & Sauber is open on Sundays near 12047, Berlin. However, specific hours for this particular laundromat are not provided in the sources.",
+        "audience": "team",
+        "private_to": null,
+        "sources": null,
+        "parts": [
+          {
+            "url": "https://www.nuberlin.com/info/laundromats-self-service-laundry",
+            "type": "web",
+            "title": "Berlin Info: Self-Service Laundry – Berlin laundromats - nuBerlin",
+            "fetchedAt": "2026-11-28T08:59:06.208Z"
+          },
+          {
+            "url": "https://www.walkofberlin.com/post/laundry-in-berlin",
+            "type": "web",
+            "title": "Laundry in Berlin: Waschsalon Costs, Hours and Wash-and-Fold",
+            "fetchedAt": "2026-11-28T08:59:06.208Z"
+          },
+          {
+            "url": "https://www.ravenguides.com/germany/laundry",
+            "type": "web",
+            "title": "Germany Laundry",
+            "fetchedAt": "2026-11-28T08:59:06.208Z"
+          },
+          {
+            "url": "https://help-center.meininger-hotels.com/en/support/solutions/articles/79000143933-laundry-more-berlin-east-side-gallery",
+            "type": "web",
+            "title": "Laundry facilities at MEININGER Hotel Berlin East Side Gallery : MEININGER Hotels",
+            "fetchedAt": "2026-11-28T08:59:06.208Z"
+          }
+        ],
+        "attachments": null,
+        "author": {
+          "id": "fixie",
+          "name": "Fixie"
+        },
+        "kind": null,
+        "cause": null,
+        "round": null,
+        "round_at": null,
+        "lang": null,
+        "text_en": null,
+        "guest_text": null,
+        "rule_line": false,
+        "as_written": false,
+        "filled_values": null,
+        "chip": null,
+        "sent_by": null,
+        "is_automation": false,
+        "external_id": null,
+        "communication_type": null,
+        "is_incoming": null,
+        "sent_via_channel_manager": null,
+        "attachment_notes": null,
+        "answers_message_id": null,
+        "created_at": "2026-11-28T08:59:08.697Z"
+      },
+      {
+        "id": "msg-b007422e7d37",
+        "conversation_id": "1e2de511-150a-400c-abf6-6657f77a0710",
+        "role": "agent",
+        "text": "Buen viaje hasta Berlín. Antes de que lleguéis, quiero avisaros de que la lavadora del apartamento está fuera de servicio porque el tambor no gira y estamos esperando una pieza de repuesto sin fecha confirmada, aunque la secadora del baño sí funciona. Para lavar las equipaciones el domingo, cerca del apartamento tenéis las lavanderías autoservicio SB-Waschsalon Schnell & Sauber en Reuterstraße 34 y Eco-Express Waschsalon en Hermannstraße 74. Según la información publicada, estas lavanderías en Berlín suelen abrir todos los días, incluidos los domingos, de 06:00 a 22:00 o 23:00, aunque conviene comprobar el horario exacto del local.",
+        "audience": "everyone",
+        "private_to": null,
+        "sources": null,
+        "parts": null,
+        "attachments": null,
+        "author": null,
+        "kind": null,
+        "cause": null,
+        "round": "msg-1ca4e9a4e38c",
+        "round_at": null,
+        "lang": "es",
+        "text_en": "Have a good trip to Berlin. Before you arrive, I want to let you know that the washing machine in the apartment is out of order because the drum does not spin and we are waiting for a replacement part with no confirmed date, although the dryer in the bathroom does work. To wash the kits on Sunday, near the apartment you have the self-service laundromats SB-Waschsalon Schnell & Sauber at Reuterstraße 34 and Eco-Express Waschsalon at Hermannstraße 74. According to published information, these laundromats in Berlin are usually open every day, including Sundays, from 06:00 to 22:00 or 23:00, although it is advisable to check the exact hours of the location.",
+        "guest_text": null,
+        "rule_line": false,
+        "as_written": false,
+        "filled_values": null,
+        "chip": null,
+        "sent_by": null,
+        "is_automation": false,
+        "external_id": null,
+        "communication_type": null,
+        "is_incoming": null,
+        "sent_via_channel_manager": null,
+        "attachment_notes": null,
+        "answers_message_id": null,
+        "created_at": "2026-11-28T08:59:49.970Z"
+      }
+    ],
+    "guest_case": [
+      {
+        "id": "cas-c459ebbd7786",
+        "key": "C-313",
+        "conversation_id": "1e2de511-150a-400c-abf6-6657f77a0710",
+        "reservation_id": "rsv-7d4f21c4d58c",
+        "unit_id": "unt-01c572fed84c",
+        "origin": "guest",
+        "whole_building": false,
+        "kind": "problem",
+        "playbook_id": "other",
+        "playbook_revision": null,
+        "severity": "medium",
+        "status": "triage",
+        "summary": "Told there is a washing machine, but it is out of order",
+        "guest_status": null,
+        "guest_status_as_written": false,
+        "guest_tried": false,
+        "guest_status_values": null,
+        "steps_handed_at": null,
+        "playbook_trace": {
+          "jobs": [
+            {
+              "team": "guest_communication",
+              "title": "Guest needs help at Kanalblick Loft:",
+              "opened": false,
+              "whyNot": "opens when the case is handed over",
+              "suggested": false,
+              "ticketKey": null,
+              "templateId": "human_review"
+            }
+          ],
+          "tips": [
+            "Consider whether this should become a playbook."
+          ],
+          "group": "amenities",
+          "title": "Something else",
+          "stages": [
+            {
+              "at": "2026-11-28T08:58:15.921Z",
+              "key": "intake",
+              "kind": "intake",
+              "state": "now",
+              "title": "Fixie asks first",
+              "detail": "What's going on?"
+            },
+            {
+              "at": null,
+              "key": "handover",
+              "kind": "handover",
+              "state": "todo",
+              "title": "Handed to a person",
+              "detail": "Only if the steps do not help or the guest asks for a person."
+            },
+            {
+              "at": null,
+              "key": "human_review",
+              "kind": "ticket",
+              "state": "todo",
+              "title": "Guest needs help at Kanalblick Loft:",
+              "detail": "not opened: opens when the case is handed over"
+            },
+            {
+              "at": null,
+              "key": "confirm",
+              "kind": "confirm",
+              "state": "todo",
+              "title": "Fixed and confirmed",
+              "detail": "The guest is asked once the work is done."
+            }
+          ],
+          "recorded": true,
+          "revision": null,
+          "severity": {
+            "current": "medium",
+            "default": "medium",
+            "raisedBy": null
+          },
+          "matchedOn": [],
+          "startedAt": "2026-11-28T08:58:15.921Z",
+          "playbookId": "other"
+        },
+        "created_at": "2026-11-28T08:58:15.921Z",
+        "updated_at": "2026-11-28T08:58:15.942Z"
+      }
+    ],
+    "ticket": [
+      {
+        "id": "job-5c6feb90e200",
+        "key": "SF-1452",
+        "case_id": "cas-c459ebbd7786",
+        "title": "Correct the washing machine answer for Carlos",
+        "description": "At 08:56 the automatic reply said the Kanalblick Loft has a washing machine and a dryer. The washing machine is out of order (part ordered, no date). Tell him before he arrives, and where the nearest laundromat is.",
+        "team": "guest_communication",
+        "assignee_id": null,
+        "scope": {
+          "kind": "reservation",
+          "unitId": "unt-01c572fed84c",
+          "reservationId": "rsv-7d4f21c4d58c"
+        },
+        "status": "todo",
+        "priority": "p2",
+        "due_at": "2026-11-28T10:58:15.938Z",
+        "sla_breached_at": null,
+        "eta": null,
+        "eta_missed_for": null,
+        "playbook_step": null,
+        "guest_facing": false,
+        "cost_estimate_eur": null,
+        "owner_decision_id": null,
+        "handover_kind": null,
+        "job_id": null,
+        "department": "maintenance",
+        "scheduled_date": null,
+        "scheduled_time": null,
+        "finished_at": null,
+        "notes": null,
+        "assignees": [],
+        "reservation_id": null,
+        "created_by": {
+          "type": "agent",
+          "agentId": "concierge"
+        },
+        "created_at": "2026-11-28T08:58:15.938Z",
+        "updated_at": "2026-11-28T08:58:15.938Z",
+        "hold": null,
+        "held_from": null,
+        "visit_ended_at": null
+      }
+    ],
+    "decision": [],
+    "ticket_suggestion": [],
+    "domain_event": [
+      {
+        "id": "evt-3682075e27be",
+        "type": "case.opened",
+        "at": "2026-11-28T08:58:15.922Z",
+        "actor": {
+          "type": "agent",
+          "agentId": "concierge"
+        },
+        "ticket_id": null,
+        "case_id": "cas-c459ebbd7786",
+        "conversation_id": "1e2de511-150a-400c-abf6-6657f77a0710",
+        "payload": {
+          "at": "2026-11-28T08:58:15.922Z",
+          "id": "evt-3682075e27be",
+          "kind": "problem",
+          "type": "case.opened",
+          "actor": {
+            "type": "agent",
+            "agentId": "concierge"
+          },
+          "caseId": "cas-c459ebbd7786",
+          "playbookId": "other",
+          "conversationId": "1e2de511-150a-400c-abf6-6657f77a0710"
+        }
+      },
+      {
+        "id": "evt-4086a8c5f39e",
+        "type": "ticket.created",
+        "at": "2026-11-28T08:58:15.939Z",
+        "actor": {
+          "type": "agent",
+          "agentId": "concierge"
+        },
+        "ticket_id": "job-5c6feb90e200",
+        "case_id": "cas-c459ebbd7786",
+        "conversation_id": null,
+        "payload": {
+          "at": "2026-11-28T08:58:15.939Z",
+          "id": "evt-4086a8c5f39e",
+          "type": "ticket.created",
+          "actor": {
+            "type": "agent",
+            "agentId": "concierge"
+          },
+          "caseId": "cas-c459ebbd7786",
+          "ticketId": "job-5c6feb90e200"
+        }
+      },
+      {
+        "id": "evt-bb4258b1f1ee",
+        "type": "message.received",
+        "at": "2026-11-28T08:58:51.314Z",
+        "actor": {
+          "type": "guest"
+        },
+        "ticket_id": null,
+        "case_id": null,
+        "conversation_id": "1e2de511-150a-400c-abf6-6657f77a0710",
+        "payload": {
+          "at": "2026-11-28T08:58:51.314Z",
+          "id": "evt-bb4258b1f1ee",
+          "role": "guest",
+          "type": "message.received",
+          "actor": {
+            "type": "guest"
+          },
+          "audience": "everyone",
+          "internal": false,
+          "messageId": "msg-1ca4e9a4e38c",
+          "conversationId": "1e2de511-150a-400c-abf6-6657f77a0710"
+        }
+      },
+      {
+        "id": "evt-ebab0a861f96",
+        "type": "conversation.language_changed",
+        "at": "2026-11-28T08:58:51.317Z",
+        "actor": {
+          "type": "guest"
+        },
+        "ticket_id": null,
+        "case_id": null,
+        "conversation_id": "1e2de511-150a-400c-abf6-6657f77a0710",
+        "payload": {
+          "at": "2026-11-28T08:58:51.317Z",
+          "id": "evt-ebab0a861f96",
+          "type": "conversation.language_changed",
+          "actor": {
+            "type": "guest"
+          },
+          "language": "es",
+          "conversationId": "1e2de511-150a-400c-abf6-6657f77a0710"
+        }
+      },
+      {
+        "id": "evt-f26dbf1701d5",
+        "type": "message.translated",
+        "at": "2026-11-28T08:58:57.040Z",
+        "actor": {
+          "type": "agent",
+          "agentId": "translator"
+        },
+        "ticket_id": null,
+        "case_id": null,
+        "conversation_id": "1e2de511-150a-400c-abf6-6657f77a0710",
+        "payload": {
+          "at": "2026-11-28T08:58:57.040Z",
+          "id": "evt-f26dbf1701d5",
+          "role": "guest",
+          "type": "message.translated",
+          "actor": {
+            "type": "agent",
+            "agentId": "translator"
+          },
+          "messageId": "msg-1ca4e9a4e38c",
+          "conversationId": "1e2de511-150a-400c-abf6-6657f77a0710"
+        }
+      },
+      {
+        "id": "evt-378e0c444816",
+        "type": "conversation.members_changed",
+        "at": "2026-11-28T08:59:08.697Z",
+        "actor": {
+          "type": "agent",
+          "agentId": "concierge"
+        },
+        "ticket_id": null,
+        "case_id": null,
+        "conversation_id": "1e2de511-150a-400c-abf6-6657f77a0710",
+        "payload": {
+          "at": "2026-11-28T08:59:08.697Z",
+          "id": "evt-378e0c444816",
+          "type": "conversation.members_changed",
+          "actor": {
+            "type": "agent",
+            "agentId": "concierge"
+          },
+          "joined": true,
+          "memberId": "fixie",
+          "memberName": "Fixie",
+          "conversationId": "1e2de511-150a-400c-abf6-6657f77a0710"
+        }
+      },
+      {
+        "id": "evt-2aa0dd66a7d6",
+        "type": "message.received",
+        "at": "2026-11-28T08:59:08.698Z",
+        "actor": {
+          "type": "agent",
+          "agentId": "concierge"
+        },
+        "ticket_id": null,
+        "case_id": null,
+        "conversation_id": "1e2de511-150a-400c-abf6-6657f77a0710",
+        "payload": {
+          "at": "2026-11-28T08:59:08.698Z",
+          "id": "evt-2aa0dd66a7d6",
+          "role": "agent",
+          "type": "message.received",
+          "actor": {
+            "type": "agent",
+            "agentId": "concierge"
+          },
+          "audience": "team",
+          "internal": true,
+          "messageId": "msg-95576f2d4444",
+          "conversationId": "1e2de511-150a-400c-abf6-6657f77a0710"
+        }
+      },
+      {
+        "id": "evt-2e31a32c9419",
+        "type": "message.received",
+        "at": "2026-11-28T08:59:49.971Z",
+        "actor": {
+          "type": "agent",
+          "agentId": "concierge"
+        },
+        "ticket_id": null,
+        "case_id": null,
+        "conversation_id": "1e2de511-150a-400c-abf6-6657f77a0710",
+        "payload": {
+          "at": "2026-11-28T08:59:49.971Z",
+          "id": "evt-2e31a32c9419",
+          "role": "agent",
+          "type": "message.received",
+          "actor": {
+            "type": "agent",
+            "agentId": "concierge"
+          },
+          "audience": "everyone",
+          "internal": false,
+          "messageId": "msg-b007422e7d37",
+          "conversationId": "1e2de511-150a-400c-abf6-6657f77a0710"
+        }
+      },
+      {
+        "id": "evt-817fd70d03ca",
+        "type": "message.translated",
+        "at": "2026-11-28T09:00:00.000Z",
+        "actor": {
+          "type": "agent",
+          "agentId": "translator"
+        },
+        "ticket_id": null,
+        "case_id": null,
+        "conversation_id": "1e2de511-150a-400c-abf6-6657f77a0710",
+        "payload": {
+          "at": "2026-11-28T09:00:00.000Z",
+          "id": "evt-817fd70d03ca",
+          "role": "agent",
+          "type": "message.translated",
+          "actor": {
+            "type": "agent",
+            "agentId": "translator"
+          },
+          "messageId": "msg-b007422e7d37",
+          "conversationId": "1e2de511-150a-400c-abf6-6657f77a0710"
+        }
+      }
+    ]
+  }
+}

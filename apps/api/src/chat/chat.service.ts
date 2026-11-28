@@ -1,6 +1,7 @@
 import { turnEnded, turnStarted } from "./turns.js";
 import { VisitsService, type VisitAction } from "../domain/visits/visits.service.js";
 import { Injectable, Logger, Optional } from "@nestjs/common";
+import { turnOptions } from "../agents/turn-options.js";
 import { OnEvent } from "@nestjs/event-emitter";
 import { toAISdkStream } from "@mastra/ai-sdk";
 import {
@@ -530,7 +531,8 @@ export class ChatService {
     scope.guestSaid = guestWordsForCase(raw, history);
     // Now as `now: "Friday 27 November, 01:02"`, not a "localTime" label: the model wrote "Local time
     // Fri 01:02." into its team note.
-    const stay = withLocalTimes(withPlainNow(raw, raw.unit.city), { city: raw.unit.city });
+    const local = withLocalTimes(withPlainNow(raw, raw.unit.city), { city: raw.unit.city });
+    const stay = callOfRound(history, round) ? withoutSecrets(local) : local;
     // Whether the team has Fixie's summary of this case already: later notes say only what is new.
     const openedAt = stay.activeCase?.openedAt;
     const teamHasSummary =
@@ -543,6 +545,7 @@ export class ChatService {
       // On the phone every second is silence: no thinking before each step.
       ...(callId ? { providerOptions: { google: { thinkingConfig: { thinkingBudget: 0 } } } } : {}),
       abortSignal: AbortSignal.any([AbortSignal.timeout(this.turnTimeoutMs), takenOver]),
+      ...turnOptions(),
     });
 
     const ui = toAISdkStream(output, {
@@ -792,6 +795,15 @@ export class ChatService {
   }
 
   /** Run work after the conversation's previous turn has finished. */
+  /** Until this conversation's guest messages are stored and its rounds have ended (at most `withinMs`). */
+  async settled(conversationId: string, withinMs = 30_000): Promise<void> {
+    const until = Date.now() + withinMs;
+    await new Promise((r) => setTimeout(r, 300));
+    while ((this.storing.get(conversationId) ?? 0) > 0 && Date.now() < until) await new Promise((r) => setTimeout(r, 50));
+    const queue = this.queues.get(conversationId);
+    if (queue) await Promise.race([queue.catch(() => undefined), new Promise((r) => setTimeout(r, Math.max(0, until - Date.now())))]);
+  }
+
   private serial<T>(key: string, work: () => Promise<T>): Promise<T> {
     const prev = this.queues.get(key) ?? Promise.resolve();
     const next = prev.catch(() => undefined).then(work);
@@ -863,6 +875,11 @@ const firstNames = (members: { name: string }[] | undefined) => (members ?? []).
 
 /** The case's playbook, or the one the guest's words point to before there is a case. */
 const stay0Playbook = (stay: GuestSafeContext, said: string) => (stay.activeCase ? getPlaybook(stay.activeCase.playbookId) : (classify(said) ?? undefined)) ?? null;
+
+/** A phone turn's stay: the voice never says a code, so the model never has one. */
+function withoutSecrets<T extends GuestSafeContext>(stay: T): T {
+  return { ...stay, unit: { ...stay.unit, wifi: { ...stay.unit.wifi, password: null }, access: { ...stay.unit.access, code: null, keyboxCode: null } } };
+}
 
 /** The guest's words a round read were said in a phone call: its id (Fixie's reply joins the call). */
 function callOfRound(history: Message[], round?: string): string | undefined {

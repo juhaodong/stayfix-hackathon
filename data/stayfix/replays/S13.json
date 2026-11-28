@@ -1,0 +1,227 @@
+{
+  "situation": "S13",
+  "snapshot": "2026-11-28T10:00:00+01:00",
+  "refs": {
+    "reservationResourceId": "rsv-972e641d2606"
+  },
+  "rows": {
+    "conversation": [
+      {
+        "id": "6b202b65-08a6-4e6e-a077-b0976f1c5dd7",
+        "reservation_id": "rsv-972e641d2606",
+        "channel": "app_chat",
+        "mode": "agent",
+        "language": "de",
+        "external_id": "1310490",
+        "external_reservation_id": "93355476",
+        "source": "channel_manager",
+        "channel_type": "bookingcom",
+        "created_at": "2026-11-21T07:11:00.000Z"
+      }
+    ],
+    "conversation_member": [
+      {
+        "id": "cmb-8732257088b3",
+        "conversation_id": "6b202b65-08a6-4e6e-a077-b0976f1c5dd7",
+        "kind": "guest",
+        "staff_id": null,
+        "agent_id": null,
+        "role": null,
+        "answering": false,
+        "joined_at": "2026-11-21T07:11:00.000Z",
+        "left_at": null
+      }
+    ],
+    "message": [
+      {
+        "id": "msg-770eb0bc0de9",
+        "conversation_id": "6b202b65-08a6-4e6e-a077-b0976f1c5dd7",
+        "role": "guest",
+        "text": "Hallo, ich wollte nur kurz nachfragen, ob Sie schon Neuigkeiten wegen meines Hundes haben? Ich müsste die Anreise für nächste Woche langsam planen. Vielen Dank!",
+        "audience": "everyone",
+        "private_to": null,
+        "sources": null,
+        "parts": null,
+        "attachments": null,
+        "author": null,
+        "kind": null,
+        "cause": null,
+        "round": "msg-770eb0bc0de9",
+        "round_at": "268",
+        "lang": "de",
+        "text_en": "Hello, I just wanted to check quickly if you have any news regarding my dog yet? I need to start planning my arrival for next week. Thank you very much!",
+        "guest_text": null,
+        "rule_line": false,
+        "as_written": false,
+        "filled_values": null,
+        "chip": null,
+        "sent_by": null,
+        "is_automation": false,
+        "external_id": null,
+        "communication_type": null,
+        "is_incoming": null,
+        "sent_via_channel_manager": null,
+        "attachment_notes": null,
+        "answers_message_id": null,
+        "created_at": "2026-11-28T08:59:07.235Z"
+      },
+      {
+        "id": "msg-862370ac1bdf",
+        "conversation_id": "6b202b65-08a6-4e6e-a077-b0976f1c5dd7",
+        "role": "agent",
+        "text": "Hallo Julia, leider sind Haustiere in diesem Apartment und im gesamten Gebäude aufgrund des Mietvertrags des Eigentümers nicht erlaubt. Ihren Hund können Sie daher leider nicht mitbringen. Falls Sie Ihre Buchung deshalb anpassen möchten oder Fragen zur Reservierung haben, geben Sie mir gerne Bescheid, dann schalte ich eine Kollegin oder einen Kollegen aus unserem Team dazu.",
+        "audience": "everyone",
+        "private_to": null,
+        "sources": null,
+        "parts": null,
+        "attachments": null,
+        "author": null,
+        "kind": null,
+        "cause": null,
+        "round": "msg-770eb0bc0de9",
+        "round_at": null,
+        "lang": "de",
+        "text_en": "Hello Julia, unfortunately pets are not allowed in this apartment and in the entire building due to the owner's lease agreement. Therefore, you unfortunately cannot bring your dog. If you would like to adjust your booking because of this or have questions about the reservation, please let me know, and I will bring in a colleague from our team.",
+        "guest_text": null,
+        "rule_line": false,
+        "as_written": false,
+        "filled_values": null,
+        "chip": null,
+        "sent_by": null,
+        "is_automation": false,
+        "external_id": null,
+        "communication_type": null,
+        "is_incoming": null,
+        "sent_via_channel_manager": null,
+        "attachment_notes": null,
+        "answers_message_id": null,
+        "created_at": "2026-11-28T08:59:56.100Z"
+      }
+    ],
+    "guest_case": [],
+    "ticket": [],
+    "decision": [],
+    "ticket_suggestion": [],
+    "domain_event": [
+      {
+        "id": "evt-0527cd36533e",
+        "type": "message.received",
+        "at": "2026-11-28T08:59:07.236Z",
+        "actor": {
+          "type": "guest"
+        },
+        "ticket_id": null,
+        "case_id": null,
+        "conversation_id": "6b202b65-08a6-4e6e-a077-b0976f1c5dd7",
+        "payload": {
+          "at": "2026-11-28T08:59:07.236Z",
+          "id": "evt-0527cd36533e",
+          "role": "guest",
+          "type": "message.received",
+          "actor": {
+            "type": "guest"
+          },
+          "audience": "everyone",
+          "internal": false,
+          "messageId": "msg-770eb0bc0de9",
+          "conversationId": "6b202b65-08a6-4e6e-a077-b0976f1c5dd7"
+        }
+      },
+      {
+        "id": "evt-c02c36240a8a",
+        "type": "conversation.language_changed",
+        "at": "2026-11-28T08:59:07.237Z",
+        "actor": {
+          "type": "guest"
+        },
+        "ticket_id": null,
+        "case_id": null,
+        "conversation_id": "6b202b65-08a6-4e6e-a077-b0976f1c5dd7",
+        "payload": {
+          "at": "2026-11-28T08:59:07.237Z",
+          "id": "evt-c02c36240a8a",
+          "type": "conversation.language_changed",
+          "actor": {
+            "type": "guest"
+          },
+          "language": "de",
+          "conversationId": "6b202b65-08a6-4e6e-a077-b0976f1c5dd7"
+        }
+      },
+      {
+        "id": "evt-f14ef175f0b0",
+        "type": "message.translated",
+        "at": "2026-11-28T08:59:12.585Z",
+        "actor": {
+          "type": "agent",
+          "agentId": "translator"
+        },
+        "ticket_id": null,
+        "case_id": null,
+        "conversation_id": "6b202b65-08a6-4e6e-a077-b0976f1c5dd7",
+        "payload": {
+          "at": "2026-11-28T08:59:12.585Z",
+          "id": "evt-f14ef175f0b0",
+          "role": "guest",
+          "type": "message.translated",
+          "actor": {
+            "type": "agent",
+            "agentId": "translator"
+          },
+          "messageId": "msg-770eb0bc0de9",
+          "conversationId": "6b202b65-08a6-4e6e-a077-b0976f1c5dd7"
+        }
+      },
+      {
+        "id": "evt-073a3f3e4507",
+        "type": "message.received",
+        "at": "2026-11-28T08:59:56.101Z",
+        "actor": {
+          "type": "agent",
+          "agentId": "concierge"
+        },
+        "ticket_id": null,
+        "case_id": null,
+        "conversation_id": "6b202b65-08a6-4e6e-a077-b0976f1c5dd7",
+        "payload": {
+          "at": "2026-11-28T08:59:56.101Z",
+          "id": "evt-073a3f3e4507",
+          "role": "agent",
+          "type": "message.received",
+          "actor": {
+            "type": "agent",
+            "agentId": "concierge"
+          },
+          "audience": "everyone",
+          "internal": false,
+          "messageId": "msg-862370ac1bdf",
+          "conversationId": "6b202b65-08a6-4e6e-a077-b0976f1c5dd7"
+        }
+      },
+      {
+        "id": "evt-dff4d066e366",
+        "type": "message.translated",
+        "at": "2026-11-28T09:00:00.000Z",
+        "actor": {
+          "type": "agent",
+          "agentId": "translator"
+        },
+        "ticket_id": null,
+        "case_id": null,
+        "conversation_id": "6b202b65-08a6-4e6e-a077-b0976f1c5dd7",
+        "payload": {
+          "at": "2026-11-28T09:00:00.000Z",
+          "id": "evt-dff4d066e366",
+          "role": "agent",
+          "type": "message.translated",
+          "actor": {
+            "type": "agent",
+            "agentId": "translator"
+          },
+          "messageId": "msg-862370ac1bdf",
+          "conversationId": "6b202b65-08a6-4e6e-a077-b0976f1c5dd7"
+        }
+      }
+    ]
+  }
+}

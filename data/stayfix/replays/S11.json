@@ -1,0 +1,827 @@
+{
+  "situation": "S11",
+  "snapshot": "2026-11-28T10:00:00+01:00",
+  "refs": {
+    "reservationResourceId": "rsv-3a2725a885d0"
+  },
+  "rows": {
+    "conversation": [
+      {
+        "id": "58067f30-ab69-4513-a7cd-7d05dcf514ac",
+        "reservation_id": "rsv-3a2725a885d0",
+        "channel": "app_chat",
+        "mode": "agent",
+        "language": "fr",
+        "external_id": "876867",
+        "external_reservation_id": "97482683",
+        "source": "channel_manager",
+        "channel_type": "airbnb",
+        "created_at": "2026-11-03T11:41:00.000Z"
+      }
+    ],
+    "conversation_member": [
+      {
+        "id": "cmb-24cd5b133307",
+        "conversation_id": "58067f30-ab69-4513-a7cd-7d05dcf514ac",
+        "kind": "guest",
+        "staff_id": null,
+        "agent_id": null,
+        "role": null,
+        "answering": false,
+        "joined_at": "2026-11-03T11:41:00.000Z",
+        "left_at": null
+      },
+      {
+        "id": "cmb-784d2ec95d15",
+        "conversation_id": "58067f30-ab69-4513-a7cd-7d05dcf514ac",
+        "kind": "agent",
+        "staff_id": null,
+        "agent_id": "fixie",
+        "role": null,
+        "answering": false,
+        "joined_at": "2026-11-28T08:59:04.803Z",
+        "left_at": null
+      },
+      {
+        "id": "cmb-b5eedd056684",
+        "conversation_id": "58067f30-ab69-4513-a7cd-7d05dcf514ac",
+        "kind": "staff",
+        "staff_id": "80204b2637f39f058f9823c3",
+        "agent_id": null,
+        "role": null,
+        "answering": false,
+        "joined_at": "2026-11-28T08:59:28.269Z",
+        "left_at": null
+      }
+    ],
+    "message": [
+      {
+        "id": "msg-efca07c0fd2e",
+        "conversation_id": "58067f30-ab69-4513-a7cd-7d05dcf514ac",
+        "role": "guest",
+        "text": "Bonjour, j'attends vraiment une réponse rapide de votre part. Je ne peux pas rester une nuit de plus dans cet appartement, qu'est-ce que vous me proposez pour me reloger ?",
+        "audience": "everyone",
+        "private_to": null,
+        "sources": null,
+        "parts": null,
+        "attachments": null,
+        "author": null,
+        "kind": null,
+        "cause": null,
+        "round": "msg-efca07c0fd2e",
+        "round_at": "256",
+        "lang": "fr",
+        "text_en": "Hello, I am really expecting a quick response from you. I cannot stay another night in this apartment, what do you propose to relocate me?",
+        "guest_text": null,
+        "rule_line": false,
+        "as_written": false,
+        "filled_values": null,
+        "chip": null,
+        "sent_by": null,
+        "is_automation": false,
+        "external_id": null,
+        "communication_type": null,
+        "is_incoming": null,
+        "sent_via_channel_manager": null,
+        "attachment_notes": null,
+        "answers_message_id": null,
+        "created_at": "2026-11-28T08:58:51.722Z"
+      },
+      {
+        "id": "msg-55a4120d008a",
+        "conversation_id": "58067f30-ab69-4513-a7cd-7d05dcf514ac",
+        "role": "agent",
+        "text": "Looked up a place nearby on the web: \"hotel near 1150, Wien\". The sources list several hotels near 1150, Wien. These include Hotel Lucia, Atlantis Hotel Vienna, Do Step Inn, Hotel Mercure Wien Westbahnhof, Leonardo Hotel Vienna Schönbrunn, Renaissance Wien Hotel, Motel One Wien-Westbahnhof, Hotel Pension Fünfhaus, arte Hotel Wien, The Companion Vienna, Abieshomes Serviced Apartments Schönbrunn, and Vienna Gold Apartments. Specific addresses or phone numbers are not given in the sources.",
+        "audience": "team",
+        "private_to": null,
+        "sources": null,
+        "parts": [
+          {
+            "url": "https://www.hotels-und-pensionen.at/wien/hotels_wien15",
+            "type": "web",
+            "title": "Hotels 1150 Wien - Rudolfsheim-Fünfhaus - 15. Bezirk",
+            "fetchedAt": "2026-11-28T08:59:04.415Z"
+          },
+          {
+            "url": "https://www.hotel.de/de/district/350060",
+            "type": "web",
+            "title": "Hotels Wien-Rudolfsheim-Fünfhaus (Wien)",
+            "fetchedAt": "2026-11-28T08:59:04.415Z"
+          },
+          {
+            "url": "https://hotel-pension5haus.at/",
+            "type": "web",
+            "title": "Hotel Pension Fünfhaus Wien",
+            "fetchedAt": "2026-11-28T08:59:04.415Z"
+          },
+          {
+            "url": "https://www.booking.com/district/at/vienna/rudolfsheim-funfh.de.html",
+            "type": "web",
+            "title": "Die besten Hotels im Viertel 15. Rudolfsheim-Fünfh, Wien, Österreich",
+            "fetchedAt": "2026-11-28T08:59:04.415Z"
+          }
+        ],
+        "attachments": null,
+        "author": {
+          "id": "fixie",
+          "name": "Fixie"
+        },
+        "kind": null,
+        "cause": null,
+        "round": null,
+        "round_at": null,
+        "lang": null,
+        "text_en": null,
+        "guest_text": null,
+        "rule_line": false,
+        "as_written": false,
+        "filled_values": null,
+        "chip": null,
+        "sent_by": null,
+        "is_automation": false,
+        "external_id": null,
+        "communication_type": null,
+        "is_incoming": null,
+        "sent_via_channel_manager": null,
+        "attachment_notes": null,
+        "answers_message_id": null,
+        "created_at": "2026-11-28T08:59:04.804Z"
+      },
+      {
+        "id": "msg-fbc68e62a925",
+        "conversation_id": "58067f30-ab69-4513-a7cd-7d05dcf514ac",
+        "role": "agent",
+        "text": "Fixie added Lena Hartmann: Chloé asks what we offer to relocate her tonight because of suspected bed bugs. Guest writes in French.",
+        "audience": "team",
+        "private_to": null,
+        "sources": null,
+        "parts": null,
+        "attachments": null,
+        "author": {
+          "id": "fixie",
+          "name": "Fixie"
+        },
+        "kind": null,
+        "cause": null,
+        "round": null,
+        "round_at": null,
+        "lang": null,
+        "text_en": null,
+        "guest_text": null,
+        "rule_line": false,
+        "as_written": false,
+        "filled_values": null,
+        "chip": null,
+        "sent_by": null,
+        "is_automation": false,
+        "external_id": null,
+        "communication_type": null,
+        "is_incoming": null,
+        "sent_via_channel_manager": null,
+        "attachment_notes": null,
+        "answers_message_id": null,
+        "created_at": "2026-11-28T08:59:28.271Z"
+      },
+      {
+        "id": "msg-11861d42f5f7",
+        "conversation_id": "58067f30-ab69-4513-a7cd-7d05dcf514ac",
+        "role": "agent",
+        "text": "Je suis désolé pour cette situation, Chloé : j'ai transmis votre signalement à notre équipe, et Lena de notre équipe va vous répondre ici au sujet d'un relogement. Si vous souhaitez envisager un hôtel pour ce soir, selon les informations publiées, le Motel One Wien-Westbahnhof et l'Hotel Mercure Wien Westbahnhof se trouvent près de Westbahnhof (1150 Vienne). Je ne peux pas réserver ni décider de la prise en charge des frais, mais si vous souhaitez y aller, dites-le-moi et je pourrai demander à un collègue de notre équipe de se prononcer sur les coûts.",
+        "audience": "everyone",
+        "private_to": null,
+        "sources": null,
+        "parts": null,
+        "attachments": null,
+        "author": null,
+        "kind": null,
+        "cause": null,
+        "round": "msg-efca07c0fd2e",
+        "round_at": null,
+        "lang": "fr",
+        "text_en": "I am sorry about this situation, Chloé: I have forwarded your report to our team, and Lena from our team will reply to you here regarding relocation. If you would like to consider a hotel for tonight, according to published information, Motel One Wien-Westbahnhof and Hotel Mercure Wien Westbahnhof are located near Westbahnhof (1150 Vienna). I cannot book or decide on covering the costs, but if you would like to go there, let me know and I can ask a colleague from our team to make a decision on the costs.",
+        "guest_text": null,
+        "rule_line": false,
+        "as_written": false,
+        "filled_values": null,
+        "chip": null,
+        "sent_by": null,
+        "is_automation": false,
+        "external_id": null,
+        "communication_type": null,
+        "is_incoming": null,
+        "sent_via_channel_manager": null,
+        "attachment_notes": null,
+        "answers_message_id": null,
+        "created_at": "2026-11-28T08:59:48.861Z"
+      },
+      {
+        "id": "msg-f1ce05bfcb02",
+        "conversation_id": "58067f30-ab69-4513-a7cd-7d05dcf514ac",
+        "role": "agent",
+        "text": "Guest reports itchy red bites on arms and neck and small brown bugs at the mattress seam (suspected bed bugs); refuses to stay tonight and asks for relocation. Guest writes in French.",
+        "audience": "team",
+        "private_to": null,
+        "sources": null,
+        "parts": null,
+        "attachments": null,
+        "author": {
+          "id": "fixie",
+          "name": "Fixie"
+        },
+        "kind": null,
+        "cause": null,
+        "round": null,
+        "round_at": null,
+        "lang": null,
+        "text_en": null,
+        "guest_text": null,
+        "rule_line": false,
+        "as_written": false,
+        "filled_values": null,
+        "chip": null,
+        "sent_by": null,
+        "is_automation": false,
+        "external_id": null,
+        "communication_type": null,
+        "is_incoming": null,
+        "sent_via_channel_manager": null,
+        "attachment_notes": null,
+        "answers_message_id": null,
+        "created_at": "2026-11-28T08:59:48.870Z"
+      }
+    ],
+    "guest_case": [
+      {
+        "id": "cas-f2b4ad70b7d0",
+        "key": "C-335",
+        "conversation_id": "58067f30-ab69-4513-a7cd-7d05dcf514ac",
+        "reservation_id": "rsv-3a2725a885d0",
+        "unit_id": "unt-cab3955b7c25",
+        "origin": "guest",
+        "whole_building": false,
+        "kind": "problem",
+        "playbook_id": "other",
+        "playbook_revision": null,
+        "severity": "medium",
+        "status": "escalated",
+        "summary": "Suspected bed bugs in mattress",
+        "guest_status": "I've passed this to a colleague. I'll tell you here as soon as someone has it.",
+        "guest_status_as_written": false,
+        "guest_tried": false,
+        "guest_status_values": null,
+        "steps_handed_at": null,
+        "playbook_trace": {
+          "jobs": [
+            {
+              "team": "guest_communication",
+              "title": "Guest needs help at Stadtbahn Studio:",
+              "opened": true,
+              "whyNot": null,
+              "suggested": false,
+              "ticketKey": "SF-1480",
+              "templateId": "human_review"
+            }
+          ],
+          "tips": [
+            "Consider whether this should become a playbook."
+          ],
+          "group": "amenities",
+          "title": "Something else",
+          "stages": [
+            {
+              "at": "2026-11-28T08:59:14.626Z",
+              "key": "intake",
+              "kind": "intake",
+              "state": "done",
+              "title": "Fixie asks first",
+              "detail": "What's going on?"
+            },
+            {
+              "at": "2026-11-28T08:59:22.366Z",
+              "key": "handover",
+              "kind": "handover",
+              "state": "done",
+              "title": "Handed to a person",
+              "detail": "Always handled by a person"
+            },
+            {
+              "at": "2026-11-28T08:59:22.364Z",
+              "key": "human_review",
+              "kind": "ticket",
+              "state": "now",
+              "title": "Guest needs help at Stadtbahn Studio:",
+              "detail": "SF-1480 · open"
+            },
+            {
+              "at": null,
+              "key": "confirm",
+              "kind": "confirm",
+              "state": "todo",
+              "title": "Fixed and confirmed",
+              "detail": "The guest is asked once the work is done."
+            }
+          ],
+          "recorded": true,
+          "revision": null,
+          "severity": {
+            "current": "medium",
+            "default": "medium",
+            "raisedBy": null
+          },
+          "matchedOn": [],
+          "startedAt": "2026-11-28T08:59:14.626Z",
+          "playbookId": "other"
+        },
+        "created_at": "2026-11-28T08:59:14.626Z",
+        "updated_at": "2026-11-28T08:59:28.281Z"
+      }
+    ],
+    "ticket": [
+      {
+        "id": "job-f6def57d4ff0",
+        "key": "SF-1480",
+        "case_id": "cas-f2b4ad70b7d0",
+        "title": "Guest needs help at Stadtbahn Studio: Suspected bed bugs in mattress",
+        "description": "No playbook covers this case. Read the conversation and decide the next step.\n\nWhy:\n- always handled by a person",
+        "team": "guest_communication",
+        "assignee_id": null,
+        "scope": {
+          "kind": "reservation",
+          "unitId": "unt-cab3955b7c25",
+          "reservationId": "rsv-3a2725a885d0"
+        },
+        "status": "todo",
+        "priority": "p2",
+        "due_at": "2026-11-28T09:29:22.364Z",
+        "sla_breached_at": null,
+        "eta": null,
+        "eta_missed_for": null,
+        "playbook_step": "human_review",
+        "guest_facing": false,
+        "cost_estimate_eur": null,
+        "owner_decision_id": null,
+        "handover_kind": null,
+        "job_id": null,
+        "department": "maintenance",
+        "scheduled_date": null,
+        "scheduled_time": null,
+        "finished_at": null,
+        "notes": null,
+        "assignees": [],
+        "reservation_id": null,
+        "created_by": {
+          "type": "agent",
+          "agentId": "concierge"
+        },
+        "created_at": "2026-11-28T08:59:22.364Z",
+        "updated_at": "2026-11-28T08:59:22.364Z",
+        "hold": null,
+        "held_from": null,
+        "visit_ended_at": null
+      },
+      {
+        "id": "job-64e12b8d7e90",
+        "key": "SF-1481",
+        "case_id": "cas-f2b4ad70b7d0",
+        "title": "Chloé is waiting for an answer (LST-7310)",
+        "description": "Take over the chat and answer the guest yourself.\n\nWhy: Chloé asks what we offer to relocate her tonight because of suspected bed bugs.",
+        "team": "guest_communication",
+        "assignee_id": null,
+        "scope": {
+          "kind": "reservation",
+          "unitId": "unt-cab3955b7c25",
+          "reservationId": "rsv-3a2725a885d0"
+        },
+        "status": "todo",
+        "priority": "p2",
+        "due_at": "2026-11-28T09:09:28.274Z",
+        "sla_breached_at": null,
+        "eta": null,
+        "eta_missed_for": null,
+        "playbook_step": "guest_asked_for_person",
+        "guest_facing": false,
+        "cost_estimate_eur": null,
+        "owner_decision_id": null,
+        "handover_kind": "needs_answer",
+        "job_id": null,
+        "department": "maintenance",
+        "scheduled_date": null,
+        "scheduled_time": null,
+        "finished_at": null,
+        "notes": null,
+        "assignees": [],
+        "reservation_id": null,
+        "created_by": {
+          "type": "agent",
+          "agentId": "concierge"
+        },
+        "created_at": "2026-11-28T08:59:28.274Z",
+        "updated_at": "2026-11-28T08:59:28.274Z",
+        "hold": null,
+        "held_from": null,
+        "visit_ended_at": null
+      }
+    ],
+    "decision": [],
+    "ticket_suggestion": [],
+    "domain_event": [
+      {
+        "id": "evt-eb3bdfc563ee",
+        "type": "message.received",
+        "at": "2026-11-28T08:58:51.723Z",
+        "actor": {
+          "type": "guest"
+        },
+        "ticket_id": null,
+        "case_id": null,
+        "conversation_id": "58067f30-ab69-4513-a7cd-7d05dcf514ac",
+        "payload": {
+          "at": "2026-11-28T08:58:51.723Z",
+          "id": "evt-eb3bdfc563ee",
+          "role": "guest",
+          "type": "message.received",
+          "actor": {
+            "type": "guest"
+          },
+          "audience": "everyone",
+          "internal": false,
+          "messageId": "msg-efca07c0fd2e",
+          "conversationId": "58067f30-ab69-4513-a7cd-7d05dcf514ac"
+        }
+      },
+      {
+        "id": "evt-00b4623a69e8",
+        "type": "conversation.language_changed",
+        "at": "2026-11-28T08:58:51.724Z",
+        "actor": {
+          "type": "guest"
+        },
+        "ticket_id": null,
+        "case_id": null,
+        "conversation_id": "58067f30-ab69-4513-a7cd-7d05dcf514ac",
+        "payload": {
+          "at": "2026-11-28T08:58:51.724Z",
+          "id": "evt-00b4623a69e8",
+          "type": "conversation.language_changed",
+          "actor": {
+            "type": "guest"
+          },
+          "language": "fr",
+          "conversationId": "58067f30-ab69-4513-a7cd-7d05dcf514ac"
+        }
+      },
+      {
+        "id": "evt-53258105ad9a",
+        "type": "message.translated",
+        "at": "2026-11-28T08:58:58.990Z",
+        "actor": {
+          "type": "agent",
+          "agentId": "translator"
+        },
+        "ticket_id": null,
+        "case_id": null,
+        "conversation_id": "58067f30-ab69-4513-a7cd-7d05dcf514ac",
+        "payload": {
+          "at": "2026-11-28T08:58:58.990Z",
+          "id": "evt-53258105ad9a",
+          "role": "guest",
+          "type": "message.translated",
+          "actor": {
+            "type": "agent",
+            "agentId": "translator"
+          },
+          "messageId": "msg-efca07c0fd2e",
+          "conversationId": "58067f30-ab69-4513-a7cd-7d05dcf514ac"
+        }
+      },
+      {
+        "id": "evt-bed31f70b35c",
+        "type": "conversation.members_changed",
+        "at": "2026-11-28T08:59:04.804Z",
+        "actor": {
+          "type": "agent",
+          "agentId": "concierge"
+        },
+        "ticket_id": null,
+        "case_id": null,
+        "conversation_id": "58067f30-ab69-4513-a7cd-7d05dcf514ac",
+        "payload": {
+          "at": "2026-11-28T08:59:04.804Z",
+          "id": "evt-bed31f70b35c",
+          "type": "conversation.members_changed",
+          "actor": {
+            "type": "agent",
+            "agentId": "concierge"
+          },
+          "joined": true,
+          "memberId": "fixie",
+          "memberName": "Fixie",
+          "conversationId": "58067f30-ab69-4513-a7cd-7d05dcf514ac"
+        }
+      },
+      {
+        "id": "evt-9ac2e75e37b9",
+        "type": "message.received",
+        "at": "2026-11-28T08:59:04.806Z",
+        "actor": {
+          "type": "agent",
+          "agentId": "concierge"
+        },
+        "ticket_id": null,
+        "case_id": null,
+        "conversation_id": "58067f30-ab69-4513-a7cd-7d05dcf514ac",
+        "payload": {
+          "at": "2026-11-28T08:59:04.806Z",
+          "id": "evt-9ac2e75e37b9",
+          "role": "agent",
+          "type": "message.received",
+          "actor": {
+            "type": "agent",
+            "agentId": "concierge"
+          },
+          "audience": "team",
+          "internal": true,
+          "messageId": "msg-55a4120d008a",
+          "conversationId": "58067f30-ab69-4513-a7cd-7d05dcf514ac"
+        }
+      },
+      {
+        "id": "evt-4391d4f745e8",
+        "type": "case.opened",
+        "at": "2026-11-28T08:59:14.627Z",
+        "actor": {
+          "type": "agent",
+          "agentId": "concierge"
+        },
+        "ticket_id": null,
+        "case_id": "cas-f2b4ad70b7d0",
+        "conversation_id": "58067f30-ab69-4513-a7cd-7d05dcf514ac",
+        "payload": {
+          "at": "2026-11-28T08:59:14.627Z",
+          "id": "evt-4391d4f745e8",
+          "kind": "problem",
+          "type": "case.opened",
+          "actor": {
+            "type": "agent",
+            "agentId": "concierge"
+          },
+          "caseId": "cas-f2b4ad70b7d0",
+          "playbookId": "other",
+          "conversationId": "58067f30-ab69-4513-a7cd-7d05dcf514ac"
+        }
+      },
+      {
+        "id": "evt-00e5f5ff02f1",
+        "type": "ticket.created",
+        "at": "2026-11-28T08:59:22.364Z",
+        "actor": {
+          "type": "agent",
+          "agentId": "concierge"
+        },
+        "ticket_id": "job-f6def57d4ff0",
+        "case_id": "cas-f2b4ad70b7d0",
+        "conversation_id": null,
+        "payload": {
+          "at": "2026-11-28T08:59:22.364Z",
+          "id": "evt-00e5f5ff02f1",
+          "type": "ticket.created",
+          "actor": {
+            "type": "agent",
+            "agentId": "concierge"
+          },
+          "caseId": "cas-f2b4ad70b7d0",
+          "ticketId": "job-f6def57d4ff0"
+        }
+      },
+      {
+        "id": "evt-d944e5ab3d11",
+        "type": "case.status_changed",
+        "at": "2026-11-28T08:59:22.365Z",
+        "actor": {
+          "type": "agent",
+          "agentId": "concierge"
+        },
+        "ticket_id": null,
+        "case_id": "cas-f2b4ad70b7d0",
+        "conversation_id": null,
+        "payload": {
+          "at": "2026-11-28T08:59:22.365Z",
+          "id": "evt-d944e5ab3d11",
+          "to": "escalated",
+          "from": "triage",
+          "type": "case.status_changed",
+          "actor": {
+            "type": "agent",
+            "agentId": "concierge"
+          },
+          "caseId": "cas-f2b4ad70b7d0"
+        }
+      },
+      {
+        "id": "evt-e4e2df791e59",
+        "type": "case.escalated",
+        "at": "2026-11-28T08:59:22.366Z",
+        "actor": {
+          "type": "agent",
+          "agentId": "concierge"
+        },
+        "ticket_id": null,
+        "case_id": "cas-f2b4ad70b7d0",
+        "conversation_id": null,
+        "payload": {
+          "at": "2026-11-28T08:59:22.366Z",
+          "id": "evt-e4e2df791e59",
+          "type": "case.escalated",
+          "actor": {
+            "type": "agent",
+            "agentId": "concierge"
+          },
+          "caseId": "cas-f2b4ad70b7d0",
+          "opened": [
+            "SF-1480"
+          ],
+          "skipped": [],
+          "revision": null,
+          "selfHelp": null,
+          "firedRules": [
+            "always handled by a person"
+          ],
+          "playbookId": "other"
+        }
+      },
+      {
+        "id": "evt-1d730be51ccd",
+        "type": "case.guest_status_set",
+        "at": "2026-11-28T08:59:22.367Z",
+        "actor": {
+          "type": "agent",
+          "agentId": "concierge"
+        },
+        "ticket_id": null,
+        "case_id": "cas-f2b4ad70b7d0",
+        "conversation_id": null,
+        "payload": {
+          "at": "2026-11-28T08:59:22.367Z",
+          "id": "evt-1d730be51ccd",
+          "type": "case.guest_status_set",
+          "actor": {
+            "type": "agent",
+            "agentId": "concierge"
+          },
+          "caseId": "cas-f2b4ad70b7d0",
+          "guestStatus": "I've passed this to a colleague. I'll tell you here as soon as someone has it."
+        }
+      },
+      {
+        "id": "evt-0a298e2dabe9",
+        "type": "conversation.members_changed",
+        "at": "2026-11-28T08:59:28.270Z",
+        "actor": {
+          "type": "agent",
+          "agentId": "concierge"
+        },
+        "ticket_id": null,
+        "case_id": null,
+        "conversation_id": "58067f30-ab69-4513-a7cd-7d05dcf514ac",
+        "payload": {
+          "at": "2026-11-28T08:59:28.270Z",
+          "id": "evt-0a298e2dabe9",
+          "type": "conversation.members_changed",
+          "actor": {
+            "type": "agent",
+            "agentId": "concierge"
+          },
+          "joined": true,
+          "memberId": "80204b2637f39f058f9823c3",
+          "memberName": "Lena Hartmann",
+          "conversationId": "58067f30-ab69-4513-a7cd-7d05dcf514ac"
+        }
+      },
+      {
+        "id": "evt-6e7005672075",
+        "type": "message.received",
+        "at": "2026-11-28T08:59:28.273Z",
+        "actor": {
+          "type": "agent",
+          "agentId": "concierge"
+        },
+        "ticket_id": null,
+        "case_id": null,
+        "conversation_id": "58067f30-ab69-4513-a7cd-7d05dcf514ac",
+        "payload": {
+          "at": "2026-11-28T08:59:28.273Z",
+          "id": "evt-6e7005672075",
+          "role": "agent",
+          "type": "message.received",
+          "actor": {
+            "type": "agent",
+            "agentId": "concierge"
+          },
+          "audience": "team",
+          "internal": true,
+          "messageId": "msg-fbc68e62a925",
+          "conversationId": "58067f30-ab69-4513-a7cd-7d05dcf514ac"
+        }
+      },
+      {
+        "id": "evt-e60a955f01a9",
+        "type": "ticket.created",
+        "at": "2026-11-28T08:59:28.275Z",
+        "actor": {
+          "type": "agent",
+          "agentId": "concierge"
+        },
+        "ticket_id": "job-64e12b8d7e90",
+        "case_id": "cas-f2b4ad70b7d0",
+        "conversation_id": null,
+        "payload": {
+          "at": "2026-11-28T08:59:28.275Z",
+          "id": "evt-e60a955f01a9",
+          "type": "ticket.created",
+          "actor": {
+            "type": "agent",
+            "agentId": "concierge"
+          },
+          "caseId": "cas-f2b4ad70b7d0",
+          "ticketId": "job-64e12b8d7e90"
+        }
+      },
+      {
+        "id": "evt-610fd9c4aa78",
+        "type": "message.received",
+        "at": "2026-11-28T08:59:48.863Z",
+        "actor": {
+          "type": "agent",
+          "agentId": "concierge"
+        },
+        "ticket_id": null,
+        "case_id": null,
+        "conversation_id": "58067f30-ab69-4513-a7cd-7d05dcf514ac",
+        "payload": {
+          "at": "2026-11-28T08:59:48.863Z",
+          "id": "evt-610fd9c4aa78",
+          "role": "agent",
+          "type": "message.received",
+          "actor": {
+            "type": "agent",
+            "agentId": "concierge"
+          },
+          "audience": "everyone",
+          "internal": false,
+          "messageId": "msg-11861d42f5f7",
+          "conversationId": "58067f30-ab69-4513-a7cd-7d05dcf514ac"
+        }
+      },
+      {
+        "id": "evt-9a3b1eb3cb00",
+        "type": "message.received",
+        "at": "2026-11-28T08:59:48.872Z",
+        "actor": {
+          "type": "agent",
+          "agentId": "concierge"
+        },
+        "ticket_id": null,
+        "case_id": null,
+        "conversation_id": "58067f30-ab69-4513-a7cd-7d05dcf514ac",
+        "payload": {
+          "at": "2026-11-28T08:59:48.872Z",
+          "id": "evt-9a3b1eb3cb00",
+          "role": "agent",
+          "type": "message.received",
+          "actor": {
+            "type": "agent",
+            "agentId": "concierge"
+          },
+          "audience": "team",
+          "internal": true,
+          "messageId": "msg-f1ce05bfcb02",
+          "conversationId": "58067f30-ab69-4513-a7cd-7d05dcf514ac"
+        }
+      },
+      {
+        "id": "evt-cffe4637bf34",
+        "type": "message.translated",
+        "at": "2026-11-28T09:00:00.000Z",
+        "actor": {
+          "type": "agent",
+          "agentId": "translator"
+        },
+        "ticket_id": null,
+        "case_id": null,
+        "conversation_id": "58067f30-ab69-4513-a7cd-7d05dcf514ac",
+        "payload": {
+          "at": "2026-11-28T09:00:00.000Z",
+          "id": "evt-cffe4637bf34",
+          "role": "agent",
+          "type": "message.translated",
+          "actor": {
+            "type": "agent",
+            "agentId": "translator"
+          },
+          "messageId": "msg-11861d42f5f7",
+          "conversationId": "58067f30-ab69-4513-a7cd-7d05dcf514ac"
+        }
+      }
+    ]
+  }
+}

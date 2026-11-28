@@ -1,0 +1,741 @@
+{
+  "situation": "S03",
+  "snapshot": "2026-11-28T10:00:00+01:00",
+  "refs": {
+    "reservationResourceId": "rsv-02979f46a940"
+  },
+  "rows": {
+    "conversation": [
+      {
+        "id": "a84c1c77-a83f-4d84-a189-5e182899ccf6",
+        "reservation_id": "rsv-02979f46a940",
+        "channel": "app_chat",
+        "mode": "agent",
+        "language": "fr",
+        "external_id": "890860",
+        "external_reservation_id": "95543773",
+        "source": "channel_manager",
+        "channel_type": "airbnb",
+        "created_at": "2026-10-12T19:06:00.000Z"
+      }
+    ],
+    "conversation_member": [
+      {
+        "id": "cmb-febbdb92aa99",
+        "conversation_id": "a84c1c77-a83f-4d84-a189-5e182899ccf6",
+        "kind": "guest",
+        "staff_id": null,
+        "agent_id": null,
+        "role": null,
+        "answering": false,
+        "joined_at": "2026-10-12T19:06:00.000Z",
+        "left_at": null
+      },
+      {
+        "id": "cmb-b36826baa0cd",
+        "conversation_id": "a84c1c77-a83f-4d84-a189-5e182899ccf6",
+        "kind": "staff",
+        "staff_id": "80204b2637f39f058f9823c3",
+        "agent_id": null,
+        "role": null,
+        "answering": false,
+        "joined_at": "2026-11-28T08:59:42.061Z",
+        "left_at": null
+      },
+      {
+        "id": "cmb-54e653223e17",
+        "conversation_id": "a84c1c77-a83f-4d84-a189-5e182899ccf6",
+        "kind": "agent",
+        "staff_id": null,
+        "agent_id": "fixie",
+        "role": null,
+        "answering": false,
+        "joined_at": "2026-11-28T08:59:42.064Z",
+        "left_at": null
+      }
+    ],
+    "message": [
+      {
+        "id": "msg-cc17086b97d4",
+        "conversation_id": "a84c1c77-a83f-4d84-a189-5e182899ccf6",
+        "role": "guest",
+        "text": "Bonjour, avez-vous des nouvelles pour un changement d'appartement ? La moisissure est vraiment importante et la santé de notre fille asthmatique nous inquiète beaucoup, nous ne pouvons pas rester ici pour les 4 nuits restantes.",
+        "audience": "everyone",
+        "private_to": null,
+        "sources": null,
+        "parts": null,
+        "attachments": null,
+        "author": null,
+        "kind": null,
+        "cause": null,
+        "round": "msg-cc17086b97d4",
+        "round_at": "228",
+        "lang": "fr",
+        "text_en": "Hello, do you have any updates regarding an apartment change? The mold is really severe and we are very worried about our asthmatic daughter's health, we cannot stay here for the remaining 4 nights.",
+        "guest_text": null,
+        "rule_line": false,
+        "as_written": false,
+        "filled_values": null,
+        "chip": null,
+        "sent_by": null,
+        "is_automation": false,
+        "external_id": null,
+        "communication_type": null,
+        "is_incoming": null,
+        "sent_via_channel_manager": null,
+        "attachment_notes": null,
+        "answers_message_id": null,
+        "created_at": "2026-11-28T08:58:53.457Z"
+      },
+      {
+        "id": "msg-6014d73baa44",
+        "conversation_id": "a84c1c77-a83f-4d84-a189-5e182899ccf6",
+        "role": "agent",
+        "text": "Fixie added Lena Hartmann: Camille's asthmatic daughter is coughing from heavy bathroom black mould; she urgently asks to move to another apartment for the remaining 4 nights. Guest writes in French.",
+        "audience": "team",
+        "private_to": null,
+        "sources": null,
+        "parts": null,
+        "attachments": null,
+        "author": {
+          "id": "fixie",
+          "name": "Fixie"
+        },
+        "kind": null,
+        "cause": null,
+        "round": null,
+        "round_at": null,
+        "lang": null,
+        "text_en": null,
+        "guest_text": null,
+        "rule_line": false,
+        "as_written": false,
+        "filled_values": null,
+        "chip": null,
+        "sent_by": null,
+        "is_automation": false,
+        "external_id": null,
+        "communication_type": null,
+        "is_incoming": null,
+        "sent_via_channel_manager": null,
+        "attachment_notes": null,
+        "answers_message_id": null,
+        "created_at": "2026-11-28T08:59:42.065Z"
+      },
+      {
+        "id": "msg-807e1d6e3155",
+        "conversation_id": "a84c1c77-a83f-4d84-a189-5e182899ccf6",
+        "role": "agent",
+        "text": "Bonjour Camille, je comprends tout à fait votre inquiétude pour la santé de votre fille. Je n'ai pas encore de réponse concernant un changement d'appartement, mais j'ai signalé la situation en urgence à notre équipe en précisant l'asthme de votre fille et votre demande de relogement. Lena de notre équipe vous répondra ici.",
+        "audience": "everyone",
+        "private_to": null,
+        "sources": null,
+        "parts": null,
+        "attachments": null,
+        "author": null,
+        "kind": null,
+        "cause": null,
+        "round": "msg-cc17086b97d4",
+        "round_at": null,
+        "lang": "fr",
+        "text_en": "Hello Camille, I completely understand your concern for your daughter's health. I don't have an answer yet regarding an apartment change, but I have urgently reported the situation to our team, specifying your daughter's asthma and your relocation request. Lena from our team will reply to you here.",
+        "guest_text": null,
+        "rule_line": false,
+        "as_written": false,
+        "filled_values": null,
+        "chip": null,
+        "sent_by": null,
+        "is_automation": false,
+        "external_id": null,
+        "communication_type": null,
+        "is_incoming": null,
+        "sent_via_channel_manager": null,
+        "attachment_notes": null,
+        "answers_message_id": null,
+        "created_at": "2026-11-28T08:59:52.676Z"
+      },
+      {
+        "id": "msg-d56194804563",
+        "conversation_id": "a84c1c77-a83f-4d84-a189-5e182899ccf6",
+        "role": "agent",
+        "text": "Significant black mould in bathroom ceiling corner and behind washing machine (recurring issue in this unit); asthmatic child coughing heavily overnight; guest urgently requests relocation to another apartment for the remaining 4 nights. Guest writes in French.",
+        "audience": "team",
+        "private_to": null,
+        "sources": null,
+        "parts": null,
+        "attachments": null,
+        "author": {
+          "id": "fixie",
+          "name": "Fixie"
+        },
+        "kind": null,
+        "cause": null,
+        "round": null,
+        "round_at": null,
+        "lang": null,
+        "text_en": null,
+        "guest_text": null,
+        "rule_line": false,
+        "as_written": false,
+        "filled_values": null,
+        "chip": null,
+        "sent_by": null,
+        "is_automation": false,
+        "external_id": null,
+        "communication_type": null,
+        "is_incoming": null,
+        "sent_via_channel_manager": null,
+        "attachment_notes": null,
+        "answers_message_id": null,
+        "created_at": "2026-11-28T08:59:52.681Z"
+      }
+    ],
+    "guest_case": [
+      {
+        "id": "cas-d845e1deff8d",
+        "key": "C-329",
+        "conversation_id": "a84c1c77-a83f-4d84-a189-5e182899ccf6",
+        "reservation_id": "rsv-02979f46a940",
+        "unit_id": "unt-f781c5368a2e",
+        "origin": "guest",
+        "whole_building": false,
+        "kind": "problem",
+        "playbook_id": "other",
+        "playbook_revision": null,
+        "severity": "medium",
+        "status": "escalated",
+        "summary": "Black mould in bathroom",
+        "guest_status": "I've passed this to a colleague. I'll tell you here as soon as someone has it.",
+        "guest_status_as_written": false,
+        "guest_tried": false,
+        "guest_status_values": null,
+        "steps_handed_at": null,
+        "playbook_trace": {
+          "jobs": [
+            {
+              "team": "guest_communication",
+              "title": "Guest needs help at Lindenhof Garden Flat 02:",
+              "opened": true,
+              "whyNot": null,
+              "suggested": false,
+              "ticketKey": "SF-1470",
+              "templateId": "human_review"
+            }
+          ],
+          "tips": [
+            "Consider whether this should become a playbook."
+          ],
+          "group": "amenities",
+          "title": "Something else",
+          "stages": [
+            {
+              "at": "2026-11-28T08:59:15.418Z",
+              "key": "intake",
+              "kind": "intake",
+              "state": "done",
+              "title": "Fixie asks first",
+              "detail": "What's going on?"
+            },
+            {
+              "at": "2026-11-28T08:59:24.358Z",
+              "key": "handover",
+              "kind": "handover",
+              "state": "done",
+              "title": "Handed to a person",
+              "detail": "Always handled by a person"
+            },
+            {
+              "at": "2026-11-28T08:59:24.354Z",
+              "key": "human_review",
+              "kind": "ticket",
+              "state": "now",
+              "title": "Guest needs help at Lindenhof Garden Flat 02:",
+              "detail": "SF-1470 · open"
+            },
+            {
+              "at": null,
+              "key": "confirm",
+              "kind": "confirm",
+              "state": "todo",
+              "title": "Fixed and confirmed",
+              "detail": "The guest is asked once the work is done."
+            }
+          ],
+          "recorded": true,
+          "revision": null,
+          "severity": {
+            "current": "medium",
+            "default": "medium",
+            "raisedBy": null
+          },
+          "matchedOn": [],
+          "startedAt": "2026-11-28T08:59:15.418Z",
+          "playbookId": "other"
+        },
+        "created_at": "2026-11-28T08:59:15.418Z",
+        "updated_at": "2026-11-28T08:59:42.076Z"
+      }
+    ],
+    "ticket": [
+      {
+        "id": "job-97cbbbcea3df",
+        "key": "SF-1470",
+        "case_id": "cas-d845e1deff8d",
+        "title": "Guest needs help at Lindenhof Garden Flat 02: Black mould in bathroom",
+        "description": "No playbook covers this case. Read the conversation and decide the next step.\n\nWhy:\n- always handled by a person",
+        "team": "guest_communication",
+        "assignee_id": null,
+        "scope": {
+          "kind": "reservation",
+          "unitId": "unt-f781c5368a2e",
+          "reservationId": "rsv-02979f46a940"
+        },
+        "status": "todo",
+        "priority": "p2",
+        "due_at": "2026-11-28T09:29:24.354Z",
+        "sla_breached_at": null,
+        "eta": null,
+        "eta_missed_for": null,
+        "playbook_step": "human_review",
+        "guest_facing": false,
+        "cost_estimate_eur": null,
+        "owner_decision_id": null,
+        "handover_kind": null,
+        "job_id": null,
+        "department": "maintenance",
+        "scheduled_date": null,
+        "scheduled_time": null,
+        "finished_at": null,
+        "notes": null,
+        "assignees": [],
+        "reservation_id": null,
+        "created_by": {
+          "type": "agent",
+          "agentId": "concierge"
+        },
+        "created_at": "2026-11-28T08:59:24.354Z",
+        "updated_at": "2026-11-28T08:59:24.354Z",
+        "hold": null,
+        "held_from": null,
+        "visit_ended_at": null
+      },
+      {
+        "id": "job-71fadc4a3765",
+        "key": "SF-1471",
+        "case_id": "cas-d845e1deff8d",
+        "title": "Camille says it is urgent (LST-7303)",
+        "description": "Take over the chat and answer the guest yourself.\n\nWhy: Camille's asthmatic daughter is coughing from heavy bathroom black mould; she urgently asks to move to another apartment for the remaining 4 nights.",
+        "team": "guest_communication",
+        "assignee_id": null,
+        "scope": {
+          "kind": "reservation",
+          "unitId": "unt-f781c5368a2e",
+          "reservationId": "rsv-02979f46a940"
+        },
+        "status": "todo",
+        "priority": "p2",
+        "due_at": "2026-11-28T09:09:42.068Z",
+        "sla_breached_at": null,
+        "eta": null,
+        "eta_missed_for": null,
+        "playbook_step": "guest_asked_for_person",
+        "guest_facing": false,
+        "cost_estimate_eur": null,
+        "owner_decision_id": null,
+        "handover_kind": "urgent",
+        "job_id": null,
+        "department": "maintenance",
+        "scheduled_date": null,
+        "scheduled_time": null,
+        "finished_at": null,
+        "notes": null,
+        "assignees": [],
+        "reservation_id": null,
+        "created_by": {
+          "type": "agent",
+          "agentId": "concierge"
+        },
+        "created_at": "2026-11-28T08:59:42.068Z",
+        "updated_at": "2026-11-28T08:59:42.068Z",
+        "hold": null,
+        "held_from": null,
+        "visit_ended_at": null
+      }
+    ],
+    "decision": [],
+    "ticket_suggestion": [],
+    "domain_event": [
+      {
+        "id": "evt-2be1ebb463d0",
+        "type": "message.received",
+        "at": "2026-11-28T08:58:53.459Z",
+        "actor": {
+          "type": "guest"
+        },
+        "ticket_id": null,
+        "case_id": null,
+        "conversation_id": "a84c1c77-a83f-4d84-a189-5e182899ccf6",
+        "payload": {
+          "at": "2026-11-28T08:58:53.459Z",
+          "id": "evt-2be1ebb463d0",
+          "role": "guest",
+          "type": "message.received",
+          "actor": {
+            "type": "guest"
+          },
+          "audience": "everyone",
+          "internal": false,
+          "messageId": "msg-cc17086b97d4",
+          "conversationId": "a84c1c77-a83f-4d84-a189-5e182899ccf6"
+        }
+      },
+      {
+        "id": "evt-ee5baa51f990",
+        "type": "conversation.language_changed",
+        "at": "2026-11-28T08:58:53.461Z",
+        "actor": {
+          "type": "guest"
+        },
+        "ticket_id": null,
+        "case_id": null,
+        "conversation_id": "a84c1c77-a83f-4d84-a189-5e182899ccf6",
+        "payload": {
+          "at": "2026-11-28T08:58:53.461Z",
+          "id": "evt-ee5baa51f990",
+          "type": "conversation.language_changed",
+          "actor": {
+            "type": "guest"
+          },
+          "language": "fr",
+          "conversationId": "a84c1c77-a83f-4d84-a189-5e182899ccf6"
+        }
+      },
+      {
+        "id": "evt-d68754e51890",
+        "type": "message.translated",
+        "at": "2026-11-28T08:59:00.684Z",
+        "actor": {
+          "type": "agent",
+          "agentId": "translator"
+        },
+        "ticket_id": null,
+        "case_id": null,
+        "conversation_id": "a84c1c77-a83f-4d84-a189-5e182899ccf6",
+        "payload": {
+          "at": "2026-11-28T08:59:00.684Z",
+          "id": "evt-d68754e51890",
+          "role": "guest",
+          "type": "message.translated",
+          "actor": {
+            "type": "agent",
+            "agentId": "translator"
+          },
+          "messageId": "msg-cc17086b97d4",
+          "conversationId": "a84c1c77-a83f-4d84-a189-5e182899ccf6"
+        }
+      },
+      {
+        "id": "evt-a23552ce4614",
+        "type": "case.opened",
+        "at": "2026-11-28T08:59:15.419Z",
+        "actor": {
+          "type": "agent",
+          "agentId": "concierge"
+        },
+        "ticket_id": null,
+        "case_id": "cas-d845e1deff8d",
+        "conversation_id": "a84c1c77-a83f-4d84-a189-5e182899ccf6",
+        "payload": {
+          "at": "2026-11-28T08:59:15.419Z",
+          "id": "evt-a23552ce4614",
+          "kind": "problem",
+          "type": "case.opened",
+          "actor": {
+            "type": "agent",
+            "agentId": "concierge"
+          },
+          "caseId": "cas-d845e1deff8d",
+          "playbookId": "other",
+          "conversationId": "a84c1c77-a83f-4d84-a189-5e182899ccf6"
+        }
+      },
+      {
+        "id": "evt-a06f740de81e",
+        "type": "ticket.created",
+        "at": "2026-11-28T08:59:24.355Z",
+        "actor": {
+          "type": "agent",
+          "agentId": "concierge"
+        },
+        "ticket_id": "job-97cbbbcea3df",
+        "case_id": "cas-d845e1deff8d",
+        "conversation_id": null,
+        "payload": {
+          "at": "2026-11-28T08:59:24.355Z",
+          "id": "evt-a06f740de81e",
+          "type": "ticket.created",
+          "actor": {
+            "type": "agent",
+            "agentId": "concierge"
+          },
+          "caseId": "cas-d845e1deff8d",
+          "ticketId": "job-97cbbbcea3df"
+        }
+      },
+      {
+        "id": "evt-c4660c6fcf18",
+        "type": "case.status_changed",
+        "at": "2026-11-28T08:59:24.356Z",
+        "actor": {
+          "type": "agent",
+          "agentId": "concierge"
+        },
+        "ticket_id": null,
+        "case_id": "cas-d845e1deff8d",
+        "conversation_id": null,
+        "payload": {
+          "at": "2026-11-28T08:59:24.356Z",
+          "id": "evt-c4660c6fcf18",
+          "to": "escalated",
+          "from": "triage",
+          "type": "case.status_changed",
+          "actor": {
+            "type": "agent",
+            "agentId": "concierge"
+          },
+          "caseId": "cas-d845e1deff8d"
+        }
+      },
+      {
+        "id": "evt-d1024dcac708",
+        "type": "case.escalated",
+        "at": "2026-11-28T08:59:24.358Z",
+        "actor": {
+          "type": "agent",
+          "agentId": "concierge"
+        },
+        "ticket_id": null,
+        "case_id": "cas-d845e1deff8d",
+        "conversation_id": null,
+        "payload": {
+          "at": "2026-11-28T08:59:24.358Z",
+          "id": "evt-d1024dcac708",
+          "type": "case.escalated",
+          "actor": {
+            "type": "agent",
+            "agentId": "concierge"
+          },
+          "caseId": "cas-d845e1deff8d",
+          "opened": [
+            "SF-1470"
+          ],
+          "skipped": [],
+          "revision": null,
+          "selfHelp": null,
+          "firedRules": [
+            "always handled by a person"
+          ],
+          "playbookId": "other"
+        }
+      },
+      {
+        "id": "evt-4b947ab9723e",
+        "type": "case.guest_status_set",
+        "at": "2026-11-28T08:59:24.361Z",
+        "actor": {
+          "type": "agent",
+          "agentId": "concierge"
+        },
+        "ticket_id": null,
+        "case_id": "cas-d845e1deff8d",
+        "conversation_id": null,
+        "payload": {
+          "at": "2026-11-28T08:59:24.361Z",
+          "id": "evt-4b947ab9723e",
+          "type": "case.guest_status_set",
+          "actor": {
+            "type": "agent",
+            "agentId": "concierge"
+          },
+          "caseId": "cas-d845e1deff8d",
+          "guestStatus": "I've passed this to a colleague. I'll tell you here as soon as someone has it."
+        }
+      },
+      {
+        "id": "evt-51b8d3e93693",
+        "type": "conversation.members_changed",
+        "at": "2026-11-28T08:59:42.062Z",
+        "actor": {
+          "type": "agent",
+          "agentId": "concierge"
+        },
+        "ticket_id": null,
+        "case_id": null,
+        "conversation_id": "a84c1c77-a83f-4d84-a189-5e182899ccf6",
+        "payload": {
+          "at": "2026-11-28T08:59:42.062Z",
+          "id": "evt-51b8d3e93693",
+          "type": "conversation.members_changed",
+          "actor": {
+            "type": "agent",
+            "agentId": "concierge"
+          },
+          "joined": true,
+          "memberId": "80204b2637f39f058f9823c3",
+          "memberName": "Lena Hartmann",
+          "conversationId": "a84c1c77-a83f-4d84-a189-5e182899ccf6"
+        }
+      },
+      {
+        "id": "evt-b1fddebf6413",
+        "type": "conversation.members_changed",
+        "at": "2026-11-28T08:59:42.065Z",
+        "actor": {
+          "type": "agent",
+          "agentId": "concierge"
+        },
+        "ticket_id": null,
+        "case_id": null,
+        "conversation_id": "a84c1c77-a83f-4d84-a189-5e182899ccf6",
+        "payload": {
+          "at": "2026-11-28T08:59:42.065Z",
+          "id": "evt-b1fddebf6413",
+          "type": "conversation.members_changed",
+          "actor": {
+            "type": "agent",
+            "agentId": "concierge"
+          },
+          "joined": true,
+          "memberId": "fixie",
+          "memberName": "Fixie",
+          "conversationId": "a84c1c77-a83f-4d84-a189-5e182899ccf6"
+        }
+      },
+      {
+        "id": "evt-3480ce7ab6d0",
+        "type": "message.received",
+        "at": "2026-11-28T08:59:42.066Z",
+        "actor": {
+          "type": "agent",
+          "agentId": "concierge"
+        },
+        "ticket_id": null,
+        "case_id": null,
+        "conversation_id": "a84c1c77-a83f-4d84-a189-5e182899ccf6",
+        "payload": {
+          "at": "2026-11-28T08:59:42.066Z",
+          "id": "evt-3480ce7ab6d0",
+          "role": "agent",
+          "type": "message.received",
+          "actor": {
+            "type": "agent",
+            "agentId": "concierge"
+          },
+          "audience": "team",
+          "internal": true,
+          "messageId": "msg-6014d73baa44",
+          "conversationId": "a84c1c77-a83f-4d84-a189-5e182899ccf6"
+        }
+      },
+      {
+        "id": "evt-be5ebfeb5cca",
+        "type": "ticket.created",
+        "at": "2026-11-28T08:59:42.069Z",
+        "actor": {
+          "type": "agent",
+          "agentId": "concierge"
+        },
+        "ticket_id": "job-71fadc4a3765",
+        "case_id": "cas-d845e1deff8d",
+        "conversation_id": null,
+        "payload": {
+          "at": "2026-11-28T08:59:42.069Z",
+          "id": "evt-be5ebfeb5cca",
+          "type": "ticket.created",
+          "actor": {
+            "type": "agent",
+            "agentId": "concierge"
+          },
+          "caseId": "cas-d845e1deff8d",
+          "ticketId": "job-71fadc4a3765"
+        }
+      },
+      {
+        "id": "evt-4d3999578668",
+        "type": "message.received",
+        "at": "2026-11-28T08:59:52.677Z",
+        "actor": {
+          "type": "agent",
+          "agentId": "concierge"
+        },
+        "ticket_id": null,
+        "case_id": null,
+        "conversation_id": "a84c1c77-a83f-4d84-a189-5e182899ccf6",
+        "payload": {
+          "at": "2026-11-28T08:59:52.677Z",
+          "id": "evt-4d3999578668",
+          "role": "agent",
+          "type": "message.received",
+          "actor": {
+            "type": "agent",
+            "agentId": "concierge"
+          },
+          "audience": "everyone",
+          "internal": false,
+          "messageId": "msg-807e1d6e3155",
+          "conversationId": "a84c1c77-a83f-4d84-a189-5e182899ccf6"
+        }
+      },
+      {
+        "id": "evt-90fdfc0936be",
+        "type": "message.received",
+        "at": "2026-11-28T08:59:52.683Z",
+        "actor": {
+          "type": "agent",
+          "agentId": "concierge"
+        },
+        "ticket_id": null,
+        "case_id": null,
+        "conversation_id": "a84c1c77-a83f-4d84-a189-5e182899ccf6",
+        "payload": {
+          "at": "2026-11-28T08:59:52.683Z",
+          "id": "evt-90fdfc0936be",
+          "role": "agent",
+          "type": "message.received",
+          "actor": {
+            "type": "agent",
+            "agentId": "concierge"
+          },
+          "audience": "team",
+          "internal": true,
+          "messageId": "msg-d56194804563",
+          "conversationId": "a84c1c77-a83f-4d84-a189-5e182899ccf6"
+        }
+      },
+      {
+        "id": "evt-c8431da5474a",
+        "type": "message.translated",
+        "at": "2026-11-28T09:00:00.000Z",
+        "actor": {
+          "type": "agent",
+          "agentId": "translator"
+        },
+        "ticket_id": null,
+        "case_id": null,
+        "conversation_id": "a84c1c77-a83f-4d84-a189-5e182899ccf6",
+        "payload": {
+          "at": "2026-11-28T09:00:00.000Z",
+          "id": "evt-c8431da5474a",
+          "role": "agent",
+          "type": "message.translated",
+          "actor": {
+            "type": "agent",
+            "agentId": "translator"
+          },
+          "messageId": "msg-807e1d6e3155",
+          "conversationId": "a84c1c77-a83f-4d84-a189-5e182899ccf6"
+        }
+      }
+    ]
+  }
+}

@@ -19,6 +19,8 @@ export type RoundInput = { call: CallInfo; utterance: CallUtterance };
 /** Fixie's brain for the call: one round per finished guest turn, with the conversation's own scope. */
 export interface CallConcierge {
   round(input: RoundInput, signal: AbortSignal): AsyncIterable<RoundPiece>;
+  /** A whole phrase about to be spoken, with anything that must never be said aloud taken out. */
+  unsaid?(phrase: string): string;
 }
 
 export type Caller = { speaker: "guest"; id: string; name: string } | { speaker: "staff"; id: string; name: string };
