@@ -27,6 +27,8 @@ import { pairUpdates } from "./pair-updates";
  */
 /** A bubble's most: the timeline is the panel's width, a message stays readable. */
 const BUBBLE_MAX = "max-w-[min(86%,680px)]";
+/** Within this many pixels of the end the reader counts as at the newest message. */
+const NEAR_BOTTOM = 120;
 
 export function Thread({
   messages,
@@ -66,12 +68,23 @@ export function Thread({
   const box = useRef<HTMLDivElement>(null);
   const atBottom = useRef(true);
   const seen = useRef({ messages: -1, outgoing: 0 });
+  // New messages that arrived while the reader was further up: the "New message" pill.
+  const [unseen, setUnseen] = useState(0);
+  const toBottom = () => {
+    const el = box.current;
+    if (!el) return;
+    el.scrollTop = el.scrollHeight;
+    atBottom.current = true;
+    setUnseen(0);
+  };
   useLayoutEffect(() => {
     const el = box.current;
     if (!el) return;
     const first = seen.current.messages < 0;
     const sentMore = outgoing.length > seen.current.outgoing;
-    if (first || sentMore || atBottom.current) el.scrollTop = el.scrollHeight;
+    const arrived = first ? 0 : Math.max(0, messages.length - seen.current.messages);
+    if (first || sentMore || atBottom.current) toBottom();
+    else if (arrived) setUnseen((n) => n + arrived);
     // Shown again (the Chat tab after Fix): once the room has its final size, at the newest message.
     if (first) requestAnimationFrame(() => (el.scrollTop = el.scrollHeight));
     seen.current = { messages: messages.length, outgoing: outgoing.length };
@@ -132,11 +145,13 @@ export function Thread({
   });
 
   return (
+    <div className="relative flex min-h-0 flex-1 flex-col">
     <div
       ref={box}
       onScroll={(e) => {
         const el = e.currentTarget;
-        atBottom.current = el.scrollHeight - el.scrollTop - el.clientHeight < 48;
+        atBottom.current = el.scrollHeight - el.scrollTop - el.clientHeight < NEAR_BOTTOM;
+        if (atBottom.current) setUnseen(0);
       }}
       className={cn("min-h-0 flex-1 overflow-y-auto", SCROLL, FADE_TOP)}
     >
@@ -166,6 +181,16 @@ export function Thread({
       {/* Fixie working on a team-only "@Fixie" of this room: one line in its place, for everyone looking. */}
       <FixieLine conversationId={messages[0]?.conversationId} messages={messages} />
     </div>
+    </div>
+    {unseen > 0 && (
+      <button
+        type="button"
+        onClick={toBottom}
+        className="absolute bottom-3 left-1/2 -translate-x-1/2 cursor-pointer rounded-full border border-border bg-background px-4 py-1.5 text-sm font-medium shadow-md outline-none hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring/50"
+      >
+        {unseen === 1 ? "New message ↓" : `${unseen} new messages ↓`}
+      </button>
+    )}
     </div>
   );
 }

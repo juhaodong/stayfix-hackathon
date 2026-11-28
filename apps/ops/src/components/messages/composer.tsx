@@ -1,7 +1,7 @@
 import { DropdownMenu, DropdownMenuContent, DropdownMenuRadioGroup, DropdownMenuRadioItem, DropdownMenuTrigger } from "@stayfix/ui/core/components/ui/dropdown-menu";
 import { IntentRegion } from "@stayfix/ui/compound/intent";
 import { cn } from "@stayfix/ui/lib/utils";
-import { ChevronDownIcon, ChevronUpIcon, LockIcon } from "@stayfix/ui/compound/icon";
+import { ChevronDownIcon, LockIcon } from "@stayfix/ui/compound/icon";
 import { useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 
 import { FixieAvatar } from "@/components/fixie/fixie-avatar";
@@ -100,8 +100,6 @@ export function Composer({
   const [focused, setFocused] = useState(false);
   /** The audience menu ("To Anna ▾"). */
   const [menuOpen, setMenuOpen] = useState(false);
-  /** "Fixie has a draft" opened to read. */
-  const [asideOpen, setAsideOpen] = useState(false);
   // A draft on screen is not swapped for a newer one while the room stays as it is: the first one
   // shown stays until it is used. Once the room moved on (a new message), it was written for a state
   // that is gone and is dropped; what the person typed or took into the box is never touched.
@@ -117,8 +115,9 @@ export function Composer({
   // room's default may flip while they type, when the guest asks for a person or they are assigned).
   const fix = (): Partial<Compose> => (mode !== "ask" && c.toTeam === undefined ? { toTeam } : {});
   const words = (v: string): Partial<Compose> => ({ ...(slot === "note" ? { note: v } : { text: v }), ...fix() });
-  const showDraft = placed.view?.where === "box";
-  const showAside = placed.view?.where === "aside";
+  // Fixie's draft stands as a card above the box, never in it: "Send" sends it as it is, "Use" takes it in to edit.
+  const showDraft = false as boolean;
+  const showAside = !!placed.view;
   // The English of exactly the words shown: under the box while it holds a draft untouched
   // (shown in it, or taken in with "Use this draft"); with the draft beside the box, there. The
   // person's own words, or a draft they edited, have none.
@@ -152,10 +151,13 @@ export function Composer({
   useEffect(() => {
     if (remember) updateCompose(storeKey, JSON.parse(remember) as Partial<Compose>);
   }, [remember, storeKey]);
-  useEffect(() => {
-    if (!showAside) setAsideOpen(false);
-  }, [showAside]);
 
+  const sendDraft = () => {
+    const t = shownDraft?.trim();
+    if (!t || streaming) return;
+    onSend(t, false);
+    set((x) => ({ draft: undefined, draftAside: false, draftDone: x.draftFor ?? draftFor }));
+  };
   const send = () => {
     const t = (showDraft ? shownDraft! : value).trim();
     if (!t || streaming) return;
@@ -173,7 +175,6 @@ export function Composer({
   };
   // "Use this draft": only on that click do the draft's words replace what is in the box.
   const applyDraft = () => {
-    setAsideOpen(false);
     caretToEnd.current = true;
     set((x) => ({ ...takeDraft({ ...x, draft: shownDraft }, x.draftFor ?? draftFor), ...fix() }));
   };
@@ -261,30 +262,23 @@ export function Composer({
         {/* Fixie's draft beside a box being written in: one small button above the box; opened,
             the draft to read and "Use this draft", the only way its words get into the box. */}
         {showAside && (
-          <div className="flex flex-col gap-3">
-            <button
-              type="button"
-              aria-expanded={asideOpen}
-              aria-controls={`${id}-aside`}
-              onClick={() => setAsideOpen((o) => !o)}
-              className={cn(buttonClass("outlined", "sm"), "gap-2 self-start pr-2 pl-2")}
-            >
-              <FixieAvatar className="size-5" />
-              Fixie has a draft
-              {asideOpen ? <ChevronUpIcon /> : <ChevronDownIcon />}
-            </button>
-            {asideOpen && (
-              <div id={`${id}-aside`} className="flex flex-col gap-3">
-                {/* The draft and its English scroll together: opened, the block is no taller than the draft alone was. */}
-                <div className="flex max-h-40 flex-col gap-2 overflow-y-auto">
-                  <p className="text-base whitespace-pre-wrap text-foreground">{shownDraft}</p>
-                  {asideGloss && <p className="text-sm whitespace-pre-wrap text-muted-foreground">{`In English: ${asideGloss}`}</p>}
-                </div>
-                <QuietButton size="sm" className="self-start" onClick={applyDraft}>
-                  Use this draft
-                </QuietButton>
+          <div role="group" aria-label="Fixie's draft reply" className="flex flex-col gap-3 rounded-2xl border border-border bg-background px-4 py-3">
+            <div className="flex max-h-40 items-start gap-3 overflow-y-auto">
+              <FixieAvatar className="size-6" />
+              <div className="flex min-w-0 flex-1 flex-col gap-2">
+                <span className="text-sm text-muted-foreground">Fixie's draft{name ? ` for ${name}` : ""}</span>
+                <p className="text-base whitespace-pre-wrap text-foreground">{shownDraft}</p>
+                {asideGloss && <p className="text-sm whitespace-pre-wrap text-muted-foreground">{`In English: ${asideGloss}`}</p>}
               </div>
-            )}
+            </div>
+            <div className="flex gap-2">
+              <PrimaryButton type="button" size="sm" disabled={streaming} onClick={sendDraft} className="min-w-24">
+                Send
+              </PrimaryButton>
+              <QuietButton size="sm" onClick={applyDraft}>
+                Use
+              </QuietButton>
+            </div>
           </div>
         )}
         {/* "Back to my text": the words "Use this draft" replaced, until the person types again or sends.
