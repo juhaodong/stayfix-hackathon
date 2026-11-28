@@ -83,7 +83,7 @@ describe("the Board's rules", () => {
 
   it("a card can be dragged only by the person whose job it is, to the states the api allows", () => {
     expect(moveTargets({ mine: false, status: "acknowledged" })).toEqual([]);
-    expect(moveTargets({ mine: true, status: "in_progress" })).toEqual(["blocked", "done"]);
+    expect(moveTargets({ mine: true, status: "in_progress" })).toEqual(["acknowledged", "blocked", "done"]);
     expect(moveTargets({ mine: true, status: "todo" })).toEqual(["acknowledged", "in_progress", "blocked", "done"]);
   });
 
