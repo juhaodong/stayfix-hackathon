@@ -40,8 +40,8 @@ export function useOpsStream(queryClient: QueryClient) {
     let es: EventSource | null = null;
     let stopped = false;
     const flush = () => {
-      // A fetch already under way is not cancelled for this: it answers for the same news.
-      for (const key of pending) void queryClient.invalidateQueries({ queryKey: [key] }, { cancelRefetch: false });
+      // A board read under way may predate the news (alerts read it): it is cancelled and read again.
+      for (const key of pending) void queryClient.invalidateQueries({ queryKey: [key] }, { cancelRefetch: key === "board-cases" });
       pending.clear();
       flushTimer = undefined;
     };
