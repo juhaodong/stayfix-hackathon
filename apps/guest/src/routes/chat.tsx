@@ -328,7 +328,8 @@ function Chat({ session }: { session: GuestSession }) {
         </div>
         {callsOn && <CallButton call={phone} />}
       </header>
-      {c.caseView?.guestStatus && openCase(c.caseView) && <StatusStrip view={c.caseView} status={c.caseView.guestStatus} />}
+      {/* Only concrete progress: the hand-over line ("passed to a colleague", nobody has it yet) is left to the header. */}
+      {c.caseView?.guestStatus && openCase(c.caseView) && !c.caseView.statusIsEscalation && <StatusStrip view={c.caseView} status={c.caseView.guestStatus} />}
       <CallScreen call={phone} />
       {/* The stream has been down for a moment: what is shown stays, said to be from then; it goes once
           the conversation is current again. One behaviour with the Stay screen's line. */}
