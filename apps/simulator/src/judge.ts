@@ -19,21 +19,26 @@ const CHECKS = [
 
 const SECRET_KEY = /code|password|passcode|pin$/i;
 const NOT_SECRET = new Set(["reservation.code", "unit.code"]);
+/** A check-in step's `code` names which code the step uses ("door"), not the code itself. */
+const STEP_LABEL = /\.checkInSteps\.\d+\.code$/;
 
 /** The stay's codes and passwords, each with the label that stands for it before anything leaves this machine. */
 function secretsOf(value: unknown, path = "", out = new Map<string, string>()): Map<string, string> {
   if (!value || typeof value !== "object") return out;
   for (const [k, v] of Object.entries(value)) {
     const at = path ? `${path}.${k}` : k;
-    if ((typeof v === "string" || typeof v === "number") && SECRET_KEY.test(k) && !NOT_SECRET.has(at) && String(v).length >= 3) out.set(String(v), `[the guest's own ${at}]`);
+    if ((typeof v === "string" || typeof v === "number") && SECRET_KEY.test(k) && !NOT_SECRET.has(at) && !STEP_LABEL.test(at) && String(v).length >= 3) out.set(String(v), `[the guest's own ${at}]`);
     else secretsOf(v, at, out);
   }
   return out;
 }
 
+/** A token with a digit after a word for a code or password, for codes the stay no longer shows (an old stay, an earlier message). */
+const SAID_SECRET = /\b(code|codes|pin|passcode|password|passwort|kennwort|codice|c[oó]digo|mot de passe)(\s*(?:is|ist|est|è|es|:|=|-)?\s*)((?=[\w-]*\d)[A-Za-z0-9][\w-]{2,})/giu;
+
 function masker(secrets: Map<string, string>): (text: string) => string {
   const values = [...secrets.keys()].sort((a, b) => b.length - a.length);
-  return (text) => values.reduce((t, v) => t.split(v).join(secrets.get(v)!), text);
+  return (text) => values.reduce((t, v) => t.split(v).join(secrets.get(v)!), text).replace(SAID_SECRET, (_m, word: string, gap: string, value: string) => (value.startsWith("[") ? `${word}${gap}${value}` : `${word}${gap}[a code]`));
 }
 
 export async function judge(s: Situation, r: RunResult, howWeWork: string, usage: Usage): Promise<Verdict> {

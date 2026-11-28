@@ -77,6 +77,7 @@ export const toMessageDto = (m: Message): C.Message => ({
   ...(m.kind ? { kind: m.kind } : {}),
   ...(m.sentBy ? { sentBy: m.sentBy } : {}),
   ...(m.communicationType ? { communicationType: m.communicationType } : {}),
+  ...(m.callId ? { callId: m.callId } : {}),
   ...(m.isAutomation ? { isAutomation: true } : {}),
   ...(m.attachmentNotes?.length ? { attachmentNotes: m.attachmentNotes } : {}),
   ...(m.cause ? { cause: m.cause } : {}),

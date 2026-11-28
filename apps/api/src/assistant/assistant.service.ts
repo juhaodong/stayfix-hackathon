@@ -1,4 +1,5 @@
 import { Injectable, Logger, Optional } from "@nestjs/common";
+import { turnOptions } from "../agents/turn-options.js";
 import { toAISdkStream } from "@mastra/ai-sdk";
 import { EventEmitter2, OnEvent } from "@nestjs/event-emitter";
 import { askerContext, type AssistantAsker, type PlaybookStats } from "@stayfix/agents";
@@ -116,6 +117,7 @@ export class AssistantService {
         const output = await this.agents.mastra.getAgent("assistant").stream([note, ...history], {
           maxSteps: 8,
           abortSignal: AbortSignal.timeout(TIMEOUT_MS),
+          ...turnOptions(),
           // One context: the asker for the case tools and, from it, the viewer for the scoped ops tools.
           requestContext: askerContext(asker),
         });
@@ -213,7 +215,7 @@ export class AssistantService {
             },
             { role: "user", content: `The group chat so far:\n${said}\n\nAnswer the last message addressed to you (@Fixie).` },
           ],
-          { maxSteps: 1, toolChoice: "none", abortSignal: AbortSignal.timeout(TIMEOUT_MS) },
+          { maxSteps: 1, toolChoice: "none", abortSignal: AbortSignal.timeout(TIMEOUT_MS), ...turnOptions() },
         );
         const answer = await say(withoutClockAsides(out.text, { now: new Date(), timeZone: timeZoneOf("Berlin") }).trim() || "A colleague will look into it.");
         done(answer.id);
@@ -236,11 +238,11 @@ export class AssistantService {
         },
       ];
       const assistant = this.agents.mastra.getAgent("assistant");
-      const out = await assistant.generate(question, { maxSteps: 8, abortSignal: AbortSignal.timeout(TIMEOUT_MS), requestContext: askerContext({ channel: "room", staffId: e.actor.staffId, name: e.actor.name, ...scopeOf(partner) }) });
+      const out = await assistant.generate(question, { maxSteps: 8, abortSignal: AbortSignal.timeout(TIMEOUT_MS), ...turnOptions(), requestContext: askerContext({ channel: "room", staffId: e.actor.staffId, name: e.actor.name, ...scopeOf(partner) }) });
       // Some models end on a tool result with no words: one more turn, tools off, answers from what the tools found.
       const text = out.text.trim()
         ? out.text
-        : (await assistant.generate([...question, ...(out.response?.messages ?? [])], { maxSteps: 1, toolChoice: "none", abortSignal: AbortSignal.timeout(TIMEOUT_MS) })).text;
+        : (await assistant.generate([...question, ...(out.response?.messages ?? [])], { maxSteps: 1, toolChoice: "none", abortSignal: AbortSignal.timeout(TIMEOUT_MS), ...turnOptions() })).text;
       // A model's words: no aside about its own clock.
       const answer = await say(withoutClockAsides(text, { now: new Date(), timeZone: timeZoneOf("Berlin") }).trim() || "I couldn't find anything useful on that.");
       done(answer.id);

@@ -24,7 +24,7 @@ fi
 
 MODEL=${STAYFIX_MODEL:-google/gemini-4-neon}
 TRANSLATE_MODEL=${STAYFIX_TRANSLATE_MODEL:-google/gemini-3.8-flash}
-secrets="DATABASE_URL=stayfix-database-url:latest,STAYFIX_SECRET_KEY=stayfix-secret-key:latest,GOOGLE_GENERATIVE_AI_API_KEY=stayfix-gemini-key:latest,DEMO_RESET_TOKEN=stayfix-demo-reset-token:latest"
+secrets="DATABASE_URL=stayfix-database-url:latest,STAYFIX_SECRET_KEY=stayfix-secret-key:latest,GOOGLE_GENERATIVE_AI_API_KEY=stayfix-gemini-key:latest,DEMO_RESET_TOKEN=stayfix-demo-reset-token:latest,GRADIUM_API_KEY=stayfix-gradium-key:latest"
 
 # One instance with CPU always on: the api keeps its event channel, SSE clients and sweepers in process.
 gcloud run deploy "$SERVICE" --project "$PROJECT" --region "$REGION" --image "$IMAGE" \

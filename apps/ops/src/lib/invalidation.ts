@@ -26,6 +26,9 @@ export const INVALIDATES: Record<DomainEvent["type"], readonly string[]> = {
   "message.received": ROOM,
   // A message got its English: only that room's thread and the board (handled where the stream is read).
   "message.translated": ROOM,
+  "call.started": ROOM,
+  "call.joined": ROOM,
+  "call.ended": ROOM,
   "case.opened": CASE,
   "case.status_changed": CASE,
   "case.severity_changed": CASE,

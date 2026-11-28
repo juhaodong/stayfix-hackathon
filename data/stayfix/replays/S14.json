@@ -1,0 +1,645 @@
+{
+  "situation": "S14",
+  "snapshot": "2026-11-28T10:00:00+01:00",
+  "refs": {
+    "reservationResourceId": "rsv-0a334b7e3d49"
+  },
+  "rows": {
+    "conversation": [
+      {
+        "id": "5a6ef4c9-667f-48cc-a07e-3c70bfe1df26",
+        "reservation_id": "rsv-0a334b7e3d49",
+        "channel": "app_chat",
+        "mode": "agent",
+        "language": "it",
+        "external_id": "826760",
+        "external_reservation_id": "97809653",
+        "source": "channel_manager",
+        "channel_type": "bookingcom",
+        "created_at": "2026-11-18T19:31:00.000Z"
+      }
+    ],
+    "conversation_member": [
+      {
+        "id": "cmb-e71010aab84f",
+        "conversation_id": "5a6ef4c9-667f-48cc-a07e-3c70bfe1df26",
+        "kind": "guest",
+        "staff_id": null,
+        "agent_id": null,
+        "role": null,
+        "answering": false,
+        "joined_at": "2026-11-18T19:31:00.000Z",
+        "left_at": null
+      },
+      {
+        "id": "cmb-4c0bd728bb89",
+        "conversation_id": "5a6ef4c9-667f-48cc-a07e-3c70bfe1df26",
+        "kind": "agent",
+        "staff_id": null,
+        "agent_id": "fixie",
+        "role": null,
+        "answering": false,
+        "joined_at": "2026-11-28T08:59:24.679Z",
+        "left_at": null
+      },
+      {
+        "id": "cmb-b5512c046688",
+        "conversation_id": "5a6ef4c9-667f-48cc-a07e-3c70bfe1df26",
+        "kind": "staff",
+        "staff_id": "80204b2637f39f058f9823c3",
+        "agent_id": null,
+        "role": null,
+        "answering": false,
+        "joined_at": "2026-11-28T08:59:41.460Z",
+        "left_at": null
+      }
+    ],
+    "message": [
+      {
+        "id": "msg-447c9a744949",
+        "conversation_id": "5a6ef4c9-667f-48cc-a07e-3c70bfe1df26",
+        "role": "guest",
+        "text": "Buonasera, volevo solo sapere se ci sono novità per il lettino da campeggio della bimba e per il parcheggio. Grazie mille!",
+        "audience": "everyone",
+        "private_to": null,
+        "sources": null,
+        "parts": null,
+        "attachments": null,
+        "author": null,
+        "kind": null,
+        "cause": null,
+        "round": "msg-447c9a744949",
+        "round_at": "269",
+        "lang": "it",
+        "text_en": "Good evening, I just wanted to know if there are any updates regarding the travel cot for the little girl and the parking. Thank you very much!",
+        "guest_text": null,
+        "rule_line": false,
+        "as_written": false,
+        "filled_values": null,
+        "chip": null,
+        "sent_by": null,
+        "is_automation": false,
+        "external_id": null,
+        "communication_type": null,
+        "is_incoming": null,
+        "sent_via_channel_manager": null,
+        "attachment_notes": null,
+        "answers_message_id": null,
+        "created_at": "2026-11-28T08:59:06.581Z"
+      },
+      {
+        "id": "msg-817c0bae678b",
+        "conversation_id": "5a6ef4c9-667f-48cc-a07e-3c70bfe1df26",
+        "role": "agent",
+        "text": "Looked up a place nearby on the web: \"public parking garage near 1050, Wien\". The sources mention several public parking garages near 1050, Wien. These include the Garage Am Hundsturm at Am Hundsturm 1, Garage Mittersteig at Mittersteig 26-28/ Ziegelofeng. 21-23, and Garage Wiedner Hauptstraße (2. UG) at Hollgasse 2-6. The Garage Am Hundsturm and Garage Mittersteig both offer 24-hour service, while the Garage Wiedner Hauptstraße (2. UG) is part of the WIPcard system. The sources do not provide specific details on the capacity or pricing for these garages.",
+        "audience": "team",
+        "private_to": null,
+        "sources": null,
+        "parts": [
+          {
+            "url": "https://www.wipark.at/standorte/5-bezirk",
+            "type": "web",
+            "title": "Parken im 5. Bezirk » Parkgarage 1050 Wien - WIPARK",
+            "fetchedAt": "2026-11-28T08:59:21.833Z"
+          },
+          {
+            "url": "https://www.apcoa.at/kurzparken/standorte/wien/wiedner-hauptstrasse-wien-apcoa",
+            "type": "web",
+            "title": "Parken in Wien – Tiefgarage Wiedner Hauptstraße - APCOA",
+            "fetchedAt": "2026-11-28T08:59:21.833Z"
+          },
+          {
+            "url": "https://www.bestinparking.com/de/at/garage/garage-am-hundsturm",
+            "type": "web",
+            "title": "Garage Am Hundsturm Best in Parking",
+            "fetchedAt": "2026-11-28T08:59:21.833Z"
+          },
+          {
+            "url": "https://www.bestinparking.com/de/at/garage/garage-mittersteig",
+            "type": "web",
+            "title": "Garage Mittersteig Best in Parking",
+            "fetchedAt": "2026-11-28T08:59:21.833Z"
+          }
+        ],
+        "attachments": null,
+        "author": {
+          "id": "fixie",
+          "name": "Fixie"
+        },
+        "kind": null,
+        "cause": null,
+        "round": null,
+        "round_at": null,
+        "lang": null,
+        "text_en": null,
+        "guest_text": null,
+        "rule_line": false,
+        "as_written": false,
+        "filled_values": null,
+        "chip": null,
+        "sent_by": null,
+        "is_automation": false,
+        "external_id": null,
+        "communication_type": null,
+        "is_incoming": null,
+        "sent_via_channel_manager": null,
+        "attachment_notes": null,
+        "answers_message_id": null,
+        "created_at": "2026-11-28T08:59:24.679Z"
+      },
+      {
+        "id": "msg-a4d965eda72f",
+        "conversation_id": "5a6ef4c9-667f-48cc-a07e-3c70bfe1df26",
+        "role": "agent",
+        "text": "Fixie added Lena Hartmann: Laura asks if a travel cot is available for her 8-month-old baby and if there is any parking info for her arrival on Wed 2 Dec at 22:30. Guest writes in Italian.",
+        "audience": "team",
+        "private_to": null,
+        "sources": null,
+        "parts": null,
+        "attachments": null,
+        "author": {
+          "id": "fixie",
+          "name": "Fixie"
+        },
+        "kind": null,
+        "cause": null,
+        "round": null,
+        "round_at": null,
+        "lang": null,
+        "text_en": null,
+        "guest_text": null,
+        "rule_line": false,
+        "as_written": false,
+        "filled_values": null,
+        "chip": null,
+        "sent_by": null,
+        "is_automation": false,
+        "external_id": null,
+        "communication_type": null,
+        "is_incoming": null,
+        "sent_via_channel_manager": null,
+        "attachment_notes": null,
+        "answers_message_id": null,
+        "created_at": "2026-11-28T08:59:41.462Z"
+      },
+      {
+        "id": "msg-0deea8190fb1",
+        "conversation_id": "5a6ef4c9-667f-48cc-a07e-3c70bfe1df26",
+        "role": "agent",
+        "text": "Buonasera Laura, il lettino da campeggio non risulta nella dotazione dell'appartamento, quindi ho inoltrato la richiesta e Lena del nostro team vi risponderà qui. L'appartamento non dispone di un parcheggio privato. Nelle vicinanze ci sono però parcheggi pubblici coperti che, secondo quanto pubblicato dai gestori, sono aperti 24 ore su 24, come Garage Am Hundsturm (Am Hundsturm 1) e Garage Mittersteig (Mittersteig 26-28 / Ziegelofengasse 21-23).",
+        "audience": "everyone",
+        "private_to": null,
+        "sources": null,
+        "parts": null,
+        "attachments": null,
+        "author": null,
+        "kind": null,
+        "cause": null,
+        "round": "msg-447c9a744949",
+        "round_at": null,
+        "lang": null,
+        "text_en": null,
+        "guest_text": null,
+        "rule_line": false,
+        "as_written": false,
+        "filled_values": null,
+        "chip": null,
+        "sent_by": null,
+        "is_automation": false,
+        "external_id": null,
+        "communication_type": null,
+        "is_incoming": null,
+        "sent_via_channel_manager": null,
+        "attachment_notes": null,
+        "answers_message_id": null,
+        "created_at": "2026-11-28T08:59:59.998Z"
+      }
+    ],
+    "guest_case": [
+      {
+        "id": "cas-24cfb1cbf3b8",
+        "key": "C-337",
+        "conversation_id": "5a6ef4c9-667f-48cc-a07e-3c70bfe1df26",
+        "reservation_id": "rsv-0a334b7e3d49",
+        "unit_id": "unt-a3bd2dc97b50",
+        "origin": "guest",
+        "whole_building": false,
+        "kind": "problem",
+        "playbook_id": "other",
+        "playbook_revision": null,
+        "severity": "medium",
+        "status": "escalated",
+        "summary": "Travel cot and parking",
+        "guest_status": "I've passed this to a colleague. I'll tell you here as soon as someone has it.",
+        "guest_status_as_written": false,
+        "guest_tried": false,
+        "guest_status_values": null,
+        "steps_handed_at": null,
+        "playbook_trace": {
+          "jobs": [
+            {
+              "team": "guest_communication",
+              "title": "Guest needs help at Hofgarten Classic 3:",
+              "opened": false,
+              "whyNot": "opens when the case is handed over",
+              "suggested": false,
+              "ticketKey": null,
+              "templateId": "human_review"
+            }
+          ],
+          "tips": [
+            "Consider whether this should become a playbook."
+          ],
+          "group": "amenities",
+          "title": "Something else",
+          "stages": [
+            {
+              "at": "2026-11-28T08:59:41.440Z",
+              "key": "intake",
+              "kind": "intake",
+              "state": "now",
+              "title": "Fixie asks first",
+              "detail": "What's going on?"
+            },
+            {
+              "at": null,
+              "key": "handover",
+              "kind": "handover",
+              "state": "todo",
+              "title": "Handed to a person",
+              "detail": "Only if the steps do not help or the guest asks for a person."
+            },
+            {
+              "at": null,
+              "key": "human_review",
+              "kind": "ticket",
+              "state": "todo",
+              "title": "Guest needs help at Hofgarten Classic 3:",
+              "detail": "not opened: opens when the case is handed over"
+            },
+            {
+              "at": null,
+              "key": "confirm",
+              "kind": "confirm",
+              "state": "todo",
+              "title": "Fixed and confirmed",
+              "detail": "The guest is asked once the work is done."
+            }
+          ],
+          "recorded": true,
+          "revision": null,
+          "severity": {
+            "current": "medium",
+            "default": "medium",
+            "raisedBy": null
+          },
+          "matchedOn": [],
+          "startedAt": "2026-11-28T08:59:41.440Z",
+          "playbookId": "other"
+        },
+        "created_at": "2026-11-28T08:59:41.440Z",
+        "updated_at": "2026-11-28T08:59:41.473Z"
+      }
+    ],
+    "ticket": [
+      {
+        "id": "job-7d1fccda6709",
+        "key": "SF-1483",
+        "case_id": "cas-24cfb1cbf3b8",
+        "title": "Laura is waiting for an answer (LST-7307)",
+        "description": "Take over the chat and answer the guest yourself.\n\nWhy: Laura asks if a travel cot is available for her 8-month-old baby and if there is any parking info for her arrival on Wed 2 Dec at 22:30.",
+        "team": "guest_communication",
+        "assignee_id": null,
+        "scope": {
+          "kind": "reservation",
+          "unitId": "unt-a3bd2dc97b50",
+          "reservationId": "rsv-0a334b7e3d49"
+        },
+        "status": "todo",
+        "priority": "p2",
+        "due_at": "2026-11-28T09:09:41.464Z",
+        "sla_breached_at": null,
+        "eta": null,
+        "eta_missed_for": null,
+        "playbook_step": "guest_asked_for_person",
+        "guest_facing": false,
+        "cost_estimate_eur": null,
+        "owner_decision_id": null,
+        "handover_kind": "needs_answer",
+        "job_id": null,
+        "department": "maintenance",
+        "scheduled_date": null,
+        "scheduled_time": null,
+        "finished_at": null,
+        "notes": null,
+        "assignees": [],
+        "reservation_id": null,
+        "created_by": {
+          "type": "agent",
+          "agentId": "concierge"
+        },
+        "created_at": "2026-11-28T08:59:41.464Z",
+        "updated_at": "2026-11-28T08:59:41.464Z",
+        "hold": null,
+        "held_from": null,
+        "visit_ended_at": null
+      }
+    ],
+    "decision": [],
+    "ticket_suggestion": [],
+    "domain_event": [
+      {
+        "id": "evt-d45596246881",
+        "type": "message.received",
+        "at": "2026-11-28T08:59:06.582Z",
+        "actor": {
+          "type": "guest"
+        },
+        "ticket_id": null,
+        "case_id": null,
+        "conversation_id": "5a6ef4c9-667f-48cc-a07e-3c70bfe1df26",
+        "payload": {
+          "at": "2026-11-28T08:59:06.582Z",
+          "id": "evt-d45596246881",
+          "role": "guest",
+          "type": "message.received",
+          "actor": {
+            "type": "guest"
+          },
+          "audience": "everyone",
+          "internal": false,
+          "messageId": "msg-447c9a744949",
+          "conversationId": "5a6ef4c9-667f-48cc-a07e-3c70bfe1df26"
+        }
+      },
+      {
+        "id": "evt-56230af2bb6b",
+        "type": "conversation.language_changed",
+        "at": "2026-11-28T08:59:06.583Z",
+        "actor": {
+          "type": "guest"
+        },
+        "ticket_id": null,
+        "case_id": null,
+        "conversation_id": "5a6ef4c9-667f-48cc-a07e-3c70bfe1df26",
+        "payload": {
+          "at": "2026-11-28T08:59:06.583Z",
+          "id": "evt-56230af2bb6b",
+          "type": "conversation.language_changed",
+          "actor": {
+            "type": "guest"
+          },
+          "language": "it",
+          "conversationId": "5a6ef4c9-667f-48cc-a07e-3c70bfe1df26"
+        }
+      },
+      {
+        "id": "evt-5dc72f82881b",
+        "type": "message.translated",
+        "at": "2026-11-28T08:59:15.473Z",
+        "actor": {
+          "type": "agent",
+          "agentId": "translator"
+        },
+        "ticket_id": null,
+        "case_id": null,
+        "conversation_id": "5a6ef4c9-667f-48cc-a07e-3c70bfe1df26",
+        "payload": {
+          "at": "2026-11-28T08:59:15.473Z",
+          "id": "evt-5dc72f82881b",
+          "role": "guest",
+          "type": "message.translated",
+          "actor": {
+            "type": "agent",
+            "agentId": "translator"
+          },
+          "messageId": "msg-447c9a744949",
+          "conversationId": "5a6ef4c9-667f-48cc-a07e-3c70bfe1df26"
+        }
+      },
+      {
+        "id": "evt-aa81a698ee02",
+        "type": "conversation.members_changed",
+        "at": "2026-11-28T08:59:24.679Z",
+        "actor": {
+          "type": "agent",
+          "agentId": "concierge"
+        },
+        "ticket_id": null,
+        "case_id": null,
+        "conversation_id": "5a6ef4c9-667f-48cc-a07e-3c70bfe1df26",
+        "payload": {
+          "at": "2026-11-28T08:59:24.679Z",
+          "id": "evt-aa81a698ee02",
+          "type": "conversation.members_changed",
+          "actor": {
+            "type": "agent",
+            "agentId": "concierge"
+          },
+          "joined": true,
+          "memberId": "fixie",
+          "memberName": "Fixie",
+          "conversationId": "5a6ef4c9-667f-48cc-a07e-3c70bfe1df26"
+        }
+      },
+      {
+        "id": "evt-6021d96e6e19",
+        "type": "message.received",
+        "at": "2026-11-28T08:59:24.681Z",
+        "actor": {
+          "type": "agent",
+          "agentId": "concierge"
+        },
+        "ticket_id": null,
+        "case_id": null,
+        "conversation_id": "5a6ef4c9-667f-48cc-a07e-3c70bfe1df26",
+        "payload": {
+          "at": "2026-11-28T08:59:24.681Z",
+          "id": "evt-6021d96e6e19",
+          "role": "agent",
+          "type": "message.received",
+          "actor": {
+            "type": "agent",
+            "agentId": "concierge"
+          },
+          "audience": "team",
+          "internal": true,
+          "messageId": "msg-817c0bae678b",
+          "conversationId": "5a6ef4c9-667f-48cc-a07e-3c70bfe1df26"
+        }
+      },
+      {
+        "id": "evt-180838287832",
+        "type": "case.opened",
+        "at": "2026-11-28T08:59:41.442Z",
+        "actor": {
+          "type": "agent",
+          "agentId": "concierge"
+        },
+        "ticket_id": null,
+        "case_id": "cas-24cfb1cbf3b8",
+        "conversation_id": "5a6ef4c9-667f-48cc-a07e-3c70bfe1df26",
+        "payload": {
+          "at": "2026-11-28T08:59:41.442Z",
+          "id": "evt-180838287832",
+          "kind": "problem",
+          "type": "case.opened",
+          "actor": {
+            "type": "agent",
+            "agentId": "concierge"
+          },
+          "caseId": "cas-24cfb1cbf3b8",
+          "playbookId": "other",
+          "conversationId": "5a6ef4c9-667f-48cc-a07e-3c70bfe1df26"
+        }
+      },
+      {
+        "id": "evt-ff0d610f5755",
+        "type": "conversation.members_changed",
+        "at": "2026-11-28T08:59:41.461Z",
+        "actor": {
+          "type": "agent",
+          "agentId": "concierge"
+        },
+        "ticket_id": null,
+        "case_id": null,
+        "conversation_id": "5a6ef4c9-667f-48cc-a07e-3c70bfe1df26",
+        "payload": {
+          "at": "2026-11-28T08:59:41.461Z",
+          "id": "evt-ff0d610f5755",
+          "type": "conversation.members_changed",
+          "actor": {
+            "type": "agent",
+            "agentId": "concierge"
+          },
+          "joined": true,
+          "memberId": "80204b2637f39f058f9823c3",
+          "memberName": "Lena Hartmann",
+          "conversationId": "5a6ef4c9-667f-48cc-a07e-3c70bfe1df26"
+        }
+      },
+      {
+        "id": "evt-0bdd43e93d32",
+        "type": "message.received",
+        "at": "2026-11-28T08:59:41.463Z",
+        "actor": {
+          "type": "agent",
+          "agentId": "concierge"
+        },
+        "ticket_id": null,
+        "case_id": null,
+        "conversation_id": "5a6ef4c9-667f-48cc-a07e-3c70bfe1df26",
+        "payload": {
+          "at": "2026-11-28T08:59:41.463Z",
+          "id": "evt-0bdd43e93d32",
+          "role": "agent",
+          "type": "message.received",
+          "actor": {
+            "type": "agent",
+            "agentId": "concierge"
+          },
+          "audience": "team",
+          "internal": true,
+          "messageId": "msg-a4d965eda72f",
+          "conversationId": "5a6ef4c9-667f-48cc-a07e-3c70bfe1df26"
+        }
+      },
+      {
+        "id": "evt-0cfb20bd2dae",
+        "type": "case.status_changed",
+        "at": "2026-11-28T08:59:41.466Z",
+        "actor": {
+          "type": "agent",
+          "agentId": "concierge"
+        },
+        "ticket_id": null,
+        "case_id": "cas-24cfb1cbf3b8",
+        "conversation_id": null,
+        "payload": {
+          "at": "2026-11-28T08:59:41.466Z",
+          "id": "evt-0cfb20bd2dae",
+          "to": "escalated",
+          "from": "triage",
+          "type": "case.status_changed",
+          "actor": {
+            "type": "agent",
+            "agentId": "concierge"
+          },
+          "caseId": "cas-24cfb1cbf3b8"
+        }
+      },
+      {
+        "id": "evt-305b3eac03d3",
+        "type": "ticket.created",
+        "at": "2026-11-28T08:59:41.466Z",
+        "actor": {
+          "type": "agent",
+          "agentId": "concierge"
+        },
+        "ticket_id": "job-7d1fccda6709",
+        "case_id": "cas-24cfb1cbf3b8",
+        "conversation_id": null,
+        "payload": {
+          "at": "2026-11-28T08:59:41.466Z",
+          "id": "evt-305b3eac03d3",
+          "type": "ticket.created",
+          "actor": {
+            "type": "agent",
+            "agentId": "concierge"
+          },
+          "caseId": "cas-24cfb1cbf3b8",
+          "ticketId": "job-7d1fccda6709"
+        }
+      },
+      {
+        "id": "evt-e219b566f1e2",
+        "type": "case.guest_status_set",
+        "at": "2026-11-28T08:59:41.468Z",
+        "actor": {
+          "type": "agent",
+          "agentId": "concierge"
+        },
+        "ticket_id": null,
+        "case_id": "cas-24cfb1cbf3b8",
+        "conversation_id": null,
+        "payload": {
+          "at": "2026-11-28T08:59:41.468Z",
+          "id": "evt-e219b566f1e2",
+          "type": "case.guest_status_set",
+          "actor": {
+            "type": "agent",
+            "agentId": "concierge"
+          },
+          "caseId": "cas-24cfb1cbf3b8",
+          "guestStatus": "I've passed this to a colleague. I'll tell you here as soon as someone has it."
+        }
+      },
+      {
+        "id": "evt-dc73cc8eb0a2",
+        "type": "message.received",
+        "at": "2026-11-28T09:00:00.000Z",
+        "actor": {
+          "type": "agent",
+          "agentId": "concierge"
+        },
+        "ticket_id": null,
+        "case_id": null,
+        "conversation_id": "5a6ef4c9-667f-48cc-a07e-3c70bfe1df26",
+        "payload": {
+          "at": "2026-11-28T09:00:00.000Z",
+          "id": "evt-dc73cc8eb0a2",
+          "role": "agent",
+          "type": "message.received",
+          "actor": {
+            "type": "agent",
+            "agentId": "concierge"
+          },
+          "audience": "everyone",
+          "internal": false,
+          "messageId": "msg-0deea8190fb1",
+          "conversationId": "5a6ef4c9-667f-48cc-a07e-3c70bfe1df26"
+        }
+      }
+    ]
+  }
+}

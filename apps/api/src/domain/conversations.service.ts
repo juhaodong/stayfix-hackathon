@@ -53,6 +53,8 @@ export interface NewMessage {
   sources?: C.MessageSource[];
   /** Sent by our automation (the booking confirmation, the check-in message), over this booking channel. */
   automation?: { channel: string };
+  /** Said in a phone call: the line is "phone" and carries the call. */
+  callId?: string;
 }
 
 const sha256 = (data: Buffer) => createHash("sha256").update(data).digest("hex");
@@ -256,6 +258,7 @@ export class ConversationsService {
         chip: input.chip ?? null,
         answersMessageId: input.answersMessageId ?? null,
         ...(input.automation ? { isAutomation: true, communicationType: input.automation.channel } : {}),
+        ...(input.callId ? { communicationType: "phone", callId: input.callId } : {}),
         ...(input.lang && input.textEn ? { lang: input.lang, textEn: input.textEn } : {}),
       });
       await em.flush();

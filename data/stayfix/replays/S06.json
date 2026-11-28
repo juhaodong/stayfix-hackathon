@@ -1,0 +1,740 @@
+{
+  "situation": "S06",
+  "snapshot": "2026-11-28T10:00:00+01:00",
+  "refs": {
+    "reservationResourceId": "rsv-20f03ee86992"
+  },
+  "rows": {
+    "conversation": [
+      {
+        "id": "be5d2c5a-1e5b-41fc-acc8-6c0e6b1fb948",
+        "reservation_id": "rsv-20f03ee86992",
+        "channel": "app_chat",
+        "mode": "agent",
+        "language": "de",
+        "external_id": "1497944",
+        "external_reservation_id": "96015105",
+        "source": "channel_manager",
+        "channel_type": "airbnb",
+        "created_at": "2026-10-28T18:11:00.000Z"
+      }
+    ],
+    "conversation_member": [
+      {
+        "id": "cmb-6f9989913285",
+        "conversation_id": "be5d2c5a-1e5b-41fc-acc8-6c0e6b1fb948",
+        "kind": "guest",
+        "staff_id": null,
+        "agent_id": null,
+        "role": null,
+        "answering": false,
+        "joined_at": "2026-10-28T18:11:00.000Z",
+        "left_at": null
+      },
+      {
+        "id": "cmb-c3bbe9a307f7",
+        "conversation_id": "be5d2c5a-1e5b-41fc-acc8-6c0e6b1fb948",
+        "kind": "staff",
+        "staff_id": "80204b2637f39f058f9823c3",
+        "agent_id": null,
+        "role": null,
+        "answering": false,
+        "joined_at": "2026-11-28T08:59:16.056Z",
+        "left_at": null
+      },
+      {
+        "id": "cmb-9301723dbeb9",
+        "conversation_id": "be5d2c5a-1e5b-41fc-acc8-6c0e6b1fb948",
+        "kind": "agent",
+        "staff_id": null,
+        "agent_id": "fixie",
+        "role": null,
+        "answering": false,
+        "joined_at": "2026-11-28T08:59:16.058Z",
+        "left_at": null
+      }
+    ],
+    "message": [
+      {
+        "id": "msg-c6ff1e579d87",
+        "conversation_id": "be5d2c5a-1e5b-41fc-acc8-6c0e6b1fb948",
+        "role": "guest",
+        "text": "Hallo, liest das hier jemand? Es ist gleich 10 Uhr und wir müssten dringend wissen, ob wir wegen der furchtbaren Nacht mit dem Rauchmelder bis 13 Uhr bleiben können.",
+        "audience": "everyone",
+        "private_to": null,
+        "sources": null,
+        "parts": null,
+        "attachments": null,
+        "author": null,
+        "kind": null,
+        "cause": null,
+        "round": "msg-c6ff1e579d87",
+        "round_at": "238",
+        "lang": null,
+        "text_en": null,
+        "guest_text": null,
+        "rule_line": false,
+        "as_written": false,
+        "filled_values": null,
+        "chip": null,
+        "sent_by": null,
+        "is_automation": false,
+        "external_id": null,
+        "communication_type": null,
+        "is_incoming": null,
+        "sent_via_channel_manager": null,
+        "attachment_notes": null,
+        "answers_message_id": null,
+        "created_at": "2026-11-28T08:58:29.073Z"
+      },
+      {
+        "id": "msg-116e705c2ca2",
+        "conversation_id": "be5d2c5a-1e5b-41fc-acc8-6c0e6b1fb948",
+        "role": "agent",
+        "text": "Fixie added Lena Hartmann: Markus urgently asks before 10:00 check-out if they can stay until 13:00 (next arrival 15:00) after the smoke detector beeped all night. Guest writes in German.",
+        "audience": "team",
+        "private_to": null,
+        "sources": null,
+        "parts": null,
+        "attachments": null,
+        "author": {
+          "id": "fixie",
+          "name": "Fixie"
+        },
+        "kind": null,
+        "cause": null,
+        "round": null,
+        "round_at": null,
+        "lang": null,
+        "text_en": null,
+        "guest_text": null,
+        "rule_line": false,
+        "as_written": false,
+        "filled_values": null,
+        "chip": null,
+        "sent_by": null,
+        "is_automation": false,
+        "external_id": null,
+        "communication_type": null,
+        "is_incoming": null,
+        "sent_via_channel_manager": null,
+        "attachment_notes": null,
+        "answers_message_id": null,
+        "created_at": "2026-11-28T08:59:16.058Z"
+      },
+      {
+        "id": "msg-9b2f23f91b80",
+        "conversation_id": "be5d2c5a-1e5b-41fc-acc8-6c0e6b1fb948",
+        "role": "agent",
+        "text": "Es tut mir sehr leid wegen der schlechten Nacht mit dem Rauchmelder. Da heute um 15:00 Uhr die nächsten Gäste anreisen, habe ich Lena aus unserem Team gebeten, den Reinigungsplan für einen Check-out bis 13:00 Uhr zu prüfen, und sie wird Ihnen hier antworten. Falls der Rauchmelder noch piept, können Sie ihn zum Abstellen aus der Deckenhalterung drehen und vor der Abreise wieder einsetzen, den notwendigen Austausch habe ich ebenfalls weitergegeben. Sollte ein späterer Check-out nicht möglich sein, gibt es im Haus keine Gepäckaufbewahrung, aber am Hauptbahnhof (Schließfächer und Gepäckaufbewahrung von 6 bis 22 Uhr), am Westbahnhof (Schließfächer) oder bei Gepäckservices nahe dem Naschmarkt können Sie Ihr Gepäck bis zur Zugfahrt unterstellen.",
+        "audience": "everyone",
+        "private_to": null,
+        "sources": null,
+        "parts": null,
+        "attachments": null,
+        "author": null,
+        "kind": null,
+        "cause": null,
+        "round": "msg-c6ff1e579d87",
+        "round_at": null,
+        "lang": "de",
+        "text_en": "I am very sorry about the bad night with the smoke detector. Since the next guests arrive today at 15:00, I have asked Lena from our team to check the cleaning schedule for a check-out by 13:00, and she will reply to you here. If the smoke detector is still beeping, you can twist it out of the ceiling mount to turn it off and put it back before departure; I have also forwarded the need for the necessary replacement. If a later check-out is not possible, there is no luggage storage in the building, but you can store your luggage until your train ride at the Hauptbahnhof (lockers and luggage storage from 6 to 22), at the Westbahnhof (lockers), or with luggage services near the Naschmarkt.",
+        "guest_text": null,
+        "rule_line": false,
+        "as_written": false,
+        "filled_values": null,
+        "chip": null,
+        "sent_by": null,
+        "is_automation": false,
+        "external_id": null,
+        "communication_type": null,
+        "is_incoming": null,
+        "sent_via_channel_manager": null,
+        "attachment_notes": null,
+        "answers_message_id": null,
+        "created_at": "2026-11-28T08:59:45.362Z"
+      },
+      {
+        "id": "msg-e48f268575fc",
+        "conversation_id": "be5d2c5a-1e5b-41fc-acc8-6c0e6b1fb948",
+        "role": "agent",
+        "text": "Markus asks for late check-out until 13:00 today (train at 14:30, next arrival 15:00 today) after the children's bedroom smoke detector beeped all night (likely 10-year end-of-life, needs replacement); urgent before 10:00 check-out. Guest writes in German.",
+        "audience": "team",
+        "private_to": null,
+        "sources": null,
+        "parts": null,
+        "attachments": null,
+        "author": {
+          "id": "fixie",
+          "name": "Fixie"
+        },
+        "kind": null,
+        "cause": null,
+        "round": null,
+        "round_at": null,
+        "lang": null,
+        "text_en": null,
+        "guest_text": null,
+        "rule_line": false,
+        "as_written": false,
+        "filled_values": null,
+        "chip": null,
+        "sent_by": null,
+        "is_automation": false,
+        "external_id": null,
+        "communication_type": null,
+        "is_incoming": null,
+        "sent_via_channel_manager": null,
+        "attachment_notes": null,
+        "answers_message_id": null,
+        "created_at": "2026-11-28T08:59:45.369Z"
+      }
+    ],
+    "guest_case": [
+      {
+        "id": "cas-d7539a5b006f",
+        "key": "C-331",
+        "conversation_id": "be5d2c5a-1e5b-41fc-acc8-6c0e6b1fb948",
+        "reservation_id": "rsv-20f03ee86992",
+        "unit_id": "unt-7c8c5824772c",
+        "origin": "guest",
+        "whole_building": false,
+        "kind": "problem",
+        "playbook_id": "early_checkin",
+        "playbook_revision": null,
+        "severity": "low",
+        "status": "escalated",
+        "summary": "Late check-out until 13:00",
+        "guest_status": "I've asked a colleague to check the cleaning schedule. I'll write here as soon as I know.",
+        "guest_status_as_written": false,
+        "guest_tried": false,
+        "guest_status_values": null,
+        "steps_handed_at": null,
+        "playbook_trace": {
+          "jobs": [
+            {
+              "team": "guest_communication",
+              "title": "Early check-in / late check-out request at Hofgarten Family 7",
+              "opened": true,
+              "whyNot": null,
+              "suggested": false,
+              "ticketKey": "SF-1474",
+              "templateId": "check_turnover"
+            },
+            {
+              "team": "cleaning",
+              "title": "Move cleaning at Hofgarten Family 7 earlier",
+              "opened": false,
+              "whyNot": "only when next guest arrives within 24h",
+              "suggested": false,
+              "ticketKey": null,
+              "templateId": "move_cleaning"
+            }
+          ],
+          "tips": [
+            "Same-day turnover → only possible if the cleaner can go there first; never promise before cleaning confirms.",
+            "Late check-out is easy when nobody arrives that day: confirm right away."
+          ],
+          "group": "checkin",
+          "title": "Early check-in or late check-out",
+          "stages": [
+            {
+              "at": "2026-11-28T08:58:53.719Z",
+              "key": "intake",
+              "kind": "intake",
+              "state": "done",
+              "title": "Fixie asks first",
+              "detail": "What time would you like? Would dropping your bags early be enough?"
+            },
+            {
+              "at": "2026-11-28T08:59:00.360Z",
+              "key": "handover",
+              "kind": "handover",
+              "state": "done",
+              "title": "Handed to a person",
+              "detail": "Always handled by a person"
+            },
+            {
+              "at": "2026-11-28T08:59:00.357Z",
+              "key": "check_turnover",
+              "kind": "ticket",
+              "state": "now",
+              "title": "Early check-in / late check-out request at Hofgarten Family 7",
+              "detail": "SF-1474 · open"
+            },
+            {
+              "at": null,
+              "key": "move_cleaning",
+              "kind": "follow_up",
+              "state": "todo",
+              "title": "Move cleaning at Hofgarten Family 7 earlier",
+              "detail": "not opened: only when next guest arrives within 24h"
+            },
+            {
+              "at": null,
+              "key": "confirm",
+              "kind": "confirm",
+              "state": "todo",
+              "title": "Fixed and confirmed",
+              "detail": "The guest is asked once the work is done."
+            }
+          ],
+          "recorded": true,
+          "revision": null,
+          "severity": {
+            "current": "low",
+            "default": "low",
+            "raisedBy": null
+          },
+          "matchedOn": [],
+          "startedAt": "2026-11-28T08:58:53.719Z",
+          "playbookId": "early_checkin"
+        },
+        "created_at": "2026-11-28T08:58:53.719Z",
+        "updated_at": "2026-11-28T08:59:16.067Z"
+      }
+    ],
+    "ticket": [
+      {
+        "id": "job-c3cde93231d4",
+        "key": "SF-1474",
+        "case_id": "cas-d7539a5b006f",
+        "title": "Early check-in / late check-out request at Hofgarten Family 7",
+        "description": "Check the previous and next stay and the cleaning slot; confirm or offer luggage drop.\n\nWhy:\n- always handled by a person",
+        "team": "guest_communication",
+        "assignee_id": null,
+        "scope": {
+          "kind": "reservation",
+          "unitId": "unt-7c8c5824772c",
+          "reservationId": "rsv-20f03ee86992"
+        },
+        "status": "todo",
+        "priority": "p3",
+        "due_at": "2026-11-28T10:59:00.357Z",
+        "sla_breached_at": null,
+        "eta": null,
+        "eta_missed_for": null,
+        "playbook_step": "check_turnover",
+        "guest_facing": true,
+        "cost_estimate_eur": null,
+        "owner_decision_id": null,
+        "handover_kind": null,
+        "job_id": null,
+        "department": "maintenance",
+        "scheduled_date": null,
+        "scheduled_time": null,
+        "finished_at": null,
+        "notes": null,
+        "assignees": [],
+        "reservation_id": null,
+        "created_by": {
+          "type": "agent",
+          "agentId": "concierge"
+        },
+        "created_at": "2026-11-28T08:59:00.357Z",
+        "updated_at": "2026-11-28T08:59:00.357Z",
+        "hold": null,
+        "held_from": null,
+        "visit_ended_at": null
+      },
+      {
+        "id": "job-bab9b5397a95",
+        "key": "SF-1475",
+        "case_id": "cas-d7539a5b006f",
+        "title": "Markus is waiting for an answer (LST-7308)",
+        "description": "Take over the chat and answer the guest yourself.\n\nWhy: Markus urgently asks before 10:00 check-out if they can stay until 13:00 (next arrival 15:00) after the smoke detector beeped all night.",
+        "team": "guest_communication",
+        "assignee_id": null,
+        "scope": {
+          "kind": "reservation",
+          "unitId": "unt-7c8c5824772c",
+          "reservationId": "rsv-20f03ee86992"
+        },
+        "status": "todo",
+        "priority": "p2",
+        "due_at": "2026-11-28T09:09:16.061Z",
+        "sla_breached_at": null,
+        "eta": null,
+        "eta_missed_for": null,
+        "playbook_step": "guest_asked_for_person",
+        "guest_facing": false,
+        "cost_estimate_eur": null,
+        "owner_decision_id": null,
+        "handover_kind": "needs_answer",
+        "job_id": null,
+        "department": "maintenance",
+        "scheduled_date": null,
+        "scheduled_time": null,
+        "finished_at": null,
+        "notes": null,
+        "assignees": [],
+        "reservation_id": null,
+        "created_by": {
+          "type": "agent",
+          "agentId": "concierge"
+        },
+        "created_at": "2026-11-28T08:59:16.061Z",
+        "updated_at": "2026-11-28T08:59:16.061Z",
+        "hold": null,
+        "held_from": null,
+        "visit_ended_at": null
+      }
+    ],
+    "decision": [],
+    "ticket_suggestion": [],
+    "domain_event": [
+      {
+        "id": "evt-aa5f4c8a0d54",
+        "type": "message.received",
+        "at": "2026-11-28T08:58:29.074Z",
+        "actor": {
+          "type": "guest"
+        },
+        "ticket_id": null,
+        "case_id": null,
+        "conversation_id": "be5d2c5a-1e5b-41fc-acc8-6c0e6b1fb948",
+        "payload": {
+          "at": "2026-11-28T08:58:29.074Z",
+          "id": "evt-aa5f4c8a0d54",
+          "role": "guest",
+          "type": "message.received",
+          "actor": {
+            "type": "guest"
+          },
+          "audience": "everyone",
+          "internal": false,
+          "messageId": "msg-c6ff1e579d87",
+          "conversationId": "be5d2c5a-1e5b-41fc-acc8-6c0e6b1fb948"
+        }
+      },
+      {
+        "id": "evt-28fdb352cd7a",
+        "type": "conversation.language_changed",
+        "at": "2026-11-28T08:58:29.075Z",
+        "actor": {
+          "type": "guest"
+        },
+        "ticket_id": null,
+        "case_id": null,
+        "conversation_id": "be5d2c5a-1e5b-41fc-acc8-6c0e6b1fb948",
+        "payload": {
+          "at": "2026-11-28T08:58:29.075Z",
+          "id": "evt-28fdb352cd7a",
+          "type": "conversation.language_changed",
+          "actor": {
+            "type": "guest"
+          },
+          "language": "de",
+          "conversationId": "be5d2c5a-1e5b-41fc-acc8-6c0e6b1fb948"
+        }
+      },
+      {
+        "id": "evt-acc8960f45b5",
+        "type": "case.opened",
+        "at": "2026-11-28T08:58:53.720Z",
+        "actor": {
+          "type": "agent",
+          "agentId": "concierge"
+        },
+        "ticket_id": null,
+        "case_id": "cas-d7539a5b006f",
+        "conversation_id": "be5d2c5a-1e5b-41fc-acc8-6c0e6b1fb948",
+        "payload": {
+          "at": "2026-11-28T08:58:53.720Z",
+          "id": "evt-acc8960f45b5",
+          "kind": "problem",
+          "type": "case.opened",
+          "actor": {
+            "type": "agent",
+            "agentId": "concierge"
+          },
+          "caseId": "cas-d7539a5b006f",
+          "playbookId": "early_checkin",
+          "conversationId": "be5d2c5a-1e5b-41fc-acc8-6c0e6b1fb948"
+        }
+      },
+      {
+        "id": "evt-4b854d847d67",
+        "type": "ticket.created",
+        "at": "2026-11-28T08:59:00.358Z",
+        "actor": {
+          "type": "agent",
+          "agentId": "concierge"
+        },
+        "ticket_id": "job-c3cde93231d4",
+        "case_id": "cas-d7539a5b006f",
+        "conversation_id": null,
+        "payload": {
+          "at": "2026-11-28T08:59:00.358Z",
+          "id": "evt-4b854d847d67",
+          "type": "ticket.created",
+          "actor": {
+            "type": "agent",
+            "agentId": "concierge"
+          },
+          "caseId": "cas-d7539a5b006f",
+          "ticketId": "job-c3cde93231d4"
+        }
+      },
+      {
+        "id": "evt-de3a1c458426",
+        "type": "case.status_changed",
+        "at": "2026-11-28T08:59:00.359Z",
+        "actor": {
+          "type": "agent",
+          "agentId": "concierge"
+        },
+        "ticket_id": null,
+        "case_id": "cas-d7539a5b006f",
+        "conversation_id": null,
+        "payload": {
+          "at": "2026-11-28T08:59:00.359Z",
+          "id": "evt-de3a1c458426",
+          "to": "escalated",
+          "from": "triage",
+          "type": "case.status_changed",
+          "actor": {
+            "type": "agent",
+            "agentId": "concierge"
+          },
+          "caseId": "cas-d7539a5b006f"
+        }
+      },
+      {
+        "id": "evt-0e9b5252ca06",
+        "type": "case.escalated",
+        "at": "2026-11-28T08:59:00.360Z",
+        "actor": {
+          "type": "agent",
+          "agentId": "concierge"
+        },
+        "ticket_id": null,
+        "case_id": "cas-d7539a5b006f",
+        "conversation_id": null,
+        "payload": {
+          "at": "2026-11-28T08:59:00.360Z",
+          "id": "evt-0e9b5252ca06",
+          "type": "case.escalated",
+          "actor": {
+            "type": "agent",
+            "agentId": "concierge"
+          },
+          "caseId": "cas-d7539a5b006f",
+          "opened": [
+            "SF-1474"
+          ],
+          "skipped": [
+            {
+              "reason": "only when next guest arrives within 24h",
+              "templateId": "move_cleaning"
+            }
+          ],
+          "revision": null,
+          "selfHelp": null,
+          "firedRules": [
+            "always handled by a person"
+          ],
+          "playbookId": "early_checkin"
+        }
+      },
+      {
+        "id": "evt-f6a106ee2d2f",
+        "type": "case.guest_status_set",
+        "at": "2026-11-28T08:59:00.363Z",
+        "actor": {
+          "type": "agent",
+          "agentId": "concierge"
+        },
+        "ticket_id": null,
+        "case_id": "cas-d7539a5b006f",
+        "conversation_id": null,
+        "payload": {
+          "at": "2026-11-28T08:59:00.363Z",
+          "id": "evt-f6a106ee2d2f",
+          "type": "case.guest_status_set",
+          "actor": {
+            "type": "agent",
+            "agentId": "concierge"
+          },
+          "caseId": "cas-d7539a5b006f",
+          "guestStatus": "I've asked a colleague to check the cleaning schedule. I'll write here as soon as I know."
+        }
+      },
+      {
+        "id": "evt-2b5ccf6e0239",
+        "type": "conversation.members_changed",
+        "at": "2026-11-28T08:59:16.057Z",
+        "actor": {
+          "type": "agent",
+          "agentId": "concierge"
+        },
+        "ticket_id": null,
+        "case_id": null,
+        "conversation_id": "be5d2c5a-1e5b-41fc-acc8-6c0e6b1fb948",
+        "payload": {
+          "at": "2026-11-28T08:59:16.057Z",
+          "id": "evt-2b5ccf6e0239",
+          "type": "conversation.members_changed",
+          "actor": {
+            "type": "agent",
+            "agentId": "concierge"
+          },
+          "joined": true,
+          "memberId": "80204b2637f39f058f9823c3",
+          "memberName": "Lena Hartmann",
+          "conversationId": "be5d2c5a-1e5b-41fc-acc8-6c0e6b1fb948"
+        }
+      },
+      {
+        "id": "evt-c94155370351",
+        "type": "conversation.members_changed",
+        "at": "2026-11-28T08:59:16.058Z",
+        "actor": {
+          "type": "agent",
+          "agentId": "concierge"
+        },
+        "ticket_id": null,
+        "case_id": null,
+        "conversation_id": "be5d2c5a-1e5b-41fc-acc8-6c0e6b1fb948",
+        "payload": {
+          "at": "2026-11-28T08:59:16.058Z",
+          "id": "evt-c94155370351",
+          "type": "conversation.members_changed",
+          "actor": {
+            "type": "agent",
+            "agentId": "concierge"
+          },
+          "joined": true,
+          "memberId": "fixie",
+          "memberName": "Fixie",
+          "conversationId": "be5d2c5a-1e5b-41fc-acc8-6c0e6b1fb948"
+        }
+      },
+      {
+        "id": "evt-c54c47a09257",
+        "type": "message.received",
+        "at": "2026-11-28T08:59:16.060Z",
+        "actor": {
+          "type": "agent",
+          "agentId": "concierge"
+        },
+        "ticket_id": null,
+        "case_id": null,
+        "conversation_id": "be5d2c5a-1e5b-41fc-acc8-6c0e6b1fb948",
+        "payload": {
+          "at": "2026-11-28T08:59:16.060Z",
+          "id": "evt-c54c47a09257",
+          "role": "agent",
+          "type": "message.received",
+          "actor": {
+            "type": "agent",
+            "agentId": "concierge"
+          },
+          "audience": "team",
+          "internal": true,
+          "messageId": "msg-116e705c2ca2",
+          "conversationId": "be5d2c5a-1e5b-41fc-acc8-6c0e6b1fb948"
+        }
+      },
+      {
+        "id": "evt-6b25a254d6c1",
+        "type": "ticket.created",
+        "at": "2026-11-28T08:59:16.062Z",
+        "actor": {
+          "type": "agent",
+          "agentId": "concierge"
+        },
+        "ticket_id": "job-bab9b5397a95",
+        "case_id": "cas-d7539a5b006f",
+        "conversation_id": null,
+        "payload": {
+          "at": "2026-11-28T08:59:16.062Z",
+          "id": "evt-6b25a254d6c1",
+          "type": "ticket.created",
+          "actor": {
+            "type": "agent",
+            "agentId": "concierge"
+          },
+          "caseId": "cas-d7539a5b006f",
+          "ticketId": "job-bab9b5397a95"
+        }
+      },
+      {
+        "id": "evt-0c1a3059c1de",
+        "type": "message.received",
+        "at": "2026-11-28T08:59:45.363Z",
+        "actor": {
+          "type": "agent",
+          "agentId": "concierge"
+        },
+        "ticket_id": null,
+        "case_id": null,
+        "conversation_id": "be5d2c5a-1e5b-41fc-acc8-6c0e6b1fb948",
+        "payload": {
+          "at": "2026-11-28T08:59:45.363Z",
+          "id": "evt-0c1a3059c1de",
+          "role": "agent",
+          "type": "message.received",
+          "actor": {
+            "type": "agent",
+            "agentId": "concierge"
+          },
+          "audience": "everyone",
+          "internal": false,
+          "messageId": "msg-9b2f23f91b80",
+          "conversationId": "be5d2c5a-1e5b-41fc-acc8-6c0e6b1fb948"
+        }
+      },
+      {
+        "id": "evt-7b8a91979a04",
+        "type": "message.received",
+        "at": "2026-11-28T08:59:45.369Z",
+        "actor": {
+          "type": "agent",
+          "agentId": "concierge"
+        },
+        "ticket_id": null,
+        "case_id": null,
+        "conversation_id": "be5d2c5a-1e5b-41fc-acc8-6c0e6b1fb948",
+        "payload": {
+          "at": "2026-11-28T08:59:45.369Z",
+          "id": "evt-7b8a91979a04",
+          "role": "agent",
+          "type": "message.received",
+          "actor": {
+            "type": "agent",
+            "agentId": "concierge"
+          },
+          "audience": "team",
+          "internal": true,
+          "messageId": "msg-e48f268575fc",
+          "conversationId": "be5d2c5a-1e5b-41fc-acc8-6c0e6b1fb948"
+        }
+      },
+      {
+        "id": "evt-96928babca13",
+        "type": "message.translated",
+        "at": "2026-11-28T09:00:00.000Z",
+        "actor": {
+          "type": "agent",
+          "agentId": "translator"
+        },
+        "ticket_id": null,
+        "case_id": null,
+        "conversation_id": "be5d2c5a-1e5b-41fc-acc8-6c0e6b1fb948",
+        "payload": {
+          "at": "2026-11-28T09:00:00.000Z",
+          "id": "evt-96928babca13",
+          "role": "agent",
+          "type": "message.translated",
+          "actor": {
+            "type": "agent",
+            "agentId": "translator"
+          },
+          "messageId": "msg-9b2f23f91b80",
+          "conversationId": "be5d2c5a-1e5b-41fc-acc8-6c0e6b1fb948"
+        }
+      }
+    ]
+  }
+}
