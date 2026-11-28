@@ -110,7 +110,7 @@ export async function startTake(name, { headless = true, micFile } = {}) {
     if (screencast) {
       // Device-pixel frames as fast as the page paints them (recordVideo and CDP screencasts only give CSS
       // pixels), each stamped with this machine's clock so screens recorded together share one timeline.
-      const framesDir = path.join(dir, "frames", id);
+      const framesDir = within(path.join(dir, "frames"), id);
       fs.mkdirSync(framesDir, { recursive: true });
       s.frames = [];
       s.cdp = await context.newCDPSession(page);
@@ -120,7 +120,7 @@ export async function startTake(name, { headless = true, micFile } = {}) {
           const at = Date.now();
           const shot = await s.cdp.send("Page.captureScreenshot", { format: "jpeg", quality: 90, optimizeForSpeed: true, clip }).catch(() => null);
           if (!shot) { await sleep(50); continue; }
-          const file = path.join(framesDir, `${String(s.frames.length).padStart(6, "0")}.jpg`);
+          const file = within(framesDir, `${String(s.frames.length).padStart(6, "0")}.jpg`);
           fs.writeFileSync(file, Buffer.from(shot.data, "base64"));
           s.frames.push({ file, at });
           const wait = 33 - (Date.now() - at);
@@ -215,7 +215,7 @@ export async function startTake(name, { headless = true, micFile } = {}) {
       await s.context.close();
       if (v) fs.renameSync(await v.path(), path.join(out, `${s.id}.webm`));
       if (s.frames?.length) encodeFrames(s.frames, t0, end, path.join(out, `${s.id}.mp4`));
-      if (s.frames) fs.rmSync(path.join(dir, "frames", s.id), { recursive: true, force: true });
+      if (s.frames) fs.rmSync(within(path.join(dir, "frames"), s.id), { recursive: true, force: true });
     }
     await browser.close();
     fs.rmSync(path.join(dir, "raw"), { recursive: true, force: true });
