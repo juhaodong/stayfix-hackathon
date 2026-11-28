@@ -273,7 +273,7 @@ it("10. with nobody on duty, says that the team was told and someone will answer
   await em.nativeUpdate(TeamMemberSchema, { team: "t_c" }, { onDuty: false });
   const { s, c } = await hotWater();
   const again = await s.workflow.escalate({ caseId: c.id, selfServeFailed: false, selfServeRounds: 0, guestRequestedHuman: true }, concierge);
-  expect(again.guestMessage).toBe("The team has been told, and someone will answer you here.");
+  expect(again.guestMessage).toBe("I've passed this to our team, and a colleague will answer you here.");
 });
 
 it("3. masks the guest's name in every field the owner sees, only that guest's, at Unicode word boundaries", async () => {
