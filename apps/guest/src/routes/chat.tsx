@@ -11,7 +11,6 @@ import { TalkButton, TalkLevel, TalkLine } from "@/components/hold-to-talk";
 import { CallButton, CallRecord, CallScreen, callsIn } from "@/components/call-screen";
 import { openCase, StatusStrip } from "@/components/case-status";
 import { FixieMark } from "@stayfix/ui/compound/brand";
-import { PersonAvatar } from "@stayfix/ui/compound/person-avatar";
 import { PinnedVisit, QuickReplies } from "@/components/visit";
 import { NobodyHere } from "@/components/nobody-here";
 import { OnTheWay } from "@/components/on-the-way";
@@ -309,7 +308,6 @@ function Chat({ session }: { session: GuestSession }) {
   return (
     <div className="flex h-full flex-col">
       <header className="flex items-center gap-3 border-b border-border px-4 py-2.5">
-        {answering ? <PersonAvatar name={answering} className="size-10" /> : <FixieMark className="size-10" />}
         <div className="min-w-0 flex-1">
           <h1 className="truncate text-base leading-tight font-semibold">
             {answering ? `${answering}${roles.get(answering) ? ` · ${t(`role.${roles.get(answering)}` as Key)}` : ""}` : t("fixie.name")}
@@ -352,7 +350,7 @@ function Chat({ session }: { session: GuestSession }) {
         {c.busy && (c.activity || c.waiting || !replyStarted) && <Thinking label={c.activity ? tActivity(c.activity) : t("thinking")} />}
         {/* The failed turn's apology, where it happened: before anything queued after it. */}
         {(c.error || (box.noAnswer && !c.busy)) && (
-          <Bubble from="agent" who={labelled("fixie") ? t("fixie") : undefined}>
+          <Bubble from="agent" who={labelled("fixie") ? t("fixie") : undefined} face={labelled("fixie") ? <FixieMark className="size-8" /> : undefined}>
             {t("apology")}
           </Bubble>
         )}
