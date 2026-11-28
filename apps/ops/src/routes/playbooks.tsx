@@ -6,7 +6,7 @@ import { useQuery } from "@tanstack/react-query";
 import { createFileRoute, Link, Outlet, useChildMatches } from "@tanstack/react-router";
 import { useState } from "react";
 
-import { buttonClass } from "@/components/shell/buttons";
+import { buttonClass, LINK } from "@/components/shell/buttons";
 import { playbooksQuery, proposalsQuery } from "@/lib/queries-docs";
 import { CatalogueTable } from "@/components/playbooks/catalogue-table";
 
@@ -45,27 +45,22 @@ function Playbooks() {
 
   const all = books.data?.rows ?? [];
   const rows = kind === "all" ? all : all.filter((r) => r.group === kind);
-  const waiting = (props.data ?? []).filter((p) => p.status === "pending").length;
+  const proposedNew = (props.data ?? []).filter((p) => p.status === "pending" && p.kind === "new" && (kind === "all" || (p.draft as { group?: unknown } | null)?.group === kind || (kind === "repair" && !(p.draft as { group?: unknown } | null)?.group)));
   return (
     <RefPage
       title="Playbooks"
       compact
       about="How Fixie and the teams handle each kind of guest request, from the first message to the end. Grouped by what the guest asks for."
       aside={
-        <span className="ml-auto flex items-center gap-2">
-          {waiting > 0 && (
-            <Link to="/playbooks/suggestions" className={cn(buttonClass("outlined", "sm"), "gap-2")}>
-              Suggestions
-              <span aria-label={`${waiting} waiting`} className="flex h-5 min-w-5 items-center justify-center rounded-full bg-primary px-1.5 text-xs font-semibold text-primary-foreground">
-                {waiting}
-              </span>
-            </Link>
-          )}
+        <span className="ml-auto flex items-center gap-3">
+          <Link to="/playbooks/suggestions" className={LINK}>
+            History
+          </Link>
           <KindMenu value={kind} onChange={setKind} />
         </span>
       }
     >
-      <CatalogueTable rows={rows} />
+      <CatalogueTable rows={rows} proposed={proposedNew} />
     </RefPage>
   );
 }
