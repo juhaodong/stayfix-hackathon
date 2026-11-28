@@ -1,6 +1,6 @@
 import type { CallServerMessage } from "@stayfix/contracts";
 import { describe, expect, it } from "vitest";
-import { CallHub, FILLER, GREETING, handoverLine, type Peer } from "../src/calls/call-hub.js";
+import { CALL_BACK, CallHub, FILLER, GREETING, handoverLine, type Peer } from "../src/calls/call-hub.js";
 import type { CallConcierge, RoundInput, RoundPiece } from "../src/calls/ports.js";
 import { MemoryTranscript } from "../src/calls/stub-ports.js";
 import { Phrases, Turns } from "../src/calls/turns.js";
@@ -219,13 +219,16 @@ describe("call hub", () => {
     expect(transcript.endedCalls).toHaveLength(1);
   });
 
-  it("ends when the colleague who took over drops, and the watcher is told no call is on", () => {
+  it("tells the guest someone calls back when the colleague who took over drops, ends, and the watcher is told no call is on", () => {
     const { hub, speech, guest } = setup();
     const lena = new TestPeer();
     const staff = hub.watch("conv-1", { speaker: "staff", id: "lena", name: "Lena" }, lena);
     staff.message({ type: "join" });
     speech.speaking()!.done();
     staff.close();
+    const line = speech.speaking()!;
+    expect(line.said).toEqual([CALL_BACK]);
+    line.done();
     expect(guest.lastCall()).toMatchObject({ state: "ended", endReason: "dropped" });
     const later = new TestPeer();
     hub.watch("conv-1", { speaker: "staff", id: "jonas", name: "Jonas" }, later);
