@@ -224,9 +224,8 @@ function Chat({ session }: { session: GuestSession }) {
   const submit = (text: string, chip?: GuestChip, reply?: string) => {
     const t = text.trim();
     if (!t && !photos.length) return;
-    // While Fixie answers (or earlier messages wait), the message waits its turn, out of the box
-    // (a visit's button then counts as the guest's words, which the api reads too).
-    if (c.busy || outbox.active(conv)) outbox.enqueue(conv, t, photos, chip);
+    // While Fixie answers (or earlier messages wait), the message waits its turn, out of the box.
+    if (c.busy || outbox.active(conv)) outbox.enqueue(conv, t, photos, chip, reply);
     else c.send(t, photos, chip, reply);
     // The guest's own message always goes to the bottom, wherever they were reading.
     threadBox.current?.toEnd();
@@ -341,7 +340,7 @@ function Chat({ session }: { session: GuestSession }) {
         <PinnedVisit
           visit={c.caseView.visit}
           words={{ title: t("visit.title"), change: t("visit.change"), mayUseKey: t("visit.mayUseKey"), youLetIn: t("visit.youLetIn") }}
-          onChange={c.busy ? undefined : () => submit(t("visit.askChange"), undefined, "change")}
+          onChange={c.busy || outbox.active(conv) ? undefined : () => submit(t("visit.askChange"), undefined, "change")}
         />
       )}
       {c.caseView?.onTheWay && <OnTheWay way={c.caseView.onTheWay} etaLocal={c.caseView.etaLocal} />}
