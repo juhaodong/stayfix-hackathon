@@ -7,7 +7,8 @@ import { calloutKey, calloutTitle } from "./work.js";
 import { type CaseFacts, type TicketFacts } from "../facts/types.js";
 import { HANDOVER_STEP } from "../../domain/case-workflow.service.js";
 
-export const firstName = (name: string) => name.split(" ")[0]!;
+export { firstName } from "../../domain/names.js";
+import { firstName } from "../../domain/names.js";
 export const OPEN_OR_DONE = (t: Pick<TicketFacts, "status">) => t.status !== "cancelled";
 /** The jobs a group talks about: not the "asked for a person" hand-over (the room itself answers it). */
 export const jobsOf = (f: Pick<CaseFacts, "tickets">) => f.tickets.filter((t) => t.playbookStep !== HANDOVER_STEP && OPEN_OR_DONE(t));
