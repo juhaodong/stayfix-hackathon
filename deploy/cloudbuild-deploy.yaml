@@ -1,0 +1,51 @@
+# Run by the Cloud Build trigger stayfix-api-main on every push to main that touches the api.
+substitutions:
+  _REGION: europe-west3
+  _IMAGE: stayfix-api
+
+tags: [stayfix-api-deploy]
+
+steps:
+  - id: wait-for-earlier-deploys
+    name: gcr.io/google.com/cloudsdktool/cloud-sdk:slim
+    entrypoint: bash
+    args:
+      - -c
+      - |
+        set -euo pipefail
+        mine=$$(gcloud builds describe "$BUILD_ID" --region "$LOCATION" --format 'value(createTime)')
+        while [ -n "$$(gcloud builds list --region "$LOCATION" --format 'value(id)' \
+            --filter "tags=stayfix-api-deploy AND (status=QUEUED OR status=WORKING) AND createTime<\"$$mine\"")" ]; do
+          echo "An earlier deploy is still running: waiting."
+          sleep 20
+        done
+
+  - id: build
+    name: gcr.io/cloud-builders/docker
+    args:
+      - build
+      - -f
+      - apps/api/Dockerfile
+      - --build-arg
+      - GIT_SHA=${SHORT_SHA}
+      - -t
+      - ${_REGION}-docker.pkg.dev/${PROJECT_ID}/stayfix/${_IMAGE}:${SHORT_SHA}
+      - .
+
+  - id: push
+    name: gcr.io/cloud-builders/docker
+    args: [push, "${_REGION}-docker.pkg.dev/${PROJECT_ID}/stayfix/${_IMAGE}:${SHORT_SHA}"]
+
+  - id: deploy
+    name: gcr.io/google.com/cloudsdktool/cloud-sdk:slim
+    entrypoint: bash
+    args: [deploy/gcp-deploy.sh, --no-build]
+    env:
+      - GCP_PROJECT=${PROJECT_ID}
+      - GCP_REGION=${_REGION}
+      - DEPLOY_SHA=${SHORT_SHA}
+
+options:
+  machineType: E2_HIGHCPU_8
+  logging: CLOUD_LOGGING_ONLY
+timeout: 3600s
