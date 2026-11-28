@@ -14,7 +14,14 @@ import { placeWindow, screenSize, tile } from "./windows.js";
 
 type Row = { result: RunResult; verdict: Verdict | null };
 
-const opts = parseOptions(process.argv.slice(2));
+const opts = (() => {
+  try {
+    return parseOptions(process.argv.slice(2));
+  } catch (err) {
+    console.error(err instanceof Error ? err.message : err);
+    process.exit(1);
+  }
+})();
 
 const VERDICT_COLORS: Record<Verdict["verdict"], string> = { pass: "#15803d", partial: "#b45309", fail: "#b91c1c", fallback: "#7f1d1d" };
 

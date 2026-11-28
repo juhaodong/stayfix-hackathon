@@ -33,7 +33,8 @@ pnpm simulate all --reset
 - `--size 800x500 --scale 2` is the recorded viewport; `--no-video`, `--no-grid` skip recording or
   the grid; `--driver api` runs without a browser.
 - `--headed` shows the browser windows, tiled on the screen. Never on by default.
-- `--api` / `--guest` point at other servers; `--help` lists everything.
+- `--api` / `--guest` point at other servers; an api not on this machine also needs `--remote`.
+  `--help` lists everything.
 
 Each run writes `apps/simulator/runs/<time>/`: per situation a transcript (`S01.md`), the raw run
 (`S01.json`), the verdict (`S01.judge.json`) and the recording (`S01.webm`); `summary.md` with the table
