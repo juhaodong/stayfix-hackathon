@@ -79,6 +79,8 @@ export const myLocationQuery = () => queryOptions({ queryKey: ["my-location", me
 
 const send = (method: string, body: unknown): RequestInit => ({ method, body: JSON.stringify(body) });
 
+export const newKey = () => (typeof crypto !== "undefined" && "randomUUID" in crypto ? crypto.randomUUID() : `${Date.now()}-${Math.random().toString(36).slice(2)}`);
+
 /** The console's commands, and the field app's own report. */
 export const commands = {
   take: (key: string) => api<JobView>(`/jobs/${enc(key)}/take`, send("POST", {})),
@@ -90,7 +92,9 @@ export const commands = {
   report: (p: { lat: number; lng: number; accuracy?: number }) => api<MyLocation>("/me/location", send("POST", p)),
   say: (caseId: string, text: string) => api(`/cases/${enc(caseId)}/messages`, send("POST", { text, audience: "everyone" })),
   note: (caseId: string, text: string) => api(`/cases/${enc(caseId)}/notes`, send("POST", { text })),
-  reportProblem: (key: string, report: Partial<FieldReport> & Pick<FieldReport, "problem">) => api<FieldReportResult>(`/jobs/${enc(key)}/report`, send("POST", report)),
+  /** `act`: one key per report, the same on every retry of it, so a report sent twice is filed once. */
+  reportProblem: (key: string, report: Partial<FieldReport> & Pick<FieldReport, "problem">, act: string) =>
+    api<FieldReportResult>(`/jobs/${enc(key)}/report`, { ...send("POST", report), headers: { "idempotency-key": act } }),
   showCode: (code: string, which: AccessSecret) => api<ApartmentCodeReveal>(`/apartments/${enc(code)}/access/codes/${which}/show`, send("POST", {})),
 };
 

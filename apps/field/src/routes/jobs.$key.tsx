@@ -8,7 +8,7 @@ import { useEffect, useState, type ReactNode } from "react";
 import { toast } from "sonner";
 
 import { Field, FOCUS_RING, JobStatus, Panel, PrimaryButton, QuietButton, quietLink, ROW, Section, Status } from "@/components/ui";
-import { ApiError, commands, failed, jobQuery, jobsQuery, photoUrl, placeQuery } from "@/lib/api";
+import { ApiError, commands, failed, jobQuery, jobsQuery, newKey, photoUrl, placeQuery } from "@/lib/api";
 import { nextStep, waitLine } from "@/lib/jobs";
 import { useLocationSharing } from "@/lib/location";
 import { isExternal, useMe } from "@/lib/session";
@@ -180,7 +180,8 @@ function Actions({ job }: { job: JobDetail }) {
           onCancel={close}
           onSend={(report) =>
             run(async () => {
-              const r = await commands.reportProblem(job.key, report);
+              const { act, ...body } = report;
+              const r = await commands.reportProblem(job.key, body, act);
               toast.success(r.opened ? "Sent to Property Management in a new case group." : "Sent to the case group.");
             })
           }
@@ -342,7 +343,8 @@ const asDataUrl = (file: File) =>
     r.readAsDataURL(file);
   });
 
-function ReportForm({ busy, canHold, onSend, onCancel }: { busy: boolean; canHold: boolean; onSend: (r: { problem: FieldProblem; text: string; photo?: string; blocks: boolean }) => void; onCancel: () => void }) {
+function ReportForm({ busy, canHold, onSend, onCancel }: { busy: boolean; canHold: boolean; onSend: (r: { problem: FieldProblem; text: string; photo?: string; blocks: boolean; act: string }) => void; onCancel: () => void }) {
+  const [act] = useState(newKey);
   const [problem, setProblem] = useState<FieldProblem | null>(null);
   const [text, setText] = useState("");
   const [photo, setPhoto] = useState<{ name: string; url: string } | null>(null);
@@ -396,7 +398,7 @@ function ReportForm({ busy, canHold, onSend, onCancel }: { busy: boolean; canHol
         </label>
       )}
       <div className="flex gap-2">
-        <PrimaryButton disabled={busy || !ok} onClick={() => problem && onSend({ problem, text: text.trim(), ...(photo ? { photo: photo.url } : {}), blocks })}>
+        <PrimaryButton disabled={busy || !ok} onClick={() => problem && onSend({ problem, text: text.trim(), ...(photo ? { photo: photo.url } : {}), blocks, act })}>
           Send
         </PrimaryButton>
         <QuietButton onClick={onCancel}>Cancel</QuietButton>

@@ -43,7 +43,7 @@ export class PeopleController {
   async day(@Param("id") id: string, @Query() query: unknown, @CurrentActor() actor: C.Actor) {
     const viewer = colleagueOr404(actor, id);
     if (viewer !== id && (await this.access.isExternal(viewer))) throw new NotFoundException(`No person ${id}`);
-    return this.people.day(id, parse(DayQuery, query).date, viewer);
+    return this.people.day(id, parse(DayQuery, query).date, viewer, await this.access.partnerOf(viewer));
   }
 }
 

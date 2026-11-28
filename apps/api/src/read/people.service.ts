@@ -90,7 +90,7 @@ export class PeopleService {
    * GET /people/:id/day?date=: their working hours and the visits of that day, the hours between them
    * free. The visits come from `jobVisits`.
    */
-  async day(id: string, date: string, viewer: string): Promise<C.PersonDay> {
+  async day(id: string, date: string, viewer: string, partner: Partner = null): Promise<C.PersonDay> {
     const em = this.em.fork();
     const teams = await loadTeams(em);
     const staff = await em.findOne(PersonSchema, { id });
@@ -100,7 +100,7 @@ export class PeopleService {
     const timeZone = shift?.timeZone ?? "Europe/Berlin";
     const from = shift?.from ?? "08:00";
     const to = shift && shift.to > shift.from ? shift.to : "18:00";
-    const visits = await jobVisits(em, id, date, timeZone, from);
+    const visits = await jobVisits(em, id, date, timeZone, from, partner);
     // The hours between visits, inside the working hours, are free.
     const free: C.DayBlock[] = [];
     let at = hm(from);
@@ -147,15 +147,17 @@ export class PeopleService {
 /**
  * A person's visits on a day are their open jobs on that local date, an hour each: scheduled on it
  * (`scheduledDate`, at `scheduledTime` or the start of their hours), else with a time (`eta`) on it.
- * Blocked jobs read "Nobody in". Only `PeopleService.day` calls it.
+ * Blocked jobs read "Nobody in". A partner's person sees only the jobs at their managers' apartments.
+ * Only `PeopleService.day` calls it.
  */
 const VISIT_MINUTES = 60;
-async function jobVisits(em: EntityManager, id: string, date: string, timeZone: string, dayStart: string): Promise<C.DayBlock[]> {
+async function jobVisits(em: EntityManager, id: string, date: string, timeZone: string, dayStart: string, partner: Partner): Promise<C.DayBlock[]> {
   const open = await em.find(TicketSchema, { assignee: id, status: { $nin: ["done", "cancelled"] }, $or: [{ scheduledDate: date }, { eta: { $ne: null } }] });
   const startOf = (t: (typeof open)[number]): Date | null =>
     t.scheduledDate ? (t.scheduledDate === date ? instant(date, hm(t.scheduledTime ?? dayStart), timeZone) : null) : t.eta && local(t.eta, timeZone).date === date ? t.eta : null;
-  const jobs = open.flatMap((t) => ((at) => (at ? [{ t, at }] : []))(startOf(t))).sort((a, b) => a.at.getTime() - b.at.getTime());
-  const units = new Map((await em.find(UnitSchema, { id: { $in: jobs.flatMap(({ t }) => scopeUnitIds(t.scope).slice(0, 1)) } }, { fields: ["id", "idReference", "profile"] })).map((u) => [u.id, u]));
+  const dated = open.flatMap((t) => ((at) => (at ? [{ t, at }] : []))(startOf(t))).sort((a, b) => a.at.getTime() - b.at.getTime());
+  const units = new Map((await em.find(UnitSchema, { id: { $in: dated.flatMap(({ t }) => scopeUnitIds(t.scope).slice(0, 1)) } }, { fields: ["id", "idReference", "profile", "manager"] })).map((u) => [u.id, u]));
+  const jobs = partner ? dated.filter(({ t }) => ((u) => !!u && partner.includes(u.manager.id))(units.get(scopeUnitIds(t.scope)[0] ?? ""))) : dated;
   const cases = jobs.flatMap(({ t }) => (t.case ? [t.case.id] : []));
   const guests = new Map((await em.find(CaseSchema, { id: { $in: cases } }, { fields: ["id", "reservation"] })).flatMap((c) => (c.reservation ? [[c.id, c.reservation.id] as const] : [])));
   const stays = new Map((await em.find(ReservationSchema, { id: { $in: [...guests.values()] } }, { fields: ["id", "guest"] })).map((r) => [r.id, r.guest.fullName.split(" ")[0] ?? null]));
