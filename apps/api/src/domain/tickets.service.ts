@@ -48,11 +48,15 @@ async function managerOfTicket(em: EntityManager, t: Pick<Ticket, "scope">): Pro
   return unit?.manager.id ?? null;
 }
 
-/** A building's job names apartments of that building; a stay's job names the stay's apartment. */
+/** A building's job names apartments of that building; a stay's job names the stay's apartment, now or before a move. */
 async function checkScope(em: EntityManager, scope: C.TicketScope): Promise<void> {
   if (scope.kind === "reservation") {
     const r = await em.findOne(ReservationSchema, scope.reservationId, { fields: ["unit"] });
-    if (!r || r.unit.id !== scope.unitId) throw new BadRequestException("A stay's job is in the stay's apartment.");
+    if (!r) throw new BadRequestException("A stay's job is in the stay's apartment.");
+    if (r.unit.id !== scope.unitId) {
+      const moves = await em.find(EventSchema, { type: "reservation.relocated", payload: { reservationId: scope.reservationId } }, { fields: ["payload"] });
+      if (!moves.some((e) => e.payload.type === "reservation.relocated" && e.payload.fromUnitId === scope.unitId)) throw new BadRequestException("A stay's job is in the stay's apartment.");
+    }
   }
   if (scope.kind === "building") {
     const ids = [...new Set(scope.unitIds)];
