@@ -155,7 +155,7 @@ function Actions({ job }: { job: JobDetail }) {
         {(job.status === "in_progress" || job.status === "acknowledged") && <QuietButton disabled={busy} onClick={() => setForm("hold")}>On hold</QuietButton>}
         {job.status === "in_progress" && !isExternal(who) && <QuietButton disabled={busy} onClick={() => setForm("estimate")}>Needs a cost OK</QuietButton>}
         {open && form !== "report" && <QuietButton disabled={busy} onClick={() => setForm("report")}>Report a problem</QuietButton>}
-        {form === null && (job.status === "in_progress" || job.status === "blocked") && (
+        {form === null && !job.visitEndedAt && (job.status === "in_progress" || job.status === "blocked") && (
           <QuietButton disabled={busy} onClick={() => run(() => commands.endVisit(job.key))}>
             Leave for now
           </QuietButton>

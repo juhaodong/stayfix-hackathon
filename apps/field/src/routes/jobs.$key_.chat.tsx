@@ -63,7 +63,9 @@ function Room({ caseId, guest, teamOnly }: { caseId: string; guest: string | nul
   return (
     <>
       <div role="log" aria-label="The group" className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto px-4 py-4">
-        {shown.length === 0 && messages && <p className="text-center text-sm text-muted-foreground">Nothing said in the group yet.</p>}
+        {shown.length === 0 && messages && (
+          <p className="text-center text-sm text-muted-foreground">{teamOnly && isExternal(who) ? "What you write here goes to the team; you don't see their notes here." : "Nothing said in the group yet."}</p>
+        )}
         {shown.map((m) => (
           <Bubble key={m.id} m={m} mine={m.author.id === who.id} />
         ))}
