@@ -9,6 +9,9 @@ import { useSyncExternalStore } from "react";
 export type UiLang = "en" | "de" | "fr" | "es" | "it";
 
 const en = {
+  "fixie.name": "Fixie",
+  "header.fixie": "Replies in seconds",
+  "header.answering": "Answering now",
   "kicker.stay": "Your stay",
   "trip.title": "Your trip",
   "access.kicker": "Access",
@@ -146,7 +149,6 @@ const en = {
   "presence.left": "{name} left the chat",
   "presence.back": "You're back with our assistant",
   "presence.asked": "We've asked {names} to join.",
-  "presence.answering": "{names} from StayFix is answering",
   "role.guest": "you",
   "role.assistant": "AI assistant",
   "role.support": "guest support",
@@ -213,6 +215,9 @@ export type Key = keyof typeof en;
 type Dict = Record<Key, string>;
 
 const de: Partial<Dict> = {
+  "fixie.name": "Fixie",
+  "header.fixie": "Antwortet in Sekunden",
+  "header.answering": "Antwortet gerade",
   "kicker.stay": "Ihr Aufenthalt",
   "trip.title": "Ihre Reise",
   "access.kicker": "Zugang",
@@ -347,7 +352,6 @@ const de: Partial<Dict> = {
   "starter.wifi": "Das WLAN funktioniert nicht",
   "starter.notClean": "Die Wohnung ist nicht sauber",
   "presence.joined": "{name} von StayFix ist dem Chat beigetreten",
-  "presence.answering": "{names} von StayFix antwortet",
   "presence.left": "{name} hat den Chat verlassen",
   "presence.back": "Sie schreiben wieder mit unserem Assistenten",
   "presence.asked": "Wir haben {names} gebeten, dazuzukommen.",
@@ -414,6 +418,9 @@ const de: Partial<Dict> = {
 };
 
 const fr: Partial<Dict> = {
+  "fixie.name": "Fixie",
+  "header.fixie": "Répond en quelques secondes",
+  "header.answering": "Répond maintenant",
   "hero.floor": "Étage {n}",
   "hero.guests": "{n} voyageurs",
   "hero.guest": "1 voyageur",
@@ -479,7 +486,6 @@ const fr: Partial<Dict> = {
   "starter.wifi": "Le Wi-Fi ne marche pas",
   "starter.notClean": "Le logement n'est pas propre",
   "presence.joined": "{name} de StayFix a rejoint la conversation",
-  "presence.answering": "{names} de StayFix vous répond",
   "presence.left": "{name} a quitté la conversation",
   "presence.back": "Vous êtes de nouveau avec notre assistant",
   "presence.asked": "Nous avons demandé à {names} de vous rejoindre.",
@@ -546,6 +552,9 @@ const fr: Partial<Dict> = {
 };
 
 const es: Partial<Dict> = {
+  "fixie.name": "Fixie",
+  "header.fixie": "Responde en segundos",
+  "header.answering": "Respondiendo ahora",
   "kicker.stay": "Su estancia",
   "trip.title": "Su viaje",
   "access.kicker": "Acceso",
@@ -680,7 +689,6 @@ const es: Partial<Dict> = {
   "starter.wifi": "El wifi no funciona",
   "starter.notClean": "El apartamento no está limpio",
   "presence.joined": "{name} de StayFix se ha unido al chat",
-  "presence.answering": "{names} de StayFix le responde",
   "presence.left": "{name} ha salido del chat",
   "presence.back": "Vuelve a hablar con nuestro asistente",
   "presence.asked": "Hemos pedido a {names} que se una.",
@@ -747,6 +755,9 @@ const es: Partial<Dict> = {
 };
 
 const it: Partial<Dict> = {
+  "fixie.name": "Fixie",
+  "header.fixie": "Risponde in pochi secondi",
+  "header.answering": "Sta rispondendo",
   "hero.floor": "Piano {n}",
   "hero.guests": "{n} ospiti",
   "hero.guest": "1 ospite",
@@ -812,7 +823,6 @@ const it: Partial<Dict> = {
   "starter.wifi": "Il Wi-Fi non funziona",
   "starter.notClean": "L'appartamento non è pulito",
   "presence.joined": "{name} di StayFix è ora nella chat",
-  "presence.answering": "{names} di StayFix le risponde",
   "presence.left": "{name} ha lasciato la chat",
   "presence.back": "Sta di nuovo scrivendo con il nostro assistente",
   "presence.asked": "Abbiamo chiesto a {names} di unirsi.",
