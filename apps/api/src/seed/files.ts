@@ -6,12 +6,14 @@ import { allSecrets } from "../domain/access-codes.js";
 import { fixieMayUseByDefault, pageCountOf, pagesOf, scrubCodes, subtitleOf } from "../domain/apartment-files.js";
 import { ApartmentFileSchema, AttachmentSchema, FileChunkSchema } from "../entities/index.js";
 import { fakePdf } from "./fake-pdf.js";
+import { readApartmentFiles } from "./pack.js";
 
 /**
  * The seed's apartment files: Lindenhof Loft 31's boiler manual (its page 12 is the water pressure, page 13
  * the status codes with F.28), house rules, check-in instructions, a floor plan, photos and the management
- * contract, and the Kanalblick Loft's washing machine instructions. Invented: the pack has no files.
- * Rebuilt by every seed and demo reset.
+ * contract, and the Kanalblick Loft's washing machine instructions; and every apartment's own sheets from
+ * `data/stayfix/apartment_files.json`, each a PDF. Invented: the pack has no files. Rebuilt by every seed
+ * and demo reset.
  */
 
 const VAILLANT_PAGES: string[][] = [
@@ -111,6 +113,7 @@ export function seedFiles(): SeedFile[] {
     { id: "afl-a80ad1790005", unitId: loft, kind: "photos", title: "Photos of the apartment", applianceKind: null, mediaType: "image/png", data: png(48, 32, 160) },
     { id: "afl-a80ad1790006", unitId: loft, kind: "contract", title: "Management contract", applianceKind: null, mediaType: "application/pdf", data: fakePdf("Management contract", CONTRACT_PAGES) },
     { id: "afl-01c572fe0001", unitId: kanal, kind: "manual", title: "Bosch washing machine · instructions", applianceKind: "washing_machine", mediaType: "application/pdf", data: fakePdf("Bosch Serie 6 - instructions for use", BOSCH_PAGES) },
+    ...readApartmentFiles().map((f) => ({ id: f.id, unitId: f.unitId, kind: f.kind, title: f.title, applianceKind: f.applianceKind, mediaType: "application/pdf", data: fakePdf(f.title, f.pages), fixieMayUse: true })),
   ];
 }
 

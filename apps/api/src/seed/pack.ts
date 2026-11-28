@@ -2,6 +2,8 @@ import { readFileSync } from "node:fs";
 import { z } from "zod";
 import { localInstant } from "../domain/stays.js";
 import {
+  ApartmentFileKind,
+  ApplianceKind,
   CityRecord,
   Equipment,
   EmailRecord,
@@ -41,6 +43,7 @@ const DATA_FILES = [
   "stayfix/floor_plans.json",
   "stayfix/vacant_units.json",
   "stayfix/appliances.json",
+  "stayfix/apartment_files.json",
 ] as const;
 type DataFile = (typeof DATA_FILES)[number];
 
@@ -124,6 +127,22 @@ export function readPack() {
 export type Pack = ReturnType<typeof readPack>;
 
 /** The floor plans drawn on our platform: the pack's apartments' and the demo apartments'. */
+const ApartmentFilesJson = z.object({
+  files: z.array(
+    z.object({
+      id: z.string(),
+      unitId: z.string(),
+      kind: ApartmentFileKind,
+      title: z.string(),
+      applianceKind: ApplianceKind.nullable(),
+      pages: z.array(z.array(z.string())),
+    }),
+  ),
+});
+
+/** Every apartment's files written by our team (guides to its appliances, house rules, check-in, Wi-Fi, the building, emergencies), as pages of lines. */
+export const readApartmentFiles = () => ApartmentFilesJson.parse(file("stayfix/apartment_files.json")).files;
+
 export const readFloorPlans = (): unknown[] => [...(file("stayfix/floor_plans.json") as unknown[]), ...readVacant().floorPlans];
 
 const SituationJson = z.object({ id: z.string(), title: z.string(), whatIsGoingOn: z.string(), refs: z.object({ reservationResourceIds: z.array(z.string()).optional() }).passthrough() }).passthrough();

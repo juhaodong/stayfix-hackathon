@@ -24,7 +24,8 @@ whole weeks so the snapshot falls in the current week.
 | File | What |
 |---|---|
 | `stayfix/overlay.json` | Each team's kind, display name, city, lead and person on duty; structured shifts; owners' approval limits and contract terms; building names and districts; keybox codes the pack names only in messages; demo positions of people who share their location |
-| `stayfix/floor_plans.json` | Floor plans drawn on our platform (Lindenhof Loft 31 and the Lindenhof courtyard) |
+| `stayfix/floor_plans.json` | Floor plans drawn on our platform: every pack apartment and the Lindenhof courtyard |
+| `stayfix/apartment_files.json` | Every apartment's files written by our team, as pages of lines the seed turns into PDFs: a short guide to each appliance with usage notes, house rules, a check-in guide, a Wi-Fi card, the building and waste sheet, an emergency sheet. No code in any of them |
 | `stayfix/vacant_units.json` | Eight demo apartments (Lindenhof and Kanalblick) kept free for the demo's new guests: units like the pack's with equipment and how to use it, their smart locks, a key box code, floor plans. No stays and no cleaning plan |
 | `stayfix/appliances.json` | The pack's appliances with a model and how to use them (programmes, child locks, what a blinking light means), by equipment id, and the appliances a flat has that the pack does not list (hob, oven, TV, kettle) |
 | `stayfix/replays/*.json` | Frozen situations: the rows a recorded run left (`situation`, `snapshot`, `refs.reservationResourceId`, `rows` by table), imported on request (the Board's "Import demo data", `POST /demo/replays`), ending just before now on the stays' own days |
