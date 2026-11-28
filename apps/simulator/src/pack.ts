@@ -48,6 +48,8 @@ export type Pack = {
   howWeWork: string;
   /** The pack's "now" (`_meta.json#snapshotAt`): what the team sees at 10:00. */
   snapshotAt: string;
+  /** The pack's IANA zone (`_meta.json#timezone`). */
+  timezone: string;
 };
 
 /** The pack's files: `data/` once the seed is the pack's, else a cached download of the public repo. */
@@ -79,12 +81,14 @@ export async function loadPack(): Promise<Pack> {
     file("HOW_WE_WORK.md", "HOW_WE_WORK.md").catch(() => ""),
     file("_meta.json", "data/_meta.json"),
   ]);
+  const { snapshotAt, timezone } = JSON.parse(meta) as { snapshotAt: string; timezone: string };
   return {
     situations: list<Situation>(situations),
     reservations: isPackReservations(reservations) ? list<PackReservation>(reservations) : [],
     conversations: list<PackConversation>(conversations),
     howWeWork,
-    snapshotAt: (JSON.parse(meta) as { snapshotAt: string }).snapshotAt,
+    snapshotAt,
+    timezone,
   };
 }
 

@@ -37,7 +37,7 @@ async function freezeRun(s: Situation, result: RunResult, verdict: Verdict | nul
   const res = reservationOf(pack, s);
   if (result.error || !res?.arrivalDate) return void console.warn(`${s.id}: not frozen (${result.error ?? "no pack booking"})`);
   if (verdict?.verdict === "fallback") return void console.warn(`${s.id}: not frozen, Fixie fell back to the rules in this run`);
-  const file = await freeze({ situation: s.id, reservationId: res.resourceId, packArrivalDate: res.arrivalDate, snapshot: pack.snapshotAt, since: new Date(result.startedAt), until: new Date() });
+  const file = await freeze({ situation: s.id, reservationId: res.resourceId, packArrivalDate: res.arrivalDate, snapshot: pack.snapshotAt, timezone: pack.timezone, since: new Date(result.startedAt), until: new Date() });
   console.log(`${s.id}: frozen to ${file}`);
 }
 

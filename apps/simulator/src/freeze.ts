@@ -51,13 +51,28 @@ function shifter(since: Date, until: Date, snapshot: Date, seedShiftMs: number):
   return move;
 }
 
-/** The newest time any exported row holds at or after `since`: the run's real end, without judging or reporting after it. */
+/** Columns that hold when a row was written; not deadlines or expected times (`due_at`, `eta`, `sla_breached_at`). */
+const WRITE_COLUMNS = new Set(["created_at", "updated_at", "at", "asked_at", "decided_at", "reminded_at", "resolved_at", "joined_at", "left_at", "steps_handed_at"]);
+
+/** The newest write time any exported row holds at or after `since`: the run's real end, without judging or reporting after it. */
 function latestWrite(rows: Record<Table, Row[]>, since: Date): Date | null {
   let latest = 0;
   for (const t of TABLES)
     for (const r of rows[t])
-      for (const v of Object.values(r)) if (v instanceof Date && v.getTime() >= since.getTime() && v.getTime() <= Date.now()) latest = Math.max(latest, v.getTime());
+      for (const [k, v] of Object.entries(r)) if (WRITE_COLUMNS.has(k) && v instanceof Date && v.getTime() >= since.getTime() && v.getTime() <= Date.now()) latest = Math.max(latest, v.getTime());
   return latest ? new Date(latest) : null;
+}
+
+/** `iso` moved by `shiftMs` (whole days) on `timeZone`'s wall clock, as the seed moves the pack's times. */
+function onWallClock(iso: string, shiftMs: number, timeZone: string): Date {
+  const fmt = new Intl.DateTimeFormat("en-CA", { timeZone, year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", second: "2-digit", hourCycle: "h23" });
+  const wall = (d: Date) => {
+    const p = Object.fromEntries(fmt.formatToParts(d).map((x) => [x.type, Number(x.value)]));
+    return Date.UTC(p.year!, p.month! - 1, p.day!, p.hour!, p.minute!, p.second!);
+  };
+  const d = new Date(iso);
+  const guess = wall(d) + shiftMs;
+  return new Date(guess - (wall(new Date(guess)) - guess) + d.getUTCMilliseconds());
 }
 
 /** A time, a date, a day label ("Mon 30 Nov") or an amount with its currency: what the api fills in besides names and codes. */
@@ -77,7 +92,7 @@ function filledSecrets(messages: Row[], open: ReadonlySet<string>): string[] {
   });
 }
 
-export async function freeze(args: { situation: string; reservationId: string; packArrivalDate: string; snapshot: string; since: Date; until: Date }): Promise<string> {
+export async function freeze(args: { situation: string; reservationId: string; packArrivalDate: string; snapshot: string; timezone: string; since: Date; until: Date }): Promise<string> {
   const client = new pg.Client({ connectionString: databaseUrl() });
   await client.connect();
   try {
@@ -102,7 +117,7 @@ export async function freeze(args: { situation: string; reservationId: string; p
     const [stay] = await q("select arrival_date from reservation where id = $1", [args.reservationId]);
     if (!stay) throw new Error(`reservation ${args.reservationId} is not in the database`);
     const seedShiftMs = Date.parse(`${stay.arrival_date as string}T00:00:00Z`) - Date.parse(`${args.packArrivalDate}T00:00:00Z`);
-    const seededSnapshot = new Date(Date.parse(args.snapshot) + seedShiftMs);
+    const seededSnapshot = onWallClock(args.snapshot, seedShiftMs, args.timezone);
     const since = args.since < seededSnapshot ? args.since : seededSnapshot;
     const until = latestWrite(rows, since) ?? args.until;
     const move = shifter(since, until, new Date(args.snapshot), seedShiftMs);
