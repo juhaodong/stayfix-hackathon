@@ -351,7 +351,8 @@ function ReportForm({ busy, canHold, onSend, onCancel }: { busy: boolean; canHol
   const [blocks, setBlocks] = useState(false);
   const [photoError, setPhotoError] = useState<string | null>(null);
   // One key per report as written: a changed report after an unconfirmed send is a new one.
-  useEffect(() => setAct(newKey()), [problem, text, photo, blocks]);
+  const said = text.trim();
+  useEffect(() => setAct(newKey()), [problem, said, photo?.url, blocks]);
   const ok = !!problem && (problem !== "other" || !!text.trim());
   const pick = async (file: File | undefined) => {
     setPhotoError(null);
