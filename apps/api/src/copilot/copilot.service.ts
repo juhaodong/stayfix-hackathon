@@ -1,4 +1,5 @@
 import { createHash } from "node:crypto";
+import { turnOptions } from "../agents/turn-options.js";
 import { firstName } from "../domain/names.js";
 import { languageNameOf } from "@stayfix/agents";
 import { Injectable, Logger, NotFoundException } from "@nestjs/common";
@@ -99,6 +100,7 @@ export class CopilotService {
       try {
         const out = await this.agents.mastra.getAgent("copilot").generate([{ role: "user", content }], {
           structuredOutput: { schema: Refinement },
+          ...turnOptions(),
           requestContext: conversationContext({ conversationId, reservationId: detail.view.guest.reservationId }),
           abortSignal: AbortSignal.timeout(20_000),
         });
