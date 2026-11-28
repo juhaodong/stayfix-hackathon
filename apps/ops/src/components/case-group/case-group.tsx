@@ -171,7 +171,7 @@ function useDrawer(wide: boolean) {
 }
 
 /** An open refund that waits for this person's OK. */
-const waitsForMe = (r: PanelCase["refunds"][number]) => r.status === "open" && (r.decider !== "lead" || r.waitingFor.some((l) => l.id === ME.id));
+const waitsForMe = (r: PanelCase["refunds"][number]) => r.status === "open" && (r.decide ? r.decide.you : r.decider !== "lead" || r.waitingFor.some((l) => l.id === ME.id));
 
 function GroupView({ d, caseId, staleSince, onClose, sharing }: { d: PanelCase; caseId: string; staleSince: number | null; onClose?: () => void; sharing: boolean }) {
   const root = useRef<HTMLDivElement>(null);
@@ -459,6 +459,8 @@ function pinnedPrimary(d: PanelCase): boolean {
   if (myJobOf(d)) return true;
   const need = d.card.needsYou?.reason;
   const forViewer = d.card.next !== "other" && d.card.next !== "none";
+  const asksRefund = d.fix.callouts.some((c) => c.kind === "refund_request");
+  if (forViewer && asksRefund && (need === "refund" || need === "guest_waiting")) return d.refunds.some(waitsForMe) || !d.refunds.some((r) => r.status === "open");
   if (forViewer && need === "refund") return d.refunds.some(waitsForMe);
   const lead = d.fix.lead ? d.fix.callouts.find((c) => calloutKey(c) === d.fix.lead) : undefined;
   // The guest's words after "is it fixed?" are the decision itself: pinned with its buttons.
@@ -469,6 +471,7 @@ function pinnedPrimary(d: PanelCase): boolean {
 
 function Pinned({ d, onOpenWork }: { d: PanelCase; onOpenWork: () => void }) {
   const lead = d.fix.lead ? d.fix.callouts.find((c) => calloutKey(c) === d.fix.lead) : undefined;
+  const refundAsk = d.fix.callouts.find((c) => c.kind === "refund_request");
   const mine = myJobOf(d);
   const closed = isClosed(d);
   const { canReopen, reopen, reopening } = useReopen(d);
@@ -483,6 +486,8 @@ function Pinned({ d, onOpenWork }: { d: PanelCase; onOpenWork: () => void }) {
   // What the guest wrote after "is it fixed?" waits for this decision, not for a reply: "It is
   // not fixed" / "It is fixed" are pinned even while the board shows the case as a guest waiting.
   else if (lead?.kind === "guest_answered") card = <Callout key={calloutKey(lead)} c={lead} d={d} primary />;
+  // A refund that waits for the viewer is decided where it stands: propose, approve, another amount or decline.
+  else if (forViewer && (need === "refund" || need === "guest_waiting") && refundAsk) card = <Callout key={calloutKey(refundAsk)} c={refundAsk} d={d} primary />;
   else if (forViewer && (need === "guest_waiting" || need === "refund")) card = <Need d={d} />;
   else if (lead && lead.kind !== "nothing_needed" && lead.kind !== "suggestion") card = <Callout key={calloutKey(lead)} c={lead} d={d} primary />;
   else if (forViewer && need) card = <Need d={d} />;
