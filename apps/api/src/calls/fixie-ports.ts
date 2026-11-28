@@ -125,11 +125,13 @@ export class FixieCallConcierge implements CallConcierge {
    * The rules' own lines for this turn (a danger's safety text and who answers): written for the
    * chat, so they join the call and the voice says each of them.
    */
-  private async ruleLines(call: RoundInput["call"], since: Date, taken: { dropped: boolean; stored: string[] }): Promise<string[]> {
+  private async ruleLines(call: RoundInput["call"], guestMessageId: string | null, taken: { dropped: boolean; stored: string[] }): Promise<string[]> {
+    if (!guestMessageId) return [];
     const em = this.em.fork();
+    // The danger check stamps its own lines with the round of the guest message it took.
     const lines = await em.find(
       MessageSchema,
-      { conversation: call.conversationId, audience: "everyone", role: { $ne: "guest" }, callId: null, createdAt: { $gte: since } },
+      { conversation: call.conversationId, audience: "everyone", role: { $ne: "guest" }, callId: null, round: guestMessageId },
       { orderBy: { seq: "asc" } },
     );
     // Only a turn the danger check took: its reply was dropped, or what it streamed is a rule's line.
@@ -141,7 +143,7 @@ export class FixieCallConcierge implements CallConcierge {
   async *round({ call, utterance }: RoundInput, signal: AbortSignal): AsyncIterable<RoundPiece> {
     const reader = this.chat.turn(call.conversationId, utterance.text, [], undefined, { callId: call.id }).getReader();
     await this.loadSecrets();
-    const since = new Date(Date.parse(utterance.startedAt) - 1000);
+    let guestMessageId: string | null = null;
     let handedOver = false;
     let spoke = false;
     let dropped = false;
@@ -155,6 +157,7 @@ export class FixieCallConcierge implements CallConcierge {
           yield { text: value.delta };
         } else if (value.type === "text-end") yield { text: " " };
         else if (value.type === "data-activity") yield { busy: (value.data as { label: string }).label };
+        else if (value.type === "data-guest-stored") guestMessageId = (value.data as { messageId: string }).messageId;
         else if (value.type === "data-drop-reply") dropped = true;
         else if (value.type === "data-agent-stored") stored.push((value.data as { messageId: string }).messageId);
         else if (value.type === "data-handoff" && !handedOver) {
@@ -168,7 +171,7 @@ export class FixieCallConcierge implements CallConcierge {
       }
       if (signal.aborted) return;
       // A danger's rule lines replace the reply (or only the first was streamed): every one is said.
-      const rules = await this.ruleLines(call, since, { dropped, stored });
+      const rules = await this.ruleLines(call, guestMessageId, { dropped, stored });
       if (dropped || !spoke) for (const line of rules) yield { text: ` ${line} ` };
       else for (const line of rules.slice(1)) yield { text: ` ${line} ` };
     } finally {
