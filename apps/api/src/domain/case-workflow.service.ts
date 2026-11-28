@@ -6,7 +6,8 @@ import { moneyUndecided } from "./refund-ask.js";
 import { approvalOf } from "./decisions.js";
 import { MESSAGE_ORDER, MESSAGE_ORDER_NEWEST } from "./message-order.js";
 import { EntityManager } from "@mikro-orm/postgresql";
-import { BadRequestException, Injectable, Logger, NotFoundException } from "@nestjs/common";
+import { BadRequestException, Injectable, Logger, NotFoundException, Optional } from "@nestjs/common";
+import { ModuleRef } from "@nestjs/core";
 import type * as C from "@stayfix/contracts";
 import { FIXIE_MEMBER, OPEN_TICKET_STATUSES } from "@stayfix/contracts";
 import { answerOf, clearLanguageOf, guestLanguage, languageName, languageOf, newFactsOnly, shortTitle } from "@stayfix/agents";
@@ -312,6 +313,7 @@ export class CaseWorkflowService {
     private readonly cases: CasesService,
     private readonly tickets: TicketsService,
     private readonly conversations: ConversationsService,
+    @Optional() private readonly moduleRef?: ModuleRef,
   ) {}
 
   /** Full context for staff and staff-side agents. */
@@ -404,7 +406,7 @@ export class CaseWorkflowService {
    * on the guest's word unless it was asked: any other attempt changes nothing, says so in a
    * result the model reads (`refused`), and a team-only note says what the guest wrote.
    */
-  async confirmByGuest(conversationId: string, actor: C.Actor): Promise<C.GuestCaseView & { refused?: string }> {
+  async confirmByGuest(conversationId: string, actor: C.Actor): Promise<C.GuestCaseView & { refused?: string; done?: string }> {
     const em = this.em.fork();
     const asked = await this.askedFixedCaseOf(conversationId, em);
     const open = await em.find(CaseSchema, { conversation: conversationId, status: { $nin: ["resolved", "closed"] }, ...PROBLEM_CASES }, { orderBy: { createdAt: "desc" }, populate: CASE_POPULATE });
@@ -453,6 +455,8 @@ export class CaseWorkflowService {
       if (view.stage !== "confirm" && !selfServe) {
         const said = (await this.lastGuestText(conversationId)) ?? "";
         const first = target.reservation?.guest.fullName.split(" ")[0] ?? "The guest";
+        const settled = await this.settleOnGuestWord(target.id, first, said, actor);
+        if (settled) return { ...(await this.guestCaseView(target.id)), ...settled };
         await this.bus.run(async (uow) =>
           this.fixieNote(await uow.em.findOneOrFail(CaseSchema, target.id, { populate: CASE_POPULATE }), `${first} says it works now: “${said.trim().slice(0, 200)}”. The job is still open: check and close it.`, actor, uow),
         );
@@ -465,6 +469,53 @@ export class CaseWorkflowService {
     }
     await this.resolve({ caseId: target.id, guestConfirmed: true }, actor);
     return this.guestCaseView(target.id);
+  }
+
+  /**
+   * The guest says it works again while the case still has work open. Only the case's own repair for
+   * the symptom is cancelled on their word, and only while nobody has taken it: the playbook's first
+   * job of a team, for this flat or stay, not due before the next arrival, carrying no insurance
+   * notice, not a sub-job. Everything else (a building's repair, a lock change, a check before the next
+   * guest, work someone has taken) stays open: the room asks whether it is still needed and Fixie
+   * suggests cancelling it. With nothing left open the case is resolved and `done` tells Fixie what to
+   * say. Null when the case has no work of a team (the old path decides).
+   */
+  private async settleOnGuestWord(caseId: string, first: string, said: string, actor: C.Actor): Promise<{ done: string } | { refused: string } | null> {
+    const em = this.em.fork();
+    const c = await em.findOneOrFail(CaseSchema, caseId, { populate: CASE_POPULATE });
+    const work = (await em.find(TicketSchema, { case: caseId, status: { $nin: ["done", "cancelled"] } })).filter((t) => t.playbookStep !== HANDOVER_STEP && t.team !== "guest_communication");
+    if (!work.length) return null;
+    const own = (c.playbookId ? playbookFor(c.playbookId) : undefined)?.tickets.find((t) => t.team !== "guest_communication");
+    const ownRepair = (t: Ticket) =>
+      !!own && t.playbookStep === own.id && own.scope !== "building" && !own.dueBeforeNextArrivalMinutes && !own.insuranceNotice && t.scope.kind !== "building" && !t.parentId && !t.assignee;
+    const cancel = work.filter(ownRepair);
+    const ask = work.filter((t) => !ownRepair(t));
+    if (cancel.length)
+      await this.bus.run(async (uow) => {
+        for (const t of cancel) await this.tickets.changeStatus(t.id, { to: "cancelled", reason: `${first} reports it is fixed` }, actor, uow);
+      });
+    if (!ask.length) {
+      await this.resolve({ caseId, guestConfirmed: true }, actor);
+      return { done: "The case is closed and the visit nobody had taken yet is cancelled. Be glad with the guest, say the visit is cancelled and they can write here if it stops working again." };
+    }
+    const takers = [...new Set(ask.flatMap((t) => (t.assignee ? [t.assignee.name.split(" ")[0]] : [])))];
+    await this.bus.run(async (uow) => {
+      await this.conversations.post(
+        c.conversation.id,
+        { role: "agent", text: `${takers.length ? `${takers.join(" and ")}: ` : ""}${first} says it works now (“${said.trim().slice(0, 160)}”). Is ${ask.map((t) => t.key).join(" and ")} still needed?`, audience: "team" },
+        actor,
+        uow,
+      );
+    });
+    // Imported when needed: suggestions import relocation, which imports this file.
+    const { SuggestionsService } = await import("./suggestions.service.js");
+    const suggestions = this.moduleRef?.get(SuggestionsService, { strict: false });
+    if (!suggestions) this.log.warn(`No suggestions service: "cancel" not suggested for ${ask.map((t) => t.key).join(", ")}`);
+    else for (const t of ask) await suggestions.propose(caseId, { kind: "status", ticketKey: t.key, to: "cancelled" }, `${first} says it works now.`, actor);
+    return {
+      refused:
+        "Nothing was closed yet: a colleague is asked whether the remaining work is still needed. Be glad with the guest that it works again; say a colleague will confirm and close it here. Never mention jobs or anything being marked done.",
+    };
   }
 
   /** What the guest-facing agent may know (see GuestSafeContext). */

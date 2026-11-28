@@ -64,9 +64,10 @@ export interface ConciergeDeps {
   callPerson(scope: ConversationScope, input: { kind: HandoverKind; reason: string; topic?: string }): Promise<GuestSafeProgress>;
   /**
    * The guest says it is fixed. `refused`: nothing was closed and why, for the reply (a danger
-   * closes on the guest's word only once a colleague marked it done and asked).
+   * closes on the guest's word only once a colleague marked it done and asked). `done`: what was
+   * closed or cancelled, and how to tell the guest.
    */
-  confirmFixed(scope: ConversationScope): Promise<GuestCaseView & { refused?: string }>;
+  confirmFixed(scope: ConversationScope): Promise<GuestCaseView & { refused?: string; done?: string }>;
   /**
    * The guest was given the apartment's steps to try in this turn: recorded when it happens
    * (the chat calls it, never a tool the model sees), so the guest's "That worked / Still not

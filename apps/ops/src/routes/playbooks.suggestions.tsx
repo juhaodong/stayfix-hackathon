@@ -98,7 +98,7 @@ function SuggestionsPage() {
       {rows.length === 0 ? (
         <p className="m-0 text-muted-foreground">No suggestions. Fixie looks at closed cases every night.</p>
       ) : (
-        <div className="grid grid-cols-1 gap-8 xl:grid-cols-[minmax(0,1fr)_460px]">
+        <div className="grid grid-cols-1 items-start gap-8 xl:grid-cols-[minmax(0,1fr)_460px]">
           <SuggestionTable pending={pending} decided={decided} chosen={chosen?.id} />
           {chosen && <Detail key={chosen.id} p={chosen} />}
         </div>
@@ -112,8 +112,8 @@ const TD = "border-b border-border px-3 py-2 align-middle leading-5";
 
 /**
  * The list as the design draws it: a table of four columns, the one chosen grey; the decided ones
- * muted under "Decided". It stands as tall as the suggestion beside it, its rows sharing the height
- * (the design's table does the same). Each row opens its suggestion; its title is the link.
+ * muted under "Decided". Rows keep their own height, whatever the suggestion beside it. Each row
+ * opens its suggestion; its title is the link.
  */
 function SuggestionTable({ pending, decided, chosen }: { pending: PlaybookProposal[]; decided: PlaybookProposal[]; chosen?: string }) {
   const row = (p: PlaybookProposal, quiet: boolean) => (
@@ -148,7 +148,7 @@ function SuggestionTable({ pending, decided, chosen }: { pending: PlaybookPropos
   );
   return (
     <div className="overflow-x-auto">
-      <table aria-label="Suggestions" className="h-full w-full min-w-[560px] border-collapse text-sm">
+      <table aria-label="Suggestions" className="w-full min-w-[560px] border-collapse text-sm">
         <thead>
           <tr>
             <th className={TH}>Suggestion</th>
@@ -195,7 +195,7 @@ function Detail({ p }: { p: PlaybookProposal }) {
     ? [{ label: "Changes", value: explained.changes }, ...(explained.guestReads ? [{ label: "The guest reads", value: explained.guestReads }] : [])]
     : p.changes.flatMap((c) => [...c.added.map((line) => ({ label: c.chapter, value: line })), ...c.removed.map((line) => ({ label: c.chapter, value: `No longer: ${line}` }))]);
   return (
-    <aside className="flex min-w-0 flex-col gap-4 border-t border-border pt-6 xl:border-t-0 xl:border-l xl:pt-0 xl:pl-6">
+    <aside className="flex min-w-0 flex-col gap-4 border-t border-border pt-6 xl:sticky xl:top-4 xl:border-t-0 xl:border-l xl:pt-0 xl:pl-6">
       <div className="flex flex-col">
         <span className="text-sm text-muted-foreground">
           {p.kind === "new" ? (

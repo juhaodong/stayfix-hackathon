@@ -137,6 +137,7 @@ export const toTicketDto = (t: Ticket): C.Ticket => ({
   scheduledTime: t.scheduledTime ?? null,
   hold: t.status === "blocked" ? (t.hold ?? null) : null,
   visitEndedAt: isoOrNull(t.visitEndedAt),
+  heldFrom: t.status === "blocked" ? (t.heldFrom ?? null) : null,
   parentId: t.parentId ?? null,
   blocksParent: t.blocksParent,
   createdBy: t.createdBy,
