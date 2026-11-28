@@ -4,6 +4,7 @@ import { useState } from "react";
 
 import { FixieAvatar } from "@/components/fixie/fixie-avatar";
 import { ChatText } from "@/components/messages/rich-text";
+import { WebSources } from "@/components/messages/web-sources";
 import { QuietButton } from "@/components/shell/buttons";
 import { GROUP_TITLE } from "@/components/shell/rows";
 import { actionFailed, send } from "@/lib/api";
@@ -59,6 +60,7 @@ export function TeamNotes({ conversationId }: { conversationId: string }) {
                 <div className="text-base whitespace-pre-wrap">
                   <ChatText text={m.text} />
                 </div>
+                <WebSources sources={(m.parts ?? []).flatMap((p) => (p.type === "web" ? [p] : []))} />
               </div>
             </li>
           );

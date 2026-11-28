@@ -8,7 +8,8 @@ import { calloutKey, calloutTitle } from "./work.js";
 import { type CaseFacts, type TicketFacts } from "../facts/types.js";
 import { HANDOVER_STEP } from "../../domain/case-workflow.service.js";
 
-export const firstName = (name: string) => name.split(" ")[0]!;
+export { firstName } from "../../domain/names.js";
+import { firstName } from "../../domain/names.js";
 export const OPEN_OR_DONE = (t: Pick<TicketFacts, "status">) => t.status !== "cancelled";
 /** The jobs a group talks about: not the "asked for a person" hand-over (the room itself answers it). */
 export const jobsOf = (f: Pick<CaseFacts, "tickets">) => f.tickets.filter((t) => t.playbookStep !== HANDOVER_STEP && OPEN_OR_DONE(t));
@@ -65,7 +66,7 @@ export function groupMembersOf(f: CaseFacts, teams: Pick<Team, "kind" | "name" |
 }
 
 /** The case's jobs for the people who do them, oldest first. */
-export function groupJobsOf(f: Pick<CaseFacts, "tickets" | "timeZone">, now = new Date()): NonNullable<C.CaseGroup["jobs"]> {
+export function groupJobsOf(f: Pick<CaseFacts, "tickets" | "timeZone">, now: Date): NonNullable<C.CaseGroup["jobs"]> {
   return jobsOf(f).map((t) => ({
     ticketId: t.id,
     ticketKey: t.key,
@@ -82,6 +83,7 @@ export function groupJobsOf(f: Pick<CaseFacts, "tickets" | "timeZone">, now = ne
     external: !!t.assigneeExternal,
     guestFacing: t.guestFacing,
     hold: t.hold ?? null,
+    heldFrom: t.status === "blocked" ? t.blockedFrom : null,
     phase: phaseOf(t, f.timeZone, now),
   }));
 }
@@ -125,7 +127,7 @@ export function groupEventsOf(f: CaseFacts, callouts: C.FixCallout[], lead: stri
       const phase = jobPhase({ ...step.job, department: t.department }, step.at, f.timeZone);
       if (phase.label === last) continue;
       last = phase.label;
-      const said = lines.find((x) => x.kind === "work" && near(x, step.at));
+      const said = phase.phase === "visit_ended" ? undefined : lines.find((x) => x.kind === "work" && near(x, step.at));
       add(step.at, "work", said?.text ?? phase.label, { job: { ticketId: t.id, key: t.key, title: t.title, ...(t.department ? { department: t.department } : {}), phase } });
     }
   }
@@ -288,6 +290,7 @@ export function nowLineOf(f: CaseFacts, now: Date): string {
       if (hold?.kind === "part") return `“${t.title}” waits for a part (${hold.part})${hold.arrives ? `, arriving ${phaseDay(hold.arrives, now, f.timeZone)}` : ""}.`;
       if (hold?.kind === "job") return `“${t.title}” waits for ${hold.ticketKey}.`;
       if (hold?.kind === "other") return `“${t.title}” is on hold: ${hold.text}`;
-      return `“${t.title}” waits for ${t.ownerName ?? "the owner"}'s OK.`;
+      if (hold?.kind === "owner" || t.ownerApproval?.status === "pending") return `“${t.title}” waits for ${t.ownerName ?? "the owner"}'s OK.`;
+      return t.blockReason ? `“${t.title}” is on hold: ${t.blockReason}` : `“${t.title}” is on hold.`;
   }
 }

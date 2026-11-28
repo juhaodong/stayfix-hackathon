@@ -1,4 +1,5 @@
 import { createHash } from "node:crypto";
+import { firstName } from "../domain/names.js";
 import { languageNameOf } from "@stayfix/agents";
 import { Injectable, Logger, NotFoundException } from "@nestjs/common";
 import { conversationContext, intakeState } from "@stayfix/agents";
@@ -187,7 +188,7 @@ export function copilotFacts(
   const progress = (t: C.JobView) => (t.status === "todo" ? "not accepted yet" : t.status === "blocked" ? "blocked" : t.status === "done" ? "marked done" : "accepted");
   // For the guest's work, the role (never a first name: the reply says "the technician").
   const stateFacing = (t: C.JobView) => (t.assignee ? `someone has it, ${progress(t)}` : "nobody has it yet");
-  const state = (t: C.JobView) => (t.assignee ? `${t.assignee.split(" ")[0]} has it, ${progress(t)}` : "nobody has it yet");
+  const state = (t: C.JobView) => (t.assignee ? `${firstName(t.assignee)} has it, ${progress(t)}` : "nobody has it yet");
   // A blocked job has no time: its old arrival time is gone, and nobody's words are read as one.
   // A passed time is said as past.
   const eta = (t: C.JobView) => (t.eta && t.status !== "blocked" ? (Date.parse(t.eta) > now.getTime() ? `, expected ${time(t.eta)}` : `, was expected ${time(t.eta)} (that time has passed)`) : ", no time set");

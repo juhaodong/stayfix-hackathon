@@ -77,6 +77,8 @@ export const CaseGroup = z.object({
         external: z.boolean().optional(),
         guestFacing: z.boolean().optional(),
         hold: Hold.nullable().optional(),
+        /** On hold: the status it had before, where "Back on" returns it. */
+        heldFrom: TicketStatus.nullable().optional(),
         phase: JobPhaseView.optional(),
       }),
     )
