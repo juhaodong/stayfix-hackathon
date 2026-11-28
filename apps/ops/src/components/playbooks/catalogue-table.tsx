@@ -6,7 +6,6 @@ import { Fragment } from "react";
 import { LINK } from "@/components/shell/buttons";
 import type { CatalogueRow } from "@stayfix/contracts";
 
-import { GROUP_ICON } from "./group-icon";
 import { ShapeStrip } from "./step-mark";
 
 const TH = "border-b border-border px-3 py-2 text-left text-sm leading-5 font-normal text-muted-foreground";
@@ -81,21 +80,16 @@ function NewTag() {
   return <span className="ml-[6px] rounded-[6px] border border-border px-[6px] text-[12px] font-normal text-muted-foreground">New</span>;
 }
 
+/** A group of the catalogue as a section header: its name, then what it covers, sentence-cased. */
 function GroupRow({ group, isNew }: { group: PlaybookGroup; isNew: boolean }) {
-  const G = GROUP_ICON[group];
   const { label, hint } = GROUP_LABEL[group];
   return (
     <tr>
-      <td colSpan={5} className="px-3 pt-[18px] pb-3 text-sm leading-6 font-normal text-muted-foreground">
-        <span className="ml-2 inline-flex items-baseline">
-          <span className="mr-2 inline-grid size-6 place-items-center self-center text-foreground">
-            <G />
-          </span>
-          {label}
-          {isNew && <NewTag />}
-          {hint && <span className="ml-2">{hint}</span>}
-        </span>
-      </td>
+      <th colSpan={5} scope="colgroup" className="border-b border-border px-3 pt-8 pb-2 text-left font-normal">
+        <span className="text-base font-semibold text-foreground">{label}</span>
+        {isNew && <NewTag />}
+        {hint && <span className="text-sm text-muted-foreground"> · {hint.charAt(0).toUpperCase() + hint.slice(1)}</span>}
+      </th>
     </tr>
   );
 }
