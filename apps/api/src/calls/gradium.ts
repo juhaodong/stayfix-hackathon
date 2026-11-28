@@ -1,5 +1,5 @@
 import WebSocket from "ws";
-import type { Speech, SttHandlers, SttOptions, SttStream, TtsHandlers, TtsStream } from "./speech.js";
+import type { Speech, SttHandlers, SttStream, TtsHandlers, TtsStream } from "./speech.js";
 
 export type GradiumConfig = { apiKey: string; host: string; voiceId: string; language: string; delayInFrames: number };
 
@@ -73,13 +73,12 @@ export class GradiumSpeech implements Speech {
     return `wss://${this.config.host}/api/speech/${path}`;
   }
 
-  stt(h: SttHandlers, options: SttOptions = {}): SttStream {
+  stt(h: SttHandlers): SttStream {
     const { language, delayInFrames } = this.config;
-    const keywords = options.keywords?.length ? { keywords: { words: options.keywords, boost: 3 } } : {};
     const session = new Session(
       this.url("asr"),
       this.config.apiKey,
-      { model_name: "default", input_format: "pcm_24000", json_config: { language, delay_in_frames: delayInFrames, ...keywords } },
+      { model_name: "default", input_format: "pcm_24000", json_config: { language, delay_in_frames: delayInFrames } },
       (m) => {
         if (m.type === "text") h.onText(String(m.text ?? ""), Number(m.start_s ?? 0));
         else if (m.type === "end_text") h.onEndText(Number(m.stop_s ?? 0));

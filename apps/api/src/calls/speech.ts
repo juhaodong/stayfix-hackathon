@@ -35,9 +35,7 @@ export interface TtsStream {
   close(): void;
 }
 
-export type SttOptions = { keywords?: string[] };
-
 export interface Speech {
-  stt(handlers: SttHandlers, options?: SttOptions): SttStream;
+  stt(handlers: SttHandlers): SttStream;
   tts(handlers: TtsHandlers): TtsStream;
 }

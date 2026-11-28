@@ -8,7 +8,6 @@ export const AGENT_NAME = "Fixie";
 export const GREETING = "Hi, this is Fixie, Arbio's digital assistant. This call is transcribed so our team can help you, and it isn't recorded. How can I help?";
 export const FILLER = "One moment, let me check.";
 export const handoverLine = (name: string) => `I'm handing you over to my colleague ${name.split(" ")[0]}. One moment.`;
-const KEYWORDS = ["Fixie", "Arbio"];
 
 /** One open socket: a guest on the call, or a colleague's console watching or in the call. */
 export interface Peer {
@@ -177,8 +176,7 @@ export class CallHub {
   private listen(call: Call, speaker: "guest" | "staff", name: string) {
     const turns = new Turns();
     const listener: Listener = { turns, speaker, name, flushes: 0, stt: null as unknown as SttStream };
-    listener.stt = this.deps.speech.stt(
-      {
+    listener.stt = this.deps.speech.stt({
         onText: (text, startS) => {
           if (call.closed) return;
           turns.text(text, startS);
@@ -196,9 +194,7 @@ export class CallHub {
           if (speaker === "guest" && call.info.state === "agent") this.answer(call, utterance);
         },
         onError: (e) => this.fail(call, e),
-      },
-      { keywords: KEYWORDS },
-    );
+    });
     call.listeners.set(speaker, listener);
   }
 
