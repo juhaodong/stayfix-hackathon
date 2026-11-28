@@ -270,7 +270,7 @@ export class ConversationsService {
         ...(input.at ? { createdAt: input.at } : {}),
         chip: input.chip ?? null,
         answersMessageId: input.answersMessageId ?? null,
-        ...(input.automation ? { isAutomation: true, communicationType: input.automation.channel } : {}),
+        ...(input.automation ? { isAutomation: true, communicationType: input.automation.channel, sentBy: author?.name ?? null } : {}),
         ...(input.callId ? { communicationType: "phone", callId: input.callId } : {}),
         ...(input.lang && input.textEn ? { lang: input.lang, textEn: input.textEn } : {}),
       });
