@@ -6,7 +6,7 @@ import { useQuery } from "@tanstack/react-query";
 import { createFileRoute, Link, Outlet, useChildMatches } from "@tanstack/react-router";
 import { useState } from "react";
 
-import { buttonClass, LINK } from "@/components/shell/buttons";
+import { buttonClass } from "@/components/shell/buttons";
 import { playbooksQuery, proposalsQuery } from "@/lib/queries-docs";
 import { CatalogueTable } from "@/components/playbooks/catalogue-table";
 
@@ -46,20 +46,24 @@ function Playbooks() {
   const all = books.data?.rows ?? [];
   const rows = kind === "all" ? all : all.filter((r) => r.group === kind);
   const waiting = (props.data ?? []).filter((p) => p.status === "pending").length;
-  // The count of suggestions is a link to the Suggestions page.
   return (
     <RefPage
       title="Playbooks"
       compact
       about="How Fixie and the teams handle each kind of guest request, from the first message to the end. Grouped by what the guest asks for."
-      beside={
-        waiting > 0 ? (
-          <Link to="/playbooks/suggestions" className={LINK}>
-            {waiting === 1 ? "1 suggestion" : `${waiting} suggestions`}
-          </Link>
-        ) : undefined
+      aside={
+        <span className="ml-auto flex items-center gap-2">
+          {waiting > 0 && (
+            <Link to="/playbooks/suggestions" className={cn(buttonClass("outlined", "sm"), "gap-2")}>
+              Suggestions
+              <span aria-label={`${waiting} waiting`} className="flex h-5 min-w-5 items-center justify-center rounded-full bg-primary px-1.5 text-xs font-semibold text-primary-foreground">
+                {waiting}
+              </span>
+            </Link>
+          )}
+          <KindMenu value={kind} onChange={setKind} />
+        </span>
       }
-      aside={<KindMenu value={kind} onChange={setKind} />}
     >
       <CatalogueTable rows={rows} />
     </RefPage>
