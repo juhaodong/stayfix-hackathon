@@ -1,4 +1,5 @@
 import { EntityManager } from "@mikro-orm/postgresql";
+import { firstName } from "../domain/names.js";
 import { Injectable, Logger } from "@nestjs/common";
 import { OnEvent } from "@nestjs/event-emitter";
 import { FIXIE_MEMBER, type Actor, type DomainEvent, type RoomMember } from "@stayfix/contracts";
@@ -169,7 +170,6 @@ export class JobRoomLinesReaction {
 const RANK: Record<"p1" | "p2" | "p3" | "p4", number> = { p1: 1, p2: 2, p3: 3, p4: 4 };
 /** Events of one command are emitted within milliseconds of each other. */
 const SAME_COMMAND_MS = 500;
-const firstName = (name: string) => name.split(" ")[0]!;
 
 /** The same person (or the same system) did both. */
 function sameActor(a: Actor, b: Actor): boolean {

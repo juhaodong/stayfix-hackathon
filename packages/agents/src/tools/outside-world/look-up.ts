@@ -119,16 +119,34 @@ const PERSONAL_PATTERNS: RegExp[] = [
   /\b(rsv|res|R)-[A-Za-z0-9]{4,}\b/,
   /\b[\p{L}-]*(stra(ß|ss)e|str\.|gasse|weg|allee|platz|damm|ufer|ring|street|st\.|road|rd\.|avenue|ave\.|lane)\s*\d+/iu,
   /\b\d+[a-z]?\s*,?\s*\d{4,5}\s+\p{L}/iu,
+  /\b\d+[a-z]?\s+(?:\p{L}[\p{L}-]*\s+)*[\p{L}-]*(?:stra(?:ß|ss)e|str\.?|gasse|weg|allee|platz|damm|ufer|ring|street|st\.?|road|rd\.?|avenue|ave\.?|lane)(?![\p{L}])/iu,
   /\b\d{4,}\b/,
 ];
+
+const asWord = (text: string, term: string) => {
+  for (let at = text.indexOf(term); at >= 0; at = text.indexOf(term, at + 1)) {
+    const before = text[at - 1];
+    const after = text[at + term.length];
+    if (!(before && /[\p{L}\p{N}]/u.test(before)) && !(after && /[\p{L}\p{N}]/u.test(after))) return true;
+  }
+  return false;
+};
 
 const bare = (text: string) => text.normalize("NFKC").toLocaleLowerCase().replace(/[^\p{L}\p{N}]+/gu, "");
 
 export function containsPersonalData(query: string, privateTerms: readonly string[] = [], secrets: readonly string[] = []): boolean {
   if (PERSONAL_PATTERNS.some((p) => p.test(query))) return true;
   const lower = query.toLocaleLowerCase();
-  if (privateTerms.some((term) => term.trim().length >= 3 && lower.includes(term.trim().toLocaleLowerCase()))) return true;
   const flat = bare(query);
+  const hit = (term: string) => {
+    const t = term.trim();
+    if (t.length < 3) return false;
+    if (asWord(lower, t.toLocaleLowerCase())) return true;
+    if (!/[^\p{L}\p{N}]/u.test(t) || bare(t).length < 3) return false;
+    const parts = t.toLocaleLowerCase().split(/[^\p{L}\p{N}]+/u).filter(Boolean);
+    return new RegExp(`(?<![\\p{L}\\p{N}])${parts.join("[^\\p{L}\\p{N}]*")}(?![\\p{L}\\p{N}])`, "u").test(lower);
+  };
+  if (privateTerms.some(hit)) return true;
   return secrets.some((secret) => bare(secret).length > 0 && flat.includes(bare(secret)));
 }
 

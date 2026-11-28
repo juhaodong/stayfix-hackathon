@@ -23,7 +23,26 @@ import {
  * pack has no field for, such as a team's kind and lead, structured shifts and owners' terms.
  */
 
-const file = (path: string): unknown => JSON.parse(readFileSync(new URL(`../../../../data/${path}`, import.meta.url), "utf8"));
+const DATA_FILES = [
+  "_meta.json",
+  "properties.json",
+  "units.json",
+  "reservations.json",
+  "conversations.json",
+  "knowledge.json",
+  "people.json",
+  "cleaning_and_repairs.json",
+  "smart_locks.json",
+  "emails.json",
+  "stayfix/overlay.json",
+  "stayfix/floor_plans.json",
+] as const;
+type DataFile = (typeof DATA_FILES)[number];
+
+const file = (path: DataFile): unknown => {
+  if (!(DATA_FILES as readonly string[]).includes(path)) throw new Error(`Not a data file: ${path}`);
+  return JSON.parse(readFileSync(new URL(`../../../../data/${path}`, import.meta.url), "utf8"));
+};
 
 const ShiftJson = z.object({ days: z.array(z.number().int().min(0).max(6)), from: z.string(), to: z.string(), timeZone: z.string(), kind: z.enum(["shift", "on_call"]) });
 
@@ -63,7 +82,7 @@ export function readPack() {
 }
 export type Pack = ReturnType<typeof readPack>;
 
-export const readStayfix = (name: string): unknown => file(`stayfix/${name}`);
+export const readStayfix = (name: "floor_plans.json"): unknown => file(`stayfix/${name}`);
 
 /** The IANA zone of a pack country. */
 export const ZONE_OF_COUNTRY: Record<string, string> = { DE: "Europe/Berlin", AT: "Europe/Vienna" };
