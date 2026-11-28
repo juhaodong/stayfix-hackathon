@@ -189,6 +189,12 @@ for (const spec of FILM) {
           return { at, cx: p.x + p.w / 2, cy: p.y + p.h / 2 - 12, zoom };
         })
       : [];
+    // The whole layout shows the screens in sync; after two seconds the camera moves on to the next screen in use.
+    for (let i = 0; i < camera.length - 1; i++) {
+      const [k, next] = [camera[i], camera[i + 1]];
+      const target = camera.slice(i + 1).find((c) => c.zoom !== 1);
+      if (k.zoom === 1 && next.at - k.at > 2 * FPS && target) camera.splice(i + 1, 0, { ...target, at: k.at + 2 * FPS });
+    }
     shot = { kind: "product", panes, segments, camera };
     const callAudio = marks.find((m) => m.label === "#call-audio");
     if (callAudio && fs.existsSync(within(SHOTS_DIR, spec.take, "call-audio.webm"))) {
