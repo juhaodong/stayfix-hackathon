@@ -66,7 +66,7 @@ function jobItems(j: ScheduleJob, now: Date, timeZone: string, today: string, la
  */
 export function scheduleOf(input: { stays: ScheduleStay[]; jobs: ScheduleJob[] }, now: Date, timeZone: string): C.ScheduleDay[] {
   const today = dayKey(now, timeZone);
-  const last = plus(today, DAYS);
+  const last = plus(today, DAYS - 1);
   const placed: Placed[] = [];
   for (const s of input.stays) {
     const guests = `${s.guests} ${s.guests === 1 ? "guest" : "guests"}`;

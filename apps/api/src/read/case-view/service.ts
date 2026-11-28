@@ -2,7 +2,7 @@
 import { unitTimeZone, guestUnitOf, appliancesOfUnit, resolvedOf } from "../../domain/places.js";
 import { stayOf, NO_NIGHTS } from "../../domain/stays.js";
 import { roomOf } from "../../domain/room.js";
-import { ConversationMemberSchema } from "../../entities/index.js";
+import { ConversationMemberSchema, OwnerSchema } from "../../entities/index.js";
 import { ANSWERED_BY_REPLY_SQL, answersGuest, GUEST_OR_ANSWER_SQL } from "../../domain/answers.js";
 import { MESSAGE_ORDER } from "../../domain/message-order.js";
 import { ApartmentFilesReadService } from "../apartment-files.service.js";
@@ -343,12 +343,14 @@ export class CaseViewService {
     const [f] = await this.facts(em, [row], now);
     const u = row.unit;
     const [tickets, stays, teams, asks] = await Promise.all([
-      em.find(TicketSchema, { status: { $in: OPEN_TICKET_STATUSES } }, { populate: ["case"] }),
+      em.find(TicketSchema, { status: { $in: OPEN_TICKET_STATUSES } }, { populate: ["case", "case.unit"] }),
       em.find(ReservationSchema, { unit: u.id, checkOutAt: { $gt: now }, lifecycleState: { $nin: NO_NIGHTS } }, { orderBy: { checkInAt: "asc" } }),
       loadTeams(em),
-      em.find(DecisionSchema, { kind: "owner_cost", status: "open" }, { fields: ["ticketId", "amountCents"] }),
+      em.find(DecisionSchema, { kind: "owner_cost", status: "open" }, { fields: ["ticketId", "amountCents", "deciderId"] }),
     ]);
     const here = tickets.filter((t) => scopeUnitIds(t.scope).includes(u.id));
+    const ownerIds = [...new Set(asks.flatMap((a) => (a.deciderId ? [a.deciderId] : [])))];
+    const owners = new Map((ownerIds.length ? await em.find(OwnerSchema, { id: { $in: ownerIds } }, { fields: ["id", "name"] }) : []).map((o) => [o.id, o.name]));
     // A job is the team routing gives it (`jobTeamOf`).
     const teamOf = (t: (typeof tickets)[number]) => jobTeamOf(teams, t, f!.city, u.manager.id);
     const work = (t: (typeof tickets)[number]) => ({ key: t.key, title: t.title, teamName: teamOf(t)?.name ?? t.team, assignee: t.assignee?.name ?? null, status: t.status, when: t.eta ? S.when(t.eta, now, f!.timeZone) : null, teamId: teamOf(t)?.id ?? null, late: !!t.slaBreachedAt || (!!t.dueAt && t.dueAt < now) });
@@ -367,8 +369,9 @@ export class CaseViewService {
       schedule: scheduleOf(
         {
           stays: stays.map((s) => ({ guest: s.guest.fullName, guests: s.guest.composition.numberOfGuests, checkInAt: s.checkInAt, checkOutAt: s.checkOutAt })),
-          jobs: here.map((t) => {
+          jobs: here.filter((t) => !t.case || t.case.unit.manager.id === u.manager.id).map((t) => {
             const ask = asks.find((a) => a.ticketId === t.id);
+            const askedOwner = ask?.deciderId ? (owners.get(ask.deciderId) ?? "The owner") : "The owner";
             return {
               key: t.key,
               title: t.title,
@@ -382,7 +385,7 @@ export class CaseViewService {
               dueAt: t.dueAt ?? null,
               hold: t.status === "blocked" ? (t.hold ?? null) : null,
               visitEndedAt: t.visitEndedAt ?? null,
-              owner: ask ? { name: u.owner.name, amountEur: Math.round(ask.amountCents / 100) } : null,
+              owner: ask ? { name: askedOwner, amountEur: Math.round(ask.amountCents / 100) } : null,
             };
           }),
         },
