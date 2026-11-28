@@ -7,6 +7,7 @@ import {
   Minus,
   Map as MapGlyph,
   RowVertical,
+  List as ListGlyph,
   Sliders,
   Broom,
   Danger,
@@ -179,6 +180,7 @@ export const BoardIcon = /* @__PURE__ */ make(Kanban, "BoardIcon")
 export const FilterIcon = /* @__PURE__ */ make(Filter, "FilterIcon")
 export const SlidersIcon = /* @__PURE__ */ make(Sliders, "SlidersIcon")
 export const LanesIcon = /* @__PURE__ */ make(RowVertical, "LanesIcon")
+export const ListIcon = /* @__PURE__ */ make(ListGlyph, "ListIcon")
 export const PriorityIcon = /* @__PURE__ */ make(ChartBar, "PriorityIcon")
 export const MapIcon = /* @__PURE__ */ make(MapGlyph, "MapIcon")
 /** Where a technician is, shared (the sharing bar). */

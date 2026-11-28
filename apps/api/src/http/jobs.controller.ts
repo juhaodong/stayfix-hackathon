@@ -35,8 +35,9 @@ export class JobsController {
     const view = await this.jobs.board(parse(C.JobsQuery, query), actor.type === "staff" ? { staffId: actor.staffId, name: actor.name } : { staffId: null, name: null });
     if (actor.type !== "staff" || !(await this.access.isExternal(actor.staffId))) return view;
     const mine = (j: C.JobCard) => j.person?.id === actor.staffId;
-    const jobs = view.jobs.filter(mine);
-    const doneToday = view.doneToday.filter(mine);
+    const own = (j: C.JobCard): C.JobCard => ({ ...j, parent: null, subJobs: [], blockedBy: null, blocks: null });
+    const jobs = view.jobs.filter(mine).map(own);
+    const doneToday = view.doneToday.filter(mine).map(own);
     const buildings = new Set([...jobs, ...doneToday].map((j) => j.place.buildingId));
     return { ...view, jobs, doneToday, buildings: view.buildings.filter((b) => buildings.has(b.id)), technicians: [] };
   }
@@ -86,6 +87,7 @@ export class JobsController {
   }
 
   @Post("jobs")
+  @Access.owns("ticket", "body:parentId", "job")
   @Access.owns("case", "body:caseId")
   @Access.owns("unit", "body:scope.unitId")
   @Access.owns("unit", "body:scope.unitIds")

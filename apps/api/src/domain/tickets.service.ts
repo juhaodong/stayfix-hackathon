@@ -118,10 +118,14 @@ export class TicketsService {
    * opens a team case first, in the same unit of work.
    */
   /** `opts.dueAt` replaces now + SLA (a follow-up due before the next arrival). */
-  async create(input: C.CreateTicket, actor: C.Actor, uow?: Uow, opts: { dueAt?: Date | null } = {}): Promise<C.Ticket> {
+  async create(input: Omit<C.CreateTicket, "parentId" | "blocksParent"> & Partial<Pick<C.CreateTicket, "parentId" | "blocksParent">>, actor: C.Actor, uow?: Uow, opts: { dueAt?: Date | null } = {}): Promise<C.Ticket> {
     return this.bus.within(uow, async (u) => {
       const { em, emit } = u;
+      const parent = input.parentId ? await em.findOne(TicketSchema, byIdOrKey(input.parentId), { populate: ["case"] }) : null;
+      if (input.parentId && !parent) throw new NotFoundException(`No job ${input.parentId}`);
+      if (parent && input.caseId && parent.case?.id !== input.caseId) throw new UnprocessableEntityException("A sub-job joins its parent's case.");
       const caseId =
+        parent?.case?.id ??
         input.caseId ??
         (
           await this.cases.openTeam(
@@ -163,6 +167,8 @@ export class TicketsService {
         playbookStep: input.playbookStep,
         guestFacing,
         handoverKind: input.playbookStep === HANDOVER_STEP ? (input.handoverKind ?? "asked_for_person") : null,
+        parentId: parent?.id ?? null,
+        blocksParent: !!(parent && input.blocksParent),
         department: input.team === "cleaning" ? "housekeeping" : "maintenance",
         createdBy: actor,
       });
@@ -172,7 +178,7 @@ export class TicketsService {
         if (pool.has(by.staffId)) t.assignee = await em.findOneOrFail(PersonSchema, { id: by.staffId });
       }
       await em.flush();
-      emit(makeEvent("ticket.created", actor, keys(t)));
+      emit(makeEvent("ticket.created", actor, { ...keys(t), ...(t.parentId ? { parentId: t.parentId, blocksParent: t.blocksParent } : {}) }));
       if (by) emit(makeEvent("ticket.assigned", by, { ...keys(t), assignee: t.assignee?.name ?? null }));
       // A person added the job a case without a playbook needed: the catch-all's "read the
       // conversation and decide the next step" is done, by them. It is no longer work that
@@ -320,6 +326,10 @@ export class TicketsService {
         t.eta = null;
         t.etaMissedFor = null;
       }
+      if (from === "blocked" && OPEN_TICKET_STATUSES.includes(input.to) && t.hold?.kind === "job") {
+        const waits = await em.findOne(TicketSchema, { parentId: t.id, blocksParent: true, status: { $in: [...OPEN_TICKET_STATUSES] } }, { fields: ["key"], orderBy: { createdAt: "asc" } });
+        if (waits) throw new UnprocessableEntityException(`${t.key} waits for ${waits.key}: finish or cancel it first.`);
+      }
       const hold = input.to === "blocked" ? await this.holdOf(input.hold, t, em) : undefined;
       t.hold = hold ?? null;
       if (input.to === "blocked") t.heldFrom = from;
@@ -344,6 +354,16 @@ export class TicketsService {
     if (!other || (await managerOfTicket(em, other)) !== (await managerOfTicket(em, t))) throw new NotFoundException(`No job ${hold.ticketKey}`);
     if (other.id === t.id) throw new BadRequestException("A job cannot wait for itself");
     return { kind: "job", ticketKey: other.key, ticketId: other.id };
+  }
+
+  /** A job on hold for another job now waits for a different one (the first still open). */
+  async waitForOtherJob(id: string, ticketKey: string, actor: C.Actor, uow?: Uow): Promise<C.Ticket> {
+    return this.mutate(id, uow, async (t, emit, em) => {
+      if (t.status !== "blocked" || t.hold?.kind !== "job") return;
+      const hold = await this.holdOf({ kind: "job", ticketKey }, t, em);
+      t.hold = hold ?? null;
+      emit(makeEvent("ticket.comment", actor, { ...keys(t), text: `Now waits for ${ticketKey}.`, internal: true }));
+    });
   }
 
   /** The person leaves with the job still open: it stays as it is, and every surface says the visit ended. */

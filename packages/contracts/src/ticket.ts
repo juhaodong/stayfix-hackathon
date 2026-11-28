@@ -105,6 +105,9 @@ export const Ticket = z.object({
   scheduledTime: z.string().nullable().optional(),
   /** On hold: what it waits for. */
   hold: Hold.nullable().optional(),
+  /** A sub-job's parent, and whether it holds the parent while open. */
+  parentId: z.string().nullable().optional(),
+  blocksParent: z.boolean().optional(),
   /** The person left with it still open. */
   visitEndedAt: z.iso.datetime().nullable().optional(),
   createdBy: Actor,

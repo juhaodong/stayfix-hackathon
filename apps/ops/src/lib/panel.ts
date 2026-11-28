@@ -53,6 +53,8 @@ export function usePanel() {
     ...search,
     openCase: (caseId: string, opts: { replace?: boolean } = {}) =>
       open({ case: caseId, tab: undefined, doc: undefined, job: undefined, chat: undefined, fixie: undefined, view: roomForRight }, opts.replace),
+    /** One case with Work on one of its jobs (the Board's list). */
+    openCaseJob: (caseId: string, job: string) => open({ case: caseId, tab: "fix", doc: undefined, job, chat: undefined, fixie: undefined, view: roomForRight }),
     /** A guest who is only chatting with Fixie (no case). */
     openChat: (conversationId: string, opts: { replace?: boolean } = {}) =>
       open({ case: undefined, tab: undefined, doc: undefined, chat: conversationId, fixie: undefined, view: roomForRight }, opts.replace),
