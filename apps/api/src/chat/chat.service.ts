@@ -22,7 +22,7 @@ import {
 } from "@stayfix/agents";
 import { FIXIE_MEMBER, GuestChip, type Actor, type DomainEvent, type GuestCaseView, type GuestSafeContext, type Message } from "@stayfix/contracts";
 import type * as C from "@stayfix/contracts";
-import { asksForMoney, dangerBySignals, getPlaybook, healthAtRisk, healthRule, playbooks, stepsApplyBehind } from "@stayfix/playbook";
+import { asksAfterAnswer, asksForMoney, dangerBySignals, getPlaybook, healthAtRisk, healthRule, playbooks, stepsApplyBehind, WORDING } from "@stayfix/playbook";
 import { createUIMessageStream, type ModelMessage, type UIMessageChunk, type UIMessageStreamWriter } from "ai";
 import { AgentsService } from "../agents/agents.service.js";
 import type { DangerReply } from "../domain/case-workflow.service.js";
@@ -929,6 +929,12 @@ export function contextNote(given: GuestSafeContext, history: Message[], extra: 
   const lang = clearLanguageOf(history.filter((m) => m.role === "guest").at(-1)?.text) ?? (extra.language as Lang | undefined) ?? null;
   const answerIn = extra.phone ? { phoneCall: PHONE_CALL } : lang ? { answerIn: `${languageName(lang)} (the language of the guest's latest message)` } : {};
   const coming = whoIsComing(stay.activeCase);
+  // While the guest waits on the team: how to word it.
+  // An escalated case with no job the guest waits on (a hand-over, a decision) waits on the team too.
+  const waiting = stay.activeCase?.progress === "waiting" || (!!stay.activeCase?.statusIsEscalation && !stay.activeCase.progress && stay.activeCase.stage !== "confirm");
+  const wording = stay.activeCase
+    ? { wording: [...(waiting && asksAfterAnswer(last) ? [WORDING.untaken] : []), ...(waiting ? [WORDING.nextStep] : []), WORDING.noRepeat, ...(p?.settle ? [WORDING.ruledOut] : [])] }
+    : {};
   const note = stay.activeCase
     ? {
         stay,
@@ -936,6 +942,7 @@ export function contextNote(given: GuestSafeContext, history: Message[], extra: 
         intakeSoFar,
         rule: "Never ask a question listed in intakeSoFar a second time, in any words. Use its answer when it was answered.",
         ...(coming ? { whoIsComing: coming } : {}),
+        ...wording,
         teamHasSummary: !!extra.teamHasSummary,
         // A different problem said now opens its own case with one of these (open_case).
         otherPlaybooks: playbooks.filter((x) => x.id !== p?.id).map((x) => ({ id: x.id, title: x.title })),

@@ -16,4 +16,12 @@ describe("demo reset header", () => {
     expect(resetAllowed(`${token}x`, token)).toBe(false);
     expect(resetAllowed(token.slice(1), token)).toBe(false);
   });
+
+  it("a colleague signed in to the console needs no token; an owner or a call without a person still does", () => {
+    const token = "4f1c9a7e2b";
+    expect(resetAllowed(undefined, token, { type: "staff", staffId: "lena", name: "Lena" })).toBe(true);
+    expect(resetAllowed(undefined, token, { type: "owner", ownerId: "o1", name: "Owner" })).toBe(false);
+    expect(resetAllowed(undefined, token, { type: "system" })).toBe(false);
+    expect(resetAllowed(token, token, { type: "system" })).toBe(true);
+  });
 });

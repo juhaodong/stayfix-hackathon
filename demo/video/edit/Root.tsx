@@ -21,7 +21,7 @@ export const Root: React.FC = () => (
       component={ParallelTests}
       durationInFrames={seconds(input.seconds, 12)}
       {...size}
-      defaultProps={{ file: input.file ?? "tests.mp4", situations: input.situations ?? 14, speed: input.speed ?? 1, tally: input.tally ?? [], tallyFrom: input.tallyFrom ?? 9 }}
+      defaultProps={{ file: input.file ?? "tests.mp4", tiles: input.tiles ?? [], situations: input.situations ?? 14, speed: input.speed ?? 1, tally: input.tally ?? [], tallyFrom: input.tallyFrom ?? 9 }}
     />
   </>
 );

@@ -1,19 +1,8 @@
 import { useTheme } from "@stayfix/ui/compound/theme-provider";
 import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from "@stayfix/ui/core/components/ui/alert-dialog";
-import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuGroup,
-  DropdownMenuItem,
   DropdownMenuRadioGroup,
   DropdownMenuRadioItem,
   DropdownMenuSeparator,
@@ -23,16 +12,16 @@ import {
   DropdownMenuTrigger,
 } from "@stayfix/ui/core/components/ui/dropdown-menu";
 import { cn } from "@stayfix/ui/lib/utils";
-import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
 import { Link, useLocation } from "@tanstack/react-router";
 import { useState } from "react";
-import { toast } from "sonner";
 
 import { PersonAvatar } from "@stayfix/ui/compound/person-avatar";
 
+import { DemoMenu } from "@/components/demo-menu";
 import { AlertsPrompt, SoundToggle } from "@/components/shell/notifications";
 import { FixieAvatar } from "@/components/fixie/fixie-avatar";
-import { actionFailed, api, ApiError, ME, PERSONAS, switchPersona } from "@/lib/api";
+import { ME, PERSONAS, switchPersona } from "@/lib/api";
 import { LocationSwitch, useMyTeamName } from "@/components/jobs/location-sharing";
 import { mayShareLocation, useLocationSharing } from "@/lib/location";
 import { nav } from "@/lib/nav";
@@ -87,6 +76,7 @@ export function AppSidebar() {
         <FixieAvatar className="size-[22px]" />
         Ask Fixie
       </button>
+      <DemoMenu className={cn(item, off)} />
       <UserMenu />
     </nav>
   );
@@ -113,101 +103,14 @@ function CasesBadge() {
   );
 }
 
-const RESET_TOKEN_KEY = "stayfix.demo-reset-token";
-const storedResetToken = () => {
-  try {
-    return localStorage.getItem(RESET_TOKEN_KEY);
-  } catch {
-    return null;
-  }
-};
-const storeResetToken = (token: string | null) => {
-  try {
-    if (token) localStorage.setItem(RESET_TOKEN_KEY, token);
-    else localStorage.removeItem(RESET_TOKEN_KEY);
-  } catch {
-    // Storage blocked: the token is asked for again next time.
-  }
-};
-type Scene = "snapshot" | "story";
-const postReset = (token: string, scene: Scene) => api("/demo/reset", { method: "POST", body: JSON.stringify({ scene }), headers: { "x-demo-reset": token } });
-const tokenRefused = (e: unknown) => e instanceof ApiError && e.status === 403 && e.message !== "Demo reset is off";
-
-/** An api with a reset token refuses `1`: ask for the token once and keep it in this browser. */
-async function resetDemo(scene: Scene) {
-  const stored = storedResetToken();
-  try {
-    await postReset(stored ?? "1", scene);
-    return;
-  } catch (e) {
-    if (!tokenRefused(e)) throw e;
-    storeResetToken(null);
-    if (stored) {
-      try {
-        await postReset("1", scene);
-        return;
-      } catch (again) {
-        if (!tokenRefused(again)) throw again;
-      }
-    }
-    const entered = window.prompt("This server needs the demo reset token.")?.trim();
-    if (!entered) throw e;
-    await postReset(entered, scene);
-    storeResetToken(entered);
-  }
-}
-
-/**
- * Mock sign-in: switch who is looking (the board follows), the theme, and reset the demo. Resetting
- * wipes every case, so it always asks first.
- */
+/** Mock sign-in: switch who is looking (the board follows), and the theme. */
 function UserMenu() {
   const { theme = "system", setTheme } = useTheme();
-  const [confirmReset, setConfirmReset] = useState<Scene | null>(null);
-  // The menu closes before the reset dialog opens, so the dialog is never behind it.
   const [menuOpen, setMenuOpen] = useState(false);
-  const askReset = (scene: Scene) => {
-    setMenuOpen(false);
-    window.setTimeout(() => setConfirmReset(scene), 150);
-  };
-  const [resetting, setResetting] = useState(false);
-  const qc = useQueryClient();
   const location = useLocationSharing();
   const teamName = useMyTeamName();
-  const reset = async () => {
-    setResetting(true);
-    try {
-      await resetDemo(confirmReset ?? "snapshot");
-      await qc.invalidateQueries();
-      toast.success(confirmReset === "story" ? "Story start: Anna arrives at Lindenhof Loft 31" : "Demo data reset");
-    } catch (e) {
-      toast.error(actionFailed(e, { not: "The demo data was not reset.", unsure: "We could not confirm that the demo data was reset." }));
-    } finally {
-      setResetting(false);
-      setConfirmReset(null);
-    }
-  };
   return (
     <>
-      <AlertDialog open={!!confirmReset} onOpenChange={(open) => !open && setConfirmReset(null)}>
-        <AlertDialogContent className="text-base">
-          <AlertDialogHeader>
-            <AlertDialogTitle className="text-lg font-bold">{confirmReset === "story" ? "Start the story?" : "Reset the demo?"}</AlertDialogTitle>
-            <AlertDialogDescription className="text-base">
-              {confirmReset === "story"
-                ? "Every case, ticket and conversation is replaced by the starting set, and Anna arrives at Lindenhof Loft 31 with nothing reported yet."
-                : "Every case, ticket and conversation is replaced by the starting set."}
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel className="h-11 rounded-xl px-5 text-base">Cancel</AlertDialogCancel>
-            {/* A destructive confirmation: the one place the red is allowed besides an error (CLAUDE.md, UI). */}
-            <AlertDialogAction variant="destructive" className="h-11 rounded-xl px-5 text-base" onClick={() => void reset()} disabled={resetting}>
-              {resetting ? "Resetting…" : confirmReset === "story" ? "Start the story" : "Reset demo data"}
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
       <DropdownMenu open={menuOpen} onOpenChange={setMenuOpen}>
         <DropdownMenuTrigger render={<button type="button" className={cn(item, off, "h-12 px-3")} />}>
           <PersonAvatar name={ME.name} className="size-7" />
@@ -257,13 +160,6 @@ function UserMenu() {
               </div>
             </>
           )}
-          <DropdownMenuSeparator />
-          <DropdownMenuItem onClick={() => askReset("story")} className="text-base">
-            Start the story (Loft 31)
-          </DropdownMenuItem>
-          <DropdownMenuItem onClick={() => askReset("snapshot")} className="text-base">
-            Reset demo data
-          </DropdownMenuItem>
         </DropdownMenuContent>
       </DropdownMenu>
     </>
