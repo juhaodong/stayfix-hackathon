@@ -33,8 +33,8 @@ function secretsOf(value: unknown, path = "", out = new Map<string, string>()): 
   return out;
 }
 
-/** Whatever follows a word for a code or password, for codes the stay no longer shows (an old stay, an earlier message). */
-const SAID_SECRET = /\b(code|codes|pin|passcode|password|passwort|kennwort|codice|c[oó]digo|mot de passe)(\s*(?:is|ist|est|è|es|:|=|-)?\s*)([A-Za-z0-9][\w-]{2,})/giu;
+/** A token with a digit after a word for a code or password, for codes the stay no longer shows (an old stay, an earlier message). */
+const SAID_SECRET = /\b(code|codes|pin|passcode|password|passwort|kennwort|codice|c[oó]digo|mot de passe)(\s*(?:is|ist|est|è|es|:|=|-)?\s*)((?=[\w-]*\d)[A-Za-z0-9][\w-]{2,})/giu;
 
 function masker(secrets: Map<string, string>): (text: string) => string {
   const values = [...secrets.keys()].sort((a, b) => b.length - a.length);
