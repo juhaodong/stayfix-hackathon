@@ -31,7 +31,7 @@ import { toast } from "sonner";
 import { PersonAvatar } from "@stayfix/ui/compound/person-avatar";
 
 import { FixieAvatar } from "@/components/fixie/fixie-avatar";
-import { actionFailed, api, ME, PERSONAS, switchPersona } from "@/lib/api";
+import { actionFailed, api, ApiError, ME, PERSONAS, switchPersona } from "@/lib/api";
 import { LocationSwitch, useMyTeamName } from "@/components/jobs/location-sharing";
 import { mayShareLocation, useLocationSharing } from "@/lib/location";
 import { nav } from "@/lib/nav";
@@ -86,6 +86,49 @@ export function AppSidebar() {
   );
 }
 
+const RESET_TOKEN_KEY = "stayfix.demo-reset-token";
+const storedResetToken = () => {
+  try {
+    return localStorage.getItem(RESET_TOKEN_KEY);
+  } catch {
+    return null;
+  }
+};
+const storeResetToken = (token: string | null) => {
+  try {
+    if (token) localStorage.setItem(RESET_TOKEN_KEY, token);
+    else localStorage.removeItem(RESET_TOKEN_KEY);
+  } catch {
+    // Storage blocked: the token is asked for again next time.
+  }
+};
+const postReset = (token: string) => api("/demo/reset", { method: "POST", body: "{}", headers: { "x-demo-reset": token } });
+const tokenRefused = (e: unknown) => e instanceof ApiError && e.status === 403 && e.message !== "Demo reset is off";
+
+/** An api with a reset token refuses `1`: ask for the token once and keep it in this browser. */
+async function resetDemo() {
+  const stored = storedResetToken();
+  try {
+    await postReset(stored ?? "1");
+    return;
+  } catch (e) {
+    if (!tokenRefused(e)) throw e;
+    storeResetToken(null);
+    if (stored) {
+      try {
+        await postReset("1");
+        return;
+      } catch (again) {
+        if (!tokenRefused(again)) throw again;
+      }
+    }
+    const entered = window.prompt("This server needs the demo reset token.")?.trim();
+    if (!entered) throw e;
+    await postReset(entered);
+    storeResetToken(entered);
+  }
+}
+
 /**
  * Mock sign-in: switch who is looking (the board follows), the theme, and reset the demo. Resetting
  * wipes every case, so it always asks first.
@@ -106,7 +149,7 @@ function UserMenu() {
   const reset = async () => {
     setResetting(true);
     try {
-      await api("/demo/reset", { method: "POST", body: "{}", headers: { "x-demo-reset": "1" } });
+      await resetDemo();
       await qc.invalidateQueries();
       toast.success("Demo data reset");
     } catch (e) {
