@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { MessagePart } from "./floor-plan.js";
+import { MessagePart, WebSourcePart } from "./floor-plan.js";
 import { CaseStatus, Severity } from "./case.js";
 import { BoardView, CaseCard, PanelCase, FixCallout, FixLine, FixStep, NeedsYouReason } from "./console.js";
 import { ConversationMode, Message, RoomMember } from "./conversation.js";
@@ -331,6 +331,8 @@ export const TeamNote = z
     at: z.iso.datetime(),
     author: PersonRef.extend({ side: z.enum(["fixie", "team"]) }),
     text: z.string(),
+    /** The web pages a search of Fixie's read, for a note that records one. */
+    sources: z.array(WebSourcePart).optional(),
   })
   .meta({ audience: "team" });
 export type TeamNote = z.infer<typeof TeamNote>;

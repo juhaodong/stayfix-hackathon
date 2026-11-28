@@ -28,6 +28,8 @@ export interface DemoDeps {
   owners: OwnersService;
   /** Wait until reactions triggered so far have run. */
   settle: () => Promise<void>;
+  /** The video's start: Anna's S01 is left unreported (`seedStory` shapes her stay). */
+  story?: boolean;
 }
 
 /** The situations' stays. */
@@ -37,13 +39,13 @@ export const DEMO = {
   carlos: { reservationId: "rsv-7d4f21c4d58c", unitId: "unt-01c572fed84c" },
 } as const;
 
-export async function seedDemo({ orm, conversations, cases, tickets, workflow, settle }: DemoDeps) {
+export async function seedDemo({ orm, conversations, cases, tickets, workflow, settle, story = false }: DemoDeps) {
   const concierge: Actor = { type: "agent", agentId: "concierge" };
   const { lena, sophie } = CAST;
   const conversationOf = async (reservationId: string) => (await orm.em.fork().findOneOrFail(ConversationSchema, { reservation: reservationId }, { orderBy: { createdAt: "desc" } })).id;
 
   // S01. The reset helped for a while, then F.28 came back; Lena wrote at 09:04 and answers Anna now.
-  {
+  if (!story) {
     const conversationId = await conversationOf(DEMO.anna.reservationId);
     const c = await cases.open({ conversationId, playbookId: "no_heating", summary: "Gas boiler shows F.28 again: no heating, no hot water, 15 degrees", severity: "high" }, concierge);
     await workflow.escalate(

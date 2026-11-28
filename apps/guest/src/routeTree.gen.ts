@@ -11,7 +11,6 @@
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as ChatRouteImport } from './routes/chat'
-import { Route as ProfileRouteImport } from './routes/profile'
 import { Route as DesignScreenRouteImport } from './routes/design.$screen'
 
 const IndexRoute = IndexRouteImport.update({
@@ -24,11 +23,6 @@ const ChatRoute = ChatRouteImport.update({
   path: '/chat',
   getParentRoute: () => rootRouteImport,
 } as any)
-const ProfileRoute = ProfileRouteImport.update({
-  id: '/profile',
-  path: '/profile',
-  getParentRoute: () => rootRouteImport,
-} as any)
 const DesignScreenRoute = DesignScreenRouteImport.update({
   id: '/design/$screen',
   path: '/design/$screen',
@@ -38,34 +32,30 @@ const DesignScreenRoute = DesignScreenRouteImport.update({
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/chat': typeof ChatRoute
-  '/profile': typeof ProfileRoute
   '/design/$screen': typeof DesignScreenRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/chat': typeof ChatRoute
-  '/profile': typeof ProfileRoute
   '/design/$screen': typeof DesignScreenRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
   '/chat': typeof ChatRoute
-  '/profile': typeof ProfileRoute
   '/design/$screen': typeof DesignScreenRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/chat' | '/profile' | '/design/$screen'
+  fullPaths: '/' | '/chat' | '/design/$screen'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/chat' | '/profile' | '/design/$screen'
-  id: '__root__' | '/' | '/chat' | '/profile' | '/design/$screen'
+  to: '/' | '/chat' | '/design/$screen'
+  id: '__root__' | '/' | '/chat' | '/design/$screen'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   ChatRoute: typeof ChatRoute
-  ProfileRoute: typeof ProfileRoute
   DesignScreenRoute: typeof DesignScreenRoute
 }
 
@@ -85,13 +75,6 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ChatRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/profile': {
-      id: '/profile'
-      path: '/profile'
-      fullPath: '/profile'
-      preLoaderRoute: typeof ProfileRouteImport
-      parentRoute: typeof rootRouteImport
-    }
     '/design/$screen': {
       id: '/design/$screen'
       path: '/design/$screen'
@@ -105,7 +88,6 @@ declare module '@tanstack/react-router' {
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   ChatRoute: ChatRoute,
-  ProfileRoute: ProfileRoute,
   DesignScreenRoute: DesignScreenRoute,
 }
 export const routeTree = rootRouteImport

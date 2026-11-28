@@ -31,8 +31,11 @@ function alertOf(card: CaseCard, now: number): Alert | null {
   return null;
 }
 
-/** What on the board is worth an alert now. */
+/** What on the board is worth an alert now: only what waits for the viewer. */
 export function alertsOf(board: BoardView): Alert[] {
   const now = Date.parse(board.now);
-  return [...board.needsYou, ...(board.waitingForOthers ?? [])].map((c) => alertOf(c, now)).filter((a): a is Alert => a !== null);
+  return board.needsYou
+    .filter((c) => (c.next ?? "you") === "you")
+    .map((c) => alertOf(c, now))
+    .filter((a): a is Alert => a !== null);
 }

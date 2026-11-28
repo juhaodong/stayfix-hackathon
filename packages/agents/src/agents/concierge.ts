@@ -1,9 +1,11 @@
 import { Agent } from "@mastra/core/agent";
 import type { MastraModelConfig } from "@mastra/core/llm";
+import type { Tool } from "@mastra/core/tools";
 import type { ConciergeTools } from "../tools/index.js";
+import { OUTSIDE_WORLD_GUEST_POLICY } from "../tools/outside-world/look-up.js";
 
 /** Layer 1: talks to the guest and handles the case end to end. */
-export function createConcierge(tools: ConciergeTools, model: MastraModelConfig) {
+export function createConcierge(tools: ConciergeTools & { look_up_outside_world?: Tool<any, any, any, any> }, model: MastraModelConfig) {
   return new Agent({
     id: "concierge",
     name: "StayFix Concierge",
@@ -118,7 +120,7 @@ Notes for the team:
 
 Write like a calm, competent person on the phone: short sentences, plain words, the guest's
 language, no exclamation marks. Don't mention tools, playbooks, cases or tickets. It's a chat app, not a document:
-plain text, numbered steps are fine, at most **bold** for a button name; no headings, tables or links.`,
+plain text, numbered steps are fine, at most **bold** for a button name; no headings, tables or links.${tools.look_up_outside_world ? `\n\n${OUTSIDE_WORLD_GUEST_POLICY}` : ""}`,
     tools: { ...tools },
   });
 }

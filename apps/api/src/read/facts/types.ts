@@ -20,7 +20,7 @@ export interface CaseDocuments {
   waitingCaseIds(): Promise<string[]>;
 }
 
-export type PhaseStep = { at: Date; job: Omit<C.JobPhaseInput, "department" | "scheduledDate" | "scheduledTime" | "ownerPending"> };
+export type PhaseStep = { at: Date; job: Omit<C.JobPhaseInput, "department" | "scheduledDate" | "scheduledTime"> };
 
 /** One ticket of a case, with what its events say about it. */
 export interface TicketFacts {

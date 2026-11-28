@@ -180,10 +180,12 @@ export function approvalOvertaken(f: Pick<CaseFacts, "tickets" | "movedTo">, t: 
 /** The job replayed from its events: one step after each event that can change what phase it is in. */
 export function phaseLogOf(events: EventLike[]): PhaseStep[] {
   const out: PhaseStep[] = [];
-  let job: PhaseStep["job"] = { status: "todo", assignee: null, eta: null, hold: null, visitEndedAt: null };
+  let job: PhaseStep["job"] = { status: "todo", assignee: null, eta: null, hold: null, visitEndedAt: null, ownerPending: false };
   for (const row of [...events].sort((a, b) => a.at.getTime() - b.at.getTime())) {
     const e = row.payload;
-    if (e.type === "ticket.created") job = { ...job, status: "todo" };
+    if (e.type === "decision.requested" && e.kind === "owner_cost") job = { ...job, ownerPending: true };
+    else if (e.type === "decision.decided" && e.kind === "owner_cost") job = { ...job, ownerPending: false, ...(e.etaCleared ? { eta: null } : {}) };
+    else if (e.type === "ticket.created") job = { ...job, status: "todo" };
     else if (e.type === "ticket.assigned") job = { ...job, assignee: e.assignee, ...(e.etaCleared ? { eta: null } : {}) };
     else if (e.type === "ticket.eta_set") job = { ...job, eta: e.eta };
     else if (e.type === "ticket.visit_ended") job = { ...job, visitEndedAt: row.at.toISOString(), eta: null };

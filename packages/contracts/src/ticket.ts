@@ -25,7 +25,7 @@ export type TicketStatus = z.infer<typeof TicketStatus>;
 export const TICKET_TRANSITIONS: Record<TicketStatus, readonly TicketStatus[]> = {
   todo: ["acknowledged", "in_progress", "blocked", "done", "cancelled"],
   acknowledged: ["todo", "in_progress", "blocked", "done", "cancelled"],
-  in_progress: ["blocked", "done", "cancelled"],
+  in_progress: ["acknowledged", "blocked", "done", "cancelled"], // acknowledged: the visit ended, the job goes on
   blocked: ["todo", "acknowledged", "in_progress", "done", "cancelled"], // done: the part arrived and it's fixed
   done: ["todo"],
   cancelled: ["todo"],

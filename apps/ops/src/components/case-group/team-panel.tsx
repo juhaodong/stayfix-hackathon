@@ -8,6 +8,7 @@ import { Link } from "@tanstack/react-router";
 import { Fragment, useState, type ReactNode } from "react";
 
 import { LINK } from "@/components/shell/buttons";
+import { WebSources } from "@/components/messages/web-sources";
 
 import { ME } from "@/lib/api";
 import { clock, firstName, languageName, TEAM_LABEL } from "@/lib/format";
@@ -265,6 +266,7 @@ export function TeamNotes({ notes, mentions = [], onAdd, boxSurface = "card" }: 
                 <b className="font-semibold text-foreground">{n.author.id === ME.id ? "You" : firstName(n.author.name)}</b> · {clock(n.at)}
               </span>
               <span>{n.text}</span>
+              {n.sources?.length ? <WebSources sources={n.sources} /> : null}
             </div>
           </div>
         ))}
