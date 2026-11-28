@@ -17,7 +17,7 @@ export class AccessCallGate implements CallGate {
   ) {}
 
   async guest(conversationId: string, token: string): Promise<Caller | null> {
-    if (verifyGuestToken(token)?.conversationId !== conversationId) return null;
+    if (verifyGuestToken(token, "url")?.conversationId !== conversationId) return null;
     const conv = await this.em.fork().findOne(ConversationSchema, conversationId, { populate: ["reservation"] });
     const stay = conv?.reservation;
     if (!stay) return null;

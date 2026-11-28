@@ -2,7 +2,7 @@ import { z } from "zod";
 
 /**
  * A phone call with Fixie over one WebSocket per participant at `CALL_SOCKET_PATH`
- * (`?conversation=<id>&role=guest`, or `&role=staff&staff=<id>` for a colleague). Binary frames
+ * (`?conversation=<id>&role=guest&gt=<urlToken from POST /guest/session, valid two minutes>`, or `&role=staff&staff=<id>` for a colleague). Binary frames
  * both ways are call audio: 16-bit signed little-endian mono PCM at `CALL_SAMPLE_RATE`; text frames
  * are the JSON messages below.
  */
