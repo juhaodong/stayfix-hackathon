@@ -8,6 +8,8 @@ type Team
 } from "../../entities/index.js";
 import { teamFor } from "../../domain/routing.js";
 import * as S from "./sentences.js";
+import { phaseOf } from "./group.js";
+import { HANDOVER_STEP } from "../../domain/case-workflow.service.js";
 
 /**
  * The console's read models: the board of cases and
@@ -24,6 +26,25 @@ export * from "../facts/work.js";
 export * from "../facts/guest.js";
 export * from "../facts/moves.js";
 export * from "../facts/load.js";
+
+/**
+ * Who handles the case: the colleague answering the guest, else the one who has the case's
+ * hand-over; nobody while a person is needed (the room is out of Fixie's hands, a job has nobody,
+ * the guest waits); else Fixie. With the most pressing open job that someone has, by its phase.
+ */
+export function handlerOf(f: CaseFacts, now: Date): NonNullable<C.CaseCard["handler"]> {
+  const open = f.tickets.filter((t) => t.status !== "done" && t.status !== "cancelled");
+  const handover = open.find((t): t is TicketFacts & { assignee: string } => t.playbookStep === HANDOVER_STEP && !!t.assignee);
+  const answering = f.conversation.mode !== "agent" && f.conversation.assigneeName ? { id: f.conversation.assigneeId, name: f.conversation.assigneeName } : null;
+  const person = answering ?? (handover ? { id: handover.assigneeId ?? null, name: handover.assignee } : null);
+  const work = open.filter((t) => t.playbookStep !== HANDOVER_STEP && t.team !== "guest_communication");
+  const taken = work.find((t) => t.assignee && t.status !== "todo") ?? work.find((t) => t.assignee);
+  const job = taken ? `${taken.assignee} · ${phaseOf(taken, f.timeZone, now).label}` : null;
+  if (CLOSED.includes(f.status)) return { state: person ? "person" : "fixie", person, job: null };
+  if (person) return { state: "person", person, job };
+  const needed = f.conversation.mode !== "agent" || open.some((t) => !t.assignee) || !!f.unansweredSince;
+  return { state: needed ? "needs_someone" : "fixie", person: null, job };
+}
 
 /** The board's card for one case. */
 export function cardOf(
@@ -68,9 +89,10 @@ export function cardOf(
           }
         : null,
     answering: f.origin === "team" || !f.guest ? "none" : f.conversation.mode === "agent" ? "ai" : "person",
+    handler: handlerOf(f, now),
     closedAt: f.closedAt?.toISOString() ?? null,
     solvedByFixie: f.solvedByFixie,
-    updatedAt: f.updatedAt.toISOString(),
+    updatedAt: new Date(Math.max(f.updatedAt.getTime(), ...f.tickets.map((t) => t.phaseLog?.at(-1)?.at.getTime() ?? 0))).toISOString(),
     // The panel's header says the same word (statusOf): one function for both.
     word: S.statusOf(f, stage, need, next).status,
     ...(next ? { next: next.group } : {}),

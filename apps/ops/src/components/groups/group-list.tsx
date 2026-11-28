@@ -32,9 +32,11 @@ export type GroupRow = {
   /** Who it waits for ("Lena, for 12 min"): the row's second line when nobody has said anything yet. */
   line: string;
   muted?: boolean;
+  /** Who handles it (a case only). */
+  handler?: CaseCard["handler"];
 };
 
-/** Every row in one list: what needs the viewer first, in the board's order; then the rest by last activity; then the quiet ones. */
+/** Every row in one list: the cases by their last activity, newest first; then the quiet ones (closed today, chats) by theirs. */
 export function rowsOf(b: BoardView): GroupRow[] {
   const caseRow = (c: CaseCard, extra: Partial<GroupRow> = {}): GroupRow => ({
     key: c.caseId,
@@ -44,13 +46,13 @@ export function rowsOf(b: BoardView): GroupRow[] {
     caseKey: c.caseKey,
     guest: c.guestName,
     activity: c.activity,
-    at: c.activity?.last?.at ?? c.updatedAt,
+    at: [c.activity?.last?.at, c.updatedAt].filter((x): x is string => !!x).sort().at(-1)!,
     line: c.line,
+    ...(c.handler ? { handler: c.handler } : {}),
     ...extra,
   });
   const latest = (a: GroupRow, b: GroupRow) => b.at.localeCompare(a.at);
-  const needs = b.needsYou.map((c) => caseRow(c, { need: c.sinceWord ?? "waiting" }));
-  const rest = [...(b.waitingForOthers ?? []), ...b.onTrack].map((c) => caseRow(c)).sort(latest);
+  const open = [...b.needsYou.map((c) => caseRow(c, { need: c.sinceWord ?? "waiting" })), ...[...(b.waitingForOthers ?? []), ...b.onTrack].map((c) => caseRow(c))].sort(latest);
   const quiet = [
     ...b.closedToday.map((c) => caseRow(c, { muted: true })),
     ...b.chatting.map(
@@ -66,7 +68,7 @@ export function rowsOf(b: BoardView): GroupRow[] {
       }),
     ),
   ].sort(latest);
-  return [...needs, ...rest, ...quiet];
+  return [...open, ...quiet];
 }
 
 /**
@@ -76,15 +78,18 @@ export function rowsOf(b: BoardView): GroupRow[] {
  */
 export function GroupList({ rows, isOpen, onOpen }: { rows: GroupRow[]; isOpen: (r: GroupRow) => boolean; onOpen: (r: GroupRow) => void }) {
   const [q, setQ] = useState("");
+  const [needsSomeone, setNeedsSomeone] = useState(false);
   const seen = useSeen();
   const shown = useMemo(() => {
     const words = q.trim().toLowerCase().split(/\s+/).filter(Boolean);
-    if (!words.length) return rows;
-    return rows.filter((r) => {
+    const kept = needsSomeone ? rows.filter((r) => r.handler?.state === "needs_someone") : rows;
+    if (!words.length) return kept;
+    return kept.filter((r) => {
       const hay = `${r.title} ${r.place} ${r.guest ?? ""} ${r.activity?.last?.text ?? ""} ${r.line}`.toLowerCase();
       return words.every((w) => hay.includes(w));
     });
-  }, [q, rows]);
+  }, [q, rows, needsSomeone]);
+  const waiting = rows.filter((r) => r.handler?.state === "needs_someone").length;
   return (
     <div className="flex flex-col">
       <label className="relative mx-10 mb-3 flex items-center text-base text-muted-foreground">
@@ -99,13 +104,27 @@ export function GroupList({ rows, isOpen, onOpen }: { rows: GroupRow[]; isOpen: 
           className="h-11 w-full min-w-0 rounded-xl border border-foreground/20 bg-background pr-3 pl-10 text-foreground outline-none placeholder:text-muted-foreground focus:border-foreground/60"
         />
       </label>
+      <div role="tablist" aria-label="Which groups" className="mx-10 mb-3 flex gap-2">
+        {([false, true] as const).map((on) => (
+          <button
+            key={String(on)}
+            type="button"
+            role="tab"
+            aria-selected={needsSomeone === on}
+            onClick={() => setNeedsSomeone(on)}
+            className="h-8 cursor-pointer rounded-xl border border-border px-3 text-sm text-muted-foreground hover:text-foreground aria-selected:border-input aria-selected:bg-muted aria-selected:font-medium aria-selected:text-foreground"
+          >
+            {on ? `Needs someone${waiting ? ` · ${waiting}` : ""}` : "All"}
+          </button>
+        ))}
+      </div>
       <ul className="m-0 flex list-none flex-col gap-1 px-10 pb-8">
         {shown.map((r) => (
           <li key={r.key}>
             <Row r={r} selected={isOpen(r)} unread={r.muted ? 0 : unreadCount(r.activity?.unreadAt, seen[r.activity?.conversationId ?? ""])} onOpen={() => onOpen(r)} />
           </li>
         ))}
-        {shown.length === 0 && <li className="px-3 pt-6 text-base text-muted-foreground">No group matches “{q.trim()}”.</li>}
+        {shown.length === 0 && <li className="px-3 pt-6 text-base text-muted-foreground">{q.trim() ? `No group matches “${q.trim()}”.` : "Nobody is needed anywhere right now."}</li>}
       </ul>
     </div>
   );
@@ -138,9 +157,31 @@ function Row({ r, selected, unread, onOpen }: { r: GroupRow; selected: boolean; 
             </span>
           )}
         </span>
+        {r.handler && !r.muted && <Handler h={r.handler} />}
       </span>
       <RowChevron />
     </button>
+  );
+}
+
+/** Who handles the case, one line: Fixie (calm), nobody while someone is needed (stands out), or the colleague; with the open job's taker. */
+function Handler({ h }: { h: NonNullable<CaseCard["handler"]> }) {
+  return (
+    <span className="flex min-w-0 items-center gap-2 text-sm">
+      {h.state === "needs_someone" ? (
+        <Status tone="hold" size="compact">
+          Needs someone · nobody yet
+        </Status>
+      ) : h.state === "person" && h.person ? (
+        <span className="flex shrink-0 items-center gap-1.5 text-foreground">
+          <PersonAvatar name={h.person.name} className="size-5" />
+          {h.person.name.split(" ")[0]}
+        </span>
+      ) : (
+        <span className="shrink-0 text-muted-foreground">Fixie is handling it</span>
+      )}
+      {h.job && <span className="min-w-0 truncate text-muted-foreground">· {h.job}</span>}
+    </span>
   );
 }
 
