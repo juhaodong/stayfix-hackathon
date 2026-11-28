@@ -44,21 +44,51 @@ export const LowerThird: React.FC<{ eyebrow: string; title: string }> = ({ eyebr
 };
 
 export type Tally = { label: string; count: number; color: string }[];
+export type Tile = { file: string; label: string; verdict: string; endAt: number };
+
+const VERDICT_COLOR: Record<string, string> = { pass: "#2f8f5b", partial: "#b7791f", fail: "#c0392b", fallback: "#c0392b", error: "#6a6a6a" };
+
+/** Every situation's recording side by side, 7 to a row, each with its name and, once it ends, a small verdict badge. */
+const TileGrid: React.FC<{ tiles: Tile[] }> = ({ tiles }) => {
+  const frame = useCurrentFrame();
+  const { fps } = useVideoConfig();
+  const cols = Math.min(7, tiles.length);
+  const gap = 10;
+  const w = Math.floor((1920 - 2 * 40 - (cols - 1) * gap) / cols);
+  const h = Math.round((w * 720) / 450);
+  return (
+    <div style={{ position: "absolute", left: 0, right: 0, top: 96, display: "flex", flexWrap: "wrap", justifyContent: "center", gap: `${gap + 18}px ${gap}px`, padding: "0 40px" }}>
+      {tiles.map((x) => {
+        const k = rise(frame, Math.round(x.endAt * fps), 10);
+        return (
+          <div key={x.file} style={{ width: w }}>
+            <div style={{ fontSize: 15, fontWeight: 600, color: "#e9e9e9", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis", marginBottom: 6 }}>{x.label}</div>
+            <div style={{ position: "relative", width: w, height: h, borderRadius: 10, overflow: "hidden", background: "#fff" }}>
+              <OffthreadVideo src={staticFile(x.file)} muted style={{ width: w, height: h, objectFit: "cover" }} />
+              <div style={{ position: "absolute", right: 8, top: 8, opacity: k, transform: `scale(${0.8 + 0.2 * k})`, padding: "3px 10px", borderRadius: 999, background: VERDICT_COLOR[x.verdict] ?? "#6a6a6a", color: "#fff", fontSize: 14, fontWeight: 700, letterSpacing: 0.6, textTransform: "uppercase" }}>{x.verdict}</div>
+            </div>
+          </div>
+        );
+      })}
+    </div>
+  );
+};
 
 /** The simulator's grid, sped up, with a counter while it runs and the verdicts' tally at the end. */
-export const ParallelTests: React.FC<{ file: string; situations: number; speed: number; tally: Tally; tallyFrom: number }> = ({ file, situations, speed, tally, tallyFrom }) => {
+export const ParallelTests: React.FC<{ file: string; tiles?: Tile[]; situations: number; speed: number; tally: Tally; tallyFrom: number }> = ({ file, tiles = [], situations, speed, tally, tallyFrom }) => {
   const frame = useCurrentFrame();
   const { fps } = useVideoConfig();
   const t = tallyFrom * fps;
-  const dim = interpolate(frame, [t, t + 12], [0, 0.9], clamp);
+  const dim = tally.length ? interpolate(frame, [t, t + 12], [0, 0.9], clamp) : 0;
   return (
     <AbsoluteFill style={{ background: INK, fontFamily: FONT }}>
-      <OffthreadVideo src={staticFile(file)} muted style={{ width: "100%", height: "100%", objectFit: "contain" }} />
-      <div style={{ position: "absolute", left: 48, top: 40, display: "flex", gap: 14, alignItems: "center", padding: "14px 26px", borderRadius: 999, background: "rgba(255,255,255,0.96)", boxShadow: "0 10px 30px rgba(0,0,0,0.25)", fontSize: 30, fontWeight: 650, color: INK, opacity: 1 - dim }}>
+      {tiles.length ? <TileGrid tiles={tiles} /> : <OffthreadVideo src={staticFile(file)} muted style={{ width: "100%", height: "100%", objectFit: "contain" }} />}
+      <div style={{ position: "absolute", left: 40, top: 26, display: "flex", gap: 14, alignItems: "center", padding: "14px 26px", borderRadius: 999, background: "rgba(255,255,255,0.96)", boxShadow: "0 10px 30px rgba(0,0,0,0.25)", fontSize: 30, fontWeight: 650, color: INK, opacity: 1 - dim }}>
         <div style={{ width: 12, height: 12, borderRadius: 6, background: TEAL }} />
         {situations} situations · run in parallel
         <span style={{ fontWeight: 500, color: MUTED }}>· {speed}× speed</span>
       </div>
+      {tally.length > 0 && (
       <AbsoluteFill style={{ background: `rgba(24,24,24,${dim})`, justifyContent: "center", alignItems: "center", color: "#fff" }}>
         <div style={{ opacity: rise(frame, t + 6), transform: `translateY(${(1 - rise(frame, t + 6)) * 16}px)`, textAlign: "center" }}>
           <div style={{ fontSize: 30, fontWeight: 600, letterSpacing: 2.4, textTransform: "uppercase", color: "#9fd3d4" }}>{situations} situations · AI guests · a judge for each run</div>
@@ -72,6 +102,7 @@ export const ParallelTests: React.FC<{ file: string; situations: number; speed: 
           </div>
         </div>
       </AbsoluteFill>
+      )}
     </AbsoluteFill>
   );
 };
