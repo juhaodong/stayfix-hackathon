@@ -67,7 +67,7 @@ export function StatusLine({ view, people, asked }: { view: GuestCaseView; peopl
   const [open, setOpen] = useState(false);
   const { icon: Icon, title } = headlineOf(view);
   const confirm = view.stage === "confirm";
-  const text = [people, view.guestStatus ?? asked ?? title].filter(Boolean).join(" · ");
+  const text = [people ?? asked, view.guestStatus ?? title].filter(Boolean).join(" · ");
   return (
     <div role="status" aria-live="polite" className="mt-1">
       <button

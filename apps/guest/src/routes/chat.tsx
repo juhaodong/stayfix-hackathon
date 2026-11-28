@@ -310,7 +310,7 @@ function Chat({ session }: { session: GuestSession }) {
           </h1>
           {c.caseView?.group?.name && <p className="mt-0.5 truncate text-sm text-muted-foreground">{c.caseView.group.name}</p>}
           {c.caseView ? (
-            <StatusLine view={c.caseView} people={c.presence.people.length ? t("presence.answering", { names: joinNames(c.presence.people) }) : null} asked={askedLine} />
+            <StatusLine view={c.caseView} people={c.presence.mode !== "agent" && c.presence.people.length ? t("presence.answering", { names: joinNames(c.presence.people) }) : null} asked={askedLine} />
           ) : (
             askedLine && <p className="mt-0.5 truncate text-sm text-muted-foreground animate-in fade-in">{askedLine}</p>
           )}
