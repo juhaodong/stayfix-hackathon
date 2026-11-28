@@ -85,7 +85,7 @@ export function Shell({ children }: { children: ReactNode }) {
             <div className={cn("flex min-h-0 flex-1 flex-col overflow-y-auto", SCROLL)}>{children}</div>
           </section>
         )}
-        <ShellToaster layout={rightOpen ? "case" : "board"} />
+        <ShellToaster />
       </div>
     );
   if (board && !anyOpen) {
@@ -98,7 +98,7 @@ export function Shell({ children }: { children: ReactNode }) {
           <div className={cn("flex min-h-0 flex-1 flex-col overflow-y-auto", SCROLL)}>{children}</div>
         </section>
         <Rail side="right" name={last?.name ?? "Case"} hint={last ? `Show ${last.name} next to the board` : "Open a card to see its case here"} onOpen={() => last && panel.openCase(last.caseId)} />
-        <ShellToaster layout="board" />
+        <ShellToaster />
       </div>
     );
   }
@@ -110,7 +110,7 @@ export function Shell({ children }: { children: ReactNode }) {
           <ShellLine />
           <div className={cn("flex min-h-0 flex-1 flex-col overflow-y-auto", SCROLL)}>{children}</div>
         </section>
-        <ShellToaster layout="board" />
+        <ShellToaster />
       </div>
     );
   return (
@@ -159,7 +159,7 @@ export function Shell({ children }: { children: ReactNode }) {
           )}
         </div>
       </div>
-      <ShellToaster layout={panel.view ?? "both"} />
+      <ShellToaster />
     </div>
   );
 }

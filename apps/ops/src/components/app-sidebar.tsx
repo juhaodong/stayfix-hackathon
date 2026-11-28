@@ -23,7 +23,7 @@ import {
   DropdownMenuTrigger,
 } from "@stayfix/ui/core/components/ui/dropdown-menu";
 import { cn } from "@stayfix/ui/lib/utils";
-import { useQueryClient } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link, useLocation } from "@tanstack/react-router";
 import { useState } from "react";
 import { toast } from "sonner";
@@ -36,7 +36,9 @@ import { actionFailed, api, ApiError, ME, PERSONAS, switchPersona } from "@/lib/
 import { LocationSwitch, useMyTeamName } from "@/components/jobs/location-sharing";
 import { mayShareLocation, useLocationSharing } from "@/lib/location";
 import { nav } from "@/lib/nav";
-import { type PanelSearch, usePanel } from "@/lib/panel";
+import { type PanelSearch, useBoardQuery, usePanel } from "@/lib/panel";
+import { boardCasesQuery } from "@/lib/queries";
+import { unreadCount, useSeen } from "@/lib/seen";
 
 const item = "flex h-11 w-full cursor-pointer items-center gap-3 rounded-xl px-3 text-left text-base outline-none focus-visible:ring-3 focus-visible:ring-ring/50";
 const on = "bg-background font-medium text-foreground ring-1 ring-border";
@@ -73,7 +75,8 @@ export function AppSidebar() {
             className={cn(item, active ? on : off)}
           >
             <n.icon />
-            {n.title}
+            <span className="flex-1">{n.title}</span>
+            {n.to === "/cases" && <CasesBadge />}
           </Link>
         );
       })}
@@ -86,6 +89,27 @@ export function AppSidebar() {
       </button>
       <UserMenu />
     </nav>
+  );
+}
+
+/** How many cases need someone (dark), and a dot when a guest wrote in a case the viewer holds and they have not read it. */
+function CasesBadge() {
+  const { data } = useQuery(boardCasesQuery(useBoardQuery()));
+  const seen = useSeen();
+  if (!data) return null;
+  const open = [...data.needsYou, ...(data.waitingForOthers ?? []), ...data.onTrack];
+  const needed = open.filter((c) => c.handler?.state === "needs_someone").length;
+  const unread = open.some((c) => c.handler?.state === "person" && c.handler.person?.id === ME.id && unreadCount(c.activity?.unreadAt, seen[c.activity?.conversationId ?? ""]) > 0);
+  if (!needed && !unread) return null;
+  return (
+    <span className="flex items-center gap-1.5">
+      {unread && <span role="img" aria-label="Unread messages in your cases" className="size-2 rounded-full bg-primary" />}
+      {needed > 0 && (
+        <span aria-label={`${needed} need someone`} title={`Needs someone · ${needed}`} className="flex h-5 min-w-5 items-center justify-center rounded-full bg-foreground px-1.5 text-xs font-semibold text-background">
+          {needed > 99 ? "99+" : needed}
+        </span>
+      )}
+    </span>
   );
 }
 
