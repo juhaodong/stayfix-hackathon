@@ -542,10 +542,11 @@ export class CaseWorkflowService {
     // stays. The first time each is given to this stay, the access log says so (never the code).
     // Only to a stay that is on now: from its check-in day to its check-out, never cancelled or checked out,
     // and the code valid for that stay: before check-in time, the one valid at check-in (a code changing at
-    // the turnover is the new guest's), never one set for after they leave.
+    // the turnover is the new guest's), never one set for after they leave. The keybox code likewise.
     const doorOpen = doorCodeWindowOpen(r, now, tz);
-    const door = doorOpen ? await guestDoorCode(em, { id: r.id, unitId: r.unit.id }, now.getTime() < r.checkInAt.getTime() ? r.checkInAt : now) : null;
-    const keybox = doorOpen ? await currentSecret(em, r.unit.id, "keybox", now) : null;
+    const codesAt = now.getTime() < r.checkInAt.getTime() ? r.checkInAt : now;
+    const door = doorOpen ? await guestDoorCode(em, { id: r.id, unitId: r.unit.id }, codesAt) : null;
+    const keybox = doorOpen ? await currentSecret(em, r.unit.id, "keybox", codesAt) : null;
     const wifi = staysNow(r, now) ? await currentSecret(em, r.unit.id, "wifi", now) : null;
     const given = { unitId: r.unit.id, reservationId: r.id, reservationCode: r.externalId, how: "stay" as const, at: now };
     if (door) await noteGivenToStay(em, { ...given, which: "door" });
