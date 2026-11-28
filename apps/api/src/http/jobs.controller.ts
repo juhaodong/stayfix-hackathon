@@ -85,7 +85,7 @@ export class JobsController {
   async move(@Param("key") key: string, @Body() body: unknown, @CurrentActor() actor: C.Actor) {
     const { costEur, ...move } = parse(C.MoveJob, body);
     if (costEur !== undefined && move.to !== "blocked") throw new UnprocessableEntityException("A cost goes with putting the job on hold.");
-    const moved = costEur !== undefined ? await this.owners.holdWithCost(key, { reason: move.reason, costEur }, actor) : await this.tickets.changeStatus(key, move, actor);
+    const moved = costEur !== undefined ? await this.owners.holdWithCost(key, { reason: move.reason, hold: move.hold, costEur }, actor) : await this.tickets.changeStatus(key, move, actor);
     return this.view(moved.id);
   }
 

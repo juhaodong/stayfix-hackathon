@@ -74,9 +74,9 @@ export class OwnersService {
    * On hold with what the fix costs (the Board's hold): the hold and the estimate in one
    * unit of work, so a job is never left on hold without the cost that should ask its owner.
    */
-  async holdWithCost(ticketId: string, input: { reason?: string; costEur: number }, actor: C.Actor, uow?: Uow): Promise<C.Ticket> {
+  async holdWithCost(ticketId: string, input: { reason?: string; hold?: C.Hold; costEur: number }, actor: C.Actor, uow?: Uow): Promise<C.Ticket> {
     return this.bus.within(uow, async (u) => {
-      const held = await this.tickets.changeStatus(ticketId, { to: "blocked", reason: input.reason }, actor, u);
+      const held = await this.tickets.changeStatus(ticketId, { to: "blocked", reason: input.reason, ...(input.hold ? { hold: input.hold } : {}) }, actor, u);
       return this.estimate(held.id, { amountEur: input.costEur }, actor, u);
     });
   }
