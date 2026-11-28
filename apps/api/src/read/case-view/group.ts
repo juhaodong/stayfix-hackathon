@@ -1,5 +1,6 @@
 /** The group as the team sees it: its members, the work's events as lines, a row's activity. Pure functions of the facts. */
 import type * as C from "@stayfix/contracts";
+import { jobPhase, phaseDay, phaseTime } from "@stayfix/contracts";
 import { refundAskOpenSince } from "../../domain/refund-ask.js";
 import { clockTime } from "../../domain/time.js";
 import { type Message,type Team } from "../../entities/index.js";
@@ -92,6 +93,22 @@ export function groupEventsOf(f: CaseFacts, callouts: C.FixCallout[], lead: stri
   const carded = new Set(callouts.flatMap((c) => (c.kind === "owner_approval" ? [c.ticketId] : [])));
 
   for (const t of jobs) {
+    const before = out.length;
+    workLinesOf(t);
+    const lines = out.splice(before);
+    const steps = t.phaseLog ?? [];
+    const near = (x: C.GroupEvent, at: Date) => Date.parse(x.at) === at.getTime();
+    out.push(...lines.filter((x) => x.kind !== "work" || !steps.some((s) => near(x, s.at))));
+    let last: string | null = null;
+    for (const step of steps) {
+      const phase = jobPhase({ ...step.job, department: t.department }, step.at, f.timeZone);
+      if (phase.label === last) continue;
+      last = phase.label;
+      const said = lines.find((x) => x.kind === "work" && near(x, step.at));
+      add(step.at, "work", said?.text ?? phase.label, { job: { ticketId: t.id, key: t.key, title: t.title, ...(t.department ? { department: t.department } : {}), phase } });
+    }
+  }
+  function workLinesOf(t: TicketFacts) {
     if (t.assignedAt && t.assignee && !(t.acceptedAt && t.acceptedAt.getTime() - t.assignedAt.getTime() < 5_000 && t.acceptedBy?.name === t.assignee)) {
       add(t.assignedAt, "work", t.assignedBy && t.assignedBy !== t.assignee ? `${t.assignedBy} assigned ${job(t)} to ${t.assignee}` : `${t.assignee} took ${job(t)}`);
     }
@@ -119,6 +136,7 @@ export function groupEventsOf(f: CaseFacts, callouts: C.FixCallout[], lead: stri
     if (t.lastReopen) add(t.lastReopen.at, "work", t.lastReopen.byGuest && f.guest ? `${firstName(f.guest.name)} said ${job(t)} is not fixed` : `${Job(t)} was brought back`);
     if (t.doneAt) add(t.doneAt, "work", one ? "Fixed" : `${t.doneBy ?? t.assignee ?? "Someone"} marked ${job(t)} done`);
   }
+
   if (f.movedTo && f.guest) add(f.movedTo.at, "work", `${firstName(f.guest.name)} moved to ${f.movedTo.unitCode}`);
   if (f.closedAt) {
     const by = f.closedBy;
@@ -175,4 +193,43 @@ export function activityOf(conversationId: string, messages: Pick<Message, "role
 export function oneLine(text: string): string {
   const flat = text.replace(/\*\*|__|`/g, "").replace(/\s+/g, " ").trim();
   return flat.length <= 140 ? flat : `${flat.slice(0, 139).replace(/\s+\S*$/, "")}…`;
+}
+
+const PRESSING: Record<C.JobPhase, number> = { on_hold: 0, unassigned: 1, booked: 2, on_the_way: 3, on_site: 4, visit_ended: 5, accepted: 6, done: 9, cancelled: 9 };
+
+/**
+ * Who or what the case waits for, most pressing first: the viewer's own move, then each open
+ * job by its phase. The top bar names the first; the Work brief lists them all.
+ */
+export function waitingForOf(f: CaseFacts, d: Pick<C.PanelCase, "card" | "documents">, viewerId: string | null, now: Date): C.WaitingFor[] {
+  const out: C.WaitingFor[] = [];
+  const guest = f.origin === "guest" && f.guest ? firstName(f.guest.name) : null;
+  const refund = d.documents.find((x) => x.kind === "compensation" && (x.status === "needs_ok" || (x.status === "waiting_lead" && !!viewerId && !!x.waitingFor?.some((l) => l.id === viewerId))));
+  if (refund) out.push({ who: "You", label: refund.amountCents ? `Your OK · refund ${euros(refund.amountCents / 100)}` : "Your OK · refund", you: true });
+  const n = d.card.needsYou;
+  if (n?.reason === "guest_waiting" && guest) out.push({ who: guest, label: `${guest} is waiting for you`, you: true });
+  else if (n?.reason === "not_fixed" && guest) out.push({ who: guest, label: `${guest} says it is not fixed`, you: true });
+  else if (n?.reason === "decision") out.push({ who: "You", label: "Your decision", you: true });
+  const open = jobsOf(f).filter((t) => t.status !== "done" && t.status !== "cancelled");
+  const phased = open.map((t) => ({ t, p: jobPhase({ status: t.status, assignee: t.assignee, department: t.department, eta: t.eta?.toISOString() ?? null, scheduledDate: t.scheduledDate, scheduledTime: t.scheduledTime, hold: t.hold, ownerPending: t.ownerApproval?.status === "pending", visitEndedAt: t.visitEndedAt?.toISOString() ?? null }, now, f.timeZone) }));
+  phased.sort((a, b) => PRESSING[a.p.phase] - PRESSING[b.p.phase] || Number(!!b.t.urgent) - Number(!!a.t.urgent));
+  for (const { t, p } of phased) {
+    const who = t.assignee ?? t.teamName;
+    const mine = !!viewerId && t.assigneeId === viewerId;
+    const time = p.when ? phaseTime(p.when, now, f.timeZone) : null;
+    const hold = t.hold;
+    const label =
+      p.phase === "unassigned" ? `Somebody to take ${t.key}`
+      : p.phase === "booked" ? `${who} to accept`
+      : p.phase === "accepted" ? (time ? `${who} · ${time}` : `${who} to give a time`)
+      : p.phase === "on_the_way" ? (time ? `${ROLE_WORD[t.team][0]!.toUpperCase()}${ROLE_WORD[t.team].slice(1)} on the way · ${time}` : `${who} on the way`)
+      : p.phase === "on_site" ? `${who} on site`
+      : p.phase === "visit_ended" ? (time ? `${who} back ${time}` : `${who} to set a new time`)
+      : hold?.kind === "part" ? (hold.arrives ? `Part arrives ${phaseDay(hold.arrives, now, f.timeZone)}` : "Part on its way")
+      : hold?.kind === "job" ? `Waiting for ${hold.ticketKey}`
+      : p.label === "Waiting for the owner's OK" || hold?.kind === "owner" ? `${t.ownerName ?? "The owner"}'s OK`
+      : `${t.key} on hold`;
+    out.push({ who, label, you: mine && (p.phase === "unassigned" || p.phase === "booked"), ticketKey: t.key });
+  }
+  return out;
 }
