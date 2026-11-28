@@ -47,12 +47,10 @@ export class KnowledgeService {
   private async find(question: string, places: { id: string; layer: string }[] | null, opts: { guestSafe: boolean; limit: number; allowed?: string[] | null }): Promise<KnowledgeHit[]> {
     const em = this.em.fork();
     if (opts.allowed && !opts.allowed.length) return [];
+    const about = [...(places ? [{ placeIds: { $overlap: places.map((p) => p.id) } }] : []), ...(opts.allowed ? [{ placeIds: { $overlap: [...new Set(opts.allowed)] } }] : [])];
     const entries = await em.find(KnowledgeEntrySchema, {
       ...(opts.guestSafe ? { status: "published", aiEligible: true } : {}),
-      $and: [
-        ...(places ? [{ placeIds: { $overlap: places.map((p) => p.id) } }] : []),
-        ...(opts.allowed ? [{ placeIds: { $overlap: [...new Set(opts.allowed)] } }] : []),
-      ],
+      ...(about.length ? { $and: about } : {}),
     });
     if (!entries.length) return [];
     const latest = await em.find(KnowledgeRevisionSchema, { $or: entries.map((e) => ({ entry: e.id, revision: e.latestRevision })) }, { orderBy: { createdAt: "desc" } });
