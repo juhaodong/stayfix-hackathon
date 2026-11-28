@@ -12,6 +12,7 @@ import { RefundDecision } from "@/components/case/refund-callout";
 import { boardJobsQuery } from "@/components/jobs/jobs";
 import { PrimaryButton, QuietButton, TextButton } from "@/components/shell/buttons";
 import { DayTimePicker, localOf, nextSlot } from "@/components/shell/day-time";
+import { Status } from "@/components/shell/status";
 import { useCaseCommand } from "@/components/ticket/commands";
 import { ME } from "@/lib/api";
 import { clock, firstName, TEAM_LABEL } from "@/lib/format";
@@ -133,52 +134,58 @@ function TodoLine({ d, job, sub, teams, load, closed }: { d: PanelCase; job: Job
     </DropdownMenu>
   );
   return (
-    <li
-      className={cn(
-        "group/todo flex flex-col rounded-xl",
-        need ? "border-l-4 border-primary bg-tint/40" : "border border-border",
-        quiet && "bg-muted/40",
-        sub && "ml-6",
-      )}
-    >
-      <div className="flex flex-col gap-1.5 px-3 py-3">
+    <li className={cn("group/todo flex flex-col rounded-xl border border-border", quiet && "bg-muted/40", sub && "ml-6")}>
+      <div className="flex flex-col gap-1 px-3 py-3">
         <div className="flex items-center gap-3">
           <button
             type="button"
             onClick={() => panel.openJob(job.ticketKey)}
             className={cn("min-w-0 flex-1 cursor-pointer truncate text-left text-base font-semibold outline-none hover:underline focus-visible:underline", quiet && "font-medium text-muted-foreground")}
-            title={`${job.ticketKey} · open the job`}
+            title={`${job.title} · ${job.ticketKey}`}
           >
             {job.title}
           </button>
-          {job.assignee ? <Assignee job={job} teams={teams} load={load} /> : <span role="img" aria-label="Nobody yet" title="Nobody yet" className="size-6 shrink-0 rounded-full border border-dashed border-input" />}
-        </div>
-        <div className="flex min-h-8 flex-wrap items-center gap-2 text-sm">
-          {need ? (
-            <span className="font-semibold text-primary">{job.assignee ? job.phase?.label : "Needs someone"}</span>
+          {job.assignee ? (
+            <Assignee job={job} teams={teams} load={load} />
           ) : (
-            <span className="text-muted-foreground">{job.phase?.label ?? job.status}</span>
-          )}
-          {job.eta && <span className="text-muted-foreground tabular-nums">· {clock(job.eta)}</span>}
-          {!closed && (
-            <span className={cn("ml-auto flex items-center gap-2", !need && "invisible group-hover/todo:visible group-focus-within/todo:visible has-[[aria-expanded=true]]:visible")}>
-              {job.assignee ? (
-                assignMenu(<TextButton className="text-sm">{job.assigneeId === ME.id ? "Hand over" : "Change"}</TextButton>)
-              ) : (
-                <>
-                  <QuietButton size="sm" disabled={cmd.isPending} onClick={() => assign(ME.id, ME.name)}>
-                    Take it
-                  </QuietButton>
-                  {assignMenu(<QuietButton size="sm">Assign</QuietButton>)}
-                </>
-              )}
-              <TextButton className="text-sm" aria-expanded={timing} onClick={() => setTiming((x) => !x)}>
-                {job.eta ? "Time" : "Set time"}
-              </TextButton>
-            </span>
+            <Status tone="attention" size="compact">
+              Needs someone
+            </Status>
           )}
         </div>
+        {(job.assignee || job.eta || !closed) && (
+          <div className="flex min-h-8 flex-wrap items-center gap-2 text-sm">
+            {job.assignee && (need ? <Status tone="attention" size="compact">{job.phase?.label ?? job.status}</Status> : <span className="text-muted-foreground">{job.phase?.label ?? job.status}</span>)}
+            {!job.assignee && <span className="text-muted-foreground">Nobody has it yet</span>}
+            {job.eta && !job.phase?.when && <span className="text-muted-foreground tabular-nums">· {clock(job.eta)}</span>}
+            {!closed && !need && (
+              <span className="invisible ml-auto flex items-center gap-2 group-hover/todo:visible group-focus-within/todo:visible has-[[aria-expanded=true]]:visible">
+                {assignMenu(<TextButton className="text-sm">{job.assigneeId === ME.id ? "Hand over" : "Change"}</TextButton>)}
+                <TextButton className="text-sm" aria-expanded={timing} onClick={() => setTiming((x) => !x)}>
+                  {job.eta ? "Time" : "Set time"}
+                </TextButton>
+              </span>
+            )}
+          </div>
+        )}
       </div>
+      {!closed && need && (
+        <div className="flex flex-wrap items-center gap-2 border-t border-border px-3 py-3">
+          {job.assignee ? (
+            assignMenu(<QuietButton size="sm">{job.assigneeId === ME.id ? "Hand over" : "Change"}</QuietButton>)
+          ) : (
+            <>
+              <QuietButton size="sm" disabled={cmd.isPending} onClick={() => assign(ME.id, ME.name)}>
+                Take it
+              </QuietButton>
+              {assignMenu(<QuietButton size="sm">Assign</QuietButton>)}
+            </>
+          )}
+          <TextButton className="ml-auto text-sm" aria-expanded={timing} onClick={() => setTiming((x) => !x)}>
+            {job.eta ? "Time" : "Set time"}
+          </TextButton>
+        </div>
+      )}
       {timing && (
         <form
           className="flex flex-wrap items-center gap-2 border-t border-border px-3 pt-2 pb-3"
