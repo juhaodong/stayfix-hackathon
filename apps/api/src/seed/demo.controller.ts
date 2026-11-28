@@ -15,7 +15,9 @@ import { isStoryScene, markScene, markSeeded } from "./seed-state.js";
 import { readPack } from "./pack.js";
 import { restoreReplays } from "./replays.js";
 import { seedDemo, STORY_SKIPS } from "./demo.js";
+import type { Actor } from "@stayfix/contracts";
 import { Access } from "../http/access.js";
+import { CurrentActor } from "../http/actor.js";
 import { parse } from "../http/zod.js";
 import { z } from "zod";
 
@@ -24,11 +26,13 @@ const ResetBody = z.object({ scene: z.enum(["snapshot", "story"]).default("snaps
 /**
  * Puts the demo back to its starting point in a few seconds: base data plus background work,
  * created through the running app's services, so reactions and every open screen follow.
- * Disable with DEMO_RESET=off. Needs the header `x-demo-reset`: equal to DEMO_RESET_TOKEN when that is
- * set (a public deployment), else `1`. A custom header makes browsers preflight, so only allowed origins
- * can send it.
+ * Disable with DEMO_RESET=off. A colleague signed in to the console (the guard has let them through as
+ * the platform's own staff) needs nothing more. A call without a person (`pnpm demo:reset`, the deploy)
+ * needs the header `x-demo-reset`: equal to DEMO_RESET_TOKEN when that is set (a public deployment),
+ * else `1`. A custom header makes browsers preflight, so only allowed origins can send it.
  */
-export function resetAllowed(header: string | undefined, token: string | undefined): boolean {
+export function resetAllowed(header: string | undefined, token: string | undefined, actor?: Actor): boolean {
+  if (actor?.type === "staff") return true;
   if (!token) return header === "1";
   if (!header) return false;
   const digest = (v: string) => createHash("sha256").update(v).digest();
@@ -53,10 +57,10 @@ export class DemoController {
   @Access.platform("puts the whole demo back, every manager's data")
   @Access.public("`pnpm demo:reset` and the deploy call it without a person: it answers only with the env switch on and `x-demo-reset` matching the reset token")
   @HttpCode(200)
-  async reset(@Headers("x-demo-reset") confirm?: string, @Body() body?: unknown) {
+  async reset(@CurrentActor() actor: Actor, @Headers("x-demo-reset") confirm?: string, @Body() body?: unknown) {
     const story = parse(ResetBody, body ?? {}).scene === "story";
     if (!env.demoReset) throw new ForbiddenException("Demo reset is off");
-    if (!resetAllowed(confirm, env.demoResetToken)) throw new ForbiddenException(env.demoResetToken ? "Send the reset token in x-demo-reset" : "Send the header x-demo-reset: 1");
+    if (!resetAllowed(confirm, env.demoResetToken, actor)) throw new ForbiddenException(env.demoResetToken ? "Send the reset token in x-demo-reset" : "Send the header x-demo-reset: 1");
     if (this.running) throw new ConflictException("A reset is already running");
     this.running = true;
     try {
@@ -77,7 +81,7 @@ export class DemoController {
   }
 
   /**
-   * "Import demo data" on the Board: the frozen situations, placed just before now. Those already in are
+   * The console's "Reset with demo situations", after the reset: the frozen situations, placed just before now. Those already in are
    * left as they are; after a story reset the story's apartment is left alone.
    */
   @Post("replays")

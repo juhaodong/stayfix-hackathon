@@ -1,0 +1,112 @@
+import { RotateLeftIcon } from "@stayfix/ui/compound/icon";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@stayfix/ui/core/components/ui/alert-dialog";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@stayfix/ui/core/components/ui/dropdown-menu";
+import { cn } from "@stayfix/ui/lib/utils";
+import { queryOptions, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useState } from "react";
+import { toast } from "sonner";
+
+import { actionFailed, api, API_URL, FIXTURES } from "@/lib/api";
+
+/** Whether this api runs the demo (DEMO_RESET on): only then is there a demo to reset. */
+const demoQuery = queryOptions({
+  queryKey: ["demo-available"],
+  queryFn: async () => {
+    if (FIXTURES) return false;
+    const res = await fetch(`${API_URL}/health`);
+    return res.ok && ((await res.json()) as { demo?: boolean }).demo === true;
+  },
+  staleTime: 5 * 60_000,
+  retry: false,
+});
+
+type Choice = "clean" | "situations";
+type Imported = { imported: string[]; already: string[]; skipped: string[] };
+
+const WORDS: Record<Choice, { item: string; title: string; body: string; action: string }> = {
+  clean: {
+    item: "Reset to a clean world",
+    title: "Reset to a clean world?",
+    body: "Every case, job and conversation is replaced. Anna arrives at Lindenhof Loft 31 with nothing reported yet.",
+    action: "Reset",
+  },
+  situations: {
+    item: "Reset with demo situations",
+    title: "Reset with demo situations?",
+    body: "The same reset, then the demo's guest situations are added as if they happened in the last two hours. Loft 31 stays clean for the story.",
+    action: "Reset and add situations",
+  },
+};
+
+/** The one place to reset the demo, on a demo deployment only: a clean world, or one with the demo's situations. */
+export function DemoMenu({ className }: { className?: string }) {
+  const { data: demo } = useQuery(demoQuery);
+  const qc = useQueryClient();
+  const [menuOpen, setMenuOpen] = useState(false);
+  const [confirm, setConfirm] = useState<Choice | null>(null);
+  const [busy, setBusy] = useState(false);
+  if (!demo) return null;
+  // The menu closes before the dialog opens, so the dialog is never behind it.
+  const ask = (choice: Choice) => {
+    setMenuOpen(false);
+    window.setTimeout(() => setConfirm(choice), 150);
+  };
+  const run = async (choice: Choice) => {
+    setBusy(true);
+    try {
+      await api("/demo/reset", { method: "POST", body: JSON.stringify({ scene: "story" }) });
+      const added = choice === "situations" ? await api<Imported>("/demo/replays", { method: "POST" }) : null;
+      await qc.invalidateQueries();
+      toast.success(added ? `Clean world with ${added.imported.length} demo situation${added.imported.length === 1 ? "" : "s"}. Loft 31 is ready for the story.` : "Clean world: Anna arrives at Lindenhof Loft 31.");
+    } catch (e) {
+      toast.error(actionFailed(e, { not: "The demo was not reset.", unsure: "We could not confirm that the demo was reset." }));
+    } finally {
+      setBusy(false);
+      setConfirm(null);
+    }
+  };
+  return (
+    <>
+      <AlertDialog open={!!confirm} onOpenChange={(open) => !open && !busy && setConfirm(null)}>
+        <AlertDialogContent className="text-base">
+          <AlertDialogHeader>
+            <AlertDialogTitle className="text-lg font-bold">{confirm && WORDS[confirm].title}</AlertDialogTitle>
+            <AlertDialogDescription className="text-base">{confirm && WORDS[confirm].body}</AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel className="h-11 rounded-xl px-5 text-base" disabled={busy}>
+              Cancel
+            </AlertDialogCancel>
+            {/* A destructive confirmation: the one place the red is allowed besides an error. */}
+            <AlertDialogAction variant="destructive" className="h-11 rounded-xl px-5 text-base" onClick={() => confirm && void run(confirm)} disabled={busy}>
+              {busy ? "Resetting…" : confirm && WORDS[confirm].action}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+      <DropdownMenu open={menuOpen} onOpenChange={setMenuOpen}>
+        <DropdownMenuTrigger render={<button type="button" className={cn(className)} />}>
+          <RotateLeftIcon />
+          Demo
+        </DropdownMenuTrigger>
+        <DropdownMenuContent side="top" align="start" className="min-w-64 text-base">
+          <DropdownMenuItem onClick={() => ask("clean")} className="text-base">
+            {WORDS.clean.item}
+          </DropdownMenuItem>
+          <DropdownMenuItem onClick={() => ask("situations")} className="text-base">
+            {WORDS.situations.item}
+          </DropdownMenuItem>
+        </DropdownMenuContent>
+      </DropdownMenu>
+    </>
+  );
+}

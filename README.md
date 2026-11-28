@@ -42,8 +42,8 @@ Airbnb, Booking.com, Expedia or WhatsApp; their names and colours belong to thei
 Tests: `pnpm db:test:init && pnpm test`. Checks: `pnpm typecheck`, `pnpm build`.
 
 The seed and the demo reset start with no guest situations under way. With `DEMO_RESET` on, the
-Board's "Import demo data" adds the frozen ones (`data/stayfix/replays`), as if they happened in the last
-two hours; a second import adds nothing.
+console's Demo menu (bottom left) resets to a clean world, or resets and adds the frozen situations
+(`data/stayfix/replays`) as if they happened in the last two hours; Loft 31 stays clean for the story.
 
 Reset a running api to the demo's starting point (needs `DEMO_RESET` on):
 
@@ -51,7 +51,8 @@ Reset a running api to the demo's starting point (needs `DEMO_RESET` on):
 DEMO_API_URL=http://localhost:3000 pnpm demo:reset
 ```
 
-An api with `DEMO_RESET_TOKEN` set accepts the reset only with that token; pass it the same way:
+An api with `DEMO_RESET_TOKEN` set accepts a reset without a person only with that token; pass it the same way
+(the console's reset needs no token: it resets as the colleague signed in):
 
 ```bash
 DEMO_API_URL=https://api.example.com DEMO_RESET_TOKEN=<token> pnpm demo:reset

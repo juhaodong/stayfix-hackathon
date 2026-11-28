@@ -70,7 +70,7 @@ export const env = {
    * demo deployment keeps it on; any other deployment turns it off.
    */
   demoReset: process.env.DEMO_RESET !== "off",
-  /** When set, POST /demo/reset needs `x-demo-reset` equal to it instead of `1`. */
+  /** When set, POST /demo/reset without a signed-in colleague needs `x-demo-reset` equal to it instead of `1`. */
   demoResetToken: process.env.DEMO_RESET_TOKEN || undefined,
   /**
    * "off" (default): Fixie, the copilot, the dispatcher and the translator answer without a thinking
