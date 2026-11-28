@@ -51,7 +51,8 @@ Reset a running api to the demo's starting point (needs `DEMO_RESET` on):
 DEMO_API_URL=http://localhost:3000 pnpm demo:reset
 ```
 
-An api with `DEMO_RESET_TOKEN` set accepts the reset only with that token; pass it the same way:
+An api with `DEMO_RESET_TOKEN` set accepts a reset without a person only with that token; pass it the same way
+(the console's reset needs no token: it resets as the colleague signed in):
 
 ```bash
 DEMO_API_URL=https://api.example.com DEMO_RESET_TOKEN=<token> pnpm demo:reset

@@ -32,7 +32,7 @@ import { PersonAvatar } from "@stayfix/ui/compound/person-avatar";
 
 import { AlertsPrompt, SoundToggle } from "@/components/shell/notifications";
 import { FixieAvatar } from "@/components/fixie/fixie-avatar";
-import { actionFailed, api, ApiError, ME, PERSONAS, switchPersona } from "@/lib/api";
+import { actionFailed, api, ME, PERSONAS, switchPersona } from "@/lib/api";
 import { LocationSwitch, useMyTeamName } from "@/components/jobs/location-sharing";
 import { mayShareLocation, useLocationSharing } from "@/lib/location";
 import { nav } from "@/lib/nav";
@@ -113,49 +113,9 @@ function CasesBadge() {
   );
 }
 
-const RESET_TOKEN_KEY = "stayfix.demo-reset-token";
-const storedResetToken = () => {
-  try {
-    return localStorage.getItem(RESET_TOKEN_KEY);
-  } catch {
-    return null;
-  }
-};
-const storeResetToken = (token: string | null) => {
-  try {
-    if (token) localStorage.setItem(RESET_TOKEN_KEY, token);
-    else localStorage.removeItem(RESET_TOKEN_KEY);
-  } catch {
-    // Storage blocked: the token is asked for again next time.
-  }
-};
 type Scene = "snapshot" | "story";
-const postReset = (token: string, scene: Scene) => api("/demo/reset", { method: "POST", body: JSON.stringify({ scene }), headers: { "x-demo-reset": token } });
-const tokenRefused = (e: unknown) => e instanceof ApiError && e.status === 403 && e.message !== "Demo reset is off";
-
-/** An api with a reset token refuses `1`: ask for the token once and keep it in this browser. */
-async function resetDemo(scene: Scene) {
-  const stored = storedResetToken();
-  try {
-    await postReset(stored ?? "1", scene);
-    return;
-  } catch (e) {
-    if (!tokenRefused(e)) throw e;
-    storeResetToken(null);
-    if (stored) {
-      try {
-        await postReset("1", scene);
-        return;
-      } catch (again) {
-        if (!tokenRefused(again)) throw again;
-      }
-    }
-    const entered = window.prompt("This server needs the demo reset token.")?.trim();
-    if (!entered) throw e;
-    await postReset(entered, scene);
-    storeResetToken(entered);
-  }
-}
+/** The signed-in colleague resets as themselves: the reset token is only for calls without a person. */
+const resetDemo = (scene: Scene) => api("/demo/reset", { method: "POST", body: JSON.stringify({ scene }) });
 
 /**
  * Mock sign-in: switch who is looking (the board follows), the theme, and reset the demo. Resetting
