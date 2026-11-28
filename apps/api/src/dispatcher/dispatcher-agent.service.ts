@@ -1,4 +1,5 @@
 import { EntityManager } from "@mikro-orm/postgresql";
+import { turnOptions } from "../agents/turn-options.js";
 import { Injectable, Logger, OnModuleDestroy } from "@nestjs/common";
 import { OnEvent } from "@nestjs/event-emitter";
 import { DispatcherProposals } from "@stayfix/agents";
@@ -169,6 +170,7 @@ export class DispatcherAgentService implements OnModuleDestroy {
     const { brief, names } = await this.briefOf(caseId, trigger, moved);
     const out = await this.agents.mastra.getAgent("dispatcher").generate([{ role: "user", content: brief }], {
       structuredOutput: { schema: DispatcherProposals },
+      ...turnOptions(),
       abortSignal: AbortSignal.timeout(60_000),
     });
     const { suggestions } = DispatcherProposals.parse(out.object);

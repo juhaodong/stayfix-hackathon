@@ -60,7 +60,7 @@ describe("turns", () => {
     t.endText(3.2);
     t.text("is cold", 3.2);
     t.endText(3.8);
-    expect([t.step([0, 0, 0, 0.6]), t.step([0, 0, 0, 0.6]), t.step([0, 0, 0, 0.6]), t.step([0, 0, 0, 0.9])]).toEqual([false, false, true, false]);
+    expect([t.step([0, 0, 0.6, 0.6]), t.step([0, 0, 0.6, 0.6]), t.step([0, 0, 0.6, 0.6]), t.step([0, 0, 0.9, 0.9])]).toEqual([false, false, true, false]);
     const turn = t.take()!;
     expect(turn).toMatchObject({ text: "hi Fixie the heating is cold", stopS: 3.8 });
     expect(turn.startS).toBeCloseTo(2.4);

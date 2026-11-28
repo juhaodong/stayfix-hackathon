@@ -171,7 +171,7 @@ export function Thread({
 }
 
 function One({ m, meta, guest, guestName }: { m: Message; meta: boolean; guest: string | null; guestName: string | null }) {
-  const time = clock(m.createdAt);
+  const time = m.communicationType === "phone" ? `${clock(m.createdAt)} · on the phone` : clock(m.createdAt);
   // A line the guest saw from StayFix: a notice (several lines, a building notice) as the card they got.
   if (m.role === "system")
     return m.text.includes("\n") ? (
