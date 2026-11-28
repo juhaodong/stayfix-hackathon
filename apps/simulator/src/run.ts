@@ -120,8 +120,10 @@ export async function runSituation(args: { driver: GuestDriver; opts: Options; a
       await say(`turn ${turn + 1} · guest is typing…`);
       const next = await nextGuestTurn(persona, await thread(), beat, beatsLeft(), turn, opts.maxTurns, result.persona, stuck >= 2);
       if (beat && (next.usedBeat || next.skipBeat || stuck >= 2)) {
-        const note = next.usedBeat ? null : next.skipBeat ? "its condition did not come true" : "the persona did not bring it in";
-        if (note) result.events.push({ at: beat.at, kind: beat.kind, by: beat.by, text: beat.text, outcome: "skipped", note });
+        const ev = { at: beat.at, kind: beat.kind, by: beat.by, text: beat.text };
+        if (next.skipBeat) result.events.push({ ...ev, outcome: "skipped", note: "its condition did not come true" });
+        else if (!next.usedBeat && next.message) result.events.push({ ...ev, outcome: "fired", note: "the persona was told to bring it in with this message" });
+        else if (!next.usedBeat) result.events.push({ ...ev, outcome: "skipped", note: "the persona did not bring it in" });
         cursor++;
         stuck = 0;
       } else if (beat) stuck++;
