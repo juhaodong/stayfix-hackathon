@@ -256,7 +256,7 @@ export function parsePlaybook(input: unknown, { base = [] }: ValidateOptions = {
       const t = p.danger.texts[lang];
       if (!t) continue; // the shape says which language is missing
       if (t.intake.length !== p.intake.length) problems.push(`danger.texts.${lang}.intake: one question for each of the playbook's intake questions`);
-      if (!t.person.includes("{person}")) problems.push(`danger.texts.${lang}.person: says who answers ({person})`);
+      if (t.person.includes("{person}")) problems.push(`danger.texts.${lang}.person: names nobody ({person}): a colleague is named only once they wrote`);
       if (!t.fireLine.includes("{emergency.fire}")) problems.push(`danger.texts.${lang}.fireLine: says the fire brigade's number ({emergency.fire})`);
       if (!t.emergencyLine.includes("{number}")) problems.push(`danger.texts.${lang}.emergencyLine: says the number ({number})`);
       if (t.gasLine && !t.gasLine.includes("{emergency.gas}")) problems.push(`danger.texts.${lang}.gasLine: says the gas emergency number ({emergency.gas})`);

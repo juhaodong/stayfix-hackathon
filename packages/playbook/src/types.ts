@@ -212,7 +212,7 @@ export type DangerComms = Omit<GuestComms, "paperStatement"> & {
 };
 
 /**
- * One language's danger texts. `{emergency.fire}`, `{emergency.gas}`, `{appliance.where}`, `{person}`
+ * One language's danger texts. `{emergency.fire}`, `{emergency.gas}`, `{appliance.where}`
  * are filled by the api. The safety message is one instruction per line: `first` alone, the `steps`
  * as a list, then `call` and the numbers each on their own line, then `after`.
  */
@@ -235,7 +235,7 @@ export interface DangerTexts {
   whereUnknown?: string;
   /** The second message: what happens next ("I've asked the team to send someone. …"). */
   next: string;
-  /** Who answers, when a colleague was pulled in: "{person} from our team will answer you here." */
+  /** Who answers, when a colleague was pulled in: "A team member will answer you here." Never a name before they wrote. */
   person: string;
   /** When nobody is on duty. */
   noPerson: string;
