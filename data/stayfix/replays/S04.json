@@ -1,0 +1,910 @@
+{
+  "situation": "S04",
+  "snapshot": "2026-11-28T10:00:00+01:00",
+  "refs": {
+    "reservationResourceId": "rsv-03585cf0370c"
+  },
+  "rows": {
+    "conversation": [
+      {
+        "id": "290d5833-b129-460f-a3b2-d07888a8a188",
+        "reservation_id": "rsv-03585cf0370c",
+        "channel": "app_chat",
+        "mode": "agent",
+        "language": "en",
+        "external_id": "744433",
+        "external_reservation_id": "96588199",
+        "source": "channel_manager",
+        "channel_type": "airbnb",
+        "created_at": "2026-10-30T19:42:00.000Z"
+      }
+    ],
+    "conversation_member": [
+      {
+        "id": "cmb-8584c6f90a2e",
+        "conversation_id": "290d5833-b129-460f-a3b2-d07888a8a188",
+        "kind": "guest",
+        "staff_id": null,
+        "agent_id": null,
+        "role": null,
+        "answering": false,
+        "joined_at": "2026-10-30T19:42:00.000Z",
+        "left_at": null
+      },
+      {
+        "id": "cmb-037cf5ba8c28",
+        "conversation_id": "290d5833-b129-460f-a3b2-d07888a8a188",
+        "kind": "staff",
+        "staff_id": "80204b2637f39f058f9823c3",
+        "agent_id": null,
+        "role": null,
+        "answering": false,
+        "joined_at": "2026-11-28T08:59:34.690Z",
+        "left_at": null
+      },
+      {
+        "id": "cmb-24a09c2de2aa",
+        "conversation_id": "290d5833-b129-460f-a3b2-d07888a8a188",
+        "kind": "agent",
+        "staff_id": null,
+        "agent_id": "fixie",
+        "role": null,
+        "answering": false,
+        "joined_at": "2026-11-28T08:59:34.692Z",
+        "left_at": null
+      }
+    ],
+    "message": [
+      {
+        "id": "msg-1965880edca2",
+        "conversation_id": "290d5833-b129-460f-a3b2-d07888a8a188",
+        "role": "guest",
+        "text": "Hi, any update on this? It's getting pretty cold in here and we're waiting to shower before heading out.",
+        "audience": "everyone",
+        "private_to": null,
+        "sources": null,
+        "parts": null,
+        "attachments": null,
+        "author": null,
+        "kind": null,
+        "cause": null,
+        "round": "msg-1965880edca2",
+        "round_at": "227",
+        "lang": null,
+        "text_en": null,
+        "guest_text": null,
+        "rule_line": false,
+        "as_written": false,
+        "filled_values": null,
+        "chip": null,
+        "sent_by": null,
+        "is_automation": false,
+        "external_id": null,
+        "communication_type": null,
+        "is_incoming": null,
+        "sent_via_channel_manager": null,
+        "attachment_notes": null,
+        "answers_message_id": null,
+        "created_at": "2026-11-28T08:59:01.388Z"
+      },
+      {
+        "id": "msg-d61283dd3f1a",
+        "conversation_id": "290d5833-b129-460f-a3b2-d07888a8a188",
+        "role": "agent",
+        "text": "Fixie added Lena Hartmann: Sarah asks for an update on the cold water and heating; there is no update or time yet, and the apartment is getting cold while they wait to shower.",
+        "audience": "team",
+        "private_to": null,
+        "sources": null,
+        "parts": null,
+        "attachments": null,
+        "author": {
+          "id": "fixie",
+          "name": "Fixie"
+        },
+        "kind": null,
+        "cause": null,
+        "round": null,
+        "round_at": null,
+        "lang": null,
+        "text_en": null,
+        "guest_text": null,
+        "rule_line": false,
+        "as_written": false,
+        "filled_values": null,
+        "chip": null,
+        "sent_by": null,
+        "is_automation": false,
+        "external_id": null,
+        "communication_type": null,
+        "is_incoming": null,
+        "sent_via_channel_manager": null,
+        "attachment_notes": null,
+        "answers_message_id": null,
+        "created_at": "2026-11-28T08:59:34.692Z"
+      },
+      {
+        "id": "msg-952aa4ac5285",
+        "conversation_id": "290d5833-b129-460f-a3b2-d07888a8a188",
+        "role": "agent",
+        "text": "Looked up a place nearby on the web: \"public swimming pool with showers near 10437, Berlin\". The sources mention several public swimming pools with showers near 10437, Berlin. The Schwimm- und Sprunghalle im Europasportpark (SSE) is located at Paul-Heyse-Straße 26, 10407 Berlin, offering a 50-meter swimming pool, a 25m pool, a children's pool, various saunas, and swimming courses. Another option is the Summer swimming pool at the Olympic Stadium, Olympischer Platz 1, Westend, which features accessible showers, toilets, changing rooms, and a lift. The sources do not provide a definitive answer for a specific pool with showers near the exact postal code ••••.",
+        "audience": "team",
+        "private_to": null,
+        "sources": null,
+        "parts": [
+          {
+            "url": "https://www.pankow-weissensee-prenzlauerberg.berlin/en/swimming-pools",
+            "type": "web",
+            "title": "Swimming pools pankow-weissensee-prenzlauerberg.berlin",
+            "fetchedAt": "2026-11-28T08:59:34.959Z"
+          },
+          {
+            "url": "https://www.visitberlin.de/en/blog/top-11-outdoor-swimming-pools-lidos-berlin",
+            "type": "web",
+            "title": "Top 11 Outdoor Swimming Pools & Lidos in Berlin visitBerlin.de",
+            "fetchedAt": "2026-11-28T08:59:34.959Z"
+          },
+          {
+            "url": "https://www.berlinerbaeder.de/baeder/detail/schwimm-und-sprunghalle-im-europasportpark-sse",
+            "type": "web",
+            "title": "Schwimm- und Sprunghalle im Europasportpark (SSE) Berliner Bäder-Betriebe",
+            "fetchedAt": "2026-11-28T08:59:34.959Z"
+          },
+          {
+            "url": "https://www.berlin.de/en/sports-leisure/swimming-pools/7666503-7642368-schwimmhalle-ernst-thaelmann-park.en.html",
+            "type": "web",
+            "title": "Schwimmhalle Ernst-Thälmann-Park – Berlin.de",
+            "fetchedAt": "2026-11-28T08:59:34.959Z"
+          }
+        ],
+        "attachments": null,
+        "author": {
+          "id": "fixie",
+          "name": "Fixie"
+        },
+        "kind": null,
+        "cause": null,
+        "round": null,
+        "round_at": null,
+        "lang": null,
+        "text_en": null,
+        "guest_text": null,
+        "rule_line": false,
+        "as_written": false,
+        "filled_values": null,
+        "chip": null,
+        "sent_by": null,
+        "is_automation": false,
+        "external_id": null,
+        "communication_type": null,
+        "is_incoming": null,
+        "sent_via_channel_manager": null,
+        "attachment_notes": null,
+        "answers_message_id": null,
+        "created_at": "2026-11-28T08:59:35.328Z"
+      },
+      {
+        "id": "msg-55ff55844d03",
+        "conversation_id": "290d5833-b129-460f-a3b2-d07888a8a188",
+        "role": "agent",
+        "text": "Looked up an outage on the web: \"gas heating outage outage 10437, Berlin\". The sources do not provide information about a gas heating outage specifically for the area 10437 Berlin. They mention gas outages in other Berlin areas such as 10407, 14057, 10319, and 12627 Berlin Hellersdorf, but none of these sources mention 10437 Berlin. The sources do provide instructions on what to do in case of a gas outage, including turning off the gas tap, opening doors and windows for a draught, and leaving the house quickly. The gas network operator for these areas is NBB Netzgesellschaft Berlin-Brandenburg mbH & Co. KG. The hotline number to report faults is not given in the…",
+        "audience": "team",
+        "private_to": null,
+        "sources": null,
+        "parts": [
+          {
+            "url": "https://xn--strungsauskunft-9sb.de/gas/10407-Berlin",
+            "type": "web",
+            "title": "Is there currently a gas outage in 10407 Berlin?",
+            "fetchedAt": "2026-11-28T08:59:34.767Z"
+          },
+          {
+            "url": "https://xn--strungsauskunft-9sb.de/gas/14057-Berlin",
+            "type": "web",
+            "title": "Is there currently a gas outage in 14057 Berlin?",
+            "fetchedAt": "2026-11-28T08:59:34.767Z"
+          },
+          {
+            "url": "https://xn--strungsauskunft-9sb.de/gas/10319-Berlin",
+            "type": "web",
+            "title": "Is there currently a gas outage in 10319 Berlin?",
+            "fetchedAt": "2026-11-28T08:59:34.767Z"
+          },
+          {
+            "url": "https://xn--strungsauskunft-9sb.de/gas/12627-Berlin%20Hellersdorf",
+            "type": "web",
+            "title": "Is there currently a gas outage in 12627 Berlin Hellersdorf?",
+            "fetchedAt": "2026-11-28T08:59:34.767Z"
+          }
+        ],
+        "attachments": null,
+        "author": {
+          "id": "fixie",
+          "name": "Fixie"
+        },
+        "kind": null,
+        "cause": null,
+        "round": null,
+        "round_at": null,
+        "lang": null,
+        "text_en": null,
+        "guest_text": null,
+        "rule_line": false,
+        "as_written": false,
+        "filled_values": null,
+        "chip": null,
+        "sent_by": null,
+        "is_automation": false,
+        "external_id": null,
+        "communication_type": null,
+        "is_incoming": null,
+        "sent_via_channel_manager": null,
+        "attachment_notes": null,
+        "answers_message_id": null,
+        "created_at": "2026-11-28T08:59:36.682Z"
+      },
+      {
+        "id": "msg-972cd0c6b68a",
+        "conversation_id": "290d5833-b129-460f-a3b2-d07888a8a188",
+        "role": "agent",
+        "text": "Sorry for the wait, Sarah. We do not have a time yet, as the front building's hot water and heating are central for the whole building and run by the building management. I have asked the team for a technician and will tell you here as soon as someone is on the way, and Lena from our team will answer you here. If you prefer not to wait to shower before heading out, according to their website there is a public indoor pool, Schwimm- und Sprunghalle im Europasportpark, at Paul-Heyse-Straße 26, though please check their evening opening hours before going.",
+        "audience": "everyone",
+        "private_to": null,
+        "sources": null,
+        "parts": null,
+        "attachments": null,
+        "author": null,
+        "kind": null,
+        "cause": null,
+        "round": "msg-1965880edca2",
+        "round_at": null,
+        "lang": null,
+        "text_en": null,
+        "guest_text": null,
+        "rule_line": false,
+        "as_written": false,
+        "filled_values": null,
+        "chip": null,
+        "sent_by": null,
+        "is_automation": false,
+        "external_id": null,
+        "communication_type": null,
+        "is_incoming": null,
+        "sent_via_channel_manager": null,
+        "attachment_notes": null,
+        "answers_message_id": null,
+        "created_at": "2026-11-28T08:59:59.994Z"
+      },
+      {
+        "id": "msg-407cd7e573b6",
+        "conversation_id": "290d5833-b129-460f-a3b2-d07888a8a188",
+        "role": "agent",
+        "text": "No hot water and cold radiators since this morning (ran tap 5 min). Front building flat 21 has central gas heating/hot water run by HV Brandl (weekend emergency 030 23125 299); guests are cold and waiting to shower.",
+        "audience": "team",
+        "private_to": null,
+        "sources": null,
+        "parts": null,
+        "attachments": null,
+        "author": {
+          "id": "fixie",
+          "name": "Fixie"
+        },
+        "kind": null,
+        "cause": null,
+        "round": null,
+        "round_at": null,
+        "lang": null,
+        "text_en": null,
+        "guest_text": null,
+        "rule_line": false,
+        "as_written": false,
+        "filled_values": null,
+        "chip": null,
+        "sent_by": null,
+        "is_automation": false,
+        "external_id": null,
+        "communication_type": null,
+        "is_incoming": null,
+        "sent_via_channel_manager": null,
+        "attachment_notes": null,
+        "answers_message_id": null,
+        "created_at": "2026-11-28T08:59:59.999Z"
+      }
+    ],
+    "guest_case": [
+      {
+        "id": "cas-ae7776ab1891",
+        "key": "C-356",
+        "conversation_id": "290d5833-b129-460f-a3b2-d07888a8a188",
+        "reservation_id": "rsv-03585cf0370c",
+        "unit_id": "unt-6afae923ccc8",
+        "origin": "guest",
+        "whole_building": false,
+        "kind": "problem",
+        "playbook_id": "no_hot_water",
+        "playbook_revision": null,
+        "severity": "high",
+        "status": "escalated",
+        "summary": "No hot water or heating",
+        "guest_status": "Thanks for trying. I've asked for a technician to fix the boiler. I'll tell you here as soon as someone is on the way.",
+        "guest_status_as_written": false,
+        "guest_tried": true,
+        "guest_status_values": null,
+        "steps_handed_at": null,
+        "playbook_trace": {
+          "jobs": [
+            {
+              "team": "property_management",
+              "title": "No hot water at Lindenhof Balcony 21",
+              "opened": true,
+              "whyNot": null,
+              "suggested": false,
+              "ticketKey": "SF-1603",
+              "templateId": "fix_boiler"
+            },
+            {
+              "team": "property_management",
+              "title": "Check hot water before next arrival at Lindenhof Balcony 21",
+              "opened": false,
+              "whyNot": "only when next guest arrives within 48h",
+              "suggested": false,
+              "ticketKey": null,
+              "templateId": "precheck_next_arrival"
+            }
+          ],
+          "tips": [
+            "Gas smell → tell the guest to open windows and leave; call the emergency line, not maintenance.",
+            "After 22:00 offer a hotel shower voucher if the ETA is later than the next morning.",
+            "Always check if the unit has another arrival within 48h."
+          ],
+          "group": "utilities",
+          "title": "No hot water",
+          "stages": [
+            {
+              "at": "2026-11-28T08:59:10.814Z",
+              "key": "intake",
+              "kind": "intake",
+              "state": "done",
+              "title": "Fixie asks first",
+              "detail": "Since when is the water cold? Is it cold in every tap, or only the shower? Does the boiler show an error code or a red light?"
+            },
+            {
+              "at": null,
+              "key": "rules",
+              "kind": "rule",
+              "state": "done",
+              "title": "Checked before the steps",
+              "detail": "None fired. The guest mentions gas or a water leak"
+            },
+            {
+              "at": "2026-11-28T08:59:22.767Z",
+              "key": "self_serve",
+              "kind": "self_serve",
+              "state": "done",
+              "title": "The guest tries",
+              "detail": "1 round in the playbook; Sarah tried once · did not help."
+            },
+            {
+              "at": "2026-11-28T08:59:22.767Z",
+              "key": "handover",
+              "kind": "handover",
+              "state": "done",
+              "title": "Handed to a person",
+              "detail": "Self-serve steps did not help"
+            },
+            {
+              "at": "2026-11-28T08:59:22.756Z",
+              "key": "fix_boiler",
+              "kind": "ticket",
+              "state": "now",
+              "title": "No hot water at Lindenhof Balcony 21",
+              "detail": "SF-1603 · open"
+            },
+            {
+              "at": null,
+              "key": "precheck_next_arrival",
+              "kind": "follow_up",
+              "state": "todo",
+              "title": "Check hot water before next arrival at Lindenhof Balcony 21",
+              "detail": "not opened: only when next guest arrives within 48h"
+            },
+            {
+              "at": null,
+              "key": "confirm",
+              "kind": "confirm",
+              "state": "todo",
+              "title": "Fixed and confirmed",
+              "detail": "The guest is asked once the work is done."
+            }
+          ],
+          "recorded": true,
+          "revision": null,
+          "severity": {
+            "current": "high",
+            "default": "high",
+            "raisedBy": null
+          },
+          "matchedOn": [],
+          "startedAt": "2026-11-28T08:59:10.814Z",
+          "playbookId": "no_hot_water"
+        },
+        "created_at": "2026-11-28T08:59:10.814Z",
+        "updated_at": "2026-11-28T08:59:34.700Z"
+      }
+    ],
+    "ticket": [
+      {
+        "id": "job-217109ac93f0",
+        "key": "SF-1603",
+        "case_id": "cas-ae7776ab1891",
+        "title": "No hot water at Lindenhof Balcony 21",
+        "description": "Guest reports no hot water. Self-serve reset did not help. Boiler: Central hot water of the building.\n\nWhy:\n- self-serve steps did not help",
+        "team": "property_management",
+        "assignee_id": null,
+        "scope": {
+          "kind": "reservation",
+          "unitId": "unt-6afae923ccc8",
+          "reservationId": "rsv-03585cf0370c"
+        },
+        "status": "todo",
+        "priority": "p2",
+        "due_at": "2026-11-28T10:59:22.756Z",
+        "sla_breached_at": null,
+        "eta": null,
+        "eta_missed_for": null,
+        "playbook_step": "fix_boiler",
+        "guest_facing": true,
+        "cost_estimate_eur": null,
+        "owner_decision_id": null,
+        "handover_kind": null,
+        "job_id": null,
+        "department": "maintenance",
+        "scheduled_date": null,
+        "scheduled_time": null,
+        "finished_at": null,
+        "notes": null,
+        "assignees": [],
+        "reservation_id": null,
+        "created_by": {
+          "type": "agent",
+          "agentId": "concierge"
+        },
+        "created_at": "2026-11-28T08:59:22.756Z",
+        "updated_at": "2026-11-28T08:59:22.756Z",
+        "hold": null,
+        "held_from": null,
+        "visit_ended_at": null
+      },
+      {
+        "id": "job-f058901e1753",
+        "key": "SF-1604",
+        "case_id": "cas-ae7776ab1891",
+        "title": "Sarah is waiting for an answer (LST-7302)",
+        "description": "Take over the chat and answer the guest yourself.\n\nWhy: Sarah asks for an update on the cold water and heating; there is no update or time yet, and the apartment is getting cold while they wait to shower.",
+        "team": "guest_communication",
+        "assignee_id": null,
+        "scope": {
+          "kind": "reservation",
+          "unitId": "unt-6afae923ccc8",
+          "reservationId": "rsv-03585cf0370c"
+        },
+        "status": "todo",
+        "priority": "p2",
+        "due_at": "2026-11-28T09:09:34.694Z",
+        "sla_breached_at": null,
+        "eta": null,
+        "eta_missed_for": null,
+        "playbook_step": "guest_asked_for_person",
+        "guest_facing": false,
+        "cost_estimate_eur": null,
+        "owner_decision_id": null,
+        "handover_kind": "needs_answer",
+        "job_id": null,
+        "department": "maintenance",
+        "scheduled_date": null,
+        "scheduled_time": null,
+        "finished_at": null,
+        "notes": null,
+        "assignees": [],
+        "reservation_id": null,
+        "created_by": {
+          "type": "agent",
+          "agentId": "concierge"
+        },
+        "created_at": "2026-11-28T08:59:34.694Z",
+        "updated_at": "2026-11-28T08:59:34.694Z",
+        "hold": null,
+        "held_from": null,
+        "visit_ended_at": null
+      }
+    ],
+    "decision": [],
+    "ticket_suggestion": [],
+    "domain_event": [
+      {
+        "id": "evt-bc86a1ffa88c",
+        "type": "message.received",
+        "at": "2026-11-28T08:59:01.389Z",
+        "actor": {
+          "type": "guest"
+        },
+        "ticket_id": null,
+        "case_id": null,
+        "conversation_id": "290d5833-b129-460f-a3b2-d07888a8a188",
+        "payload": {
+          "at": "2026-11-28T08:59:01.389Z",
+          "id": "evt-bc86a1ffa88c",
+          "role": "guest",
+          "type": "message.received",
+          "actor": {
+            "type": "guest"
+          },
+          "audience": "everyone",
+          "internal": false,
+          "messageId": "msg-1965880edca2",
+          "conversationId": "290d5833-b129-460f-a3b2-d07888a8a188"
+        }
+      },
+      {
+        "id": "evt-706280418ad8",
+        "type": "conversation.language_changed",
+        "at": "2026-11-28T08:59:01.390Z",
+        "actor": {
+          "type": "guest"
+        },
+        "ticket_id": null,
+        "case_id": null,
+        "conversation_id": "290d5833-b129-460f-a3b2-d07888a8a188",
+        "payload": {
+          "at": "2026-11-28T08:59:01.390Z",
+          "id": "evt-706280418ad8",
+          "type": "conversation.language_changed",
+          "actor": {
+            "type": "guest"
+          },
+          "language": "en",
+          "conversationId": "290d5833-b129-460f-a3b2-d07888a8a188"
+        }
+      },
+      {
+        "id": "evt-121324c58bd6",
+        "type": "case.opened",
+        "at": "2026-11-28T08:59:10.815Z",
+        "actor": {
+          "type": "agent",
+          "agentId": "concierge"
+        },
+        "ticket_id": null,
+        "case_id": "cas-ae7776ab1891",
+        "conversation_id": "290d5833-b129-460f-a3b2-d07888a8a188",
+        "payload": {
+          "at": "2026-11-28T08:59:10.815Z",
+          "id": "evt-121324c58bd6",
+          "kind": "problem",
+          "type": "case.opened",
+          "actor": {
+            "type": "agent",
+            "agentId": "concierge"
+          },
+          "caseId": "cas-ae7776ab1891",
+          "playbookId": "no_hot_water",
+          "conversationId": "290d5833-b129-460f-a3b2-d07888a8a188"
+        }
+      },
+      {
+        "id": "evt-56575abe966b",
+        "type": "ticket.created",
+        "at": "2026-11-28T08:59:22.758Z",
+        "actor": {
+          "type": "agent",
+          "agentId": "concierge"
+        },
+        "ticket_id": "job-217109ac93f0",
+        "case_id": "cas-ae7776ab1891",
+        "conversation_id": null,
+        "payload": {
+          "at": "2026-11-28T08:59:22.758Z",
+          "id": "evt-56575abe966b",
+          "type": "ticket.created",
+          "actor": {
+            "type": "agent",
+            "agentId": "concierge"
+          },
+          "caseId": "cas-ae7776ab1891",
+          "ticketId": "job-217109ac93f0"
+        }
+      },
+      {
+        "id": "evt-3794a206b135",
+        "type": "case.status_changed",
+        "at": "2026-11-28T08:59:22.759Z",
+        "actor": {
+          "type": "agent",
+          "agentId": "concierge"
+        },
+        "ticket_id": null,
+        "case_id": "cas-ae7776ab1891",
+        "conversation_id": null,
+        "payload": {
+          "at": "2026-11-28T08:59:22.759Z",
+          "id": "evt-3794a206b135",
+          "to": "escalated",
+          "from": "triage",
+          "type": "case.status_changed",
+          "actor": {
+            "type": "agent",
+            "agentId": "concierge"
+          },
+          "caseId": "cas-ae7776ab1891"
+        }
+      },
+      {
+        "id": "evt-78609fdbdb96",
+        "type": "case.escalated",
+        "at": "2026-11-28T08:59:22.767Z",
+        "actor": {
+          "type": "agent",
+          "agentId": "concierge"
+        },
+        "ticket_id": null,
+        "case_id": "cas-ae7776ab1891",
+        "conversation_id": null,
+        "payload": {
+          "at": "2026-11-28T08:59:22.767Z",
+          "id": "evt-78609fdbdb96",
+          "type": "case.escalated",
+          "actor": {
+            "type": "agent",
+            "agentId": "concierge"
+          },
+          "caseId": "cas-ae7776ab1891",
+          "opened": [
+            "SF-1603"
+          ],
+          "skipped": [
+            {
+              "reason": "only when next guest arrives within 48h",
+              "templateId": "precheck_next_arrival"
+            }
+          ],
+          "revision": null,
+          "selfHelp": {
+            "tries": 1,
+            "rounds": 1,
+            "outcome": "still_not_working",
+            "skippedBy": null
+          },
+          "firedRules": [
+            "self-serve steps did not help"
+          ],
+          "playbookId": "no_hot_water"
+        }
+      },
+      {
+        "id": "evt-fa08c80bd1be",
+        "type": "case.guest_status_set",
+        "at": "2026-11-28T08:59:22.770Z",
+        "actor": {
+          "type": "agent",
+          "agentId": "concierge"
+        },
+        "ticket_id": null,
+        "case_id": "cas-ae7776ab1891",
+        "conversation_id": null,
+        "payload": {
+          "at": "2026-11-28T08:59:22.770Z",
+          "id": "evt-fa08c80bd1be",
+          "type": "case.guest_status_set",
+          "actor": {
+            "type": "agent",
+            "agentId": "concierge"
+          },
+          "caseId": "cas-ae7776ab1891",
+          "guestStatus": "Thanks for trying. I've asked for a technician to fix the boiler. I'll tell you here as soon as someone is on the way."
+        }
+      },
+      {
+        "id": "evt-b6413fb35d60",
+        "type": "conversation.members_changed",
+        "at": "2026-11-28T08:59:34.691Z",
+        "actor": {
+          "type": "agent",
+          "agentId": "concierge"
+        },
+        "ticket_id": null,
+        "case_id": null,
+        "conversation_id": "290d5833-b129-460f-a3b2-d07888a8a188",
+        "payload": {
+          "at": "2026-11-28T08:59:34.691Z",
+          "id": "evt-b6413fb35d60",
+          "type": "conversation.members_changed",
+          "actor": {
+            "type": "agent",
+            "agentId": "concierge"
+          },
+          "joined": true,
+          "memberId": "80204b2637f39f058f9823c3",
+          "memberName": "Lena Hartmann",
+          "conversationId": "290d5833-b129-460f-a3b2-d07888a8a188"
+        }
+      },
+      {
+        "id": "evt-3faf8b293d52",
+        "type": "conversation.members_changed",
+        "at": "2026-11-28T08:59:34.692Z",
+        "actor": {
+          "type": "agent",
+          "agentId": "concierge"
+        },
+        "ticket_id": null,
+        "case_id": null,
+        "conversation_id": "290d5833-b129-460f-a3b2-d07888a8a188",
+        "payload": {
+          "at": "2026-11-28T08:59:34.692Z",
+          "id": "evt-3faf8b293d52",
+          "type": "conversation.members_changed",
+          "actor": {
+            "type": "agent",
+            "agentId": "concierge"
+          },
+          "joined": true,
+          "memberId": "fixie",
+          "memberName": "Fixie",
+          "conversationId": "290d5833-b129-460f-a3b2-d07888a8a188"
+        }
+      },
+      {
+        "id": "evt-2fefc532c3ec",
+        "type": "message.received",
+        "at": "2026-11-28T08:59:34.693Z",
+        "actor": {
+          "type": "agent",
+          "agentId": "concierge"
+        },
+        "ticket_id": null,
+        "case_id": null,
+        "conversation_id": "290d5833-b129-460f-a3b2-d07888a8a188",
+        "payload": {
+          "at": "2026-11-28T08:59:34.693Z",
+          "id": "evt-2fefc532c3ec",
+          "role": "agent",
+          "type": "message.received",
+          "actor": {
+            "type": "agent",
+            "agentId": "concierge"
+          },
+          "audience": "team",
+          "internal": true,
+          "messageId": "msg-d61283dd3f1a",
+          "conversationId": "290d5833-b129-460f-a3b2-d07888a8a188"
+        }
+      },
+      {
+        "id": "evt-f27e4bea1025",
+        "type": "ticket.created",
+        "at": "2026-11-28T08:59:34.696Z",
+        "actor": {
+          "type": "agent",
+          "agentId": "concierge"
+        },
+        "ticket_id": "job-f058901e1753",
+        "case_id": "cas-ae7776ab1891",
+        "conversation_id": null,
+        "payload": {
+          "at": "2026-11-28T08:59:34.696Z",
+          "id": "evt-f27e4bea1025",
+          "type": "ticket.created",
+          "actor": {
+            "type": "agent",
+            "agentId": "concierge"
+          },
+          "caseId": "cas-ae7776ab1891",
+          "ticketId": "job-f058901e1753"
+        }
+      },
+      {
+        "id": "evt-c1cb6d728e48",
+        "type": "message.received",
+        "at": "2026-11-28T08:59:35.329Z",
+        "actor": {
+          "type": "agent",
+          "agentId": "concierge"
+        },
+        "ticket_id": null,
+        "case_id": null,
+        "conversation_id": "290d5833-b129-460f-a3b2-d07888a8a188",
+        "payload": {
+          "at": "2026-11-28T08:59:35.329Z",
+          "id": "evt-c1cb6d728e48",
+          "role": "agent",
+          "type": "message.received",
+          "actor": {
+            "type": "agent",
+            "agentId": "concierge"
+          },
+          "audience": "team",
+          "internal": true,
+          "messageId": "msg-952aa4ac5285",
+          "conversationId": "290d5833-b129-460f-a3b2-d07888a8a188"
+        }
+      },
+      {
+        "id": "evt-257bb2e5f880",
+        "type": "message.received",
+        "at": "2026-11-28T08:59:36.683Z",
+        "actor": {
+          "type": "agent",
+          "agentId": "concierge"
+        },
+        "ticket_id": null,
+        "case_id": null,
+        "conversation_id": "290d5833-b129-460f-a3b2-d07888a8a188",
+        "payload": {
+          "at": "2026-11-28T08:59:36.683Z",
+          "id": "evt-257bb2e5f880",
+          "role": "agent",
+          "type": "message.received",
+          "actor": {
+            "type": "agent",
+            "agentId": "concierge"
+          },
+          "audience": "team",
+          "internal": true,
+          "messageId": "msg-55ff55844d03",
+          "conversationId": "290d5833-b129-460f-a3b2-d07888a8a188"
+        }
+      },
+      {
+        "id": "evt-221fc2f0fa22",
+        "type": "message.received",
+        "at": "2026-11-28T08:59:59.995Z",
+        "actor": {
+          "type": "agent",
+          "agentId": "concierge"
+        },
+        "ticket_id": null,
+        "case_id": null,
+        "conversation_id": "290d5833-b129-460f-a3b2-d07888a8a188",
+        "payload": {
+          "at": "2026-11-28T08:59:59.995Z",
+          "id": "evt-221fc2f0fa22",
+          "role": "agent",
+          "type": "message.received",
+          "actor": {
+            "type": "agent",
+            "agentId": "concierge"
+          },
+          "audience": "everyone",
+          "internal": false,
+          "messageId": "msg-972cd0c6b68a",
+          "conversationId": "290d5833-b129-460f-a3b2-d07888a8a188"
+        }
+      },
+      {
+        "id": "evt-49d1055a617e",
+        "type": "message.received",
+        "at": "2026-11-28T09:00:00.000Z",
+        "actor": {
+          "type": "agent",
+          "agentId": "concierge"
+        },
+        "ticket_id": null,
+        "case_id": null,
+        "conversation_id": "290d5833-b129-460f-a3b2-d07888a8a188",
+        "payload": {
+          "at": "2026-11-28T09:00:00.000Z",
+          "id": "evt-49d1055a617e",
+          "role": "agent",
+          "type": "message.received",
+          "actor": {
+            "type": "agent",
+            "agentId": "concierge"
+          },
+          "audience": "team",
+          "internal": true,
+          "messageId": "msg-407cd7e573b6",
+          "conversationId": "290d5833-b129-460f-a3b2-d07888a8a188"
+        }
+      }
+    ]
+  }
+}

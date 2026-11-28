@@ -30,6 +30,9 @@ export const BoardJob = z.object({
   title: z.string(),
   /** A repair or a cleaning (the cleaning and repair plan's department). */
   department: PlanDepartment.optional(),
+  /** The day it is planned for (YYYY-MM-DD) and the time (HH:MM), local to the apartment. */
+  scheduledDate: z.string().nullable().optional(),
+  scheduledTime: z.string().nullable().optional(),
   status: TicketStatus,
   priority: Priority,
   dueAt: z.iso.datetime().nullable(),
@@ -106,6 +109,17 @@ export type SetLocationSharing = z.infer<typeof SetLocationSharing>;
 export const ReportLocation = z.object({ lat: z.number().min(-90).max(90), lng: z.number().min(-180).max(180), accuracy: z.number().nonnegative().optional() });
 export type ReportLocation = z.infer<typeof ReportLocation>;
 
+/** A colleague's phone reports its position this often while sharing and on duty. */
+export const LOCATION_REPORT_MS = 60_000;
+/** ...and this often while on the way to a guest who sees them. */
+export const LOCATION_REPORT_ON_THE_WAY_MS = 15_000;
+/** A position older than this is not shown to the guest. */
+export const ON_THE_WAY_FRESH_MS = 10 * 60_000;
+/** After "On my way" the guest sees the person coming until they start the work, at most this long after the time they gave... */
+export const ON_THE_WAY_AFTER_MS = 60 * 60_000;
+/** ...and never longer than this after the tap. */
+export const ON_THE_WAY_MAX_MS = 3 * 60 * 60_000;
+
 /** What the console knows about the signed-in person's location sharing. */
 export const MyLocation = z.object({
   sharing: z.boolean(),
@@ -113,5 +127,57 @@ export const MyLocation = z.object({
   onDuty: z.boolean(),
   /** When the last position was kept. */
   at: z.iso.datetime().nullable(),
+  /** On the way to a guest who sees where they are: the phone reports more often. */
+  onTheWay: z.boolean().optional(),
+  /** The job they tapped "On my way" for, while that still holds (`ticket.id`). */
+  onTheWayTo: z.string().nullable().optional(),
 });
 export type MyLocation = z.infer<typeof MyLocation>;
+
+/** What a cleaner, a technician or Field Ops can report from the apartment (`POST /jobs/:key/report`). */
+export const FieldProblem = z.enum(["guests_still_inside", "not_ready_on_time", "damage", "missing_or_broken", "smoke_detector", "other"]);
+export type FieldProblem = z.infer<typeof FieldProblem>;
+
+export const FIELD_PROBLEM_LABEL: Record<FieldProblem, string> = {
+  guests_still_inside: "Previous guests still inside",
+  not_ready_on_time: "Not ready in time for the next guests",
+  damage: "Damage",
+  missing_or_broken: "Something missing or broken",
+  smoke_detector: "Smoke detector beeping, no spare battery",
+  other: "Something else",
+};
+
+/** Problems that reach the guest in the flat or arriving today: Guest Communication is asked to tell them. */
+export const GUEST_AFFECTING_PROBLEMS: readonly FieldProblem[] = ["guests_still_inside", "not_ready_on_time"];
+
+/**
+ * A report from the apartment. It lands in the job's case group as a team note; a job without a case
+ * gets a team case at the apartment, for that city's Property Management. `blocks`: the work cannot go
+ * on, so the job goes on hold with this reason. `photo` is a data URL (an image up to 5 MB).
+ */
+export const FieldReport = z
+  .object({
+    problem: FieldProblem,
+    text: z.string().trim().max(2000).default(""),
+    photo: z.string().startsWith("data:image/").optional(),
+    blocks: z.boolean().default(false),
+  })
+  .refine((r) => r.problem !== "other" || r.text.length > 0, { message: "Say what is wrong", path: ["text"] });
+export type FieldReport = z.infer<typeof FieldReport>;
+
+/** The answer to a report: the case it went into (the job's own, or the team case opened for it). */
+export const FieldReportResult = z.object({ caseId: z.string(), opened: z.boolean(), onHold: z.boolean() });
+export type FieldReportResult = z.infer<typeof FieldReportResult>;
+
+/** `GET /jobs/:key/place`: what the person doing a job needs of its apartment: where it is and how to get in. */
+export const JobPlace = z.object({
+  unitId: z.string(),
+  unitCode: z.string(),
+  name: z.string(),
+  address: z.string(),
+  entrance: z.string().nullable(),
+  whereInBuilding: z.string().nullable(),
+  point: z.object({ lat: z.number(), lng: z.number() }).nullable(),
+  steps: z.array(z.object({ title: z.string(), text: z.string(), code: z.object({ which: z.enum(["door", "keybox", "wifi"]), label: z.string() }).nullable() })),
+});
+export type JobPlace = z.infer<typeof JobPlace>;

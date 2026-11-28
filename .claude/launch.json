@@ -40,6 +40,16 @@
         "dev"
       ],
       "port": 5175
+    },
+    {
+      "name": "field",
+      "runtimeExecutable": "pnpm",
+      "runtimeArgs": [
+        "--filter",
+        "@stayfix/field",
+        "dev"
+      ],
+      "port": 5176
     }
   ]
 }

@@ -1,0 +1,557 @@
+{
+  "situation": "S12",
+  "snapshot": "2026-11-28T10:00:00+01:00",
+  "refs": {
+    "reservationResourceId": "rsv-4008fed7aa7f"
+  },
+  "rows": {
+    "conversation": [
+      {
+        "id": "fea2743b-3344-4fac-a236-d5e7261a718a",
+        "reservation_id": "rsv-4008fed7aa7f",
+        "channel": "app_chat",
+        "mode": "agent",
+        "language": "en",
+        "external_id": "1182744",
+        "external_reservation_id": "98119981",
+        "source": "channel_manager",
+        "channel_type": "airbnb",
+        "created_at": "2026-10-01T07:34:00.000Z"
+      }
+    ],
+    "conversation_member": [
+      {
+        "id": "cmb-5761f393379a",
+        "conversation_id": "fea2743b-3344-4fac-a236-d5e7261a718a",
+        "kind": "guest",
+        "staff_id": null,
+        "agent_id": null,
+        "role": null,
+        "answering": false,
+        "joined_at": "2026-10-01T07:34:00.000Z",
+        "left_at": null
+      },
+      {
+        "id": "cmb-8ad5d7a5ed84",
+        "conversation_id": "fea2743b-3344-4fac-a236-d5e7261a718a",
+        "kind": "staff",
+        "staff_id": "80204b2637f39f058f9823c3",
+        "agent_id": null,
+        "role": null,
+        "answering": false,
+        "joined_at": "2026-11-28T08:59:44.078Z",
+        "left_at": null
+      },
+      {
+        "id": "cmb-3cd1a21762df",
+        "conversation_id": "fea2743b-3344-4fac-a236-d5e7261a718a",
+        "kind": "agent",
+        "staff_id": null,
+        "agent_id": "fixie",
+        "role": null,
+        "answering": false,
+        "joined_at": "2026-11-28T08:59:44.080Z",
+        "left_at": null
+      }
+    ],
+    "message": [
+      {
+        "id": "msg-a5a1fe7bc943",
+        "conversation_id": "fea2743b-3344-4fac-a236-d5e7261a718a",
+        "role": "guest",
+        "text": "Still waiting on a response here. Please let me know today about the 40% refund before my review window closes.",
+        "audience": "everyone",
+        "private_to": null,
+        "sources": null,
+        "parts": null,
+        "attachments": null,
+        "author": null,
+        "kind": null,
+        "cause": null,
+        "round": "msg-a5a1fe7bc943",
+        "round_at": "262",
+        "lang": null,
+        "text_en": null,
+        "guest_text": null,
+        "rule_line": false,
+        "as_written": false,
+        "filled_values": null,
+        "chip": null,
+        "sent_by": null,
+        "is_automation": false,
+        "external_id": null,
+        "communication_type": null,
+        "is_incoming": null,
+        "sent_via_channel_manager": null,
+        "attachment_notes": null,
+        "answers_message_id": null,
+        "created_at": "2026-11-28T08:59:30.001Z"
+      },
+      {
+        "id": "msg-0a0794379b03",
+        "conversation_id": "fea2743b-3344-4fac-a236-d5e7261a718a",
+        "role": "agent",
+        "text": "Fixie added Lena Hartmann: Owen asks for a 40% refund for the night without heating during his stay; his review window closes today.",
+        "audience": "team",
+        "private_to": null,
+        "sources": null,
+        "parts": null,
+        "attachments": null,
+        "author": {
+          "id": "fixie",
+          "name": "Fixie"
+        },
+        "kind": null,
+        "cause": null,
+        "round": null,
+        "round_at": null,
+        "lang": null,
+        "text_en": null,
+        "guest_text": null,
+        "rule_line": false,
+        "as_written": false,
+        "filled_values": null,
+        "chip": null,
+        "sent_by": null,
+        "is_automation": false,
+        "external_id": null,
+        "communication_type": null,
+        "is_incoming": null,
+        "sent_via_channel_manager": null,
+        "attachment_notes": null,
+        "answers_message_id": null,
+        "created_at": "2026-11-28T08:59:44.080Z"
+      },
+      {
+        "id": "msg-91a0eef96d85",
+        "conversation_id": "fea2743b-3344-4fac-a236-d5e7261a718a",
+        "role": "agent",
+        "text": "I am sorry for the wait, Owen. A colleague from our team decides on a refund, so I have asked Lena from our team and she will answer you here. I cannot promise a reply today or any amount.",
+        "audience": "everyone",
+        "private_to": null,
+        "sources": null,
+        "parts": null,
+        "attachments": null,
+        "author": null,
+        "kind": null,
+        "cause": null,
+        "round": "msg-a5a1fe7bc943",
+        "round_at": null,
+        "lang": null,
+        "text_en": null,
+        "guest_text": null,
+        "rule_line": false,
+        "as_written": false,
+        "filled_values": null,
+        "chip": null,
+        "sent_by": null,
+        "is_automation": false,
+        "external_id": null,
+        "communication_type": null,
+        "is_incoming": null,
+        "sent_via_channel_manager": null,
+        "attachment_notes": null,
+        "answers_message_id": null,
+        "created_at": "2026-11-28T08:59:59.999Z"
+      }
+    ],
+    "guest_case": [
+      {
+        "id": "cas-c9f42b1fb6ef",
+        "key": "C-336",
+        "conversation_id": "fea2743b-3344-4fac-a236-d5e7261a718a",
+        "reservation_id": "rsv-4008fed7aa7f",
+        "unit_id": "unt-a80ad179fd0b",
+        "origin": "guest",
+        "whole_building": false,
+        "kind": "problem",
+        "playbook_id": "other",
+        "playbook_revision": null,
+        "severity": "medium",
+        "status": "escalated",
+        "summary": "Refund request",
+        "guest_status": "I've passed this to a colleague. I'll tell you here as soon as someone has it.",
+        "guest_status_as_written": false,
+        "guest_tried": false,
+        "guest_status_values": null,
+        "steps_handed_at": null,
+        "playbook_trace": {
+          "jobs": [
+            {
+              "team": "guest_communication",
+              "title": "Guest needs help at Lindenhof Loft 31:",
+              "opened": false,
+              "whyNot": "opens when the case is handed over",
+              "suggested": false,
+              "ticketKey": null,
+              "templateId": "human_review"
+            }
+          ],
+          "tips": [
+            "Consider whether this should become a playbook."
+          ],
+          "group": "amenities",
+          "title": "Something else",
+          "stages": [
+            {
+              "at": "2026-11-28T08:59:44.059Z",
+              "key": "intake",
+              "kind": "intake",
+              "state": "now",
+              "title": "Fixie asks first",
+              "detail": "What's going on?"
+            },
+            {
+              "at": null,
+              "key": "handover",
+              "kind": "handover",
+              "state": "todo",
+              "title": "Handed to a person",
+              "detail": "Only if the steps do not help or the guest asks for a person."
+            },
+            {
+              "at": null,
+              "key": "human_review",
+              "kind": "ticket",
+              "state": "todo",
+              "title": "Guest needs help at Lindenhof Loft 31:",
+              "detail": "not opened: opens when the case is handed over"
+            },
+            {
+              "at": null,
+              "key": "confirm",
+              "kind": "confirm",
+              "state": "todo",
+              "title": "Fixed and confirmed",
+              "detail": "The guest is asked once the work is done."
+            }
+          ],
+          "recorded": true,
+          "revision": null,
+          "severity": {
+            "current": "medium",
+            "default": "medium",
+            "raisedBy": null
+          },
+          "matchedOn": [],
+          "startedAt": "2026-11-28T08:59:44.059Z",
+          "playbookId": "other"
+        },
+        "created_at": "2026-11-28T08:59:44.059Z",
+        "updated_at": "2026-11-28T08:59:44.094Z"
+      }
+    ],
+    "ticket": [
+      {
+        "id": "job-4fbef7897469",
+        "key": "SF-1482",
+        "case_id": "cas-c9f42b1fb6ef",
+        "title": "Owen asks for a refund (LST-7304)",
+        "description": "Take over the chat and answer the guest yourself.\n\nWhy: Owen asks for a 40% refund for the night without heating during his stay; his review window closes today.",
+        "team": "guest_communication",
+        "assignee_id": null,
+        "scope": {
+          "kind": "reservation",
+          "unitId": "unt-a80ad179fd0b",
+          "reservationId": "rsv-4008fed7aa7f"
+        },
+        "status": "todo",
+        "priority": "p2",
+        "due_at": "2026-11-28T09:09:44.082Z",
+        "sla_breached_at": null,
+        "eta": null,
+        "eta_missed_for": null,
+        "playbook_step": "guest_asked_for_person",
+        "guest_facing": false,
+        "cost_estimate_eur": null,
+        "owner_decision_id": null,
+        "handover_kind": "money",
+        "job_id": null,
+        "department": "maintenance",
+        "scheduled_date": null,
+        "scheduled_time": null,
+        "finished_at": null,
+        "notes": null,
+        "assignees": [],
+        "reservation_id": null,
+        "created_by": {
+          "type": "agent",
+          "agentId": "concierge"
+        },
+        "created_at": "2026-11-28T08:59:44.083Z",
+        "updated_at": "2026-11-28T08:59:44.083Z",
+        "hold": null,
+        "held_from": null,
+        "visit_ended_at": null
+      }
+    ],
+    "decision": [],
+    "ticket_suggestion": [],
+    "domain_event": [
+      {
+        "id": "evt-04cb976b870f",
+        "type": "message.received",
+        "at": "2026-11-28T08:59:30.003Z",
+        "actor": {
+          "type": "guest"
+        },
+        "ticket_id": null,
+        "case_id": null,
+        "conversation_id": "fea2743b-3344-4fac-a236-d5e7261a718a",
+        "payload": {
+          "at": "2026-11-28T08:59:30.003Z",
+          "id": "evt-04cb976b870f",
+          "role": "guest",
+          "type": "message.received",
+          "actor": {
+            "type": "guest"
+          },
+          "audience": "everyone",
+          "internal": false,
+          "messageId": "msg-a5a1fe7bc943",
+          "conversationId": "fea2743b-3344-4fac-a236-d5e7261a718a"
+        }
+      },
+      {
+        "id": "evt-71d7d4cfcf8f",
+        "type": "conversation.language_changed",
+        "at": "2026-11-28T08:59:30.006Z",
+        "actor": {
+          "type": "guest"
+        },
+        "ticket_id": null,
+        "case_id": null,
+        "conversation_id": "fea2743b-3344-4fac-a236-d5e7261a718a",
+        "payload": {
+          "at": "2026-11-28T08:59:30.006Z",
+          "id": "evt-71d7d4cfcf8f",
+          "type": "conversation.language_changed",
+          "actor": {
+            "type": "guest"
+          },
+          "language": "en",
+          "conversationId": "fea2743b-3344-4fac-a236-d5e7261a718a"
+        }
+      },
+      {
+        "id": "evt-cd6248425bf9",
+        "type": "case.opened",
+        "at": "2026-11-28T08:59:44.060Z",
+        "actor": {
+          "type": "agent",
+          "agentId": "concierge"
+        },
+        "ticket_id": null,
+        "case_id": "cas-c9f42b1fb6ef",
+        "conversation_id": "fea2743b-3344-4fac-a236-d5e7261a718a",
+        "payload": {
+          "at": "2026-11-28T08:59:44.060Z",
+          "id": "evt-cd6248425bf9",
+          "kind": "problem",
+          "type": "case.opened",
+          "actor": {
+            "type": "agent",
+            "agentId": "concierge"
+          },
+          "caseId": "cas-c9f42b1fb6ef",
+          "playbookId": "other",
+          "conversationId": "fea2743b-3344-4fac-a236-d5e7261a718a"
+        }
+      },
+      {
+        "id": "evt-2813a03e025e",
+        "type": "conversation.members_changed",
+        "at": "2026-11-28T08:59:44.079Z",
+        "actor": {
+          "type": "agent",
+          "agentId": "concierge"
+        },
+        "ticket_id": null,
+        "case_id": null,
+        "conversation_id": "fea2743b-3344-4fac-a236-d5e7261a718a",
+        "payload": {
+          "at": "2026-11-28T08:59:44.079Z",
+          "id": "evt-2813a03e025e",
+          "type": "conversation.members_changed",
+          "actor": {
+            "type": "agent",
+            "agentId": "concierge"
+          },
+          "joined": true,
+          "memberId": "80204b2637f39f058f9823c3",
+          "memberName": "Lena Hartmann",
+          "conversationId": "fea2743b-3344-4fac-a236-d5e7261a718a"
+        }
+      },
+      {
+        "id": "evt-7d41fb0dab04",
+        "type": "conversation.members_changed",
+        "at": "2026-11-28T08:59:44.080Z",
+        "actor": {
+          "type": "agent",
+          "agentId": "concierge"
+        },
+        "ticket_id": null,
+        "case_id": null,
+        "conversation_id": "fea2743b-3344-4fac-a236-d5e7261a718a",
+        "payload": {
+          "at": "2026-11-28T08:59:44.080Z",
+          "id": "evt-7d41fb0dab04",
+          "type": "conversation.members_changed",
+          "actor": {
+            "type": "agent",
+            "agentId": "concierge"
+          },
+          "joined": true,
+          "memberId": "fixie",
+          "memberName": "Fixie",
+          "conversationId": "fea2743b-3344-4fac-a236-d5e7261a718a"
+        }
+      },
+      {
+        "id": "evt-129633991dd7",
+        "type": "case.refund_requested",
+        "at": "2026-11-28T08:59:44.081Z",
+        "actor": {
+          "type": "agent",
+          "agentId": "concierge"
+        },
+        "ticket_id": null,
+        "case_id": "cas-c9f42b1fb6ef",
+        "conversation_id": null,
+        "payload": {
+          "at": "2026-11-28T08:59:44.081Z",
+          "id": "evt-129633991dd7",
+          "type": "case.refund_requested",
+          "actor": {
+            "type": "agent",
+            "agentId": "concierge"
+          },
+          "caseId": "cas-c9f42b1fb6ef"
+        }
+      },
+      {
+        "id": "evt-4d4d1fe53768",
+        "type": "message.received",
+        "at": "2026-11-28T08:59:44.081Z",
+        "actor": {
+          "type": "agent",
+          "agentId": "concierge"
+        },
+        "ticket_id": null,
+        "case_id": null,
+        "conversation_id": "fea2743b-3344-4fac-a236-d5e7261a718a",
+        "payload": {
+          "at": "2026-11-28T08:59:44.081Z",
+          "id": "evt-4d4d1fe53768",
+          "role": "agent",
+          "type": "message.received",
+          "actor": {
+            "type": "agent",
+            "agentId": "concierge"
+          },
+          "audience": "team",
+          "internal": true,
+          "messageId": "msg-0a0794379b03",
+          "conversationId": "fea2743b-3344-4fac-a236-d5e7261a718a"
+        }
+      },
+      {
+        "id": "evt-092ee2aecb2e",
+        "type": "ticket.created",
+        "at": "2026-11-28T08:59:44.084Z",
+        "actor": {
+          "type": "agent",
+          "agentId": "concierge"
+        },
+        "ticket_id": "job-4fbef7897469",
+        "case_id": "cas-c9f42b1fb6ef",
+        "conversation_id": null,
+        "payload": {
+          "at": "2026-11-28T08:59:44.084Z",
+          "id": "evt-092ee2aecb2e",
+          "type": "ticket.created",
+          "actor": {
+            "type": "agent",
+            "agentId": "concierge"
+          },
+          "caseId": "cas-c9f42b1fb6ef",
+          "ticketId": "job-4fbef7897469"
+        }
+      },
+      {
+        "id": "evt-bd5117477759",
+        "type": "case.status_changed",
+        "at": "2026-11-28T08:59:44.085Z",
+        "actor": {
+          "type": "agent",
+          "agentId": "concierge"
+        },
+        "ticket_id": null,
+        "case_id": "cas-c9f42b1fb6ef",
+        "conversation_id": null,
+        "payload": {
+          "at": "2026-11-28T08:59:44.085Z",
+          "id": "evt-bd5117477759",
+          "to": "escalated",
+          "from": "triage",
+          "type": "case.status_changed",
+          "actor": {
+            "type": "agent",
+            "agentId": "concierge"
+          },
+          "caseId": "cas-c9f42b1fb6ef"
+        }
+      },
+      {
+        "id": "evt-a9da63ebb448",
+        "type": "case.guest_status_set",
+        "at": "2026-11-28T08:59:44.087Z",
+        "actor": {
+          "type": "agent",
+          "agentId": "concierge"
+        },
+        "ticket_id": null,
+        "case_id": "cas-c9f42b1fb6ef",
+        "conversation_id": null,
+        "payload": {
+          "at": "2026-11-28T08:59:44.087Z",
+          "id": "evt-a9da63ebb448",
+          "type": "case.guest_status_set",
+          "actor": {
+            "type": "agent",
+            "agentId": "concierge"
+          },
+          "caseId": "cas-c9f42b1fb6ef",
+          "guestStatus": "I've passed this to a colleague. I'll tell you here as soon as someone has it."
+        }
+      },
+      {
+        "id": "evt-3f547c394d74",
+        "type": "message.received",
+        "at": "2026-11-28T09:00:00.000Z",
+        "actor": {
+          "type": "agent",
+          "agentId": "concierge"
+        },
+        "ticket_id": null,
+        "case_id": null,
+        "conversation_id": "fea2743b-3344-4fac-a236-d5e7261a718a",
+        "payload": {
+          "at": "2026-11-28T09:00:00.000Z",
+          "id": "evt-3f547c394d74",
+          "role": "agent",
+          "type": "message.received",
+          "actor": {
+            "type": "agent",
+            "agentId": "concierge"
+          },
+          "audience": "everyone",
+          "internal": false,
+          "messageId": "msg-91a0eef96d85",
+          "conversationId": "fea2743b-3344-4fac-a236-d5e7261a718a"
+        }
+      }
+    ]
+  }
+}

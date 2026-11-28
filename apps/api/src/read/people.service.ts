@@ -1,6 +1,6 @@
 import { EntityManager } from "@mikro-orm/postgresql";
 import { Injectable, NotFoundException } from "@nestjs/common";
-import type * as C from "@stayfix/contracts";
+import * as C from "@stayfix/contracts";
 import { CaseSchema, ReservationSchema, PersonSchema, TicketSchema, UnitSchema, type Shift } from "../entities/index.js";
 import { loadTeams, MONEY_LEAD_KINDS, type TeamView } from "../domain/people.js";
 import { onDutyOf } from "../domain/staff-location.service.js";
@@ -80,11 +80,17 @@ export class PeopleService {
     };
   }
 
+  async signInList(): Promise<C.SignInPerson[]> {
+    const em = this.em.fork();
+    const [people, teams] = await Promise.all([em.find(PersonSchema, { type: { $in: [...C.SIGN_IN_TYPES] } }, { fields: ["id", "name", "type"], orderBy: { name: "asc" } }), loadTeams(em)]);
+    return people.map((p) => ({ id: p.id, name: p.name, type: p.type as C.SignInPerson["type"], team: teamsOf(teams, p.id)[0]?.name ?? null }));
+  }
+
   /**
    * GET /people/:id/day?date=: their working hours and the visits of that day, the hours between them
    * free. The visits come from `jobVisits`.
    */
-  async day(id: string, date: string, viewer: string): Promise<C.PersonDay> {
+  async day(id: string, date: string, viewer: string, partner: Partner = null): Promise<C.PersonDay> {
     const em = this.em.fork();
     const teams = await loadTeams(em);
     const staff = await em.findOne(PersonSchema, { id });
@@ -94,7 +100,7 @@ export class PeopleService {
     const timeZone = shift?.timeZone ?? "Europe/Berlin";
     const from = shift?.from ?? "08:00";
     const to = shift && shift.to > shift.from ? shift.to : "18:00";
-    const visits = await jobVisits(em, id, date, timeZone);
+    const visits = await jobVisits(em, id, date, timeZone, from, partner);
     // The hours between visits, inside the working hours, are free.
     const free: C.DayBlock[] = [];
     let at = hm(from);
@@ -139,28 +145,36 @@ export class PeopleService {
 }
 
 /**
- * A person's visits on a day are their open jobs with a time (`eta`) on that local date, an hour each; blocked jobs read "Nobody in".
- * Only `PeopleService.day` calls it; swap this one function for the appointments of the person and day.
+ * A person's visits on a day are their open jobs on that local date, an hour each: scheduled on it
+ * (`scheduledDate`, at `scheduledTime` or the start of their hours), else with a time (`eta`) on it.
+ * Blocked jobs read "Nobody in". A partner's person sees only the jobs whose every apartment is their managers'.
+ * Only `PeopleService.day` calls it.
  */
 const VISIT_MINUTES = 60;
-async function jobVisits(em: EntityManager, id: string, date: string, timeZone: string): Promise<C.DayBlock[]> {
-  const jobs = (await em.find(TicketSchema, { assignee: id, eta: { $ne: null }, status: { $nin: ["done", "cancelled"] } }, { orderBy: { eta: "asc" } })).filter((t) => local(t.eta!, timeZone).date === date);
-  const units = new Map((await em.find(UnitSchema, { id: { $in: jobs.flatMap((t) => scopeUnitIds(t.scope).slice(0, 1)) } }, { fields: ["id", "idReference"] })).map((u) => [u.id, u.idReference]));
-  const cases = jobs.flatMap((t) => (t.case ? [t.case.id] : []));
+async function jobVisits(em: EntityManager, id: string, date: string, timeZone: string, dayStart: string, partner: Partner): Promise<C.DayBlock[]> {
+  const open = await em.find(TicketSchema, { assignee: id, status: { $nin: ["done", "cancelled"] }, $or: [{ scheduledDate: date }, { eta: { $ne: null } }] });
+  const startOf = (t: (typeof open)[number]): Date | null =>
+    t.scheduledDate ? (t.scheduledDate === date ? instant(date, hm(t.scheduledTime ?? dayStart), timeZone) : null) : t.eta && local(t.eta, timeZone).date === date ? t.eta : null;
+  const dated = open.flatMap((t) => ((at) => (at ? [{ t, at }] : []))(startOf(t))).sort((a, b) => a.at.getTime() - b.at.getTime());
+  const units = new Map((await em.find(UnitSchema, { id: { $in: [...new Set(dated.flatMap(({ t }) => scopeUnitIds(t.scope)))] } }, { fields: ["id", "idReference", "profile", "manager"] })).map((u) => [u.id, u]));
+  const theirs = (id: string) => ((u) => !!u && !!partner?.includes(u.manager.id))(units.get(id));
+  const jobs = partner ? dated.filter(({ t }) => scopeUnitIds(t.scope).length > 0 && scopeUnitIds(t.scope).every(theirs)) : dated;
+  const cases = jobs.flatMap(({ t }) => (t.case ? [t.case.id] : []));
   const guests = new Map((await em.find(CaseSchema, { id: { $in: cases } }, { fields: ["id", "reservation"] })).flatMap((c) => (c.reservation ? [[c.id, c.reservation.id] as const] : [])));
   const stays = new Map((await em.find(ReservationSchema, { id: { $in: [...guests.values()] } }, { fields: ["id", "guest"] })).map((r) => [r.id, r.guest.fullName.split(" ")[0] ?? null]));
-  return jobs.map((t) => {
+  return jobs.map(({ t, at }) => {
     const blocked = t.status === "blocked";
-    const code = units.get(scopeUnitIds(t.scope)[0] ?? "");
+    const unit = units.get(scopeUnitIds(t.scope)[0] ?? "");
     const guest = t.case ? stays.get(guests.get(t.case.id) ?? "") : null;
     return {
-      start: t.eta!.toISOString(),
-      end: new Date(t.eta!.getTime() + VISIT_MINUTES * 60_000).toISOString(),
+      start: at.toISOString(),
+      end: new Date(at.getTime() + VISIT_MINUTES * 60_000).toISOString(),
       kind: "visit",
-      title: [code, t.title].filter(Boolean).join(" · "),
+      title: [unit?.profile?.name ?? unit?.idReference, t.title].filter(Boolean).join(" · "),
       line: guest ? `${guest}${blocked ? " · on hold" : ""}` : blocked ? "On hold" : null,
       status: blocked ? "nobody_in" : "booked",
       caseId: t.case?.id ?? null,
+      jobKey: t.key,
     };
   });
 }

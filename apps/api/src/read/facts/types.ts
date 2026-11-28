@@ -20,6 +20,8 @@ export interface CaseDocuments {
   waitingCaseIds(): Promise<string[]>;
 }
 
+export type PhaseStep = { at: Date; job: Omit<C.JobPhaseInput, "department" | "scheduledDate" | "scheduledTime"> };
+
 /** One ticket of a case, with what its events say about it. */
 export interface TicketFacts {
   id: string;
@@ -86,6 +88,14 @@ export interface TicketFacts {
    */
   lastReopen?: { doneAt: Date; doneBy: string | null; at: Date; byGuest: boolean } | null;
   /** What the guest wrote that reopened it: their message at or just before the reopening. */
+  /** The plan's department and day, and what it waits for on hold. */
+  department?: C.PlanDepartment;
+  scheduledDate?: string | null;
+  scheduledTime?: string | null;
+  hold?: C.Hold | null;
+  visitEndedAt?: Date | null;
+  /** The job as it stood after each event that can change its phase, oldest first. */
+  phaseLog?: PhaseStep[];
   /** What the guest answered, in English, marked when translated. */
   guestAnswer?: { text: string; original?: string; from?: string } | null;
 }

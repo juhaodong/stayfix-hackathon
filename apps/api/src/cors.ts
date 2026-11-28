@@ -1,6 +1,6 @@
 import type { CorsOptions } from "@nestjs/common/interfaces/external/cors-options.interface.js";
 
-/** Any port on localhost: the dev servers (5173–5175) and previews. */
+/** Any port on localhost: the dev servers (5173–5176) and previews. */
 const LOCALHOST = /^http:\/\/localhost:\d+$/;
 
 /**

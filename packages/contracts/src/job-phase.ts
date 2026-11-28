@@ -158,3 +158,13 @@ export function jobPhase(job: JobPhaseInput, now: Date, timeZone: string): JobPh
   }
   return { phase: "booked", label: "Booked", tone: "open", when: planned };
 }
+
+/** One thing a case waits for: "Haustechnik Kowalczyk to accept", "Part arrives Mon", "Your OK · refund €90". */
+export const WaitingFor = z.object({
+  who: z.string(),
+  label: z.string(),
+  /** It waits for the viewer. */
+  you: z.boolean(),
+  ticketKey: z.string().optional(),
+});
+export type WaitingFor = z.infer<typeof WaitingFor>;

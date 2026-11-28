@@ -41,8 +41,15 @@ export const HANDOVER_STEP = "guest_asked_for_person";
  */
 export const isOpenWork = (t: { status: C.TicketStatus; playbookStep?: string | null }) => OPEN_TICKET_STATUSES.includes(t.status) && t.playbookStep !== HANDOVER_STEP;
 
-/** Tickets are addressed by id (tkt_…) or by key (SF-123). */
-const byIdOrKey = (idOrKey: string) => (idOrKey.startsWith("SF-") ? { key: idOrKey } : { id: idOrKey });
+/** The manager that runs a job's apartment (its first unit's). */
+async function managerOfTicket(em: EntityManager, t: Pick<Ticket, "scope">): Promise<string | null> {
+  const unitId = scopeUnitIds(t.scope)[0];
+  const unit = unitId ? await em.findOne(UnitSchema, unitId, { fields: ["manager"] }) : null;
+  return unit?.manager.id ?? null;
+}
+
+/** Tickets are addressed by id (job-…) or by key (SF-123). */
+export const byIdOrKey = (idOrKey: string) => (idOrKey.startsWith("SF-") ? { key: idOrKey } : { id: idOrKey });
 
 const P1_SLA_MINUTES = 30;
 const RAISE: Record<C.Priority, C.Priority | null> = { p4: "p3", p3: "p2", p2: "p1", p1: null };
@@ -156,6 +163,7 @@ export class TicketsService {
         playbookStep: input.playbookStep,
         guestFacing,
         handoverKind: input.playbookStep === HANDOVER_STEP ? (input.handoverKind ?? "asked_for_person") : null,
+        department: input.team === "cleaning" ? "housekeeping" : "maintenance",
         createdBy: actor,
       });
       // The person answering takes it, when they may (a colleague of this job's manager).
@@ -318,16 +326,22 @@ export class TicketsService {
       else if (from === "blocked") t.heldFrom = null;
       if (input.to !== "todo" && input.to !== "acknowledged") t.visitEndedAt = null;
       emit(makeEvent("ticket.status_changed", actor, { ...keys(t), from, to: input.to, ...(hold ? { hold } : {}) }));
+      if (from === "in_progress" && input.to === "acknowledged") {
+        t.visitEndedAt = new Date();
+        t.eta = null;
+        t.etaMissedFor = null;
+        emit(makeEvent("ticket.visit_ended", actor, { ...keys(t), note: null }));
+      }
       const reason = input.reason ?? (hold ? holdText(hold) : undefined);
       if (reason) emit(makeEvent("ticket.comment", actor, { ...keys(t), text: reason, internal: true }));
     });
   }
 
-  /** A hold on another job names that job by key; it must be a different job, and the id is filled in. */
+  /** A hold on another job names a different job of the same manager by key; the id is filled in. */
   private async holdOf(hold: C.Hold | undefined, t: Ticket, em: EntityManager): Promise<C.Hold | undefined> {
     if (hold?.kind !== "job") return hold;
-    const other = await em.findOne(TicketSchema, byIdOrKey(hold.ticketKey), { fields: ["id", "key"] });
-    if (!other) throw new NotFoundException(`No job ${hold.ticketKey}`);
+    const other = await em.findOne(TicketSchema, byIdOrKey(hold.ticketKey), { fields: ["id", "key", "scope"] });
+    if (!other || (await managerOfTicket(em, other)) !== (await managerOfTicket(em, t))) throw new NotFoundException(`No job ${hold.ticketKey}`);
     if (other.id === t.id) throw new BadRequestException("A job cannot wait for itself");
     return { kind: "job", ticketKey: other.key, ticketId: other.id };
   }
@@ -335,11 +349,9 @@ export class TicketsService {
   /** The person leaves with the job still open: it stays as it is, and every surface says the visit ended. */
   async endVisit(id: string, input: C.EndVisit, actor: C.Actor, uow?: Uow): Promise<C.Ticket> {
     return this.mutate(id, uow, (t, emit) => {
-      if (!OPEN_TICKET_STATUSES.includes(t.status)) throw new BadRequestException(`Ticket ${t.key} is ${t.status}`);
-      if (t.status === "in_progress") {
-        emit(makeEvent("ticket.status_changed", actor, { ...keys(t), from: t.status, to: "acknowledged" }));
-        t.status = "acknowledged";
-      }
+      if (t.status !== "in_progress") throw new BadRequestException(`Ticket ${t.key} is ${t.status}: only a visit under way can end`);
+      emit(makeEvent("ticket.status_changed", actor, { ...keys(t), from: t.status, to: "acknowledged" }));
+      t.status = "acknowledged";
       t.visitEndedAt = new Date();
       emit(makeEvent("ticket.visit_ended", actor, { ...keys(t), note: input.note?.trim() || null }));
     });
@@ -436,6 +448,7 @@ export class TicketsService {
       const from = t.status;
       const unaccept = (from === "acknowledged" || from === "in_progress") && !!t.assignee;
       t.assignee = next;
+      t.visitEndedAt = null;
       emit(makeEvent("ticket.assigned", actor, { ...keys(t), assignee: next?.name ?? null, ...(etaCleared ? { etaCleared: true } : {}) }));
       if (unaccept) {
         t.status = "todo";

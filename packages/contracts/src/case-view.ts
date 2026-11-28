@@ -10,6 +10,7 @@ import { BoardJob, MapBuilding, TechnicianOnMap } from "./jobs.js";
 import { BookingChannel } from "./property.js";
 import { Team, TeamKind } from "./team.js";
 import { Ticket, TicketStatus } from "./ticket.js";
+import { WaitingFor } from "./job-phase.js";
 
 /**
  * The unified read models: one case read
@@ -380,6 +381,8 @@ export const CaseView = z.object({
     })
     .nullable(),
   status: StatusMark,
+  /** Who or what the case waits for, most pressing first: the top bar names the first. */
+  waitingFor: z.array(WaitingFor).optional(),
   closed: z.boolean(),
   /** The same row the list shows, so a page that opens a case and the list never disagree. */
   card: CaseCard,

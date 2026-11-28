@@ -60,7 +60,9 @@ async function main() {
     if (!(await api.resetDemo())) throw new Error("the demo reset was refused (DEMO_RESET off, or DEMO_RESET_TOKEN needed)");
     console.log("done");
   }
-  await api.pickStaff(STAFF_CANDIDATES);
+  const staff = await api.pickStaff(STAFF_CANDIDATES);
+  if (!staff) console.warn("!! no colleague on file to read team lines as: fallbacks cannot be detected and jobs are not read");
+  if (!staff && opts.freeze) throw new Error("--freeze needs a colleague to read team lines as (a fallback run must never be frozen): pass --staff <id>");
   pack = await loadPack();
 
   const wanted = opts.ids.length === 0 || opts.ids.includes("ALL") ? pack.situations.map((s) => s.id) : opts.ids;

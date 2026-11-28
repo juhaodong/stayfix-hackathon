@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { GuestChip } from "./conversation.js";
-import { GuestGroup } from "./group.js";
+import { GuestGroup, GuestRole } from "./group.js";
 import { GuestVisit } from "./visit.js";
 import { Case } from "./case.js";
 import { BuildingView, Reservation, UnitView } from "./property.js";
@@ -136,6 +136,29 @@ export type GuestSafeContext = z.infer<typeof GuestSafeContext>;
 export const GuestStage = z.enum(["working", "visit", "confirm", "fixed", "moved"]);
 export type GuestStage = z.infer<typeof GuestStage>;
 
+const Point = z.object({ lat: z.number(), lng: z.number() });
+
+/**
+ * The person on their way to the guest: only after they tapped "On my way" for the job the guest waits for,
+ * until they start the work, the job is cancelled, done or given to someone else, or the time runs out
+ * (`ON_THE_WAY_AFTER_MS`, `ON_THE_WAY_MAX_MS`); only while they share their location and the position is recent.
+ * First name and role, never a team. Not stored anywhere for the guest.
+ */
+export const GuestOnTheWay = z.object({
+  firstName: z.string(),
+  role: GuestRole,
+  position: Point,
+  /** The apartment's building. */
+  destination: Point,
+  /** Straight-line metres from `position` to `destination`. */
+  distanceM: z.number().nonnegative(),
+  /** When their phone reported `position`. */
+  at: z.iso.datetime(),
+  /** When this ends at the latest, whatever else happens: the guest app hides it then. */
+  until: z.iso.datetime(),
+});
+export type GuestOnTheWay = z.infer<typeof GuestOnTheWay>;
+
 /** The guest's view of a case: status line and the ETA of the visit they wait for. */
 export const GuestCaseView = z.object({
   caseId: z.string(),
@@ -181,6 +204,8 @@ export const GuestCaseView = z.object({
   group: GuestGroup.optional(),
   /** The visit booked for the work the guest waits for, pinned on the chat. */
   visit: GuestVisit.nullable().optional(),
+  /** Where the person coming is right now; null when nobody is on the way to the guest or they do not share. */
+  onTheWay: GuestOnTheWay.nullable().optional(),
 });
 export type GuestCaseView = z.infer<typeof GuestCaseView>;
 
