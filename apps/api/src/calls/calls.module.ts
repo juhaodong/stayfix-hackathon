@@ -9,7 +9,9 @@ import { CALL_CONCIERGE, CALL_GATE, CALL_SPEECH, CALL_TRANSCRIPT, type CallConci
 import type { Speech } from "./speech.js";
 import { AccessModule } from "../http/access.js";
 import { AccessCallGate } from "./access-gate.js";
-import { MemoryTranscript, ScriptedConcierge } from "./stub-ports.js";
+import { ChatModule } from "../chat/chat.module.js";
+import { AgentsModule } from "../agents/agents.module.js";
+import { FixieCallConcierge, MessagesTranscript } from "./fixie-ports.js";
 
 @Injectable()
 class CallSocket implements OnApplicationBootstrap, OnApplicationShutdown {
@@ -21,8 +23,11 @@ class CallSocket implements OnApplicationBootstrap, OnApplicationShutdown {
     @Inject(CALL_GATE) private readonly gate: CallGate,
   ) {}
 
+  /** A context without an HTTP server (a script, `try-agent`) has nothing to attach calls to. */
   onApplicationBootstrap() {
-    this.socket = attachCallSocket(this.adapter.httpAdapter.getHttpServer(), {
+    const server = this.adapter.httpAdapter?.getHttpServer();
+    if (!server) return;
+    this.socket = attachCallSocket(server, {
       hub: this.hub,
       gate: this.gate,
       originAllowed: (origin) => originAllowed(origin, env.corsOrigins),
@@ -38,11 +43,11 @@ class CallSocket implements OnApplicationBootstrap, OnApplicationShutdown {
 const logger = new Logger("Calls");
 
 @Module({
-  imports: [AccessModule],
+  imports: [AccessModule, ChatModule, AgentsModule],
   providers: [
     { provide: CALL_SPEECH, useFactory: (): Speech => new GradiumSpeech(env.gradium!) },
-    { provide: CALL_TRANSCRIPT, useClass: MemoryTranscript },
-    { provide: CALL_CONCIERGE, useFactory: () => new ScriptedConcierge() },
+    { provide: CALL_TRANSCRIPT, useClass: MessagesTranscript },
+    { provide: CALL_CONCIERGE, useClass: FixieCallConcierge },
     { provide: CALL_GATE, useClass: AccessCallGate },
     {
       provide: CallHub,

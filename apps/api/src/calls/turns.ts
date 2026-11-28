@@ -1,7 +1,11 @@
-/** Silence probability on the longest VAD horizon above which a step counts as quiet. */
+/** Silence probability on the turn's VAD horizon above which a step counts as quiet. */
 export const QUIET = 0.5;
+/** The VAD horizon that ends a turn: Gradium sends 0.5 s, 1 s, 2 s and 3 s; 2 s does not wait for the slowest. */
+export const TURN_HORIZON = 2;
 /** Quiet steps in a row (80 ms each) that end a turn. */
 export const QUIET_STEPS = 3;
+/** Steps without a new word (80 ms each) that end a turn whatever the VAD says. */
+export const WORDLESS_STEPS = 20;
 /** Words of a speaker's unfinished turn that interrupt Fixie. */
 export const BARGE_IN_WORDS = 2;
 
@@ -27,12 +31,14 @@ export type Segment = { text: string; startS: number; stopS: number | null };
 export class Turns {
   private segments: Segment[] = [];
   private quietSteps = 0;
+  private wordless = 0;
   private flushing = false;
 
   text(text: string, startS: number) {
     if (!text.trim()) return;
     this.segments.push({ text: text.trim(), startS, stopS: null });
     this.quietSteps = 0;
+    this.wordless = 0;
   }
 
   endText(stopS: number) {
@@ -42,9 +48,11 @@ export class Turns {
 
   /** True once per turn: the moment to send `flush`. */
   step(inactivity: number[]): boolean {
-    const longest = inactivity.at(-1) ?? 0;
-    this.quietSteps = longest > QUIET ? this.quietSteps + 1 : 0;
-    if (this.flushing || this.quietSteps < QUIET_STEPS || !this.segments.length) return false;
+    const quiet = inactivity[TURN_HORIZON] ?? inactivity.at(-1) ?? 0;
+    this.quietSteps = quiet > QUIET ? this.quietSteps + 1 : 0;
+    this.wordless += 1;
+    if (this.flushing || !this.segments.length) return false;
+    if (this.quietSteps < QUIET_STEPS && this.wordless < WORDLESS_STEPS) return false;
     this.flushing = true;
     return true;
   }
@@ -64,6 +72,7 @@ export class Turns {
     this.segments = [];
     this.flushing = false;
     this.quietSteps = 0;
+    this.wordless = 0;
     if (!done.length) return null;
     const last = done.at(-1)!;
     const text = done.map((s) => s.text).join(" ").replace(FIXIE, "Fixie");
