@@ -41,6 +41,12 @@ export const Message = z.object({
   conversationId: z.string(),
   role: MessageRole,
   text: z.string(),
+  /** Who sent it, as the channel manager names them: "Auto-reply", "Arbio (automatic message)" or a colleague's name. */
+  sentBy: z.string().optional(),
+  /** Sent by an automation (the automatic replies, the booking confirmation, the check-in message). */
+  isAutomation: z.boolean().optional(),
+  /** Attachments the history describes without their bytes. */
+  attachmentNotes: z.array(z.object({ type: z.string(), description: z.string().nullable() })).optional(),
   /** Who reads it. */
   audience: MessageAudience.default("everyone"),
   /** Not for the guest: `audience` is `team` or `private` (derived, kept for readers that only ask that). */

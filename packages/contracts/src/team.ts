@@ -1,7 +1,7 @@
 import { z } from "zod";
 
-/** Who does the work. Guest comms is the human team that takes over from the agent. */
-export const TeamKind = z.enum(["guest_comms", "cleaning", "maintenance", "local_ops"]);
+/** The teams of `people.json`. Guest Communication answers guests and takes over from the agent; Property Management is the local team on the ground. */
+export const TeamKind = z.enum(["guest_communication", "property_management", "guest_experience", "central_ops", "finops", "cleaning"]);
 export type TeamKind = z.infer<typeof TeamKind>;
 
 export const Team = z.object({
@@ -11,7 +11,7 @@ export const Team = z.object({
   /** null = all cities */
   city: z.string().nullable(),
   /** The manager the team works for; tickets go to the teams of the apartment's manager. */
-  managerId: z.string().default("m_arbio"),
+  managerId: z.string().default("7f3c2a10-5b8e-4c61-9d2f-0a1b2c3d4e5f"),
   /** The people on the team, by staff id. */
   people: z.array(z.lazy(() => TeamPerson)).optional(),
   /** Who leads the team (one of `people`). */
@@ -20,8 +20,6 @@ export const Team = z.object({
   onDutyId: z.string().nullable().optional(),
   /** What the team looks after, one short sentence: "Lifts, hallways, shared heating." */
   about: z.string().nullable().optional(),
-  /** Takes the building-wide work of its kind in its city (a lift, a hallway), before the team for apartments. */
-  buildingWide: z.boolean().optional(),
   /** GET /teams: one sentence about its people, built by the api: "Jonas Becker leads. Erik Haas, Tom Weber." */
   line: z.string().optional(),
   /** GET /teams: its open work, counted like the board of cases. */

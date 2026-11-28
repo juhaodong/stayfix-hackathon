@@ -53,7 +53,7 @@ export const SuggestionView = TicketSuggestion.extend({
   caseSummary: z.string(),
   unitCode: z.string(),
   /** Who manages the apartment, so a partner sees only their own. */
-  managerId: z.string().default("m_arbio"),
+  managerId: z.string().default("7f3c2a10-5b8e-4c61-9d2f-0a1b2c3d4e5f"),
   ticketKey: z.string().nullable(),
   ticketTitle: z.string().nullable(),
 });

@@ -1,3 +1,4 @@
+export * from "./world.js";
 export * from "./property.js";
 export * from "./team.js";
 export * from "./conversation.js";
