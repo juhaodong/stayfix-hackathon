@@ -48,6 +48,9 @@ const WORDS: Record<Choice, { item: string; title: string; body: string; action:
 };
 
 /** The one place to reset the demo, on a demo deployment only: a clean world, or one with the demo's situations. */
+/** What a reset or an import brings is taken as known: no toast or chime per case (`stayfix:quiet-alerts`). */
+const quietAlerts = () => window.dispatchEvent(new CustomEvent("stayfix:quiet-alerts", { detail: { ms: 30_000 } }));
+
 export function DemoMenu({ className }: { className?: string }) {
   const { data: demo } = useQuery(demoQuery);
   const qc = useQueryClient();
@@ -63,7 +66,9 @@ export function DemoMenu({ className }: { className?: string }) {
   const run = async (choice: Choice) => {
     setBusy(true);
     try {
+      quietAlerts();
       await api("/demo/reset", { method: "POST", body: JSON.stringify({ scene: "story" }) });
+      if (choice === "situations") quietAlerts();
       const added = choice === "situations" ? await api<Imported>("/demo/replays", { method: "POST" }) : null;
       await qc.invalidateQueries();
       toast.success(added ? `Clean world with ${added.imported.length} demo situation${added.imported.length === 1 ? "" : "s"}. Loft 31 is ready for the story.` : "Clean world: Anna arrives at Lindenhof Loft 31.");
