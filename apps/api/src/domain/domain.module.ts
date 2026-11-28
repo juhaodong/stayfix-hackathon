@@ -1,3 +1,4 @@
+import { StayTimesService } from "./stay-times.service.js";
 import { ApartmentCommandsService } from "./apartment-commands.service.js";
 import { ApartmentFilesService } from "./apartment-files.service.js";
 import { FloorPlansService } from "./floor-plans.service.js";
@@ -18,7 +19,7 @@ import { VisitsService } from "./visits/visits.service.js";
 /** Domain services. Every write goes through here and leaves a DomainEvent. */
 @Global()
 @Module({
-  providers: [EventBus, TicketsService, CasesService, ConversationsService, CaseWorkflowService, SuggestionsService, OwnersService, RelocationService, StaffLocationService, ApartmentCommandsService, ApartmentFilesService, FloorPlansService, FieldReportService, VisitsService, NewStayService],
-  exports: [EventBus, TicketsService, CasesService, ConversationsService, CaseWorkflowService, SuggestionsService, OwnersService, RelocationService, StaffLocationService, ApartmentCommandsService, ApartmentFilesService, FloorPlansService, FieldReportService, VisitsService, NewStayService],
+  providers: [EventBus, TicketsService, CasesService, ConversationsService, CaseWorkflowService, SuggestionsService, OwnersService, RelocationService, StaffLocationService, ApartmentCommandsService, ApartmentFilesService, FloorPlansService, FieldReportService, VisitsService, NewStayService, StayTimesService],
+  exports: [EventBus, TicketsService, CasesService, ConversationsService, CaseWorkflowService, SuggestionsService, OwnersService, RelocationService, StaffLocationService, ApartmentCommandsService, ApartmentFilesService, FloorPlansService, FieldReportService, VisitsService, NewStayService, StayTimesService],
 })
 export class DomainModule {}

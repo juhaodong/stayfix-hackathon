@@ -1,3 +1,4 @@
+import type { StayTimeChange } from "@stayfix/contracts";
 import type { Playbook } from "./types.js";
 import { noHotWater } from "./playbooks/no-hot-water.js";
 import { lockedOut } from "./playbooks/locked-out.js";
@@ -10,6 +11,8 @@ import { noHeating } from "./playbooks/no-heating.js";
 import { waterQuality } from "./playbooks/water-quality.js";
 import { lostKey } from "./playbooks/lost-key.js";
 import { earlyCheckin } from "./playbooks/early-checkin.js";
+import { earlyCheckout } from "./playbooks/early-checkout.js";
+import { amenityRequest } from "./playbooks/amenity-request.js";
 import { gasSmell } from "./playbooks/gas-smell.js";
 import { waterLeak } from "./playbooks/water-leak.js";
 import { refundRequest } from "./playbooks/refund-request.js";
@@ -35,6 +38,8 @@ export const codePlaybooks: readonly Playbook[] = [
   noiseAtNight,
   liftOutOfOrder,
   earlyCheckin,
+  earlyCheckout,
+  amenityRequest,
   other,
 ];
 
@@ -59,6 +64,11 @@ export function catalogue(): Playbook[] {
   const all = [...merged, ...catalogueOnlyPlaybooks];
   const rank = (p: Playbook) => PLAYBOOK_GROUPS.indexOf(p.group ?? "repair");
   return all.map((p, i) => ({ p, i })).sort((a, b) => rank(a.p) - rank(b.p) || a.i - b.i).map((x) => x.p);
+}
+
+/** The playbook in force that lets Fixie make this change to the stay's times alone, if any. */
+export function settlingPlaybook(change: StayTimeChange): Playbook | undefined {
+  return merged.find((p) => p.settle?.changes.includes(change));
 }
 
 /** Marked catalogue-only, or taking the id of a catalogue-only workflow: the engine never runs it. */

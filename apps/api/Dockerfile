@@ -13,7 +13,7 @@ RUN npm install -g "$(node -p "require('./package.json').packageManager")"
 # Migrations and the seed run through tsx and the MikroORM CLI at start-up, so dev dependencies stay.
 COPY --chown=node:node . .
 USER node
-RUN pnpm install --frozen-lockfile && pnpm turbo run build --filter=@stayfix/api...
+RUN pnpm install --frozen-lockfile --filter "@stayfix/api..." --filter stayfix && pnpm turbo run build --filter=@stayfix/api...
 
 ARG GIT_SHA=dev
 ENV GIT_SHA=$GIT_SHA \

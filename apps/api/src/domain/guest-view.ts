@@ -39,13 +39,6 @@ export function stepsFor(playbook: Playbook, appliances: { kind: string; selfHel
 }
 
 /**
- * Urgent for the guest (the console's "Urgent"): the playbook starts this kind of problem critical,
- * or a colleague raised this case to critical. A lockout lowered later stays urgent: a guest outside
- * is a guest outside.
- */
-export const isUrgent = (playbook: Playbook, severity?: C.Severity) => playbook.defaultSeverity === "critical" || severity === "critical";
-
-/**
  * The guest is trying the steps they were given: the concierge recorded when it gave
  * them (`stepsHandedAt`, never read from the words, so a model that rewords them or another language
  * counts the same), and since then the guest has not answered and no colleague has written to them.
@@ -62,18 +55,15 @@ export function guestViewFacts(input: {
   visit: Visit | null;
   playbook: Playbook;
   appliances: { kind: string; selfHelpSteps: string[] }[];
-  onDutyPhone: string | null | undefined;
   /** The time given passed with the work not started (`etaMissed`). */
   missed?: boolean;
   /** A time the guest was told no longer holds, with no new one. */
   withdrawn?: boolean;
-  /** The case's severity now (a colleague may have raised it). */
-  severity?: C.Severity;
   /** When the concierge last gave the guest the steps. */
   stepsHandedAt?: Date | null;
   /** The visible guest and staff messages since then. */
   saidSinceSteps?: { role: string; createdAt: Date }[];
-}): Pick<C.GuestCaseView, "progress" | "tryingSteps" | "confirmReplies" | "callUs"> {
+}): Pick<C.GuestCaseView, "progress" | "tryingSteps" | "confirmReplies"> {
   const { caseStatus, stage, visit, playbook } = input;
   const open = stage !== "fixed" && stage !== "moved" && caseStatus !== "resolved" && caseStatus !== "closed";
   const progress = open && stage !== "confirm" ? workProgress(visit, input.missed, { withdrawn: input.withdrawn }) : undefined;
@@ -85,6 +75,5 @@ export function guestViewFacts(input: {
     ...(stage === "confirm"
       ? { confirmReplies: [playbook.guestComms.confirmYes ?? DEFAULT_CONFIRM_REPLIES[0], playbook.guestComms.confirmNo ?? DEFAULT_CONFIRM_REPLIES[1]] as [string, string] }
       : {}),
-    ...(open && isUrgent(playbook, input.severity) && input.onDutyPhone ? { callUs: input.onDutyPhone } : {}),
   };
 }

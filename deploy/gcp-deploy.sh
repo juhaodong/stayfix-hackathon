@@ -31,7 +31,7 @@ gcloud run deploy "$SERVICE" --project "$PROJECT" --region "$REGION" --image "$I
   --port 3000 --cpu 1 --memory 1Gi --min-instances 1 --max-instances 1 --no-cpu-throttling \
   --concurrency 200 --timeout 3600 \
   --add-cloudsql-instances "${PROJECT}:${REGION}:${SQL_INSTANCE}" --allow-unauthenticated \
-  --update-env-vars "API_PORT=3000,DEMO_RESET=on,STAYFIX_CONCIERGE=auto,STAYFIX_MODEL=${MODEL},STAYFIX_TRANSLATE_MODEL=${TRANSLATE_MODEL},GIT_SHA=${SHA}" \
+  --update-env-vars "API_PORT=3000,DEMO_RESET=on,STAYFIX_MODEL=${MODEL},STAYFIX_TRANSLATE_MODEL=${TRANSLATE_MODEL},GIT_SHA=${SHA}" \
   --update-secrets "$secrets" \
   --startup-probe "httpGet.path=/health,initialDelaySeconds=10,periodSeconds=10,timeoutSeconds=5,failureThreshold=30"
 

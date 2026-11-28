@@ -8,6 +8,7 @@ import { ConversationsService } from "./conversations.service.js";
 import { newId } from "./ids.js";
 import { loadUnits, lockIdsOf, unitTimeZone } from "./places.js";
 import { localInstant, NO_NIGHTS } from "./stays.js";
+import { VACANT_DEMO_UNIT_IDS } from "../seed/pack.js";
 import { postWelcome } from "./welcome.js";
 
 const NIGHTS = 2;
@@ -26,8 +27,9 @@ const localHour = (d: Date, timeZone: string) => Number(new Intl.DateTimeFormat(
 const addDays = (date: string, days: number) => new Date(Date.parse(`${date}T12:00:00Z`) + days * DAY_MS).toISOString().slice(0, 10);
 
 /**
- * The demo's "new guest": a stay that starts today in an apartment free tonight and tomorrow (else
- * alongside a stay there: a demo stay), never the story's apartment nor one out of use, for an
+ * The demo's "new guest": a stay that starts today in an apartment free tonight and tomorrow (the demo
+ * apartments kept free for this first, in their order; else alongside a stay: a demo stay), never the
+ * story's apartment nor one out of use, for an
  * invented guest (or the name given), booked on a channel, with our automation's confirmation and
  * check-in message and a personal code on the apartment's smart locks. A demo reset wipes it with
  * everything else.
@@ -42,8 +44,8 @@ export class NewStayService {
   async create(input: { name?: string; channel?: C.ChannelName }, now = new Date()): Promise<{ reservationId: string } | null> {
     const em = this.em.fork();
     const units = await loadUnits(em);
-    const usable = [];
-    const free = [];
+    const usable: typeof units = [];
+    const free: typeof units = [];
     for (const u of units) {
       if (u.id === STORY_UNIT) continue;
       const today = localDate(now, unitTimeZone(u));
@@ -54,8 +56,10 @@ export class NewStayService {
       const taken = await em.count(ReservationSchema, { unit: u.id, lifecycleState: { $nin: NO_NIGHTS }, arrivalDate: { $lt: addDays(today, NIGHTS) }, departureDate: { $gt: today } });
       if (!taken) free.push(u);
     }
-    // The pack's apartments are all let around its snapshot: then the demo stay shares one.
-    const unit = free.length ? pick(free) : usable.length ? pick(usable) : null;
+    // A demo apartment kept free first, so each new guest has a flat of their own; the pack's apartments
+    // are all let around its snapshot, so beyond those the demo stay shares one.
+    const vacant = VACANT_DEMO_UNIT_IDS.map((id) => free.find((u) => u.id === id)).find((u) => !!u);
+    const unit = vacant ?? (free.length ? pick(free) : usable.length ? pick(usable) : null);
     if (!unit) return null;
     const zone = unitTimeZone(unit);
     const today = localDate(now, zone);

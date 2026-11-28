@@ -1,4 +1,4 @@
-import { FIELD_PROBLEM_LABEL, FieldProblem, type AccessSecret, type ApartmentCodeReveal, type JobDetail, type JobPlace } from "@stayfix/contracts";
+import { FIELD_PROBLEM_LABEL, FieldProblem, type AccessSecret, type Hold, type ApartmentCodeReveal, type JobDetail, type JobPlace } from "@stayfix/contracts";
 import { CameraIcon, ChatIcon, ChevronLeftIcon, ChevronRightIcon, KeyIcon, MapPinIcon } from "@stayfix/ui/compound/icon";
 import { Skeleton } from "@stayfix/ui/core/components/ui/skeleton";
 import { cn } from "@stayfix/ui/lib/utils";
@@ -178,7 +178,7 @@ function Actions({ job }: { job: JobDetail }) {
           }
         />
       )}
-      {form === "hold" && <HoldForm busy={busy} onCancel={close} onSend={(reason) => run(() => commands.move(job.key, "blocked", reason))} />}
+      {form === "hold" && <HoldForm busy={busy} onCancel={close} onSend={(hold) => run(() => commands.move(job.key, "blocked", undefined, hold))} />}
       {form === "report" && (
         <ReportForm
           busy={busy}
@@ -254,16 +254,42 @@ function WayForm({ guest, sharing, busy, onGo, onCancel }: { guest: string | nul
 
 const INPUT = "rounded-xl border border-foreground/20 bg-background px-3 text-base outline-none focus-visible:ring-3 focus-visible:ring-ring/50";
 
-function HoldForm({ busy, onSend, onCancel }: { busy: boolean; onSend: (reason: string) => void; onCancel: () => void }) {
+/** On hold for a part (what, and the day it arrives: the guest reads it) or for something else in words. */
+function HoldForm({ busy, onSend, onCancel }: { busy: boolean; onSend: (hold: Hold) => void; onCancel: () => void }) {
+  const [kind, setKind] = useState<"part" | "other">("part");
+  const [part, setPart] = useState("");
+  const [arrives, setArrives] = useState("");
   const [reason, setReason] = useState("");
+  const hold: Hold | null = kind === "part" ? (part.trim() ? { kind: "part", part: part.trim(), orderedBy: null, arrives: arrives || null } : null) : reason.trim() ? { kind: "other", text: reason.trim() } : null;
   return (
     <Panel>
-      <label className="flex flex-col gap-2">
-        <span className="text-base font-medium">Why is it on hold?</span>
-        <textarea value={reason} onChange={(e) => setReason(e.target.value)} rows={2} className={cn(INPUT, "py-2")} />
-      </label>
+      <span className="text-base font-medium">What does it wait for?</span>
+      <div role="radiogroup" aria-label="What it waits for" className="flex gap-2">
+        {(["part", "other"] as const).map((k) => (
+          <button key={k} type="button" role="radio" aria-checked={kind === k} onClick={() => setKind(k)} className={cn("h-10 flex-1 cursor-pointer rounded-xl border border-foreground/20 text-base", kind === k ? "bg-muted font-medium" : "text-muted-foreground", FOCUS_RING)}>
+            {k === "part" ? "A part" : "Something else"}
+          </button>
+        ))}
+      </div>
+      {kind === "part" ? (
+        <>
+          <label className="flex flex-col gap-2">
+            <span className="text-sm text-muted-foreground">Which part</span>
+            <input value={part} onChange={(e) => setPart(e.target.value)} placeholder="Ignition electrode" className={cn(INPUT, "h-12")} />
+          </label>
+          <label className="flex flex-col gap-2">
+            <span className="text-sm text-muted-foreground">Arrives on</span>
+            <input type="date" value={arrives} onChange={(e) => setArrives(e.target.value)} className={cn(INPUT, "h-12")} />
+          </label>
+        </>
+      ) : (
+        <label className="flex flex-col gap-2">
+          <span className="text-sm text-muted-foreground">Why is it on hold?</span>
+          <textarea value={reason} onChange={(e) => setReason(e.target.value)} rows={2} className={cn(INPUT, "py-2")} />
+        </label>
+      )}
       <div className="flex gap-2">
-        <PrimaryButton disabled={busy || !reason.trim()} onClick={() => onSend(reason.trim())}>Put on hold</PrimaryButton>
+        <PrimaryButton disabled={busy || !hold} onClick={() => hold && onSend(hold)}>Put on hold</PrimaryButton>
         <QuietButton onClick={onCancel}>Cancel</QuietButton>
       </div>
     </Panel>

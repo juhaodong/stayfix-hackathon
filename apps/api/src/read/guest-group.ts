@@ -2,6 +2,7 @@ import type { EntityManager } from "@mikro-orm/postgresql";
 import { approvalOf } from "../domain/decisions.js";
 import type * as C from "@stayfix/contracts";
 import { clockTime,timeZoneOf } from "../domain/time.js";
+import { visitorName } from "../domain/visits/guest-visit.js";
 import { CaseSchema,EventSchema,OwnerSchema,TicketSchema } from "../entities/index.js";
 import { guestWork, ticketHistory } from "./facts/work.js";
 import { type CaseFacts, type TicketFacts } from "./facts/types.js";
@@ -48,7 +49,8 @@ export async function loadGuestGroupFacts(em: EntityManager, caseId: string): Pr
     closedBy: closed ? (closing?.actor ?? null) : null,
     tickets: tickets.map((t) => ({
       team: t.team,
-      assignee: t.assignee?.name ?? null,
+      // A partner company is never named to the guest: its job's person goes by the role alone.
+      assignee: t.assignee && visitorName(t.assignee) ? t.assignee.name : null,
       status: t.status,
       eta: t.eta ?? null,
       guestFacing: t.guestFacing,

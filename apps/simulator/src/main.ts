@@ -27,7 +27,6 @@ const opts = (() => {
 const VERDICT_COLORS: Record<Verdict["verdict"], string> = { pass: "#15803d", partial: "#b45309", fail: "#b91c1c", fallback: "#7f1d1d" };
 
 function warnAboutConcierge() {
-  if (process.env.STAYFIX_CONCIERGE === "rules") console.warn("!! STAYFIX_CONCIERGE=rules in .env: a local api answers from the playbook's rules, not the model");
   const model = process.env.STAYFIX_MODEL || "anthropic/claude-opus-5-5";
   const provider = model.split("/")[0];
   const key = provider === "google" ? process.env.GOOGLE_GENERATIVE_AI_API_KEY : provider === "anthropic" ? process.env.ANTHROPIC_API_KEY : "?";

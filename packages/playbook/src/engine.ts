@@ -1,4 +1,4 @@
-import type { CreateTicket, Severity, TicketScope } from "@stayfix/contracts";
+import type { CreateTicket, DoorKind, Severity, TicketScope } from "@stayfix/contracts";
 import type { Condition, Playbook, TicketTemplate } from "./types.js";
 
 /**
@@ -20,6 +20,8 @@ export interface CaseFacts {
   nextCheckIn: Date | null;
   /** Earlier cases of the same type in the same unit. */
   previousSameTypeCases: Date[];
+  /** How the apartment door is locked; unknown counts as a key handed over. */
+  doorKind?: DoorKind;
 }
 
 const SEVERITY_ORDER: Severity[] = ["low", "medium", "high", "critical"];
@@ -33,6 +35,7 @@ function localHour(now: Date, timeZone: string): number {
 export function holds(cond: Condition, f: CaseFacts): boolean {
   switch (cond.kind) {
     case "always":
+    case "on_report":
       return true;
     case "self_serve_failed":
       return f.selfServeFailed;
@@ -54,8 +57,15 @@ export function holds(cond: Condition, f: CaseFacts): boolean {
       const since = f.now.getTime() - cond.withinDays * 86_400_000;
       return f.previousSameTypeCases.some((d) => d.getTime() >= since);
     }
+    case "door_lock":
+      return cond.is.includes(f.doorKind ?? "physical_key");
   }
 }
+
+const DOOR_WORDS: Record<DoorKind, string> = { smart_lock: "a smart lock", key_box: "a key from a key box", physical_key: "a key handed over" };
+
+/** Whether the playbook's self-help steps apply behind this door. */
+export const stepsApplyBehind = (p: Playbook, door: DoorKind | undefined): boolean => !p.selfServe?.door || p.selfServe.door.includes(door ?? "physical_key");
 
 const escape = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
@@ -64,6 +74,8 @@ export function describe(cond: Condition): string {
   switch (cond.kind) {
     case "always":
       return "always handled by a person";
+    case "on_report":
+      return "the job opens as soon as the guest reports it";
     case "self_serve_failed":
       return "self-serve steps did not help";
     case "guest_requests_human":
@@ -78,6 +90,8 @@ export function describe(cond: Condition): string {
       return `severity is ${cond.level} or higher`;
     case "repeat_issue":
       return `same issue in this apartment within ${cond.withinDays} days`;
+    case "door_lock":
+      return `the door is locked by ${cond.is.map((k) => DOOR_WORDS[k]).join(" or ")}`;
   }
 }
 

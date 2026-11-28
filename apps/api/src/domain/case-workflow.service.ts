@@ -12,7 +12,7 @@ import { FIXIE_MEMBER, OPEN_TICKET_STATUSES } from "@stayfix/contracts";
 import { answerOf, clearLanguageOf, guestLanguage, languageName, languageOf, newFactsOnly, shortTitle } from "@stayfix/agents";
 import { handoverTitle } from "../read/case-view/sentences.js";
 import { matchedWords, describe, selfHelpSkipped, DANGER_LANGS, EU_EMERGENCY, dangerBySignals, saysGone, dangerComms, dangerLangOf, emergencyFor, isDanger, nextMessage, safetyMessage, saysStillThere, FALLBACK_PLAYBOOK_ID, type DangerComms, type DangerFacts, type DangerLang, PERSON_CALL_RANK, PERSON_CALLS, decide, playbooks, dueBeforeArrival, escalatedLine, factsOnly, fill, followUps, genericGuestComms, getPlaybook, instantiateTicket, playbookFor, scopeToWiden, type CaseFacts, type Playbook, type TicketTemplate } from "@stayfix/playbook";
-import { CaseSchema, ConversationMemberSchema, ConversationSchema, type Conversation, EventSchema, MessageSchema, ReservationSchema, TeamSchema, TicketSchema, UnitSchema, type Case, type Reservation, type Ticket } from "../entities/index.js";
+import { CaseSchema, ConversationMemberSchema, ConversationSchema, type BuildingManagement, type Conversation, EventSchema, MessageSchema, ReservationSchema, TeamSchema, TicketSchema, UnitSchema, type Case, type Reservation, type Ticket } from "../entities/index.js";
 import { doneInChat, teamFor } from "./routing.js";
 import { endedByMove } from "./moves.js";
 import { DEFAULT_CONFIRM_REPLIES, guestViewFacts } from "./guest-view.js";
@@ -23,7 +23,7 @@ import { EventBus, makeEvent, type Uow } from "./event-bus.js";
 import { toReservationDto, toUnitDto } from "./mappers.js";
 import { currentSecret, guestDoorCode, logAccess, noteGivenToStay } from "./access-codes.js";
 import { staysNow, doorCodeWindowOpen, NO_NIGHTS, OFF_STATES, partyOf } from "./stays.js";
-import { appliancesOfUnit, buildingViewOf, guestUnitOf, PLACE_POPULATE, UNIT_PLACE, unitTimeZone } from "./places.js";
+import { appliancesOfUnit, buildingViewOf, doorKindOf, guestUnitOf, PLACE_POPULATE, UNIT_PLACE, unitTimeZone } from "./places.js";
 import { withoutClockAsides } from "../dispatcher/reason.js";
 import { clockTime, localTimeLabel, timeZoneOf } from "./time.js";
 import { etaMissed, HANDOVER_STEP, TicketsService, waitedForOf } from "./tickets.service.js";
@@ -73,6 +73,12 @@ export interface DangerReply {
 }
 const CASE_POPULATE = ["reservation", ...PLACE_POPULATE.map((p) => `unit.${p}` as const)] as const;
 export { HANDOVER_STEP } from "./tickets.service.js";
+
+/** The building for a job's text: its name and who manages it. Team-facing only. */
+function buildingVars(b: LoadedCase["unit"]["building"]) {
+  const m = b.management as BuildingManagement | null | undefined;
+  return { name: b.name, management: m?.name ?? "the building management", managementPhone: m?.emergencyLine ?? m?.phone ?? "no number on file" };
+}
 
 /** Who does the work, as the guest may hear it: a role, never a team or a name. */
 const ROLE: Record<C.TeamKind, string> = { property_management: "A technician", cleaning: "A cleaner", guest_communication: "A colleague", guest_experience: "A colleague", central_ops: "A colleague", finops: "A colleague" };
@@ -557,6 +563,8 @@ export class CaseWorkflowService {
     // The same condition under which applyGuestLine writes the escalation's line.
     // Not when a told time was withdrawn: that line is news, not the escalation's.
     const statusIsEscalation = !!c.reservation && c.status === "escalated" && escalationLineFor(visit) && !(visit && (await this.timeWithdrawn(em, visit)));
+    // "Passed to a colleague, I'll tell you when someone has it" is over once a colleague has written to the guest since.
+    const answeredSince = statusIsEscalation && (!visit || doneInChat(visit)) && (await this.colleagueWroteSinceStatus(em, c));
     // The headline's state, the quick replies' facts and the number to call.
     // Steps handed (a recorded fact): has the guest answered, or a colleague written, since?
     const trying = (c.status === "triage" || c.status === "self_serve") && !!c.stepsHandedAt;
@@ -570,16 +578,14 @@ export class CaseWorkflowService {
       // A danger's answers are the playbook's own in the guest's language.
       playbook: (await this.linesOf(c)).playbook,
       appliances: appliancesOfUnit(c.unit),
-      onDutyPhone: c.unit.manager.onDutyPhone,
       missed: !!visit && etaMissed(visit),
       // Approved with no time yet: the line is the approval's news, the headline not "Delayed".
       withdrawn: !!visit && (await this.timeWithdrawn(em, visit)) && !(await this.approvedWithoutTime(em, visit)),
-      severity: c.severity,
       stepsHandedAt: c.stepsHandedAt ?? null,
       saidSinceSteps,
     });
     const booked = !over ? await guestVisitOf(em, caseId) : null;
-    const view: C.GuestCaseView = { caseId, playbookId: c.playbookId ?? FALLBACK_PLAYBOOK_ID, status: c.status, stage, guestStatus: c.guestStatus ?? null, eta: eta?.toISOString() ?? null, etaLocal, openedAt: c.createdAt.toISOString(), statusIsEscalation, ...facts, ...(c.guestStatusAsWritten ? { guestStatusAsWritten: true } : {}), ...(unconfirmed ? { closedUnconfirmed: true } : {}), ...(booked ? { visit: booked } : {}) };
+    const view: C.GuestCaseView = { caseId, playbookId: c.playbookId ?? FALLBACK_PLAYBOOK_ID, status: c.status, stage, guestStatus: answeredSince ? null : (c.guestStatus ?? null), eta: eta?.toISOString() ?? null, etaLocal, openedAt: c.createdAt.toISOString(), statusIsEscalation: statusIsEscalation && !answeredSince, ...facts, ...(c.guestStatusAsWritten ? { guestStatusAsWritten: true } : {}), ...(unconfirmed ? { closedUnconfirmed: true } : {}), ...(booked ? { visit: booked } : {}) };
     // The values filled into the status line, from the same read as the line (never in the DTO: they are the guest's own).
     statusValuesOf.set(view, c.guestStatusValues ?? []);
     return view;
@@ -818,6 +824,12 @@ export class CaseWorkflowService {
    * was given back, passed to someone else or cleared by the owner's decision. A time given in this
    * story (since the job was last reopened), with this unit of work's own events.
    */
+  private async colleagueWroteSinceStatus(em: EntityManager, c: Case): Promise<boolean> {
+    const set = await em.findOne(EventSchema, { caseId: c.id, type: "case.guest_status_set" }, { orderBy: { at: "desc" }, fields: ["at"] });
+    if (!set) return false;
+    return (await em.count(MessageSchema, { conversation: c.conversation.id, role: "staff", audience: "everyone", createdAt: { $gt: set.at } })) > 0;
+  }
+
   private async timeWithdrawn(em: EntityManager, visit: Ticket, uow?: Uow): Promise<boolean> {
     if (visit.eta || (visit.status !== "todo" && visit.status !== "acknowledged")) return false;
     return (await this.jobNowOf(em, visit.id, uow)).etaGiven;
@@ -910,6 +922,12 @@ export class CaseWorkflowService {
           continue;
         }
         if (prior) continue;
+        // The building's job is one, whichever guest reported it first.
+        const building = template.scope === "building" ? await em.findOne(TicketSchema, { playbookStep: template.id, status: { $in: OPEN_TICKET_STATUSES }, scope: { buildingId: c.unit.building.id } }) : null;
+        if (building) {
+          await this.conversations.post(c.conversation.id, { role: "agent", text: `The building's job for this is open already: ${building.key} (${building.title}).`, audience: "team", author: FIXIE_MEMBER }, actor, uow);
+          continue;
+        }
         const ticket = this.instantiate(template, c, unitIds, vars);
         opened.push(await this.tickets.create({ ...ticket, description: `${ticket.description}\n\nWhy:\n${why}` }, actor, uow));
       }
@@ -1212,18 +1230,6 @@ export class CaseWorkflowService {
     }
   }
 
-  /**
-   * The safety text with no database at all: the guest's message could not be stored or the
-   * conversation not read. The language by the message's words, English otherwise; the emergency number
-   * the EU's 112, since the building's country cannot be read. Nothing is stored.
-   */
-  offlineDanger(playbookId: string, text: string): DangerReply {
-    const p = playbookFor(playbookId);
-    const t = p.danger!.texts[dangerWordsLang(text) ?? "en"];
-    this.log.error(`danger ${playbookId}: the safety text is sent without the database, with 112`);
-    return { caseId: null, messages: [{ text: safetyMessage(t, { fire: null }), messageId: null }, { text: nextMessage(t, null), messageId: null }] };
-  }
-
   /** Posts a danger message as Fixie's, visible to the guest, as written: never translated. */
   private postDanger(c: LoadedCase, text: string, actor: C.Actor, uow?: Uow) {
     return this.conversations.post(c.conversation.id, { role: "agent", text, audience: "everyone", asWritten: true }, actor, uow);
@@ -1441,7 +1447,10 @@ export class CaseWorkflowService {
       if (!before.reservation) throw new BadRequestException(`Conversation ${conversationId} has no guest: nobody answers it`);
       const said = roomOf(before);
       const was = said.assigneeId ? { staffId: said.assigneeId, name: said.assigneeName ?? said.assigneeId } : null;
+      const wasMode = before.mode;
       const conv = await this.conversations.setMode(conversationId, input, actor, uow);
+      // Handed back from a colleague: the guest reads once that Fixie answers again.
+      if (input.mode === "agent" && wasMode !== "agent") await this.conversations.post(conversationId, { role: "system", text: "Fixie is back to help.", audience: "everyone" }, actor, uow);
       const c = await uow.em.findOne(CaseSchema, { conversation: conversationId, status: { $nin: ["resolved", "closed"] }, ...PROBLEM_CASES }, { orderBy: { createdAt: "desc" } });
       if (!c) return conv;
       const open = (await uow.em.find(TicketSchema, { case: c.id, team: "guest_communication", status: { $in: [...OPEN_TICKET_STATUSES] } }, { orderBy: { createdAt: "asc" } })).filter(
@@ -1755,6 +1764,7 @@ export class CaseWorkflowService {
     const where = (lang === "en" ? appliance?.location : appliance?.locations?.[lang]) ?? texts?.whereUnknown ?? "";
     return {
       unit: { code: c.unit.name, name: c.unit.name },
+      building: buildingVars(c.unit.building),
       reservation: { code: c.reservation?.externalId ?? "" },
       guest: { name: c.reservation?.guest.fullName ?? "the team", first: c.reservation?.guest.fullName.split(" ")[0] ?? "The guest" },
       case: { summary: c.summary },
@@ -1780,6 +1790,7 @@ export class CaseWorkflowService {
       guestText: guestMessages.map((m) => m.text).join("\n"),
       nextCheckIn: next?.checkInAt ?? null,
       previousSameTypeCases: earlier.map((e) => e.createdAt),
+      doorKind: doorKindOf(c.unit),
     };
   }
 

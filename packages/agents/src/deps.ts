@@ -18,6 +18,9 @@ import type {
   MarkerKind,
   WhereIsResult,
   QuickReply,
+  StayTimeChange,
+  StayTimesNow,
+  StayTimesResult,
 } from "@stayfix/contracts";
 
 /** Which conversation an agent run belongs to. Set by the api per run, never by the model. */
@@ -80,6 +83,10 @@ export interface ConciergeDeps {
   /** The guest's answer about their visit; `guestMessage` is what Fixie says, `replies` the buttons under it. Null: nothing of the kind is open. */
   visitAction?(scope: ConversationScope, action: VisitAction): Promise<{ guestMessage: string; replies?: QuickReply[] } | null>;
   whereIs(scope: ConversationScope, input: { kind?: MarkerKind; words: string }): Promise<WhereIsResult>;
+  /** The stay's check-in and check-out and what the plan allows around them. Absent: Fixie changes no times. */
+  stayTimes?(scope: ConversationScope): Promise<StayTimesNow>;
+  /** Move the check-in or check-out within what the plan allows; the cleaning and the door code follow. */
+  changeStayTimes?(scope: ConversationScope, input: { change: StayTimeChange; date?: string; time: string; confirmed?: boolean }): Promise<StayTimesResult>;
   /** Ask for a paper about the stay. A person checks it before it reaches the guest. */
   requestDocument(
     scope: ConversationScope,

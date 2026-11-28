@@ -31,15 +31,16 @@ export const Appointment = z.object({
 export type Appointment = z.infer<typeof Appointment>;
 
 /**
- * The visit as the guest app shows it, pinned on the chat: when, who by first name and role, what
- * they do, and whether they may use the key. No team, no ticket, nobody else's visits.
+ * The visit as the guest app shows it, pinned on the chat: when, who by role (and first name when
+ * the visitor is a person, not a partner company), what they do, and whether they may use the key.
+ * No team, no company, no ticket, nobody else's visits.
  */
 export const GuestVisit = z.object({
   start: z.iso.datetime(),
   end: z.iso.datetime(),
   /** Ready to say in the apartment's zone: "Sat 28 Nov, 10:00–11:00". */
   when: z.string(),
-  firstName: z.string(),
+  firstName: z.string().nullable(),
   role: z.string(),
   /** What they come for: "swaps the router". */
   what: z.string(),

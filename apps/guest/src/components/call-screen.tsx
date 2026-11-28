@@ -117,7 +117,7 @@ export function CallRecord({ lines, roles }: { lines: Message[]; roles?: Map<str
   const t = useT();
   const at = new Date(lines[0]!.createdAt).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
   return (
-    <details className="group self-stretch rounded-2xl border border-border px-4 py-3">
+    <details data-call={lines[0]!.callId ?? undefined} className="group self-stretch rounded-2xl border border-border px-4 py-3">
       <summary className="flex min-h-6 cursor-pointer list-none items-center gap-2 text-sm text-muted-foreground outline-none focus-visible:ring-3 focus-visible:ring-ring/50">
         <PhoneIcon />
         {t("call.record", { time: at })}

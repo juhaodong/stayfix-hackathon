@@ -35,9 +35,7 @@ export class TranslationWarmer implements OnApplicationBootstrap, OnApplicationS
     // Never silent: which model translates, or why nothing does.
     if (!this.translations.available)
       this.log.warn(
-        env.concierge === "rules"
-          ? "translation off: the concierge runs on rules (guests read English, colleagues see no English of guests' words)"
-          : `translation off: no key for ${env.translateModel.split("/")[0]} (the translator's model) or ${env.model.split("/")[0]} (the main model); guests read English, colleagues see no English of guests' words`,
+        `translation off: no key for ${env.translateModel.split("/")[0]} (the translator's model) or ${env.model.split("/")[0]} (the main model); guests read English, colleagues see no English of guests' words`,
       );
     else {
       this.log.log(`translation by ${env.translateModel}${env.translationWarmUp ? "" : "; fixed sentences are translated on first use (STAYFIX_TRANSLATION_WARMUP=on warms them all at start-up)"}`);

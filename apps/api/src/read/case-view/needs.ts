@@ -1,4 +1,5 @@
 /** Whose move it is: the needs, the waits, the next moves, the order of urgency, the scopes. Pure functions of the facts and the viewer. */
+import { noLongerNeeded } from "../facts/guest.js";
 import type * as C from "@stayfix/contracts";
 import { OWNER_REPLY_MS } from "@stayfix/contracts";
 import { fill, getPlaybook } from "@stayfix/playbook";
@@ -456,10 +457,11 @@ export const ownerAskedAt = (need: NeedsYou) => (need.ticket?.ownerApproval ? ne
  * work for this stay), then newest first. Moving the guest is no suggestion once they were moved.
  */
 export function pendingSuggestions(
-  f: Pick<CaseFacts, "suggestions" | "guestNowIn" | "movedTo"> & { tickets?: Pick<TicketFacts, "id" | "guestFacing">[]; guest?: CaseFacts["guest"] },
+  f: Pick<CaseFacts, "suggestions" | "guestNowIn" | "movedTo"> & { tickets?: Pick<TicketFacts, "id" | "guestFacing">[]; guest?: CaseFacts["guest"]; lastGuestMessage?: CaseFacts["lastGuestMessage"] },
 ): C.TicketSuggestion[] {
-  // A priority change is never shown as a suggestion.
-  const live = f.suggestions.filter((s) => s.status === "pending" && s.change.kind !== "priority" && !(s.change.kind === "relocate" && (f.guestNowIn || f.movedTo)));
+  // A priority change is never shown as a suggestion; one made before the guest said they no longer need anything is stale.
+  const heard = f.lastGuestMessage && noLongerNeeded(f.lastGuestMessage.text) ? f.lastGuestMessage.at.getTime() : 0;
+  const live = f.suggestions.filter((s) => s.status === "pending" && Date.parse(s.createdAt) >= heard && s.change.kind !== "priority" && !(s.change.kind === "relocate" && (f.guestNowIn || f.movedTo)));
   // New work "for this stay" touches a guest only when the case has one in the apartment (not moved).
   const guestInHouse = !!f.guest && !f.guestNowIn && !f.movedTo;
   const forGuest = (s: C.TicketSuggestion) =>

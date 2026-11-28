@@ -1,0 +1,5687 @@
+{
+  "units": [
+    {
+      "resourceId": "unt-581104291cb2",
+      "layer": "unit",
+      "pmsId": "7001.7101.7201.7351",
+      "idReference": "LST-7351",
+      "parent": "7001.7101.7201",
+      "sku": "DE_BER_901_LINDENHOF_DEMO_51",
+      "category": null,
+      "listingType": "entire_home",
+      "maxOccupancy": 2,
+      "bedrooms": 0,
+      "bathrooms": 1,
+      "balconies": 0,
+      "avgRating": null,
+      "minNights": 1,
+      "maxNights": 90,
+      "maxChildrenAllowed": 0,
+      "maxInfantsAllowed": 1,
+      "maxPetsAllowed": 0,
+      "profile": {
+        "name": "Lindenhof Studio 13",
+        "headline": "Compact studio in the front building",
+        "description": "Studio for two with a small kitchen and a shower.",
+        "unitNumber": "51",
+        "unitType": "studio",
+        "area": 29,
+        "floor": 1,
+        "viewType": "courtyard",
+        "locationInBuilding": "Front building, 1st floor, door on the right",
+        "beds": [
+          {
+            "name": "Bed",
+            "type": "double",
+            "size": {
+              "width": 160,
+              "length": 200
+            }
+          }
+        ],
+        "rooms": [
+          {
+            "name": "Living and sleeping",
+            "type": "studio"
+          },
+          {
+            "name": "Shower room",
+            "type": "bathroom"
+          }
+        ],
+        "facilities": {
+          "storage": null,
+          "trash": "Courtyard, bins by the gate",
+          "parking": null,
+          "laundry": "No washing machine. Laundromat Waschcafé 400 m."
+        },
+        "technical": {
+          "heating": "Radiators, central heating of the building",
+          "boiler": "Central hot water of the building",
+          "water": null,
+          "electrical": "Fuse box in the hallway"
+        },
+        "wifiDetails": {
+          "ssid": "Lindenhof-13",
+          "password": "Linde-4471-Wind",
+          "routerLocation": "On the shelf by the window",
+          "instructions": null
+        }
+      },
+      "nearby": [],
+      "pointOfContacts": [],
+      "otherDetails": null,
+      "operationalInfo": {
+        "notes": "Demo apartment kept free for new guests.",
+        "faqs": [],
+        "checkInHints": null,
+        "legacyIds": null
+      },
+      "accessInfo": {
+        "checkInSteps": [
+          {
+            "resourceId": "cis-1f63477525f0",
+            "order": 3,
+            "name": "Apartment door",
+            "description": null,
+            "accessPoint": "apartment_door",
+            "accessMethods": [
+              {
+                "resourceId": "acm-53ee96c2b3fc",
+                "type": "pin_code",
+                "instructions": "Apartment 51. Type your personal code on the keypad next to the door and press the check mark; the lock turns by itself."
+              }
+            ],
+            "lock": {
+              "type": "smart_lock",
+              "classification": "primary",
+              "provider": "vendor_b",
+              "externalId": "vb-DEMO-LST-7351",
+              "smartLockResourceId": "sml-787d49b6a43c",
+              "brand": "Smart lock",
+              "subtype": "smart lock + keypad",
+              "solution": null,
+              "defaultCode": null,
+              "storageType": null,
+              "storageBrand": null,
+              "isVisible": true,
+              "additionalInfo": null
+            },
+            "additionalInfo": null,
+            "images": [],
+            "videoUrl": null
+          }
+        ]
+      },
+      "equipmentAndAmenities": [
+        {
+          "resourceId": "ame-f0ccec8cff3c",
+          "type": "equipment",
+          "name": "Smoke detector",
+          "description": null,
+          "instructions": [],
+          "location": "Ceiling in the hallway",
+          "brand": null,
+          "model": null,
+          "status": "operational",
+          "statusNote": null,
+          "availabilityType": "fixed",
+          "isOnDemand": false,
+          "notes": null,
+          "fields": {},
+          "suppressed": false
+        },
+        {
+          "resourceId": "ame-d9f954d5b3b3",
+          "type": "equipment",
+          "name": "Nespresso machine",
+          "description": null,
+          "instructions": [
+            {
+              "name": "Make coffee",
+              "description": "Fill the water tank, lift the lever, put a capsule in, close and press the small or big cup button."
+            },
+            {
+              "name": "Descale",
+              "description": "Both buttons blink fast: it needs descaling; tell us."
+            }
+          ],
+          "location": "Kitchen",
+          "brand": "Krups",
+          "model": "Inissia XN1001",
+          "status": "operational",
+          "statusNote": null,
+          "availabilityType": "fixed",
+          "isOnDemand": false,
+          "notes": null,
+          "fields": {},
+          "suppressed": false
+        },
+        {
+          "resourceId": "ame-1a8f8147a676",
+          "type": "equipment",
+          "name": "Kettle",
+          "description": null,
+          "instructions": [],
+          "location": "Kitchen",
+          "brand": "WMF",
+          "model": "Lono",
+          "status": "operational",
+          "statusNote": null,
+          "availabilityType": "fixed",
+          "isOnDemand": false,
+          "notes": null,
+          "fields": {},
+          "suppressed": false
+        },
+        {
+          "resourceId": "ame-c0323ba29a1a",
+          "type": "equipment",
+          "name": "Induction hob",
+          "description": null,
+          "instructions": [
+            {
+              "name": "Switch on",
+              "description": "Touch the power symbol, then the ring and set 1–9 on the slider."
+            },
+            {
+              "name": "Child lock",
+              "description": "A key symbol means the child lock is on: hold the key symbol for 4 seconds."
+            },
+            {
+              "name": "Pans",
+              "description": "Only magnetic pans work; a flashing 'U' means no suitable pan."
+            }
+          ],
+          "location": "Kitchen",
+          "brand": "Bosch",
+          "model": "PIE631FB1E",
+          "status": "operational",
+          "statusNote": null,
+          "availabilityType": "fixed",
+          "isOnDemand": false,
+          "notes": null,
+          "fields": {},
+          "suppressed": false
+        },
+        {
+          "resourceId": "ame-089bade2400f",
+          "type": "equipment",
+          "name": "Smart TV",
+          "description": null,
+          "instructions": [
+            {
+              "name": "Netflix and YouTube",
+              "description": "Press the home button on the remote and pick the app; sign in with your own account and sign out before you leave."
+            },
+            {
+              "name": "No picture",
+              "description": "Press Source and choose TV or HDMI 1."
+            }
+          ],
+          "location": "Living room",
+          "brand": "Samsung",
+          "model": "UE43CU7179U",
+          "status": "operational",
+          "statusNote": null,
+          "availabilityType": "fixed",
+          "isOnDemand": false,
+          "notes": null,
+          "fields": {},
+          "suppressed": false
+        },
+        {
+          "resourceId": "ame-dff3b05f83e9",
+          "type": "equipment",
+          "name": "Hair dryer",
+          "description": null,
+          "instructions": [],
+          "location": "Bathroom cabinet",
+          "brand": null,
+          "model": null,
+          "status": "operational",
+          "statusNote": null,
+          "availabilityType": "fixed",
+          "isOnDemand": false,
+          "notes": null,
+          "fields": {},
+          "suppressed": false
+        }
+      ],
+      "links": [],
+      "houseRules": null,
+      "customFieldValues": {},
+      "createdAt": "2026-09-01T10:00:00+02:00",
+      "updatedAt": "2026-11-20T10:00:00+01:00"
+    },
+    {
+      "resourceId": "unt-b4439f4289e3",
+      "layer": "unit",
+      "pmsId": "7001.7101.7201.7352",
+      "idReference": "LST-7352",
+      "parent": "7001.7101.7201",
+      "sku": "DE_BER_901_LINDENHOF_DEMO_52",
+      "category": null,
+      "listingType": "entire_home",
+      "maxOccupancy": 3,
+      "bedrooms": 1,
+      "bathrooms": 1,
+      "balconies": 0,
+      "avgRating": null,
+      "minNights": 1,
+      "maxNights": 90,
+      "maxChildrenAllowed": 1,
+      "maxInfantsAllowed": 1,
+      "maxPetsAllowed": 0,
+      "profile": {
+        "name": "Lindenhof Courtyard 12",
+        "headline": "Quiet one-bedroom on the courtyard",
+        "description": "One bedroom flat facing the quiet courtyard.",
+        "unitNumber": "52",
+        "unitType": "apartment",
+        "area": 46,
+        "floor": 1,
+        "viewType": "courtyard",
+        "locationInBuilding": "Front building, 1st floor, middle door",
+        "beds": [
+          {
+            "name": "Bed",
+            "type": "double",
+            "size": {
+              "width": 160,
+              "length": 200
+            }
+          },
+          {
+            "name": "Sofa bed",
+            "type": "sofa_bed",
+            "size": {
+              "width": 140,
+              "length": 200
+            }
+          }
+        ],
+        "rooms": [
+          {
+            "name": "Living room with kitchen",
+            "type": "living_room"
+          },
+          {
+            "name": "Bedroom",
+            "type": "bedroom"
+          },
+          {
+            "name": "Bathroom",
+            "type": "bathroom"
+          }
+        ],
+        "facilities": {
+          "storage": null,
+          "trash": "Courtyard, bins by the gate",
+          "parking": null,
+          "laundry": "Washing machine in the bathroom; drying rack in the hallway cupboard."
+        },
+        "technical": {
+          "heating": "Radiators, central heating of the building",
+          "boiler": "Central hot water of the building",
+          "water": null,
+          "electrical": "Fuse box in the hallway"
+        },
+        "wifiDetails": {
+          "ssid": "Lindenhof-12",
+          "password": "Hof-Garten-5520",
+          "routerLocation": "Router in the hallway cupboard",
+          "instructions": null
+        }
+      },
+      "nearby": [],
+      "pointOfContacts": [],
+      "otherDetails": null,
+      "operationalInfo": {
+        "notes": "Demo apartment kept free for new guests.",
+        "faqs": [],
+        "checkInHints": null,
+        "legacyIds": null
+      },
+      "accessInfo": {
+        "checkInSteps": [
+          {
+            "resourceId": "cis-c2e3af6c1e58",
+            "order": 3,
+            "name": "Apartment door",
+            "description": null,
+            "accessPoint": "apartment_door",
+            "accessMethods": [
+              {
+                "resourceId": "acm-374f3c2f1b12",
+                "type": "pin_code",
+                "instructions": "Apartment 52. Type the door code on the keypad above the handle, then turn the handle."
+              }
+            ],
+            "lock": {
+              "type": "keypad",
+              "classification": "primary",
+              "provider": null,
+              "externalId": null,
+              "smartLockResourceId": null,
+              "brand": "Burg-Wächter",
+              "subtype": "secuENTRY keypad",
+              "solution": null,
+              "defaultCode": "604127",
+              "storageType": null,
+              "storageBrand": null,
+              "isVisible": true,
+              "additionalInfo": null
+            },
+            "additionalInfo": null,
+            "images": [],
+            "videoUrl": null
+          }
+        ]
+      },
+      "equipmentAndAmenities": [
+        {
+          "resourceId": "ame-f0ccec8cff3c",
+          "type": "equipment",
+          "name": "Smoke detector",
+          "description": null,
+          "instructions": [],
+          "location": "Ceiling in the hallway",
+          "brand": null,
+          "model": null,
+          "status": "operational",
+          "statusNote": null,
+          "availabilityType": "fixed",
+          "isOnDemand": false,
+          "notes": null,
+          "fields": {},
+          "suppressed": false
+        },
+        {
+          "resourceId": "ame-86e844241217",
+          "type": "equipment",
+          "name": "Washing machine",
+          "description": null,
+          "instructions": [
+            {
+              "name": "Cotton 40",
+              "description": "Everyday cotton, about 2 h 30. Full drum up to 9 kg."
+            },
+            {
+              "name": "Wool / hand wash",
+              "description": "For wool and hand-wash labels: cold to 40 °C, 800 rpm, about 40 min. Up to 2 kg."
+            },
+            {
+              "name": "Quick 15'",
+              "description": "A light load of 2 kg, lightly soiled, in 15 minutes."
+            },
+            {
+              "name": "Detergent",
+              "description": "Powder or liquid in compartment II at the front left; softener in the middle one."
+            },
+            {
+              "name": "Door",
+              "description": "The door opens about 2 minutes after the programme ends."
+            }
+          ],
+          "location": "Bathroom",
+          "brand": "Bosch",
+          "model": "Serie 6 WGG244A0",
+          "status": "operational",
+          "statusNote": null,
+          "availabilityType": "fixed",
+          "isOnDemand": false,
+          "notes": null,
+          "fields": {},
+          "suppressed": false
+        },
+        {
+          "resourceId": "ame-490b2d397af9",
+          "type": "equipment",
+          "name": "Dishwasher",
+          "description": null,
+          "instructions": [
+            {
+              "name": "Eco 50",
+              "description": "The everyday programme, about 3 h 15, cheapest on water and power."
+            },
+            {
+              "name": "Quick 45'",
+              "description": "Lightly soiled dishes in 45 minutes."
+            },
+            {
+              "name": "Tabs",
+              "description": "Put one tab in the dispenser in the door; salt and rinse aid are filled."
+            }
+          ],
+          "location": "Kitchen",
+          "brand": "Siemens",
+          "model": "iQ300 SN63HX36TE",
+          "status": "operational",
+          "statusNote": null,
+          "availabilityType": "fixed",
+          "isOnDemand": false,
+          "notes": null,
+          "fields": {},
+          "suppressed": false
+        },
+        {
+          "resourceId": "ame-c0323ba29a1a",
+          "type": "equipment",
+          "name": "Induction hob",
+          "description": null,
+          "instructions": [
+            {
+              "name": "Switch on",
+              "description": "Touch the power symbol, then the ring and set 1–9 on the slider."
+            },
+            {
+              "name": "Child lock",
+              "description": "A key symbol means the child lock is on: hold the key symbol for 4 seconds."
+            },
+            {
+              "name": "Pans",
+              "description": "Only magnetic pans work; a flashing 'U' means no suitable pan."
+            }
+          ],
+          "location": "Kitchen",
+          "brand": "Bosch",
+          "model": "PIE631FB1E",
+          "status": "operational",
+          "statusNote": null,
+          "availabilityType": "fixed",
+          "isOnDemand": false,
+          "notes": null,
+          "fields": {},
+          "suppressed": false
+        },
+        {
+          "resourceId": "ame-0293d9a3f3d6",
+          "type": "equipment",
+          "name": "Oven",
+          "description": null,
+          "instructions": [
+            {
+              "name": "Clock",
+              "description": "If the display blinks 0:00, set the time first (touch the clock symbol), else it does not heat."
+            },
+            {
+              "name": "Hot air",
+              "description": "3D hot air for baking on one or two levels."
+            }
+          ],
+          "location": "Kitchen",
+          "brand": "Bosch",
+          "model": "HBA534BS0",
+          "status": "operational",
+          "statusNote": null,
+          "availabilityType": "fixed",
+          "isOnDemand": false,
+          "notes": null,
+          "fields": {},
+          "suppressed": false
+        },
+        {
+          "resourceId": "ame-82a7b7066272",
+          "type": "equipment",
+          "name": "Filter coffee machine",
+          "description": null,
+          "instructions": [
+            {
+              "name": "Make coffee",
+              "description": "Filter size 1x4 in the cupboard above; about 8 spoons for a full jug."
+            }
+          ],
+          "location": "Kitchen",
+          "brand": "Melitta",
+          "model": "Look V Timer",
+          "status": "operational",
+          "statusNote": null,
+          "availabilityType": "fixed",
+          "isOnDemand": false,
+          "notes": null,
+          "fields": {},
+          "suppressed": false
+        },
+        {
+          "resourceId": "ame-1a8f8147a676",
+          "type": "equipment",
+          "name": "Kettle",
+          "description": null,
+          "instructions": [],
+          "location": "Kitchen",
+          "brand": "WMF",
+          "model": "Lono",
+          "status": "operational",
+          "statusNote": null,
+          "availabilityType": "fixed",
+          "isOnDemand": false,
+          "notes": null,
+          "fields": {},
+          "suppressed": false
+        },
+        {
+          "resourceId": "ame-089bade2400f",
+          "type": "equipment",
+          "name": "Smart TV",
+          "description": null,
+          "instructions": [
+            {
+              "name": "Netflix and YouTube",
+              "description": "Press the home button on the remote and pick the app; sign in with your own account and sign out before you leave."
+            },
+            {
+              "name": "No picture",
+              "description": "Press Source and choose TV or HDMI 1."
+            }
+          ],
+          "location": "Living room",
+          "brand": "Samsung",
+          "model": "UE43CU7179U",
+          "status": "operational",
+          "statusNote": null,
+          "availabilityType": "fixed",
+          "isOnDemand": false,
+          "notes": null,
+          "fields": {},
+          "suppressed": false
+        },
+        {
+          "resourceId": "ame-7c0efe987fd9",
+          "type": "equipment",
+          "name": "Iron and ironing board",
+          "description": null,
+          "instructions": [],
+          "location": "Hallway cupboard",
+          "brand": "Philips",
+          "model": "DST3010",
+          "status": "operational",
+          "statusNote": null,
+          "availabilityType": "fixed",
+          "isOnDemand": false,
+          "notes": null,
+          "fields": {},
+          "suppressed": false
+        },
+        {
+          "resourceId": "ame-dff3b05f83e9",
+          "type": "equipment",
+          "name": "Hair dryer",
+          "description": null,
+          "instructions": [],
+          "location": "Bathroom cabinet",
+          "brand": null,
+          "model": null,
+          "status": "operational",
+          "statusNote": null,
+          "availabilityType": "fixed",
+          "isOnDemand": false,
+          "notes": null,
+          "fields": {},
+          "suppressed": false
+        }
+      ],
+      "links": [],
+      "houseRules": null,
+      "customFieldValues": {},
+      "createdAt": "2026-09-01T10:00:00+02:00",
+      "updatedAt": "2026-11-20T10:00:00+01:00"
+    },
+    {
+      "resourceId": "unt-7058642368ab",
+      "layer": "unit",
+      "pmsId": "7001.7101.7202.7353",
+      "idReference": "LST-7353",
+      "parent": "7001.7101.7202",
+      "sku": "DE_BER_901_LINDENHOF_DEMO_53",
+      "category": null,
+      "listingType": "entire_home",
+      "maxOccupancy": 5,
+      "bedrooms": 2,
+      "bathrooms": 1,
+      "balconies": 0,
+      "avgRating": null,
+      "minNights": 1,
+      "maxNights": 90,
+      "maxChildrenAllowed": 3,
+      "maxInfantsAllowed": 1,
+      "maxPetsAllowed": 0,
+      "profile": {
+        "name": "Lindenhof Garden Flat 03",
+        "headline": "Family flat with garden terrace",
+        "description": "Family flat with two bedrooms and a small garden terrace.",
+        "unitNumber": "53",
+        "unitType": "apartment",
+        "area": 72,
+        "floor": 0,
+        "viewType": "courtyard",
+        "locationInBuilding": "Back building, ground floor, door on the right",
+        "beds": [
+          {
+            "name": "Bed",
+            "type": "double",
+            "size": {
+              "width": 160,
+              "length": 200
+            }
+          },
+          {
+            "name": "Single bed",
+            "type": "single",
+            "size": {
+              "width": 90,
+              "length": 200
+            }
+          },
+          {
+            "name": "Single bed",
+            "type": "single",
+            "size": {
+              "width": 90,
+              "length": 200
+            }
+          },
+          {
+            "name": "Sofa bed",
+            "type": "sofa_bed",
+            "size": {
+              "width": 140,
+              "length": 200
+            }
+          }
+        ],
+        "rooms": [
+          {
+            "name": "Living room",
+            "type": "living_room"
+          },
+          {
+            "name": "Kitchen",
+            "type": "kitchen"
+          },
+          {
+            "name": "Bedroom",
+            "type": "bedroom"
+          },
+          {
+            "name": "Kids' room",
+            "type": "bedroom"
+          },
+          {
+            "name": "Bathroom",
+            "type": "bathroom"
+          }
+        ],
+        "facilities": {
+          "storage": null,
+          "trash": "Courtyard, bins by the gate",
+          "parking": null,
+          "laundry": "Washing machine in the kitchen; drying rack in the hallway."
+        },
+        "technical": {
+          "heating": "Gas boiler (Vaillant ecoTEC plus) in the bathroom, radiators",
+          "boiler": "Gas combi boiler Vaillant ecoTEC plus in the bathroom",
+          "water": null,
+          "electrical": "Fuse box next to the front door"
+        },
+        "wifiDetails": {
+          "ssid": "Lindenhof-03",
+          "password": "Garten-Blume-3381",
+          "routerLocation": "On the sideboard in the living room",
+          "instructions": null
+        }
+      },
+      "nearby": [],
+      "pointOfContacts": [],
+      "otherDetails": null,
+      "operationalInfo": {
+        "notes": "Demo apartment kept free for new guests.",
+        "faqs": [],
+        "checkInHints": null,
+        "legacyIds": null
+      },
+      "accessInfo": {
+        "checkInSteps": [
+          {
+            "resourceId": "cis-cd38aa43c6c1",
+            "order": 3,
+            "name": "Apartment door",
+            "description": null,
+            "accessPoint": "apartment_door",
+            "accessMethods": [
+              {
+                "resourceId": "acm-93b9d0300c62",
+                "type": "pin_code",
+                "instructions": "Apartment 53. Type your personal code on the keypad next to the door and press the check mark; the lock turns by itself."
+              }
+            ],
+            "lock": {
+              "type": "smart_lock",
+              "classification": "primary",
+              "provider": "vendor_b",
+              "externalId": "vb-DEMO-LST-7353",
+              "smartLockResourceId": "sml-001744ecb141",
+              "brand": "Smart lock",
+              "subtype": "smart lock + keypad",
+              "solution": null,
+              "defaultCode": null,
+              "storageType": null,
+              "storageBrand": null,
+              "isVisible": true,
+              "additionalInfo": null
+            },
+            "additionalInfo": null,
+            "images": [],
+            "videoUrl": null
+          }
+        ]
+      },
+      "equipmentAndAmenities": [
+        {
+          "resourceId": "ame-f0ccec8cff3c",
+          "type": "equipment",
+          "name": "Smoke detector",
+          "description": null,
+          "instructions": [],
+          "location": "Ceiling in the hallway",
+          "brand": null,
+          "model": null,
+          "status": "operational",
+          "statusNote": null,
+          "availabilityType": "fixed",
+          "isOnDemand": false,
+          "notes": null,
+          "fields": {},
+          "suppressed": false
+        },
+        {
+          "resourceId": "ame-61ddc6919654",
+          "type": "equipment",
+          "name": "Washing machine",
+          "description": null,
+          "instructions": [
+            {
+              "name": "Cottons",
+              "description": "40 °C everyday cotton, about 2 h 40."
+            },
+            {
+              "name": "Woollens",
+              "description": "Wool and hand-wash items, 30 °C at most, about 40 min, up to 2 kg."
+            },
+            {
+              "name": "QuickPowerWash",
+              "description": "A full load clean in 49 minutes."
+            },
+            {
+              "name": "Detergent",
+              "description": "TwinDos cartridges are fitted: nothing to add for a normal wash."
+            }
+          ],
+          "location": "Kitchen, under the counter",
+          "brand": "Miele",
+          "model": "WWD164 WCS",
+          "status": "operational",
+          "statusNote": null,
+          "availabilityType": "fixed",
+          "isOnDemand": false,
+          "notes": null,
+          "fields": {},
+          "suppressed": false
+        },
+        {
+          "resourceId": "ame-490b2d397af9",
+          "type": "equipment",
+          "name": "Dishwasher",
+          "description": null,
+          "instructions": [
+            {
+              "name": "Eco 50",
+              "description": "The everyday programme, about 3 h 15, cheapest on water and power."
+            },
+            {
+              "name": "Quick 45'",
+              "description": "Lightly soiled dishes in 45 minutes."
+            },
+            {
+              "name": "Tabs",
+              "description": "Put one tab in the dispenser in the door; salt and rinse aid are filled."
+            }
+          ],
+          "location": "Kitchen",
+          "brand": "Siemens",
+          "model": "iQ300 SN63HX36TE",
+          "status": "operational",
+          "statusNote": null,
+          "availabilityType": "fixed",
+          "isOnDemand": false,
+          "notes": null,
+          "fields": {},
+          "suppressed": false
+        },
+        {
+          "resourceId": "ame-c0323ba29a1a",
+          "type": "equipment",
+          "name": "Induction hob",
+          "description": null,
+          "instructions": [
+            {
+              "name": "Switch on",
+              "description": "Touch the power symbol, then the ring and set 1–9 on the slider."
+            },
+            {
+              "name": "Child lock",
+              "description": "A key symbol means the child lock is on: hold the key symbol for 4 seconds."
+            },
+            {
+              "name": "Pans",
+              "description": "Only magnetic pans work; a flashing 'U' means no suitable pan."
+            }
+          ],
+          "location": "Kitchen",
+          "brand": "Bosch",
+          "model": "PIE631FB1E",
+          "status": "operational",
+          "statusNote": null,
+          "availabilityType": "fixed",
+          "isOnDemand": false,
+          "notes": null,
+          "fields": {},
+          "suppressed": false
+        },
+        {
+          "resourceId": "ame-0293d9a3f3d6",
+          "type": "equipment",
+          "name": "Oven",
+          "description": null,
+          "instructions": [
+            {
+              "name": "Clock",
+              "description": "If the display blinks 0:00, set the time first (touch the clock symbol), else it does not heat."
+            },
+            {
+              "name": "Hot air",
+              "description": "3D hot air for baking on one or two levels."
+            }
+          ],
+          "location": "Kitchen",
+          "brand": "Bosch",
+          "model": "HBA534BS0",
+          "status": "operational",
+          "statusNote": null,
+          "availabilityType": "fixed",
+          "isOnDemand": false,
+          "notes": null,
+          "fields": {},
+          "suppressed": false
+        },
+        {
+          "resourceId": "ame-d9f954d5b3b3",
+          "type": "equipment",
+          "name": "Nespresso machine",
+          "description": null,
+          "instructions": [
+            {
+              "name": "Make coffee",
+              "description": "Fill the water tank, lift the lever, put a capsule in, close and press the small or big cup button."
+            },
+            {
+              "name": "Descale",
+              "description": "Both buttons blink fast: it needs descaling; tell us."
+            }
+          ],
+          "location": "Kitchen",
+          "brand": "Krups",
+          "model": "Inissia XN1001",
+          "status": "operational",
+          "statusNote": null,
+          "availabilityType": "fixed",
+          "isOnDemand": false,
+          "notes": null,
+          "fields": {},
+          "suppressed": false
+        },
+        {
+          "resourceId": "ame-1a8f8147a676",
+          "type": "equipment",
+          "name": "Kettle",
+          "description": null,
+          "instructions": [],
+          "location": "Kitchen",
+          "brand": "WMF",
+          "model": "Lono",
+          "status": "operational",
+          "statusNote": null,
+          "availabilityType": "fixed",
+          "isOnDemand": false,
+          "notes": null,
+          "fields": {},
+          "suppressed": false
+        },
+        {
+          "resourceId": "ame-72e9e1a855cf",
+          "type": "equipment",
+          "name": "Smart TV",
+          "description": null,
+          "instructions": [
+            {
+              "name": "Apps",
+              "description": "Press the house button on the remote; Netflix, Prime Video and YouTube are installed."
+            }
+          ],
+          "location": "Living room",
+          "brand": "LG",
+          "model": "43UR78006LK",
+          "status": "operational",
+          "statusNote": null,
+          "availabilityType": "fixed",
+          "isOnDemand": false,
+          "notes": null,
+          "fields": {},
+          "suppressed": false
+        },
+        {
+          "resourceId": "ame-09b706f2036b",
+          "type": "equipment",
+          "name": "Travel cot",
+          "description": null,
+          "instructions": [
+            {
+              "name": "Set up",
+              "description": "Unfold, click the four sides up, then push the middle of the floor down."
+            }
+          ],
+          "location": "Bedroom wardrobe",
+          "brand": "Hauck",
+          "model": "Dream'n Play",
+          "status": "operational",
+          "statusNote": null,
+          "availabilityType": "fixed",
+          "isOnDemand": false,
+          "notes": null,
+          "fields": {},
+          "suppressed": false
+        },
+        {
+          "resourceId": "ame-3593c7f1ab69",
+          "type": "equipment",
+          "name": "High chair",
+          "description": null,
+          "instructions": [],
+          "location": "Kitchen",
+          "brand": "IKEA",
+          "model": "Antilop",
+          "status": "operational",
+          "statusNote": null,
+          "availabilityType": "fixed",
+          "isOnDemand": false,
+          "notes": null,
+          "fields": {},
+          "suppressed": false
+        },
+        {
+          "resourceId": "ame-7c0efe987fd9",
+          "type": "equipment",
+          "name": "Iron and ironing board",
+          "description": null,
+          "instructions": [],
+          "location": "Hallway cupboard",
+          "brand": "Philips",
+          "model": "DST3010",
+          "status": "operational",
+          "statusNote": null,
+          "availabilityType": "fixed",
+          "isOnDemand": false,
+          "notes": null,
+          "fields": {},
+          "suppressed": false
+        },
+        {
+          "resourceId": "ame-dff3b05f83e9",
+          "type": "equipment",
+          "name": "Hair dryer",
+          "description": null,
+          "instructions": [],
+          "location": "Bathroom cabinet",
+          "brand": null,
+          "model": null,
+          "status": "operational",
+          "statusNote": null,
+          "availabilityType": "fixed",
+          "isOnDemand": false,
+          "notes": null,
+          "fields": {},
+          "suppressed": false
+        },
+        {
+          "resourceId": "ame-f2c21fc79b5b",
+          "type": "amenity",
+          "name": "Drying rack",
+          "description": null,
+          "instructions": [],
+          "location": "Hallway cupboard",
+          "brand": null,
+          "model": null,
+          "status": "operational",
+          "statusNote": null,
+          "availabilityType": "consumable",
+          "isOnDemand": false,
+          "notes": null,
+          "fields": {},
+          "suppressed": false
+        }
+      ],
+      "links": [],
+      "houseRules": null,
+      "customFieldValues": {},
+      "createdAt": "2026-09-01T10:00:00+02:00",
+      "updatedAt": "2026-11-20T10:00:00+01:00"
+    },
+    {
+      "resourceId": "unt-ecc92db28fab",
+      "layer": "unit",
+      "pmsId": "7001.7101.7202.7354",
+      "idReference": "LST-7354",
+      "parent": "7001.7101.7202",
+      "sku": "DE_BER_901_LINDENHOF_DEMO_54",
+      "category": null,
+      "listingType": "entire_home",
+      "maxOccupancy": 2,
+      "bedrooms": 1,
+      "bathrooms": 1,
+      "balconies": 0,
+      "avgRating": null,
+      "minNights": 1,
+      "maxNights": 90,
+      "maxChildrenAllowed": 0,
+      "maxInfantsAllowed": 1,
+      "maxPetsAllowed": 0,
+      "profile": {
+        "name": "Lindenhof Attic 41",
+        "headline": "Attic flat with skylights",
+        "description": "Attic flat under the roof with sloped ceilings.",
+        "unitNumber": "54",
+        "unitType": "apartment",
+        "area": 51,
+        "floor": 4,
+        "viewType": "courtyard",
+        "locationInBuilding": "Back building, 4th floor (no lift), door straight ahead",
+        "beds": [
+          {
+            "name": "Bed",
+            "type": "double",
+            "size": {
+              "width": 160,
+              "length": 200
+            }
+          }
+        ],
+        "rooms": [
+          {
+            "name": "Living room with kitchen",
+            "type": "living_room"
+          },
+          {
+            "name": "Bedroom",
+            "type": "bedroom"
+          },
+          {
+            "name": "Bathroom",
+            "type": "bathroom"
+          }
+        ],
+        "facilities": {
+          "storage": null,
+          "trash": "Courtyard, bins by the gate",
+          "parking": null,
+          "laundry": "Washer-dryer in the bathroom."
+        },
+        "technical": {
+          "heating": "Gas boiler (Junkers Cerapur) in the bathroom, radiators",
+          "boiler": "Gas combi boiler Junkers Cerapur in the bathroom",
+          "water": null,
+          "electrical": "Fuse box next to the front door"
+        },
+        "wifiDetails": {
+          "ssid": "Lindenhof-41",
+          "password": "Dach-Fenster-7702",
+          "routerLocation": "Under the TV",
+          "instructions": null
+        }
+      },
+      "nearby": [],
+      "pointOfContacts": [],
+      "otherDetails": null,
+      "operationalInfo": {
+        "notes": "Demo apartment kept free for new guests.",
+        "faqs": [],
+        "checkInHints": null,
+        "legacyIds": null
+      },
+      "accessInfo": {
+        "checkInSteps": [
+          {
+            "resourceId": "cis-09e3c25a1da8",
+            "order": 3,
+            "name": "Apartment door",
+            "description": null,
+            "accessPoint": "apartment_door",
+            "accessMethods": [
+              {
+                "resourceId": "acm-df4735779648",
+                "type": "pin_code",
+                "instructions": "Apartment 54. Type the door code on the keypad above the handle, then turn the handle."
+              }
+            ],
+            "lock": {
+              "type": "keypad",
+              "classification": "primary",
+              "provider": null,
+              "externalId": null,
+              "smartLockResourceId": null,
+              "brand": "Burg-Wächter",
+              "subtype": "secuENTRY keypad",
+              "solution": null,
+              "defaultCode": "735914",
+              "storageType": null,
+              "storageBrand": null,
+              "isVisible": true,
+              "additionalInfo": null
+            },
+            "additionalInfo": null,
+            "images": [],
+            "videoUrl": null
+          }
+        ]
+      },
+      "equipmentAndAmenities": [
+        {
+          "resourceId": "ame-f0ccec8cff3c",
+          "type": "equipment",
+          "name": "Smoke detector",
+          "description": null,
+          "instructions": [],
+          "location": "Ceiling in the hallway",
+          "brand": null,
+          "model": null,
+          "status": "operational",
+          "statusNote": null,
+          "availabilityType": "fixed",
+          "isOnDemand": false,
+          "notes": null,
+          "fields": {},
+          "suppressed": false
+        },
+        {
+          "resourceId": "ame-53e80e5c09ce",
+          "type": "equipment",
+          "name": "Washer-dryer",
+          "description": null,
+          "instructions": [
+            {
+              "name": "Cotton",
+              "description": "40–60 °C, about 3 h with drying off."
+            },
+            {
+              "name": "Wool / Silk",
+              "description": "Wool and silk at 30 °C, 1000 rpm, about 55 min. Not with the dryer."
+            },
+            {
+              "name": "Wash and dry",
+              "description": "Turn Dry to Cupboard for up to 6 kg; it takes about 5 hours."
+            }
+          ],
+          "location": "Bathroom",
+          "brand": "AEG",
+          "model": "L7WBE68SI",
+          "status": "operational",
+          "statusNote": null,
+          "availabilityType": "fixed",
+          "isOnDemand": false,
+          "notes": null,
+          "fields": {},
+          "suppressed": false
+        },
+        {
+          "resourceId": "ame-c0323ba29a1a",
+          "type": "equipment",
+          "name": "Induction hob",
+          "description": null,
+          "instructions": [
+            {
+              "name": "Switch on",
+              "description": "Touch the power symbol, then the ring and set 1–9 on the slider."
+            },
+            {
+              "name": "Child lock",
+              "description": "A key symbol means the child lock is on: hold the key symbol for 4 seconds."
+            },
+            {
+              "name": "Pans",
+              "description": "Only magnetic pans work; a flashing 'U' means no suitable pan."
+            }
+          ],
+          "location": "Kitchen",
+          "brand": "Bosch",
+          "model": "PIE631FB1E",
+          "status": "operational",
+          "statusNote": null,
+          "availabilityType": "fixed",
+          "isOnDemand": false,
+          "notes": null,
+          "fields": {},
+          "suppressed": false
+        },
+        {
+          "resourceId": "ame-0293d9a3f3d6",
+          "type": "equipment",
+          "name": "Oven",
+          "description": null,
+          "instructions": [
+            {
+              "name": "Clock",
+              "description": "If the display blinks 0:00, set the time first (touch the clock symbol), else it does not heat."
+            },
+            {
+              "name": "Hot air",
+              "description": "3D hot air for baking on one or two levels."
+            }
+          ],
+          "location": "Kitchen",
+          "brand": "Bosch",
+          "model": "HBA534BS0",
+          "status": "operational",
+          "statusNote": null,
+          "availabilityType": "fixed",
+          "isOnDemand": false,
+          "notes": null,
+          "fields": {},
+          "suppressed": false
+        },
+        {
+          "resourceId": "ame-d9f954d5b3b3",
+          "type": "equipment",
+          "name": "Nespresso machine",
+          "description": null,
+          "instructions": [
+            {
+              "name": "Make coffee",
+              "description": "Fill the water tank, lift the lever, put a capsule in, close and press the small or big cup button."
+            },
+            {
+              "name": "Descale",
+              "description": "Both buttons blink fast: it needs descaling; tell us."
+            }
+          ],
+          "location": "Kitchen",
+          "brand": "Krups",
+          "model": "Inissia XN1001",
+          "status": "operational",
+          "statusNote": null,
+          "availabilityType": "fixed",
+          "isOnDemand": false,
+          "notes": null,
+          "fields": {},
+          "suppressed": false
+        },
+        {
+          "resourceId": "ame-1a8f8147a676",
+          "type": "equipment",
+          "name": "Kettle",
+          "description": null,
+          "instructions": [],
+          "location": "Kitchen",
+          "brand": "WMF",
+          "model": "Lono",
+          "status": "operational",
+          "statusNote": null,
+          "availabilityType": "fixed",
+          "isOnDemand": false,
+          "notes": null,
+          "fields": {},
+          "suppressed": false
+        },
+        {
+          "resourceId": "ame-089bade2400f",
+          "type": "equipment",
+          "name": "Smart TV",
+          "description": null,
+          "instructions": [
+            {
+              "name": "Netflix and YouTube",
+              "description": "Press the home button on the remote and pick the app; sign in with your own account and sign out before you leave."
+            },
+            {
+              "name": "No picture",
+              "description": "Press Source and choose TV or HDMI 1."
+            }
+          ],
+          "location": "Living room",
+          "brand": "Samsung",
+          "model": "UE43CU7179U",
+          "status": "operational",
+          "statusNote": null,
+          "availabilityType": "fixed",
+          "isOnDemand": false,
+          "notes": null,
+          "fields": {},
+          "suppressed": false
+        },
+        {
+          "resourceId": "ame-dff3b05f83e9",
+          "type": "equipment",
+          "name": "Hair dryer",
+          "description": null,
+          "instructions": [],
+          "location": "Bathroom cabinet",
+          "brand": null,
+          "model": null,
+          "status": "operational",
+          "statusNote": null,
+          "availabilityType": "fixed",
+          "isOnDemand": false,
+          "notes": null,
+          "fields": {},
+          "suppressed": false
+        }
+      ],
+      "links": [],
+      "houseRules": null,
+      "customFieldValues": {},
+      "createdAt": "2026-09-01T10:00:00+02:00",
+      "updatedAt": "2026-11-20T10:00:00+01:00"
+    },
+    {
+      "resourceId": "unt-c0927ed3240d",
+      "layer": "unit",
+      "pmsId": "7001.7102.7203.7355",
+      "idReference": "LST-7355",
+      "parent": "7001.7102.7203",
+      "sku": "DE_BER_902_KANALBLICK_DEMO_55",
+      "category": null,
+      "listingType": "entire_home",
+      "maxOccupancy": 2,
+      "bedrooms": 0,
+      "bathrooms": 1,
+      "balconies": 0,
+      "avgRating": null,
+      "minNights": 1,
+      "maxNights": 90,
+      "maxChildrenAllowed": 0,
+      "maxInfantsAllowed": 1,
+      "maxPetsAllowed": 0,
+      "profile": {
+        "name": "Kanalblick Studio 11",
+        "headline": "Studio with a desk",
+        "description": "Studio with a desk, good for a work trip.",
+        "unitNumber": "55",
+        "unitType": "studio",
+        "area": 27,
+        "floor": 1,
+        "viewType": "courtyard",
+        "locationInBuilding": "1st floor, first door on the left",
+        "beds": [
+          {
+            "name": "Bed",
+            "type": "double",
+            "size": {
+              "width": 160,
+              "length": 200
+            }
+          }
+        ],
+        "rooms": [
+          {
+            "name": "Living and sleeping",
+            "type": "studio"
+          },
+          {
+            "name": "Shower room",
+            "type": "bathroom"
+          }
+        ],
+        "facilities": {
+          "storage": null,
+          "trash": "Courtyard, bins by the gate",
+          "parking": null,
+          "laundry": "No washing machine. Laundry room in the basement, coins at the café downstairs."
+        },
+        "technical": {
+          "heating": "Radiators, central heating of the building",
+          "boiler": "Central hot water of the building",
+          "water": null,
+          "electrical": "Fuse box in the hallway"
+        },
+        "wifiDetails": {
+          "ssid": "Kanalblick-11",
+          "password": "Ufer-Weide-2219",
+          "routerLocation": "On the wall above the desk",
+          "instructions": null
+        }
+      },
+      "nearby": [],
+      "pointOfContacts": [],
+      "otherDetails": null,
+      "operationalInfo": {
+        "notes": "Demo apartment kept free for new guests.",
+        "faqs": [],
+        "checkInHints": null,
+        "legacyIds": null
+      },
+      "accessInfo": {
+        "checkInSteps": [
+          {
+            "resourceId": "cis-821618afaa94",
+            "order": 3,
+            "name": "Apartment key",
+            "description": null,
+            "accessPoint": "apartment_door",
+            "accessMethods": [
+              {
+                "resourceId": "acm-3342e87a7f35",
+                "type": "key_box",
+                "instructions": "The key to apartment 55 is in its own key box in the entrance hall, marked 55; the key box code opens it. Put the key back when you leave."
+              }
+            ],
+            "lock": {
+              "type": "physical_key",
+              "classification": "primary",
+              "provider": null,
+              "externalId": null,
+              "smartLockResourceId": null,
+              "brand": null,
+              "subtype": null,
+              "solution": null,
+              "defaultCode": null,
+              "storageType": "keybox",
+              "storageBrand": "Masterlock 5401",
+              "isVisible": true,
+              "additionalInfo": null
+            },
+            "additionalInfo": null,
+            "images": [],
+            "videoUrl": null
+          }
+        ]
+      },
+      "equipmentAndAmenities": [
+        {
+          "resourceId": "ame-f0ccec8cff3c",
+          "type": "equipment",
+          "name": "Smoke detector",
+          "description": null,
+          "instructions": [],
+          "location": "Ceiling in the hallway",
+          "brand": null,
+          "model": null,
+          "status": "operational",
+          "statusNote": null,
+          "availabilityType": "fixed",
+          "isOnDemand": false,
+          "notes": null,
+          "fields": {},
+          "suppressed": false
+        },
+        {
+          "resourceId": "ame-82a7b7066272",
+          "type": "equipment",
+          "name": "Filter coffee machine",
+          "description": null,
+          "instructions": [
+            {
+              "name": "Make coffee",
+              "description": "Filter size 1x4 in the cupboard above; about 8 spoons for a full jug."
+            }
+          ],
+          "location": "Kitchen",
+          "brand": "Melitta",
+          "model": "Look V Timer",
+          "status": "operational",
+          "statusNote": null,
+          "availabilityType": "fixed",
+          "isOnDemand": false,
+          "notes": null,
+          "fields": {},
+          "suppressed": false
+        },
+        {
+          "resourceId": "ame-1a8f8147a676",
+          "type": "equipment",
+          "name": "Kettle",
+          "description": null,
+          "instructions": [],
+          "location": "Kitchen",
+          "brand": "WMF",
+          "model": "Lono",
+          "status": "operational",
+          "statusNote": null,
+          "availabilityType": "fixed",
+          "isOnDemand": false,
+          "notes": null,
+          "fields": {},
+          "suppressed": false
+        },
+        {
+          "resourceId": "ame-c0323ba29a1a",
+          "type": "equipment",
+          "name": "Induction hob",
+          "description": null,
+          "instructions": [
+            {
+              "name": "Switch on",
+              "description": "Touch the power symbol, then the ring and set 1–9 on the slider."
+            },
+            {
+              "name": "Child lock",
+              "description": "A key symbol means the child lock is on: hold the key symbol for 4 seconds."
+            },
+            {
+              "name": "Pans",
+              "description": "Only magnetic pans work; a flashing 'U' means no suitable pan."
+            }
+          ],
+          "location": "Kitchen",
+          "brand": "Bosch",
+          "model": "PIE631FB1E",
+          "status": "operational",
+          "statusNote": null,
+          "availabilityType": "fixed",
+          "isOnDemand": false,
+          "notes": null,
+          "fields": {},
+          "suppressed": false
+        },
+        {
+          "resourceId": "ame-72e9e1a855cf",
+          "type": "equipment",
+          "name": "Smart TV",
+          "description": null,
+          "instructions": [
+            {
+              "name": "Apps",
+              "description": "Press the house button on the remote; Netflix, Prime Video and YouTube are installed."
+            }
+          ],
+          "location": "Living room",
+          "brand": "LG",
+          "model": "43UR78006LK",
+          "status": "operational",
+          "statusNote": null,
+          "availabilityType": "fixed",
+          "isOnDemand": false,
+          "notes": null,
+          "fields": {},
+          "suppressed": false
+        },
+        {
+          "resourceId": "ame-dff3b05f83e9",
+          "type": "equipment",
+          "name": "Hair dryer",
+          "description": null,
+          "instructions": [],
+          "location": "Bathroom cabinet",
+          "brand": null,
+          "model": null,
+          "status": "operational",
+          "statusNote": null,
+          "availabilityType": "fixed",
+          "isOnDemand": false,
+          "notes": null,
+          "fields": {},
+          "suppressed": false
+        }
+      ],
+      "links": [],
+      "houseRules": null,
+      "customFieldValues": {},
+      "createdAt": "2026-09-01T10:00:00+02:00",
+      "updatedAt": "2026-11-20T10:00:00+01:00"
+    },
+    {
+      "resourceId": "unt-9213848503cd",
+      "layer": "unit",
+      "pmsId": "7001.7102.7203.7356",
+      "idReference": "LST-7356",
+      "parent": "7001.7102.7203",
+      "sku": "DE_BER_902_KANALBLICK_DEMO_56",
+      "category": null,
+      "listingType": "entire_home",
+      "maxOccupancy": 3,
+      "bedrooms": 1,
+      "bathrooms": 1,
+      "balconies": 1,
+      "avgRating": null,
+      "minNights": 1,
+      "maxNights": 90,
+      "maxChildrenAllowed": 1,
+      "maxInfantsAllowed": 1,
+      "maxPetsAllowed": 0,
+      "profile": {
+        "name": "Kanalblick Balcony 22",
+        "headline": "Balcony over the canal",
+        "description": "One bedroom flat with a balcony over the canal.",
+        "unitNumber": "56",
+        "unitType": "apartment",
+        "area": 48,
+        "floor": 2,
+        "viewType": "courtyard",
+        "locationInBuilding": "2nd floor, door on the right",
+        "beds": [
+          {
+            "name": "Bed",
+            "type": "double",
+            "size": {
+              "width": 160,
+              "length": 200
+            }
+          },
+          {
+            "name": "Sofa bed",
+            "type": "sofa_bed",
+            "size": {
+              "width": 140,
+              "length": 200
+            }
+          }
+        ],
+        "rooms": [
+          {
+            "name": "Living room with kitchen",
+            "type": "living_room"
+          },
+          {
+            "name": "Bedroom",
+            "type": "bedroom"
+          },
+          {
+            "name": "Bathroom",
+            "type": "bathroom"
+          }
+        ],
+        "facilities": {
+          "storage": null,
+          "trash": "Courtyard, bins by the gate",
+          "parking": null,
+          "laundry": "Washing machine in the bathroom."
+        },
+        "technical": {
+          "heating": "Radiators, central heating of the building",
+          "boiler": "Central hot water of the building",
+          "water": null,
+          "electrical": "Fuse box in the hallway"
+        },
+        "wifiDetails": {
+          "ssid": "Kanalblick-22",
+          "password": "Balkon-Ente-8812",
+          "routerLocation": "Router on the bookshelf",
+          "instructions": null
+        }
+      },
+      "nearby": [],
+      "pointOfContacts": [],
+      "otherDetails": null,
+      "operationalInfo": {
+        "notes": "Demo apartment kept free for new guests.",
+        "faqs": [],
+        "checkInHints": null,
+        "legacyIds": null
+      },
+      "accessInfo": {
+        "checkInSteps": [
+          {
+            "resourceId": "cis-f1a7ca5e6fdb",
+            "order": 3,
+            "name": "Apartment key",
+            "description": null,
+            "accessPoint": "apartment_door",
+            "accessMethods": [
+              {
+                "resourceId": "acm-9f3d5f460e95",
+                "type": "key_box",
+                "instructions": "The key to apartment 56 is in its own key box in the entrance hall, marked 56; the key box code opens it. Put the key back when you leave."
+              }
+            ],
+            "lock": {
+              "type": "physical_key",
+              "classification": "primary",
+              "provider": null,
+              "externalId": null,
+              "smartLockResourceId": null,
+              "brand": null,
+              "subtype": null,
+              "solution": null,
+              "defaultCode": null,
+              "storageType": "keybox",
+              "storageBrand": "Masterlock 5401",
+              "isVisible": true,
+              "additionalInfo": null
+            },
+            "additionalInfo": null,
+            "images": [],
+            "videoUrl": null
+          }
+        ]
+      },
+      "equipmentAndAmenities": [
+        {
+          "resourceId": "ame-f0ccec8cff3c",
+          "type": "equipment",
+          "name": "Smoke detector",
+          "description": null,
+          "instructions": [],
+          "location": "Ceiling in the hallway",
+          "brand": null,
+          "model": null,
+          "status": "operational",
+          "statusNote": null,
+          "availabilityType": "fixed",
+          "isOnDemand": false,
+          "notes": null,
+          "fields": {},
+          "suppressed": false
+        },
+        {
+          "resourceId": "ame-86e844241217",
+          "type": "equipment",
+          "name": "Washing machine",
+          "description": null,
+          "instructions": [
+            {
+              "name": "Cotton 40",
+              "description": "Everyday cotton, about 2 h 30. Full drum up to 9 kg."
+            },
+            {
+              "name": "Wool / hand wash",
+              "description": "For wool and hand-wash labels: cold to 40 °C, 800 rpm, about 40 min. Up to 2 kg."
+            },
+            {
+              "name": "Quick 15'",
+              "description": "A light load of 2 kg, lightly soiled, in 15 minutes."
+            },
+            {
+              "name": "Detergent",
+              "description": "Powder or liquid in compartment II at the front left; softener in the middle one."
+            },
+            {
+              "name": "Door",
+              "description": "The door opens about 2 minutes after the programme ends."
+            }
+          ],
+          "location": "Bathroom",
+          "brand": "Bosch",
+          "model": "Serie 6 WGG244A0",
+          "status": "operational",
+          "statusNote": null,
+          "availabilityType": "fixed",
+          "isOnDemand": false,
+          "notes": null,
+          "fields": {},
+          "suppressed": false
+        },
+        {
+          "resourceId": "ame-490b2d397af9",
+          "type": "equipment",
+          "name": "Dishwasher",
+          "description": null,
+          "instructions": [
+            {
+              "name": "Eco 50",
+              "description": "The everyday programme, about 3 h 15, cheapest on water and power."
+            },
+            {
+              "name": "Quick 45'",
+              "description": "Lightly soiled dishes in 45 minutes."
+            },
+            {
+              "name": "Tabs",
+              "description": "Put one tab in the dispenser in the door; salt and rinse aid are filled."
+            }
+          ],
+          "location": "Kitchen",
+          "brand": "Siemens",
+          "model": "iQ300 SN63HX36TE",
+          "status": "operational",
+          "statusNote": null,
+          "availabilityType": "fixed",
+          "isOnDemand": false,
+          "notes": null,
+          "fields": {},
+          "suppressed": false
+        },
+        {
+          "resourceId": "ame-c0323ba29a1a",
+          "type": "equipment",
+          "name": "Induction hob",
+          "description": null,
+          "instructions": [
+            {
+              "name": "Switch on",
+              "description": "Touch the power symbol, then the ring and set 1–9 on the slider."
+            },
+            {
+              "name": "Child lock",
+              "description": "A key symbol means the child lock is on: hold the key symbol for 4 seconds."
+            },
+            {
+              "name": "Pans",
+              "description": "Only magnetic pans work; a flashing 'U' means no suitable pan."
+            }
+          ],
+          "location": "Kitchen",
+          "brand": "Bosch",
+          "model": "PIE631FB1E",
+          "status": "operational",
+          "statusNote": null,
+          "availabilityType": "fixed",
+          "isOnDemand": false,
+          "notes": null,
+          "fields": {},
+          "suppressed": false
+        },
+        {
+          "resourceId": "ame-0293d9a3f3d6",
+          "type": "equipment",
+          "name": "Oven",
+          "description": null,
+          "instructions": [
+            {
+              "name": "Clock",
+              "description": "If the display blinks 0:00, set the time first (touch the clock symbol), else it does not heat."
+            },
+            {
+              "name": "Hot air",
+              "description": "3D hot air for baking on one or two levels."
+            }
+          ],
+          "location": "Kitchen",
+          "brand": "Bosch",
+          "model": "HBA534BS0",
+          "status": "operational",
+          "statusNote": null,
+          "availabilityType": "fixed",
+          "isOnDemand": false,
+          "notes": null,
+          "fields": {},
+          "suppressed": false
+        },
+        {
+          "resourceId": "ame-d9f954d5b3b3",
+          "type": "equipment",
+          "name": "Nespresso machine",
+          "description": null,
+          "instructions": [
+            {
+              "name": "Make coffee",
+              "description": "Fill the water tank, lift the lever, put a capsule in, close and press the small or big cup button."
+            },
+            {
+              "name": "Descale",
+              "description": "Both buttons blink fast: it needs descaling; tell us."
+            }
+          ],
+          "location": "Kitchen",
+          "brand": "Krups",
+          "model": "Inissia XN1001",
+          "status": "operational",
+          "statusNote": null,
+          "availabilityType": "fixed",
+          "isOnDemand": false,
+          "notes": null,
+          "fields": {},
+          "suppressed": false
+        },
+        {
+          "resourceId": "ame-1a8f8147a676",
+          "type": "equipment",
+          "name": "Kettle",
+          "description": null,
+          "instructions": [],
+          "location": "Kitchen",
+          "brand": "WMF",
+          "model": "Lono",
+          "status": "operational",
+          "statusNote": null,
+          "availabilityType": "fixed",
+          "isOnDemand": false,
+          "notes": null,
+          "fields": {},
+          "suppressed": false
+        },
+        {
+          "resourceId": "ame-089bade2400f",
+          "type": "equipment",
+          "name": "Smart TV",
+          "description": null,
+          "instructions": [
+            {
+              "name": "Netflix and YouTube",
+              "description": "Press the home button on the remote and pick the app; sign in with your own account and sign out before you leave."
+            },
+            {
+              "name": "No picture",
+              "description": "Press Source and choose TV or HDMI 1."
+            }
+          ],
+          "location": "Living room",
+          "brand": "Samsung",
+          "model": "UE43CU7179U",
+          "status": "operational",
+          "statusNote": null,
+          "availabilityType": "fixed",
+          "isOnDemand": false,
+          "notes": null,
+          "fields": {},
+          "suppressed": false
+        },
+        {
+          "resourceId": "ame-7c0efe987fd9",
+          "type": "equipment",
+          "name": "Iron and ironing board",
+          "description": null,
+          "instructions": [],
+          "location": "Hallway cupboard",
+          "brand": "Philips",
+          "model": "DST3010",
+          "status": "operational",
+          "statusNote": null,
+          "availabilityType": "fixed",
+          "isOnDemand": false,
+          "notes": null,
+          "fields": {},
+          "suppressed": false
+        },
+        {
+          "resourceId": "ame-dff3b05f83e9",
+          "type": "equipment",
+          "name": "Hair dryer",
+          "description": null,
+          "instructions": [],
+          "location": "Bathroom cabinet",
+          "brand": null,
+          "model": null,
+          "status": "operational",
+          "statusNote": null,
+          "availabilityType": "fixed",
+          "isOnDemand": false,
+          "notes": null,
+          "fields": {},
+          "suppressed": false
+        }
+      ],
+      "links": [],
+      "houseRules": null,
+      "customFieldValues": {},
+      "createdAt": "2026-09-01T10:00:00+02:00",
+      "updatedAt": "2026-11-20T10:00:00+01:00"
+    },
+    {
+      "resourceId": "unt-f4d102062d61",
+      "layer": "unit",
+      "pmsId": "7001.7102.7203.7357",
+      "idReference": "LST-7357",
+      "parent": "7001.7102.7203",
+      "sku": "DE_BER_902_KANALBLICK_DEMO_57",
+      "category": null,
+      "listingType": "entire_home",
+      "maxOccupancy": 6,
+      "bedrooms": 3,
+      "bathrooms": 1,
+      "balconies": 0,
+      "avgRating": null,
+      "minNights": 1,
+      "maxNights": 90,
+      "maxChildrenAllowed": 4,
+      "maxInfantsAllowed": 1,
+      "maxPetsAllowed": 0,
+      "profile": {
+        "name": "Kanalblick Family 31",
+        "headline": "Three bedrooms for families",
+        "description": "Three bedrooms for a family or a group.",
+        "unitNumber": "57",
+        "unitType": "apartment",
+        "area": 94,
+        "floor": 3,
+        "viewType": "courtyard",
+        "locationInBuilding": "3rd floor, both doors on the landing are this flat: use the left one",
+        "beds": [
+          {
+            "name": "Bed",
+            "type": "double",
+            "size": {
+              "width": 160,
+              "length": 200
+            }
+          },
+          {
+            "name": "Bed",
+            "type": "double",
+            "size": {
+              "width": 160,
+              "length": 200
+            }
+          },
+          {
+            "name": "Single bed",
+            "type": "single",
+            "size": {
+              "width": 90,
+              "length": 200
+            }
+          },
+          {
+            "name": "Single bed",
+            "type": "single",
+            "size": {
+              "width": 90,
+              "length": 200
+            }
+          }
+        ],
+        "rooms": [
+          {
+            "name": "Living room",
+            "type": "living_room"
+          },
+          {
+            "name": "Kitchen",
+            "type": "kitchen"
+          },
+          {
+            "name": "Bedroom",
+            "type": "bedroom"
+          },
+          {
+            "name": "Bedroom 2",
+            "type": "bedroom"
+          },
+          {
+            "name": "Kids' room",
+            "type": "bedroom"
+          },
+          {
+            "name": "Bathroom",
+            "type": "bathroom"
+          }
+        ],
+        "facilities": {
+          "storage": null,
+          "trash": "Courtyard, bins by the gate",
+          "parking": null,
+          "laundry": "Washing machine in the kitchen; drying rack in the hallway."
+        },
+        "technical": {
+          "heating": "Gas boiler (Viessmann Vitodens 100) in the bathroom, radiators",
+          "boiler": "Gas combi boiler Viessmann Vitodens 100 in the bathroom",
+          "water": null,
+          "electrical": "Fuse box next to the front door"
+        },
+        "wifiDetails": {
+          "ssid": "Kanalblick-31",
+          "password": "Kanal-Familie-6640",
+          "routerLocation": "In the hallway, top of the shoe cabinet",
+          "instructions": null
+        }
+      },
+      "nearby": [],
+      "pointOfContacts": [],
+      "otherDetails": null,
+      "operationalInfo": {
+        "notes": "Demo apartment kept free for new guests.",
+        "faqs": [],
+        "checkInHints": null,
+        "legacyIds": null
+      },
+      "accessInfo": {
+        "checkInSteps": [
+          {
+            "resourceId": "cis-52ca96857f4e",
+            "order": 3,
+            "name": "Apartment key",
+            "description": null,
+            "accessPoint": "apartment_door",
+            "accessMethods": [
+              {
+                "resourceId": "acm-40aa075cdcbb",
+                "type": "key_box",
+                "instructions": "The key to apartment 57 is in its own key box in the entrance hall, marked 57; the key box code opens it. Put the key back when you leave."
+              }
+            ],
+            "lock": {
+              "type": "physical_key",
+              "classification": "primary",
+              "provider": null,
+              "externalId": null,
+              "smartLockResourceId": null,
+              "brand": null,
+              "subtype": null,
+              "solution": null,
+              "defaultCode": null,
+              "storageType": "keybox",
+              "storageBrand": "Masterlock 5401",
+              "isVisible": true,
+              "additionalInfo": null
+            },
+            "additionalInfo": null,
+            "images": [],
+            "videoUrl": null
+          }
+        ]
+      },
+      "equipmentAndAmenities": [
+        {
+          "resourceId": "ame-f0ccec8cff3c",
+          "type": "equipment",
+          "name": "Smoke detector",
+          "description": null,
+          "instructions": [],
+          "location": "Ceiling in the hallway",
+          "brand": null,
+          "model": null,
+          "status": "operational",
+          "statusNote": null,
+          "availabilityType": "fixed",
+          "isOnDemand": false,
+          "notes": null,
+          "fields": {},
+          "suppressed": false
+        },
+        {
+          "resourceId": "ame-61ddc6919654",
+          "type": "equipment",
+          "name": "Washing machine",
+          "description": null,
+          "instructions": [
+            {
+              "name": "Cottons",
+              "description": "40 °C everyday cotton, about 2 h 40."
+            },
+            {
+              "name": "Woollens",
+              "description": "Wool and hand-wash items, 30 °C at most, about 40 min, up to 2 kg."
+            },
+            {
+              "name": "QuickPowerWash",
+              "description": "A full load clean in 49 minutes."
+            },
+            {
+              "name": "Detergent",
+              "description": "TwinDos cartridges are fitted: nothing to add for a normal wash."
+            }
+          ],
+          "location": "Kitchen, under the counter",
+          "brand": "Miele",
+          "model": "WWD164 WCS",
+          "status": "operational",
+          "statusNote": null,
+          "availabilityType": "fixed",
+          "isOnDemand": false,
+          "notes": null,
+          "fields": {},
+          "suppressed": false
+        },
+        {
+          "resourceId": "ame-490b2d397af9",
+          "type": "equipment",
+          "name": "Dishwasher",
+          "description": null,
+          "instructions": [
+            {
+              "name": "Eco 50",
+              "description": "The everyday programme, about 3 h 15, cheapest on water and power."
+            },
+            {
+              "name": "Quick 45'",
+              "description": "Lightly soiled dishes in 45 minutes."
+            },
+            {
+              "name": "Tabs",
+              "description": "Put one tab in the dispenser in the door; salt and rinse aid are filled."
+            }
+          ],
+          "location": "Kitchen",
+          "brand": "Siemens",
+          "model": "iQ300 SN63HX36TE",
+          "status": "operational",
+          "statusNote": null,
+          "availabilityType": "fixed",
+          "isOnDemand": false,
+          "notes": null,
+          "fields": {},
+          "suppressed": false
+        },
+        {
+          "resourceId": "ame-c0323ba29a1a",
+          "type": "equipment",
+          "name": "Induction hob",
+          "description": null,
+          "instructions": [
+            {
+              "name": "Switch on",
+              "description": "Touch the power symbol, then the ring and set 1–9 on the slider."
+            },
+            {
+              "name": "Child lock",
+              "description": "A key symbol means the child lock is on: hold the key symbol for 4 seconds."
+            },
+            {
+              "name": "Pans",
+              "description": "Only magnetic pans work; a flashing 'U' means no suitable pan."
+            }
+          ],
+          "location": "Kitchen",
+          "brand": "Bosch",
+          "model": "PIE631FB1E",
+          "status": "operational",
+          "statusNote": null,
+          "availabilityType": "fixed",
+          "isOnDemand": false,
+          "notes": null,
+          "fields": {},
+          "suppressed": false
+        },
+        {
+          "resourceId": "ame-0293d9a3f3d6",
+          "type": "equipment",
+          "name": "Oven",
+          "description": null,
+          "instructions": [
+            {
+              "name": "Clock",
+              "description": "If the display blinks 0:00, set the time first (touch the clock symbol), else it does not heat."
+            },
+            {
+              "name": "Hot air",
+              "description": "3D hot air for baking on one or two levels."
+            }
+          ],
+          "location": "Kitchen",
+          "brand": "Bosch",
+          "model": "HBA534BS0",
+          "status": "operational",
+          "statusNote": null,
+          "availabilityType": "fixed",
+          "isOnDemand": false,
+          "notes": null,
+          "fields": {},
+          "suppressed": false
+        },
+        {
+          "resourceId": "ame-82a7b7066272",
+          "type": "equipment",
+          "name": "Filter coffee machine",
+          "description": null,
+          "instructions": [
+            {
+              "name": "Make coffee",
+              "description": "Filter size 1x4 in the cupboard above; about 8 spoons for a full jug."
+            }
+          ],
+          "location": "Kitchen",
+          "brand": "Melitta",
+          "model": "Look V Timer",
+          "status": "operational",
+          "statusNote": null,
+          "availabilityType": "fixed",
+          "isOnDemand": false,
+          "notes": null,
+          "fields": {},
+          "suppressed": false
+        },
+        {
+          "resourceId": "ame-d9f954d5b3b3",
+          "type": "equipment",
+          "name": "Nespresso machine",
+          "description": null,
+          "instructions": [
+            {
+              "name": "Make coffee",
+              "description": "Fill the water tank, lift the lever, put a capsule in, close and press the small or big cup button."
+            },
+            {
+              "name": "Descale",
+              "description": "Both buttons blink fast: it needs descaling; tell us."
+            }
+          ],
+          "location": "Kitchen",
+          "brand": "Krups",
+          "model": "Inissia XN1001",
+          "status": "operational",
+          "statusNote": null,
+          "availabilityType": "fixed",
+          "isOnDemand": false,
+          "notes": null,
+          "fields": {},
+          "suppressed": false
+        },
+        {
+          "resourceId": "ame-1a8f8147a676",
+          "type": "equipment",
+          "name": "Kettle",
+          "description": null,
+          "instructions": [],
+          "location": "Kitchen",
+          "brand": "WMF",
+          "model": "Lono",
+          "status": "operational",
+          "statusNote": null,
+          "availabilityType": "fixed",
+          "isOnDemand": false,
+          "notes": null,
+          "fields": {},
+          "suppressed": false
+        },
+        {
+          "resourceId": "ame-72e9e1a855cf",
+          "type": "equipment",
+          "name": "Smart TV",
+          "description": null,
+          "instructions": [
+            {
+              "name": "Apps",
+              "description": "Press the house button on the remote; Netflix, Prime Video and YouTube are installed."
+            }
+          ],
+          "location": "Living room",
+          "brand": "LG",
+          "model": "43UR78006LK",
+          "status": "operational",
+          "statusNote": null,
+          "availabilityType": "fixed",
+          "isOnDemand": false,
+          "notes": null,
+          "fields": {},
+          "suppressed": false
+        },
+        {
+          "resourceId": "ame-09b706f2036b",
+          "type": "equipment",
+          "name": "Travel cot",
+          "description": null,
+          "instructions": [
+            {
+              "name": "Set up",
+              "description": "Unfold, click the four sides up, then push the middle of the floor down."
+            }
+          ],
+          "location": "Bedroom wardrobe",
+          "brand": "Hauck",
+          "model": "Dream'n Play",
+          "status": "operational",
+          "statusNote": null,
+          "availabilityType": "fixed",
+          "isOnDemand": false,
+          "notes": null,
+          "fields": {},
+          "suppressed": false
+        },
+        {
+          "resourceId": "ame-3593c7f1ab69",
+          "type": "equipment",
+          "name": "High chair",
+          "description": null,
+          "instructions": [],
+          "location": "Kitchen",
+          "brand": "IKEA",
+          "model": "Antilop",
+          "status": "operational",
+          "statusNote": null,
+          "availabilityType": "fixed",
+          "isOnDemand": false,
+          "notes": null,
+          "fields": {},
+          "suppressed": false
+        },
+        {
+          "resourceId": "ame-7c0efe987fd9",
+          "type": "equipment",
+          "name": "Iron and ironing board",
+          "description": null,
+          "instructions": [],
+          "location": "Hallway cupboard",
+          "brand": "Philips",
+          "model": "DST3010",
+          "status": "operational",
+          "statusNote": null,
+          "availabilityType": "fixed",
+          "isOnDemand": false,
+          "notes": null,
+          "fields": {},
+          "suppressed": false
+        },
+        {
+          "resourceId": "ame-dff3b05f83e9",
+          "type": "equipment",
+          "name": "Hair dryer",
+          "description": null,
+          "instructions": [],
+          "location": "Bathroom cabinet",
+          "brand": null,
+          "model": null,
+          "status": "operational",
+          "statusNote": null,
+          "availabilityType": "fixed",
+          "isOnDemand": false,
+          "notes": null,
+          "fields": {},
+          "suppressed": false
+        },
+        {
+          "resourceId": "ame-f2c21fc79b5b",
+          "type": "amenity",
+          "name": "Drying rack",
+          "description": null,
+          "instructions": [],
+          "location": "Hallway cupboard",
+          "brand": null,
+          "model": null,
+          "status": "operational",
+          "statusNote": null,
+          "availabilityType": "consumable",
+          "isOnDemand": false,
+          "notes": null,
+          "fields": {},
+          "suppressed": false
+        }
+      ],
+      "links": [],
+      "houseRules": null,
+      "customFieldValues": {},
+      "createdAt": "2026-09-01T10:00:00+02:00",
+      "updatedAt": "2026-11-20T10:00:00+01:00"
+    },
+    {
+      "resourceId": "unt-1c0f31e48f8b",
+      "layer": "unit",
+      "pmsId": "7001.7102.7203.7358",
+      "idReference": "LST-7358",
+      "parent": "7001.7102.7203",
+      "sku": "DE_BER_902_KANALBLICK_DEMO_58",
+      "category": null,
+      "listingType": "entire_home",
+      "maxOccupancy": 4,
+      "bedrooms": 2,
+      "bathrooms": 1,
+      "balconies": 0,
+      "avgRating": null,
+      "minNights": 1,
+      "maxNights": 90,
+      "maxChildrenAllowed": 2,
+      "maxInfantsAllowed": 1,
+      "maxPetsAllowed": 0,
+      "profile": {
+        "name": "Kanalblick Canal View 42",
+        "headline": "Two bedrooms over the canal",
+        "description": "Two bedrooms with a view over the canal.",
+        "unitNumber": "58",
+        "unitType": "apartment",
+        "area": 68,
+        "floor": 4,
+        "viewType": "courtyard",
+        "locationInBuilding": "4th floor, door with the brass number",
+        "beds": [
+          {
+            "name": "Bed",
+            "type": "double",
+            "size": {
+              "width": 160,
+              "length": 200
+            }
+          },
+          {
+            "name": "Single bed",
+            "type": "single",
+            "size": {
+              "width": 90,
+              "length": 200
+            }
+          },
+          {
+            "name": "Single bed",
+            "type": "single",
+            "size": {
+              "width": 90,
+              "length": 200
+            }
+          }
+        ],
+        "rooms": [
+          {
+            "name": "Living room with kitchen",
+            "type": "living_room"
+          },
+          {
+            "name": "Bedroom",
+            "type": "bedroom"
+          },
+          {
+            "name": "Bedroom 2",
+            "type": "bedroom"
+          },
+          {
+            "name": "Bathroom",
+            "type": "bathroom"
+          }
+        ],
+        "facilities": {
+          "storage": null,
+          "trash": "Courtyard, bins by the gate",
+          "parking": null,
+          "laundry": "Washer-dryer in the bathroom."
+        },
+        "technical": {
+          "heating": "Radiators, central heating of the building",
+          "boiler": "Central hot water of the building",
+          "water": null,
+          "electrical": "Fuse box in the hallway"
+        },
+        "wifiDetails": {
+          "ssid": "Kanalblick-42",
+          "password": "Brücke-Licht-1157",
+          "routerLocation": "Router next to the TV",
+          "instructions": null
+        }
+      },
+      "nearby": [],
+      "pointOfContacts": [],
+      "otherDetails": null,
+      "operationalInfo": {
+        "notes": "Demo apartment kept free for new guests.",
+        "faqs": [],
+        "checkInHints": null,
+        "legacyIds": null
+      },
+      "accessInfo": {
+        "checkInSteps": [
+          {
+            "resourceId": "cis-3fe08a3a68f2",
+            "order": 3,
+            "name": "Apartment key",
+            "description": null,
+            "accessPoint": "apartment_door",
+            "accessMethods": [
+              {
+                "resourceId": "acm-cb5832bb5998",
+                "type": "key_box",
+                "instructions": "The key to apartment 58 is in its own key box in the entrance hall, marked 58; the key box code opens it. Put the key back when you leave."
+              }
+            ],
+            "lock": {
+              "type": "physical_key",
+              "classification": "primary",
+              "provider": null,
+              "externalId": null,
+              "smartLockResourceId": null,
+              "brand": null,
+              "subtype": null,
+              "solution": null,
+              "defaultCode": null,
+              "storageType": "keybox",
+              "storageBrand": "Masterlock 5401",
+              "isVisible": true,
+              "additionalInfo": null
+            },
+            "additionalInfo": null,
+            "images": [],
+            "videoUrl": null
+          }
+        ]
+      },
+      "equipmentAndAmenities": [
+        {
+          "resourceId": "ame-f0ccec8cff3c",
+          "type": "equipment",
+          "name": "Smoke detector",
+          "description": null,
+          "instructions": [],
+          "location": "Ceiling in the hallway",
+          "brand": null,
+          "model": null,
+          "status": "operational",
+          "statusNote": null,
+          "availabilityType": "fixed",
+          "isOnDemand": false,
+          "notes": null,
+          "fields": {},
+          "suppressed": false
+        },
+        {
+          "resourceId": "ame-53e80e5c09ce",
+          "type": "equipment",
+          "name": "Washer-dryer",
+          "description": null,
+          "instructions": [
+            {
+              "name": "Cotton",
+              "description": "40–60 °C, about 3 h with drying off."
+            },
+            {
+              "name": "Wool / Silk",
+              "description": "Wool and silk at 30 °C, 1000 rpm, about 55 min. Not with the dryer."
+            },
+            {
+              "name": "Wash and dry",
+              "description": "Turn Dry to Cupboard for up to 6 kg; it takes about 5 hours."
+            }
+          ],
+          "location": "Bathroom",
+          "brand": "AEG",
+          "model": "L7WBE68SI",
+          "status": "operational",
+          "statusNote": null,
+          "availabilityType": "fixed",
+          "isOnDemand": false,
+          "notes": null,
+          "fields": {},
+          "suppressed": false
+        },
+        {
+          "resourceId": "ame-490b2d397af9",
+          "type": "equipment",
+          "name": "Dishwasher",
+          "description": null,
+          "instructions": [
+            {
+              "name": "Eco 50",
+              "description": "The everyday programme, about 3 h 15, cheapest on water and power."
+            },
+            {
+              "name": "Quick 45'",
+              "description": "Lightly soiled dishes in 45 minutes."
+            },
+            {
+              "name": "Tabs",
+              "description": "Put one tab in the dispenser in the door; salt and rinse aid are filled."
+            }
+          ],
+          "location": "Kitchen",
+          "brand": "Siemens",
+          "model": "iQ300 SN63HX36TE",
+          "status": "operational",
+          "statusNote": null,
+          "availabilityType": "fixed",
+          "isOnDemand": false,
+          "notes": null,
+          "fields": {},
+          "suppressed": false
+        },
+        {
+          "resourceId": "ame-c0323ba29a1a",
+          "type": "equipment",
+          "name": "Induction hob",
+          "description": null,
+          "instructions": [
+            {
+              "name": "Switch on",
+              "description": "Touch the power symbol, then the ring and set 1–9 on the slider."
+            },
+            {
+              "name": "Child lock",
+              "description": "A key symbol means the child lock is on: hold the key symbol for 4 seconds."
+            },
+            {
+              "name": "Pans",
+              "description": "Only magnetic pans work; a flashing 'U' means no suitable pan."
+            }
+          ],
+          "location": "Kitchen",
+          "brand": "Bosch",
+          "model": "PIE631FB1E",
+          "status": "operational",
+          "statusNote": null,
+          "availabilityType": "fixed",
+          "isOnDemand": false,
+          "notes": null,
+          "fields": {},
+          "suppressed": false
+        },
+        {
+          "resourceId": "ame-0293d9a3f3d6",
+          "type": "equipment",
+          "name": "Oven",
+          "description": null,
+          "instructions": [
+            {
+              "name": "Clock",
+              "description": "If the display blinks 0:00, set the time first (touch the clock symbol), else it does not heat."
+            },
+            {
+              "name": "Hot air",
+              "description": "3D hot air for baking on one or two levels."
+            }
+          ],
+          "location": "Kitchen",
+          "brand": "Bosch",
+          "model": "HBA534BS0",
+          "status": "operational",
+          "statusNote": null,
+          "availabilityType": "fixed",
+          "isOnDemand": false,
+          "notes": null,
+          "fields": {},
+          "suppressed": false
+        },
+        {
+          "resourceId": "ame-d9f954d5b3b3",
+          "type": "equipment",
+          "name": "Nespresso machine",
+          "description": null,
+          "instructions": [
+            {
+              "name": "Make coffee",
+              "description": "Fill the water tank, lift the lever, put a capsule in, close and press the small or big cup button."
+            },
+            {
+              "name": "Descale",
+              "description": "Both buttons blink fast: it needs descaling; tell us."
+            }
+          ],
+          "location": "Kitchen",
+          "brand": "Krups",
+          "model": "Inissia XN1001",
+          "status": "operational",
+          "statusNote": null,
+          "availabilityType": "fixed",
+          "isOnDemand": false,
+          "notes": null,
+          "fields": {},
+          "suppressed": false
+        },
+        {
+          "resourceId": "ame-1a8f8147a676",
+          "type": "equipment",
+          "name": "Kettle",
+          "description": null,
+          "instructions": [],
+          "location": "Kitchen",
+          "brand": "WMF",
+          "model": "Lono",
+          "status": "operational",
+          "statusNote": null,
+          "availabilityType": "fixed",
+          "isOnDemand": false,
+          "notes": null,
+          "fields": {},
+          "suppressed": false
+        },
+        {
+          "resourceId": "ame-089bade2400f",
+          "type": "equipment",
+          "name": "Smart TV",
+          "description": null,
+          "instructions": [
+            {
+              "name": "Netflix and YouTube",
+              "description": "Press the home button on the remote and pick the app; sign in with your own account and sign out before you leave."
+            },
+            {
+              "name": "No picture",
+              "description": "Press Source and choose TV or HDMI 1."
+            }
+          ],
+          "location": "Living room",
+          "brand": "Samsung",
+          "model": "UE43CU7179U",
+          "status": "operational",
+          "statusNote": null,
+          "availabilityType": "fixed",
+          "isOnDemand": false,
+          "notes": null,
+          "fields": {},
+          "suppressed": false
+        },
+        {
+          "resourceId": "ame-7c0efe987fd9",
+          "type": "equipment",
+          "name": "Iron and ironing board",
+          "description": null,
+          "instructions": [],
+          "location": "Hallway cupboard",
+          "brand": "Philips",
+          "model": "DST3010",
+          "status": "operational",
+          "statusNote": null,
+          "availabilityType": "fixed",
+          "isOnDemand": false,
+          "notes": null,
+          "fields": {},
+          "suppressed": false
+        },
+        {
+          "resourceId": "ame-dff3b05f83e9",
+          "type": "equipment",
+          "name": "Hair dryer",
+          "description": null,
+          "instructions": [],
+          "location": "Bathroom cabinet",
+          "brand": null,
+          "model": null,
+          "status": "operational",
+          "statusNote": null,
+          "availabilityType": "fixed",
+          "isOnDemand": false,
+          "notes": null,
+          "fields": {},
+          "suppressed": false
+        }
+      ],
+      "links": [],
+      "houseRules": null,
+      "customFieldValues": {},
+      "createdAt": "2026-09-01T10:00:00+02:00",
+      "updatedAt": "2026-11-20T10:00:00+01:00"
+    }
+  ],
+  "devices": [
+    {
+      "resourceId": "sml-787d49b6a43c",
+      "provider": "vendor_b",
+      "externalId": "vb-DEMO-LST-7351",
+      "name": "DEMO LST 7351",
+      "type": "smart_lock",
+      "deviceKind": "lock",
+      "hasKeypad": true,
+      "status": "online",
+      "batteryLevel": 88,
+      "lockState": "locked",
+      "lastSeenAt": "2026-11-28T09:58:00+01:00"
+    },
+    {
+      "resourceId": "sml-001744ecb141",
+      "provider": "vendor_b",
+      "externalId": "vb-DEMO-LST-7353",
+      "name": "DEMO LST 7353",
+      "type": "smart_lock",
+      "deviceKind": "lock",
+      "hasKeypad": true,
+      "status": "online",
+      "batteryLevel": 88,
+      "lockState": "locked",
+      "lastSeenAt": "2026-11-28T09:58:00+01:00"
+    }
+  ],
+  "keyboxes": {
+    "unt-c0927ed3240d": "2047",
+    "unt-9213848503cd": "3185",
+    "unt-f4d102062d61": "4096",
+    "unt-1c0f31e48f8b": "5263"
+  },
+  "floorPlans": [
+    {
+      "id": "fpl-d3cf54abb621",
+      "unitId": "unt-581104291cb2",
+      "buildingId": null,
+      "name": "Apartment · floor 1",
+      "order": 0,
+      "by": "Lena Hartmann",
+      "shapes": {
+        "size": [
+          5.0,
+          5.0
+        ],
+        "walls": [
+          {
+            "id": "w_n",
+            "from": [
+              -0.12,
+              -0.12
+            ],
+            "to": [
+              5.12,
+              -0.12
+            ],
+            "thick": 0.24,
+            "outer": true
+          },
+          {
+            "id": "w_e",
+            "from": [
+              5.12,
+              -0.12
+            ],
+            "to": [
+              5.12,
+              5.12
+            ],
+            "thick": 0.24,
+            "outer": true
+          },
+          {
+            "id": "w_s",
+            "from": [
+              -0.12,
+              5.12
+            ],
+            "to": [
+              5.12,
+              5.12
+            ],
+            "thick": 0.24,
+            "outer": true
+          },
+          {
+            "id": "w_w",
+            "from": [
+              -0.12,
+              -0.12
+            ],
+            "to": [
+              -0.12,
+              5.12
+            ],
+            "thick": 0.24,
+            "outer": true
+          },
+          {
+            "id": "w_hall",
+            "from": [
+              -0.12,
+              3.7
+            ],
+            "to": [
+              5.12,
+              3.7
+            ],
+            "thick": 0.1
+          },
+          {
+            "id": "w_r1",
+            "from": [
+              2.5,
+              -0.12
+            ],
+            "to": [
+              2.5,
+              3.7
+            ],
+            "thick": 0.1
+          }
+        ],
+        "openings": [
+          {
+            "id": "d_in",
+            "type": "door",
+            "wall": "w_s",
+            "at": 0.4,
+            "len": 0.9,
+            "hinge": "end",
+            "opens": "left",
+            "entrance": true,
+            "name": "Front door"
+          },
+          {
+            "id": "d_r0",
+            "type": "door",
+            "wall": "w_hall",
+            "at": 0.85,
+            "len": 0.8,
+            "hinge": "start",
+            "opens": "left"
+          },
+          {
+            "id": "win_r0",
+            "type": "window",
+            "wall": "w_n",
+            "at": 0.65,
+            "len": 1.2
+          },
+          {
+            "id": "d_r1",
+            "type": "door",
+            "wall": "w_hall",
+            "at": 3.35,
+            "len": 0.8,
+            "hinge": "start",
+            "opens": "left"
+          }
+        ],
+        "rooms": [
+          {
+            "id": "r0",
+            "name": "Living and sleeping",
+            "label": [
+              1.25,
+              1.85
+            ]
+          },
+          {
+            "id": "r1",
+            "name": "Shower room",
+            "label": [
+              3.75,
+              1.85
+            ]
+          }
+        ],
+        "furniture": [
+          {
+            "id": "f_ctr0",
+            "type": "counter",
+            "name": "Kitchen counter",
+            "x": 0.2,
+            "y": 0.1,
+            "w": 1.8,
+            "h": 0.6,
+            "rot": 0
+          },
+          {
+            "id": "f_sofa0",
+            "type": "sofa",
+            "name": "Sofa",
+            "x": 0.2,
+            "y": 2.0,
+            "w": 1.8,
+            "h": 0.8,
+            "rot": 0
+          },
+          {
+            "id": "f_shower",
+            "type": "shower",
+            "name": "Shower",
+            "x": 2.7,
+            "y": 0.1,
+            "w": 0.9,
+            "h": 0.9,
+            "rot": 0
+          },
+          {
+            "id": "f_wc",
+            "type": "wc",
+            "name": "Toilet",
+            "x": 2.7,
+            "y": 1.3,
+            "w": 0.4,
+            "h": 0.6,
+            "rot": 0
+          },
+          {
+            "id": "f_basin",
+            "type": "basin",
+            "name": "Basin",
+            "x": 2.7,
+            "y": 2.2,
+            "w": 0.6,
+            "h": 0.4,
+            "rot": 0
+          },
+          {
+            "id": "f_shoe",
+            "type": "cabinet",
+            "name": "Shoe cabinet",
+            "x": 1.5,
+            "y": 4.5,
+            "w": 0.8,
+            "h": 0.35,
+            "rot": 0
+          }
+        ]
+      },
+      "markers": [
+        {
+          "id": "pmk-a14a6277d921",
+          "kind": "fuse_box",
+          "name": "Fuse box",
+          "x": 0.3,
+          "y": 4.7,
+          "anchor": null,
+          "note": "Next to the front door, white cover. Switches up = on.",
+          "applianceKind": null,
+          "visibility": "everyone",
+          "aliases": []
+        },
+        {
+          "id": "pmk-85325fbe6251",
+          "kind": "router",
+          "name": "Wi-Fi router",
+          "x": 1.9,
+          "y": 4.4,
+          "anchor": null,
+          "note": "On the shelf by the window. Unplug it for 10 seconds to restart it.",
+          "applianceKind": "router",
+          "visibility": "everyone",
+          "aliases": []
+        },
+        {
+          "id": "pmk-b26b5458d5a2",
+          "kind": "water_main",
+          "name": "Water main",
+          "x": 2.8,
+          "y": 2.8,
+          "anchor": null,
+          "note": "Under the basin, blue tap: turn clockwise to close.",
+          "applianceKind": null,
+          "visibility": "everyone",
+          "aliases": []
+        },
+        {
+          "id": "pmk-47da5a25c251",
+          "kind": "fire_extinguisher",
+          "name": "Fire extinguisher",
+          "x": 0.9,
+          "y": 4.7,
+          "anchor": null,
+          "note": "Next to the front door.",
+          "applianceKind": null,
+          "visibility": "everyone",
+          "aliases": []
+        }
+      ]
+    },
+    {
+      "id": "fpl-4e75380ebe02",
+      "unitId": "unt-b4439f4289e3",
+      "buildingId": null,
+      "name": "Apartment · floor 1",
+      "order": 0,
+      "by": "Lena Hartmann",
+      "shapes": {
+        "size": [
+          7.8,
+          5.0
+        ],
+        "walls": [
+          {
+            "id": "w_n",
+            "from": [
+              -0.12,
+              -0.12
+            ],
+            "to": [
+              7.92,
+              -0.12
+            ],
+            "thick": 0.24,
+            "outer": true
+          },
+          {
+            "id": "w_e",
+            "from": [
+              7.92,
+              -0.12
+            ],
+            "to": [
+              7.92,
+              5.12
+            ],
+            "thick": 0.24,
+            "outer": true
+          },
+          {
+            "id": "w_s",
+            "from": [
+              -0.12,
+              5.12
+            ],
+            "to": [
+              7.92,
+              5.12
+            ],
+            "thick": 0.24,
+            "outer": true
+          },
+          {
+            "id": "w_w",
+            "from": [
+              -0.12,
+              -0.12
+            ],
+            "to": [
+              -0.12,
+              5.12
+            ],
+            "thick": 0.24,
+            "outer": true
+          },
+          {
+            "id": "w_hall",
+            "from": [
+              -0.12,
+              3.7
+            ],
+            "to": [
+              7.92,
+              3.7
+            ],
+            "thick": 0.1
+          },
+          {
+            "id": "w_r1",
+            "from": [
+              2.6,
+              -0.12
+            ],
+            "to": [
+              2.6,
+              3.7
+            ],
+            "thick": 0.1
+          },
+          {
+            "id": "w_r2",
+            "from": [
+              5.2,
+              -0.12
+            ],
+            "to": [
+              5.2,
+              3.7
+            ],
+            "thick": 0.1
+          }
+        ],
+        "openings": [
+          {
+            "id": "d_in",
+            "type": "door",
+            "wall": "w_s",
+            "at": 0.4,
+            "len": 0.9,
+            "hinge": "end",
+            "opens": "left",
+            "entrance": true,
+            "name": "Front door"
+          },
+          {
+            "id": "d_r0",
+            "type": "door",
+            "wall": "w_hall",
+            "at": 0.9,
+            "len": 0.8,
+            "hinge": "start",
+            "opens": "left"
+          },
+          {
+            "id": "win_r0",
+            "type": "window",
+            "wall": "w_n",
+            "at": 0.7,
+            "len": 1.2
+          },
+          {
+            "id": "d_r1",
+            "type": "door",
+            "wall": "w_hall",
+            "at": 3.5,
+            "len": 0.8,
+            "hinge": "start",
+            "opens": "left"
+          },
+          {
+            "id": "win_r1",
+            "type": "window",
+            "wall": "w_n",
+            "at": 3.3,
+            "len": 1.2
+          },
+          {
+            "id": "d_r2",
+            "type": "door",
+            "wall": "w_hall",
+            "at": 6.1,
+            "len": 0.8,
+            "hinge": "start",
+            "opens": "left"
+          }
+        ],
+        "rooms": [
+          {
+            "id": "r0",
+            "name": "Living room with kitchen",
+            "label": [
+              1.3,
+              1.85
+            ]
+          },
+          {
+            "id": "r1",
+            "name": "Bedroom",
+            "label": [
+              3.9,
+              1.85
+            ]
+          },
+          {
+            "id": "r2",
+            "name": "Bathroom",
+            "label": [
+              6.5,
+              1.85
+            ]
+          }
+        ],
+        "furniture": [
+          {
+            "id": "f_ctr0",
+            "type": "counter",
+            "name": "Kitchen counter",
+            "x": 0.2,
+            "y": 0.1,
+            "w": 1.8,
+            "h": 0.6,
+            "rot": 0
+          },
+          {
+            "id": "f_sofa0",
+            "type": "sofa",
+            "name": "Sofa",
+            "x": 0.2,
+            "y": 2.0,
+            "w": 1.8,
+            "h": 0.8,
+            "rot": 0
+          },
+          {
+            "id": "f_bed1",
+            "type": "bed2",
+            "name": "Bed",
+            "x": 2.8,
+            "y": 0.4,
+            "w": 1.6,
+            "h": 2.0,
+            "rot": 0
+          },
+          {
+            "id": "f_shower",
+            "type": "shower",
+            "name": "Shower",
+            "x": 5.4,
+            "y": 0.1,
+            "w": 0.9,
+            "h": 0.9,
+            "rot": 0
+          },
+          {
+            "id": "f_wc",
+            "type": "wc",
+            "name": "Toilet",
+            "x": 5.4,
+            "y": 1.3,
+            "w": 0.4,
+            "h": 0.6,
+            "rot": 0
+          },
+          {
+            "id": "f_basin",
+            "type": "basin",
+            "name": "Basin",
+            "x": 5.4,
+            "y": 2.2,
+            "w": 0.6,
+            "h": 0.4,
+            "rot": 0
+          },
+          {
+            "id": "f_shoe",
+            "type": "cabinet",
+            "name": "Shoe cabinet",
+            "x": 1.5,
+            "y": 4.5,
+            "w": 0.8,
+            "h": 0.35,
+            "rot": 0
+          }
+        ]
+      },
+      "markers": [
+        {
+          "id": "pmk-5fd632ebe784",
+          "kind": "fuse_box",
+          "name": "Fuse box",
+          "x": 0.3,
+          "y": 4.7,
+          "anchor": null,
+          "note": "Next to the front door, white cover. Switches up = on.",
+          "applianceKind": null,
+          "visibility": "everyone",
+          "aliases": []
+        },
+        {
+          "id": "pmk-b7968f2f50e3",
+          "kind": "router",
+          "name": "Wi-Fi router",
+          "x": 1.9,
+          "y": 4.4,
+          "anchor": null,
+          "note": "Router in the hallway cupboard. Unplug it for 10 seconds to restart it.",
+          "applianceKind": "router",
+          "visibility": "everyone",
+          "aliases": []
+        },
+        {
+          "id": "pmk-66ddf1fe058d",
+          "kind": "water_main",
+          "name": "Water main",
+          "x": 5.5,
+          "y": 2.8,
+          "anchor": null,
+          "note": "Under the basin, blue tap: turn clockwise to close.",
+          "applianceKind": null,
+          "visibility": "everyone",
+          "aliases": []
+        },
+        {
+          "id": "pmk-86886ba33e2b",
+          "kind": "fire_extinguisher",
+          "name": "Fire extinguisher",
+          "x": 0.9,
+          "y": 4.7,
+          "anchor": null,
+          "note": "Next to the front door.",
+          "applianceKind": null,
+          "visibility": "everyone",
+          "aliases": []
+        },
+        {
+          "id": "pmk-72bc5568d92e",
+          "kind": "washing_machine",
+          "name": "Washing machine",
+          "x": 6.0,
+          "y": 0.5,
+          "anchor": null,
+          "note": "Bathroom.",
+          "applianceKind": "washing_machine",
+          "visibility": "everyone",
+          "aliases": [
+            "washer"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "fpl-4874b6d3acef",
+      "unitId": "unt-7058642368ab",
+      "buildingId": null,
+      "name": "Apartment · floor 0",
+      "order": 0,
+      "by": "Lena Hartmann",
+      "shapes": {
+        "size": [
+          12.2,
+          5.0
+        ],
+        "walls": [
+          {
+            "id": "w_n",
+            "from": [
+              -0.12,
+              -0.12
+            ],
+            "to": [
+              12.319999999999999,
+              -0.12
+            ],
+            "thick": 0.24,
+            "outer": true
+          },
+          {
+            "id": "w_e",
+            "from": [
+              12.319999999999999,
+              -0.12
+            ],
+            "to": [
+              12.319999999999999,
+              5.12
+            ],
+            "thick": 0.24,
+            "outer": true
+          },
+          {
+            "id": "w_s",
+            "from": [
+              -0.12,
+              5.12
+            ],
+            "to": [
+              12.319999999999999,
+              5.12
+            ],
+            "thick": 0.24,
+            "outer": true
+          },
+          {
+            "id": "w_w",
+            "from": [
+              -0.12,
+              -0.12
+            ],
+            "to": [
+              -0.12,
+              5.12
+            ],
+            "thick": 0.24,
+            "outer": true
+          },
+          {
+            "id": "w_hall",
+            "from": [
+              -0.12,
+              3.7
+            ],
+            "to": [
+              12.319999999999999,
+              3.7
+            ],
+            "thick": 0.1
+          },
+          {
+            "id": "w_r1",
+            "from": [
+              2.44,
+              -0.12
+            ],
+            "to": [
+              2.44,
+              3.7
+            ],
+            "thick": 0.1
+          },
+          {
+            "id": "w_r2",
+            "from": [
+              4.88,
+              -0.12
+            ],
+            "to": [
+              4.88,
+              3.7
+            ],
+            "thick": 0.1
+          },
+          {
+            "id": "w_r3",
+            "from": [
+              7.32,
+              -0.12
+            ],
+            "to": [
+              7.32,
+              3.7
+            ],
+            "thick": 0.1
+          },
+          {
+            "id": "w_r4",
+            "from": [
+              9.76,
+              -0.12
+            ],
+            "to": [
+              9.76,
+              3.7
+            ],
+            "thick": 0.1
+          }
+        ],
+        "openings": [
+          {
+            "id": "d_in",
+            "type": "door",
+            "wall": "w_s",
+            "at": 0.4,
+            "len": 0.9,
+            "hinge": "end",
+            "opens": "left",
+            "entrance": true,
+            "name": "Front door"
+          },
+          {
+            "id": "d_r0",
+            "type": "door",
+            "wall": "w_hall",
+            "at": 0.82,
+            "len": 0.8,
+            "hinge": "start",
+            "opens": "left"
+          },
+          {
+            "id": "win_r0",
+            "type": "window",
+            "wall": "w_n",
+            "at": 0.62,
+            "len": 1.2
+          },
+          {
+            "id": "d_r1",
+            "type": "door",
+            "wall": "w_hall",
+            "at": 3.26,
+            "len": 0.8,
+            "hinge": "start",
+            "opens": "left"
+          },
+          {
+            "id": "win_r1",
+            "type": "window",
+            "wall": "w_n",
+            "at": 3.06,
+            "len": 1.2
+          },
+          {
+            "id": "d_r2",
+            "type": "door",
+            "wall": "w_hall",
+            "at": 5.7,
+            "len": 0.8,
+            "hinge": "start",
+            "opens": "left"
+          },
+          {
+            "id": "win_r2",
+            "type": "window",
+            "wall": "w_n",
+            "at": 5.5,
+            "len": 1.2
+          },
+          {
+            "id": "d_r3",
+            "type": "door",
+            "wall": "w_hall",
+            "at": 8.14,
+            "len": 0.8,
+            "hinge": "start",
+            "opens": "left"
+          },
+          {
+            "id": "win_r3",
+            "type": "window",
+            "wall": "w_n",
+            "at": 7.94,
+            "len": 1.2
+          },
+          {
+            "id": "d_r4",
+            "type": "door",
+            "wall": "w_hall",
+            "at": 10.58,
+            "len": 0.8,
+            "hinge": "start",
+            "opens": "left"
+          }
+        ],
+        "rooms": [
+          {
+            "id": "r0",
+            "name": "Living room",
+            "label": [
+              1.22,
+              1.85
+            ]
+          },
+          {
+            "id": "r1",
+            "name": "Kitchen",
+            "label": [
+              3.66,
+              1.85
+            ]
+          },
+          {
+            "id": "r2",
+            "name": "Bedroom",
+            "label": [
+              6.1,
+              1.85
+            ]
+          },
+          {
+            "id": "r3",
+            "name": "Kids' room",
+            "label": [
+              8.54,
+              1.85
+            ]
+          },
+          {
+            "id": "r4",
+            "name": "Bathroom",
+            "label": [
+              10.98,
+              1.85
+            ]
+          }
+        ],
+        "furniture": [
+          {
+            "id": "f_ctr0",
+            "type": "counter",
+            "name": "Kitchen counter",
+            "x": 0.2,
+            "y": 0.1,
+            "w": 1.8,
+            "h": 0.6,
+            "rot": 0
+          },
+          {
+            "id": "f_sofa0",
+            "type": "sofa",
+            "name": "Sofa",
+            "x": 0.2,
+            "y": 2.0,
+            "w": 1.8,
+            "h": 0.8,
+            "rot": 0
+          },
+          {
+            "id": "f_ctr1",
+            "type": "counter",
+            "name": "Kitchen counter",
+            "x": 2.64,
+            "y": 0.1,
+            "w": 1.8,
+            "h": 0.6,
+            "rot": 0
+          },
+          {
+            "id": "f_sofa1",
+            "type": "sofa",
+            "name": "Sofa",
+            "x": 2.64,
+            "y": 2.0,
+            "w": 1.8,
+            "h": 0.8,
+            "rot": 0
+          },
+          {
+            "id": "f_bed2",
+            "type": "bed2",
+            "name": "Bed",
+            "x": 5.08,
+            "y": 0.4,
+            "w": 1.6,
+            "h": 2.0,
+            "rot": 0
+          },
+          {
+            "id": "f_bed3",
+            "type": "bed2",
+            "name": "Bed",
+            "x": 7.52,
+            "y": 0.4,
+            "w": 1.6,
+            "h": 2.0,
+            "rot": 0
+          },
+          {
+            "id": "f_shower",
+            "type": "shower",
+            "name": "Shower",
+            "x": 9.96,
+            "y": 0.1,
+            "w": 0.9,
+            "h": 0.9,
+            "rot": 0
+          },
+          {
+            "id": "f_wc",
+            "type": "wc",
+            "name": "Toilet",
+            "x": 9.96,
+            "y": 1.3,
+            "w": 0.4,
+            "h": 0.6,
+            "rot": 0
+          },
+          {
+            "id": "f_basin",
+            "type": "basin",
+            "name": "Basin",
+            "x": 9.96,
+            "y": 2.2,
+            "w": 0.6,
+            "h": 0.4,
+            "rot": 0
+          },
+          {
+            "id": "f_shoe",
+            "type": "cabinet",
+            "name": "Shoe cabinet",
+            "x": 1.5,
+            "y": 4.5,
+            "w": 0.8,
+            "h": 0.35,
+            "rot": 0
+          }
+        ]
+      },
+      "markers": [
+        {
+          "id": "pmk-b081ee50f2b4",
+          "kind": "fuse_box",
+          "name": "Fuse box",
+          "x": 0.3,
+          "y": 4.7,
+          "anchor": null,
+          "note": "Next to the front door, white cover. Switches up = on.",
+          "applianceKind": null,
+          "visibility": "everyone",
+          "aliases": []
+        },
+        {
+          "id": "pmk-f82353a0e4e8",
+          "kind": "router",
+          "name": "Wi-Fi router",
+          "x": 1.9,
+          "y": 4.4,
+          "anchor": null,
+          "note": "On the sideboard in the living room. Unplug it for 10 seconds to restart it.",
+          "applianceKind": "router",
+          "visibility": "everyone",
+          "aliases": []
+        },
+        {
+          "id": "pmk-ca208d44f8fe",
+          "kind": "water_main",
+          "name": "Water main",
+          "x": 10.06,
+          "y": 2.8,
+          "anchor": null,
+          "note": "Under the basin, blue tap: turn clockwise to close.",
+          "applianceKind": null,
+          "visibility": "everyone",
+          "aliases": []
+        },
+        {
+          "id": "pmk-87c1e5fb87c5",
+          "kind": "fire_extinguisher",
+          "name": "Fire extinguisher",
+          "x": 0.9,
+          "y": 4.7,
+          "anchor": null,
+          "note": "Next to the front door.",
+          "applianceKind": null,
+          "visibility": "everyone",
+          "aliases": []
+        },
+        {
+          "id": "pmk-f95954511aac",
+          "kind": "washing_machine",
+          "name": "Washing machine",
+          "x": 1.0,
+          "y": 0.5,
+          "anchor": null,
+          "note": "Kitchen, under the counter.",
+          "applianceKind": "washing_machine",
+          "visibility": "everyone",
+          "aliases": [
+            "washer"
+          ]
+        },
+        {
+          "id": "pmk-aa358da2372b",
+          "kind": "boiler",
+          "name": "Gas boiler",
+          "x": 10.66,
+          "y": 1.6,
+          "anchor": null,
+          "note": "On the bathroom wall. Reset: hold the reset button for 3 seconds.",
+          "applianceKind": "boiler",
+          "visibility": "everyone",
+          "aliases": [
+            "heater"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "fpl-01cce5e36814",
+      "unitId": "unt-ecc92db28fab",
+      "buildingId": null,
+      "name": "Apartment · floor 4",
+      "order": 0,
+      "by": "Lena Hartmann",
+      "shapes": {
+        "size": [
+          8.7,
+          5.0
+        ],
+        "walls": [
+          {
+            "id": "w_n",
+            "from": [
+              -0.12,
+              -0.12
+            ],
+            "to": [
+              8.819999999999999,
+              -0.12
+            ],
+            "thick": 0.24,
+            "outer": true
+          },
+          {
+            "id": "w_e",
+            "from": [
+              8.819999999999999,
+              -0.12
+            ],
+            "to": [
+              8.819999999999999,
+              5.12
+            ],
+            "thick": 0.24,
+            "outer": true
+          },
+          {
+            "id": "w_s",
+            "from": [
+              -0.12,
+              5.12
+            ],
+            "to": [
+              8.819999999999999,
+              5.12
+            ],
+            "thick": 0.24,
+            "outer": true
+          },
+          {
+            "id": "w_w",
+            "from": [
+              -0.12,
+              -0.12
+            ],
+            "to": [
+              -0.12,
+              5.12
+            ],
+            "thick": 0.24,
+            "outer": true
+          },
+          {
+            "id": "w_hall",
+            "from": [
+              -0.12,
+              3.7
+            ],
+            "to": [
+              8.819999999999999,
+              3.7
+            ],
+            "thick": 0.1
+          },
+          {
+            "id": "w_r1",
+            "from": [
+              2.9,
+              -0.12
+            ],
+            "to": [
+              2.9,
+              3.7
+            ],
+            "thick": 0.1
+          },
+          {
+            "id": "w_r2",
+            "from": [
+              5.8,
+              -0.12
+            ],
+            "to": [
+              5.8,
+              3.7
+            ],
+            "thick": 0.1
+          }
+        ],
+        "openings": [
+          {
+            "id": "d_in",
+            "type": "door",
+            "wall": "w_s",
+            "at": 0.4,
+            "len": 0.9,
+            "hinge": "end",
+            "opens": "left",
+            "entrance": true,
+            "name": "Front door"
+          },
+          {
+            "id": "d_r0",
+            "type": "door",
+            "wall": "w_hall",
+            "at": 1.05,
+            "len": 0.8,
+            "hinge": "start",
+            "opens": "left"
+          },
+          {
+            "id": "win_r0",
+            "type": "window",
+            "wall": "w_n",
+            "at": 0.85,
+            "len": 1.2
+          },
+          {
+            "id": "d_r1",
+            "type": "door",
+            "wall": "w_hall",
+            "at": 3.95,
+            "len": 0.8,
+            "hinge": "start",
+            "opens": "left"
+          },
+          {
+            "id": "win_r1",
+            "type": "window",
+            "wall": "w_n",
+            "at": 3.75,
+            "len": 1.2
+          },
+          {
+            "id": "d_r2",
+            "type": "door",
+            "wall": "w_hall",
+            "at": 6.85,
+            "len": 0.8,
+            "hinge": "start",
+            "opens": "left"
+          }
+        ],
+        "rooms": [
+          {
+            "id": "r0",
+            "name": "Living room with kitchen",
+            "label": [
+              1.45,
+              1.85
+            ]
+          },
+          {
+            "id": "r1",
+            "name": "Bedroom",
+            "label": [
+              4.35,
+              1.85
+            ]
+          },
+          {
+            "id": "r2",
+            "name": "Bathroom",
+            "label": [
+              7.25,
+              1.85
+            ]
+          }
+        ],
+        "furniture": [
+          {
+            "id": "f_ctr0",
+            "type": "counter",
+            "name": "Kitchen counter",
+            "x": 0.2,
+            "y": 0.1,
+            "w": 1.8,
+            "h": 0.6,
+            "rot": 0
+          },
+          {
+            "id": "f_sofa0",
+            "type": "sofa",
+            "name": "Sofa",
+            "x": 0.2,
+            "y": 2.0,
+            "w": 1.8,
+            "h": 0.8,
+            "rot": 0
+          },
+          {
+            "id": "f_bed1",
+            "type": "bed2",
+            "name": "Bed",
+            "x": 3.1,
+            "y": 0.4,
+            "w": 1.6,
+            "h": 2.0,
+            "rot": 0
+          },
+          {
+            "id": "f_shower",
+            "type": "shower",
+            "name": "Shower",
+            "x": 6.0,
+            "y": 0.1,
+            "w": 0.9,
+            "h": 0.9,
+            "rot": 0
+          },
+          {
+            "id": "f_wc",
+            "type": "wc",
+            "name": "Toilet",
+            "x": 6.0,
+            "y": 1.3,
+            "w": 0.4,
+            "h": 0.6,
+            "rot": 0
+          },
+          {
+            "id": "f_basin",
+            "type": "basin",
+            "name": "Basin",
+            "x": 6.0,
+            "y": 2.2,
+            "w": 0.6,
+            "h": 0.4,
+            "rot": 0
+          },
+          {
+            "id": "f_shoe",
+            "type": "cabinet",
+            "name": "Shoe cabinet",
+            "x": 1.5,
+            "y": 4.5,
+            "w": 0.8,
+            "h": 0.35,
+            "rot": 0
+          }
+        ]
+      },
+      "markers": [
+        {
+          "id": "pmk-b1800e47ce8c",
+          "kind": "fuse_box",
+          "name": "Fuse box",
+          "x": 0.3,
+          "y": 4.7,
+          "anchor": null,
+          "note": "Next to the front door, white cover. Switches up = on.",
+          "applianceKind": null,
+          "visibility": "everyone",
+          "aliases": []
+        },
+        {
+          "id": "pmk-e319cce7e8ca",
+          "kind": "router",
+          "name": "Wi-Fi router",
+          "x": 1.9,
+          "y": 4.4,
+          "anchor": null,
+          "note": "Under the TV. Unplug it for 10 seconds to restart it.",
+          "applianceKind": "router",
+          "visibility": "everyone",
+          "aliases": []
+        },
+        {
+          "id": "pmk-a7f565d85644",
+          "kind": "water_main",
+          "name": "Water main",
+          "x": 6.1,
+          "y": 2.8,
+          "anchor": null,
+          "note": "Under the basin, blue tap: turn clockwise to close.",
+          "applianceKind": null,
+          "visibility": "everyone",
+          "aliases": []
+        },
+        {
+          "id": "pmk-f6c1397a0955",
+          "kind": "fire_extinguisher",
+          "name": "Fire extinguisher",
+          "x": 0.9,
+          "y": 4.7,
+          "anchor": null,
+          "note": "Next to the front door.",
+          "applianceKind": null,
+          "visibility": "everyone",
+          "aliases": []
+        },
+        {
+          "id": "pmk-0d5d7468514f",
+          "kind": "washing_machine",
+          "name": "Washing machine",
+          "x": 6.6,
+          "y": 0.5,
+          "anchor": null,
+          "note": "Bathroom.",
+          "applianceKind": "washing_machine",
+          "visibility": "everyone",
+          "aliases": [
+            "washer"
+          ]
+        },
+        {
+          "id": "pmk-fbb0ed8d5f73",
+          "kind": "boiler",
+          "name": "Gas boiler",
+          "x": 6.7,
+          "y": 1.6,
+          "anchor": null,
+          "note": "On the bathroom wall. Reset: hold the reset button for 3 seconds.",
+          "applianceKind": "boiler",
+          "visibility": "everyone",
+          "aliases": [
+            "heater"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "fpl-ba37468348b5",
+      "unitId": "unt-c0927ed3240d",
+      "buildingId": null,
+      "name": "Apartment · floor 1",
+      "order": 0,
+      "by": "Lena Hartmann",
+      "shapes": {
+        "size": [
+          5.0,
+          5.0
+        ],
+        "walls": [
+          {
+            "id": "w_n",
+            "from": [
+              -0.12,
+              -0.12
+            ],
+            "to": [
+              5.12,
+              -0.12
+            ],
+            "thick": 0.24,
+            "outer": true
+          },
+          {
+            "id": "w_e",
+            "from": [
+              5.12,
+              -0.12
+            ],
+            "to": [
+              5.12,
+              5.12
+            ],
+            "thick": 0.24,
+            "outer": true
+          },
+          {
+            "id": "w_s",
+            "from": [
+              -0.12,
+              5.12
+            ],
+            "to": [
+              5.12,
+              5.12
+            ],
+            "thick": 0.24,
+            "outer": true
+          },
+          {
+            "id": "w_w",
+            "from": [
+              -0.12,
+              -0.12
+            ],
+            "to": [
+              -0.12,
+              5.12
+            ],
+            "thick": 0.24,
+            "outer": true
+          },
+          {
+            "id": "w_hall",
+            "from": [
+              -0.12,
+              3.7
+            ],
+            "to": [
+              5.12,
+              3.7
+            ],
+            "thick": 0.1
+          },
+          {
+            "id": "w_r1",
+            "from": [
+              2.5,
+              -0.12
+            ],
+            "to": [
+              2.5,
+              3.7
+            ],
+            "thick": 0.1
+          }
+        ],
+        "openings": [
+          {
+            "id": "d_in",
+            "type": "door",
+            "wall": "w_s",
+            "at": 0.4,
+            "len": 0.9,
+            "hinge": "end",
+            "opens": "left",
+            "entrance": true,
+            "name": "Front door"
+          },
+          {
+            "id": "d_r0",
+            "type": "door",
+            "wall": "w_hall",
+            "at": 0.85,
+            "len": 0.8,
+            "hinge": "start",
+            "opens": "left"
+          },
+          {
+            "id": "win_r0",
+            "type": "window",
+            "wall": "w_n",
+            "at": 0.65,
+            "len": 1.2
+          },
+          {
+            "id": "d_r1",
+            "type": "door",
+            "wall": "w_hall",
+            "at": 3.35,
+            "len": 0.8,
+            "hinge": "start",
+            "opens": "left"
+          }
+        ],
+        "rooms": [
+          {
+            "id": "r0",
+            "name": "Living and sleeping",
+            "label": [
+              1.25,
+              1.85
+            ]
+          },
+          {
+            "id": "r1",
+            "name": "Shower room",
+            "label": [
+              3.75,
+              1.85
+            ]
+          }
+        ],
+        "furniture": [
+          {
+            "id": "f_ctr0",
+            "type": "counter",
+            "name": "Kitchen counter",
+            "x": 0.2,
+            "y": 0.1,
+            "w": 1.8,
+            "h": 0.6,
+            "rot": 0
+          },
+          {
+            "id": "f_sofa0",
+            "type": "sofa",
+            "name": "Sofa",
+            "x": 0.2,
+            "y": 2.0,
+            "w": 1.8,
+            "h": 0.8,
+            "rot": 0
+          },
+          {
+            "id": "f_shower",
+            "type": "shower",
+            "name": "Shower",
+            "x": 2.7,
+            "y": 0.1,
+            "w": 0.9,
+            "h": 0.9,
+            "rot": 0
+          },
+          {
+            "id": "f_wc",
+            "type": "wc",
+            "name": "Toilet",
+            "x": 2.7,
+            "y": 1.3,
+            "w": 0.4,
+            "h": 0.6,
+            "rot": 0
+          },
+          {
+            "id": "f_basin",
+            "type": "basin",
+            "name": "Basin",
+            "x": 2.7,
+            "y": 2.2,
+            "w": 0.6,
+            "h": 0.4,
+            "rot": 0
+          },
+          {
+            "id": "f_shoe",
+            "type": "cabinet",
+            "name": "Shoe cabinet",
+            "x": 1.5,
+            "y": 4.5,
+            "w": 0.8,
+            "h": 0.35,
+            "rot": 0
+          }
+        ]
+      },
+      "markers": [
+        {
+          "id": "pmk-6d85a2052926",
+          "kind": "fuse_box",
+          "name": "Fuse box",
+          "x": 0.3,
+          "y": 4.7,
+          "anchor": null,
+          "note": "Next to the front door, white cover. Switches up = on.",
+          "applianceKind": null,
+          "visibility": "everyone",
+          "aliases": []
+        },
+        {
+          "id": "pmk-0987e2879477",
+          "kind": "router",
+          "name": "Wi-Fi router",
+          "x": 1.9,
+          "y": 4.4,
+          "anchor": null,
+          "note": "On the wall above the desk. Unplug it for 10 seconds to restart it.",
+          "applianceKind": "router",
+          "visibility": "everyone",
+          "aliases": []
+        },
+        {
+          "id": "pmk-6c7197228eaf",
+          "kind": "water_main",
+          "name": "Water main",
+          "x": 2.8,
+          "y": 2.8,
+          "anchor": null,
+          "note": "Under the basin, blue tap: turn clockwise to close.",
+          "applianceKind": null,
+          "visibility": "everyone",
+          "aliases": []
+        },
+        {
+          "id": "pmk-a430195e76e2",
+          "kind": "fire_extinguisher",
+          "name": "Fire extinguisher",
+          "x": 0.9,
+          "y": 4.7,
+          "anchor": null,
+          "note": "Next to the front door.",
+          "applianceKind": null,
+          "visibility": "everyone",
+          "aliases": []
+        }
+      ]
+    },
+    {
+      "id": "fpl-7cc9d541fbce",
+      "unitId": "unt-9213848503cd",
+      "buildingId": null,
+      "name": "Apartment · floor 2",
+      "order": 0,
+      "by": "Lena Hartmann",
+      "shapes": {
+        "size": [
+          8.2,
+          5.0
+        ],
+        "walls": [
+          {
+            "id": "w_n",
+            "from": [
+              -0.12,
+              -0.12
+            ],
+            "to": [
+              8.319999999999999,
+              -0.12
+            ],
+            "thick": 0.24,
+            "outer": true
+          },
+          {
+            "id": "w_e",
+            "from": [
+              8.319999999999999,
+              -0.12
+            ],
+            "to": [
+              8.319999999999999,
+              5.12
+            ],
+            "thick": 0.24,
+            "outer": true
+          },
+          {
+            "id": "w_s",
+            "from": [
+              -0.12,
+              5.12
+            ],
+            "to": [
+              8.319999999999999,
+              5.12
+            ],
+            "thick": 0.24,
+            "outer": true
+          },
+          {
+            "id": "w_w",
+            "from": [
+              -0.12,
+              -0.12
+            ],
+            "to": [
+              -0.12,
+              5.12
+            ],
+            "thick": 0.24,
+            "outer": true
+          },
+          {
+            "id": "w_hall",
+            "from": [
+              -0.12,
+              3.7
+            ],
+            "to": [
+              8.319999999999999,
+              3.7
+            ],
+            "thick": 0.1
+          },
+          {
+            "id": "w_r1",
+            "from": [
+              2.73,
+              -0.12
+            ],
+            "to": [
+              2.73,
+              3.7
+            ],
+            "thick": 0.1
+          },
+          {
+            "id": "w_r2",
+            "from": [
+              5.47,
+              -0.12
+            ],
+            "to": [
+              5.47,
+              3.7
+            ],
+            "thick": 0.1
+          }
+        ],
+        "openings": [
+          {
+            "id": "d_in",
+            "type": "door",
+            "wall": "w_s",
+            "at": 0.4,
+            "len": 0.9,
+            "hinge": "end",
+            "opens": "left",
+            "entrance": true,
+            "name": "Front door"
+          },
+          {
+            "id": "d_r0",
+            "type": "door",
+            "wall": "w_hall",
+            "at": 0.97,
+            "len": 0.8,
+            "hinge": "start",
+            "opens": "left"
+          },
+          {
+            "id": "win_r0",
+            "type": "window",
+            "wall": "w_n",
+            "at": 0.77,
+            "len": 1.2
+          },
+          {
+            "id": "d_r1",
+            "type": "door",
+            "wall": "w_hall",
+            "at": 3.7,
+            "len": 0.8,
+            "hinge": "start",
+            "opens": "left"
+          },
+          {
+            "id": "win_r1",
+            "type": "window",
+            "wall": "w_n",
+            "at": 3.5,
+            "len": 1.2
+          },
+          {
+            "id": "d_r2",
+            "type": "door",
+            "wall": "w_hall",
+            "at": 6.43,
+            "len": 0.8,
+            "hinge": "start",
+            "opens": "left"
+          }
+        ],
+        "rooms": [
+          {
+            "id": "r0",
+            "name": "Living room with kitchen",
+            "label": [
+              1.37,
+              1.85
+            ]
+          },
+          {
+            "id": "r1",
+            "name": "Bedroom",
+            "label": [
+              4.1,
+              1.85
+            ]
+          },
+          {
+            "id": "r2",
+            "name": "Bathroom",
+            "label": [
+              6.83,
+              1.85
+            ]
+          }
+        ],
+        "furniture": [
+          {
+            "id": "f_ctr0",
+            "type": "counter",
+            "name": "Kitchen counter",
+            "x": 0.2,
+            "y": 0.1,
+            "w": 1.8,
+            "h": 0.6,
+            "rot": 0
+          },
+          {
+            "id": "f_sofa0",
+            "type": "sofa",
+            "name": "Sofa",
+            "x": 0.2,
+            "y": 2.0,
+            "w": 1.8,
+            "h": 0.8,
+            "rot": 0
+          },
+          {
+            "id": "f_bed1",
+            "type": "bed2",
+            "name": "Bed",
+            "x": 2.93,
+            "y": 0.4,
+            "w": 1.6,
+            "h": 2.0,
+            "rot": 0
+          },
+          {
+            "id": "f_shower",
+            "type": "shower",
+            "name": "Shower",
+            "x": 5.67,
+            "y": 0.1,
+            "w": 0.9,
+            "h": 0.9,
+            "rot": 0
+          },
+          {
+            "id": "f_wc",
+            "type": "wc",
+            "name": "Toilet",
+            "x": 5.67,
+            "y": 1.3,
+            "w": 0.4,
+            "h": 0.6,
+            "rot": 0
+          },
+          {
+            "id": "f_basin",
+            "type": "basin",
+            "name": "Basin",
+            "x": 5.67,
+            "y": 2.2,
+            "w": 0.6,
+            "h": 0.4,
+            "rot": 0
+          },
+          {
+            "id": "f_shoe",
+            "type": "cabinet",
+            "name": "Shoe cabinet",
+            "x": 1.5,
+            "y": 4.5,
+            "w": 0.8,
+            "h": 0.35,
+            "rot": 0
+          }
+        ]
+      },
+      "markers": [
+        {
+          "id": "pmk-96bb2ada5c3b",
+          "kind": "fuse_box",
+          "name": "Fuse box",
+          "x": 0.3,
+          "y": 4.7,
+          "anchor": null,
+          "note": "Next to the front door, white cover. Switches up = on.",
+          "applianceKind": null,
+          "visibility": "everyone",
+          "aliases": []
+        },
+        {
+          "id": "pmk-597d8c72b473",
+          "kind": "router",
+          "name": "Wi-Fi router",
+          "x": 1.9,
+          "y": 4.4,
+          "anchor": null,
+          "note": "Router on the bookshelf. Unplug it for 10 seconds to restart it.",
+          "applianceKind": "router",
+          "visibility": "everyone",
+          "aliases": []
+        },
+        {
+          "id": "pmk-2e8ed0b72c72",
+          "kind": "water_main",
+          "name": "Water main",
+          "x": 5.77,
+          "y": 2.8,
+          "anchor": null,
+          "note": "Under the basin, blue tap: turn clockwise to close.",
+          "applianceKind": null,
+          "visibility": "everyone",
+          "aliases": []
+        },
+        {
+          "id": "pmk-e4e126bc6639",
+          "kind": "fire_extinguisher",
+          "name": "Fire extinguisher",
+          "x": 0.9,
+          "y": 4.7,
+          "anchor": null,
+          "note": "Next to the front door.",
+          "applianceKind": null,
+          "visibility": "everyone",
+          "aliases": []
+        },
+        {
+          "id": "pmk-42bc043256cd",
+          "kind": "washing_machine",
+          "name": "Washing machine",
+          "x": 6.27,
+          "y": 0.5,
+          "anchor": null,
+          "note": "Bathroom.",
+          "applianceKind": "washing_machine",
+          "visibility": "everyone",
+          "aliases": [
+            "washer"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "fpl-837842cf6b98",
+      "unitId": "unt-f4d102062d61",
+      "buildingId": null,
+      "name": "Apartment · floor 3",
+      "order": 0,
+      "by": "Lena Hartmann",
+      "shapes": {
+        "size": [
+          16.0,
+          5.0
+        ],
+        "walls": [
+          {
+            "id": "w_n",
+            "from": [
+              -0.12,
+              -0.12
+            ],
+            "to": [
+              16.12,
+              -0.12
+            ],
+            "thick": 0.24,
+            "outer": true
+          },
+          {
+            "id": "w_e",
+            "from": [
+              16.12,
+              -0.12
+            ],
+            "to": [
+              16.12,
+              5.12
+            ],
+            "thick": 0.24,
+            "outer": true
+          },
+          {
+            "id": "w_s",
+            "from": [
+              -0.12,
+              5.12
+            ],
+            "to": [
+              16.12,
+              5.12
+            ],
+            "thick": 0.24,
+            "outer": true
+          },
+          {
+            "id": "w_w",
+            "from": [
+              -0.12,
+              -0.12
+            ],
+            "to": [
+              -0.12,
+              5.12
+            ],
+            "thick": 0.24,
+            "outer": true
+          },
+          {
+            "id": "w_hall",
+            "from": [
+              -0.12,
+              3.7
+            ],
+            "to": [
+              16.12,
+              3.7
+            ],
+            "thick": 0.1
+          },
+          {
+            "id": "w_r1",
+            "from": [
+              2.67,
+              -0.12
+            ],
+            "to": [
+              2.67,
+              3.7
+            ],
+            "thick": 0.1
+          },
+          {
+            "id": "w_r2",
+            "from": [
+              5.33,
+              -0.12
+            ],
+            "to": [
+              5.33,
+              3.7
+            ],
+            "thick": 0.1
+          },
+          {
+            "id": "w_r3",
+            "from": [
+              8.0,
+              -0.12
+            ],
+            "to": [
+              8.0,
+              3.7
+            ],
+            "thick": 0.1
+          },
+          {
+            "id": "w_r4",
+            "from": [
+              10.67,
+              -0.12
+            ],
+            "to": [
+              10.67,
+              3.7
+            ],
+            "thick": 0.1
+          },
+          {
+            "id": "w_r5",
+            "from": [
+              13.33,
+              -0.12
+            ],
+            "to": [
+              13.33,
+              3.7
+            ],
+            "thick": 0.1
+          }
+        ],
+        "openings": [
+          {
+            "id": "d_in",
+            "type": "door",
+            "wall": "w_s",
+            "at": 0.4,
+            "len": 0.9,
+            "hinge": "end",
+            "opens": "left",
+            "entrance": true,
+            "name": "Front door"
+          },
+          {
+            "id": "d_r0",
+            "type": "door",
+            "wall": "w_hall",
+            "at": 0.93,
+            "len": 0.8,
+            "hinge": "start",
+            "opens": "left"
+          },
+          {
+            "id": "win_r0",
+            "type": "window",
+            "wall": "w_n",
+            "at": 0.73,
+            "len": 1.2
+          },
+          {
+            "id": "d_r1",
+            "type": "door",
+            "wall": "w_hall",
+            "at": 3.6,
+            "len": 0.8,
+            "hinge": "start",
+            "opens": "left"
+          },
+          {
+            "id": "win_r1",
+            "type": "window",
+            "wall": "w_n",
+            "at": 3.4,
+            "len": 1.2
+          },
+          {
+            "id": "d_r2",
+            "type": "door",
+            "wall": "w_hall",
+            "at": 6.27,
+            "len": 0.8,
+            "hinge": "start",
+            "opens": "left"
+          },
+          {
+            "id": "win_r2",
+            "type": "window",
+            "wall": "w_n",
+            "at": 6.07,
+            "len": 1.2
+          },
+          {
+            "id": "d_r3",
+            "type": "door",
+            "wall": "w_hall",
+            "at": 8.93,
+            "len": 0.8,
+            "hinge": "start",
+            "opens": "left"
+          },
+          {
+            "id": "win_r3",
+            "type": "window",
+            "wall": "w_n",
+            "at": 8.73,
+            "len": 1.2
+          },
+          {
+            "id": "d_r4",
+            "type": "door",
+            "wall": "w_hall",
+            "at": 11.6,
+            "len": 0.8,
+            "hinge": "start",
+            "opens": "left"
+          },
+          {
+            "id": "win_r4",
+            "type": "window",
+            "wall": "w_n",
+            "at": 11.4,
+            "len": 1.2
+          },
+          {
+            "id": "d_r5",
+            "type": "door",
+            "wall": "w_hall",
+            "at": 14.27,
+            "len": 0.8,
+            "hinge": "start",
+            "opens": "left"
+          }
+        ],
+        "rooms": [
+          {
+            "id": "r0",
+            "name": "Living room",
+            "label": [
+              1.33,
+              1.85
+            ]
+          },
+          {
+            "id": "r1",
+            "name": "Kitchen",
+            "label": [
+              4.0,
+              1.85
+            ]
+          },
+          {
+            "id": "r2",
+            "name": "Bedroom",
+            "label": [
+              6.67,
+              1.85
+            ]
+          },
+          {
+            "id": "r3",
+            "name": "Bedroom 2",
+            "label": [
+              9.33,
+              1.85
+            ]
+          },
+          {
+            "id": "r4",
+            "name": "Kids' room",
+            "label": [
+              12.0,
+              1.85
+            ]
+          },
+          {
+            "id": "r5",
+            "name": "Bathroom",
+            "label": [
+              14.67,
+              1.85
+            ]
+          }
+        ],
+        "furniture": [
+          {
+            "id": "f_ctr0",
+            "type": "counter",
+            "name": "Kitchen counter",
+            "x": 0.2,
+            "y": 0.1,
+            "w": 1.8,
+            "h": 0.6,
+            "rot": 0
+          },
+          {
+            "id": "f_sofa0",
+            "type": "sofa",
+            "name": "Sofa",
+            "x": 0.2,
+            "y": 2.0,
+            "w": 1.8,
+            "h": 0.8,
+            "rot": 0
+          },
+          {
+            "id": "f_ctr1",
+            "type": "counter",
+            "name": "Kitchen counter",
+            "x": 2.87,
+            "y": 0.1,
+            "w": 1.8,
+            "h": 0.6,
+            "rot": 0
+          },
+          {
+            "id": "f_sofa1",
+            "type": "sofa",
+            "name": "Sofa",
+            "x": 2.87,
+            "y": 2.0,
+            "w": 1.8,
+            "h": 0.8,
+            "rot": 0
+          },
+          {
+            "id": "f_bed2",
+            "type": "bed2",
+            "name": "Bed",
+            "x": 5.53,
+            "y": 0.4,
+            "w": 1.6,
+            "h": 2.0,
+            "rot": 0
+          },
+          {
+            "id": "f_bed3",
+            "type": "bed2",
+            "name": "Bed",
+            "x": 8.2,
+            "y": 0.4,
+            "w": 1.6,
+            "h": 2.0,
+            "rot": 0
+          },
+          {
+            "id": "f_bed4",
+            "type": "bed2",
+            "name": "Bed",
+            "x": 10.87,
+            "y": 0.4,
+            "w": 1.6,
+            "h": 2.0,
+            "rot": 0
+          },
+          {
+            "id": "f_shower",
+            "type": "shower",
+            "name": "Shower",
+            "x": 13.53,
+            "y": 0.1,
+            "w": 0.9,
+            "h": 0.9,
+            "rot": 0
+          },
+          {
+            "id": "f_wc",
+            "type": "wc",
+            "name": "Toilet",
+            "x": 13.53,
+            "y": 1.3,
+            "w": 0.4,
+            "h": 0.6,
+            "rot": 0
+          },
+          {
+            "id": "f_basin",
+            "type": "basin",
+            "name": "Basin",
+            "x": 13.53,
+            "y": 2.2,
+            "w": 0.6,
+            "h": 0.4,
+            "rot": 0
+          },
+          {
+            "id": "f_shoe",
+            "type": "cabinet",
+            "name": "Shoe cabinet",
+            "x": 1.5,
+            "y": 4.5,
+            "w": 0.8,
+            "h": 0.35,
+            "rot": 0
+          }
+        ]
+      },
+      "markers": [
+        {
+          "id": "pmk-99e3b52e143d",
+          "kind": "fuse_box",
+          "name": "Fuse box",
+          "x": 0.3,
+          "y": 4.7,
+          "anchor": null,
+          "note": "Next to the front door, white cover. Switches up = on.",
+          "applianceKind": null,
+          "visibility": "everyone",
+          "aliases": []
+        },
+        {
+          "id": "pmk-39a17d0a8d88",
+          "kind": "router",
+          "name": "Wi-Fi router",
+          "x": 1.9,
+          "y": 4.4,
+          "anchor": null,
+          "note": "In the hallway, top of the shoe cabinet. Unplug it for 10 seconds to restart it.",
+          "applianceKind": "router",
+          "visibility": "everyone",
+          "aliases": []
+        },
+        {
+          "id": "pmk-93859aaeb400",
+          "kind": "water_main",
+          "name": "Water main",
+          "x": 13.63,
+          "y": 2.8,
+          "anchor": null,
+          "note": "Under the basin, blue tap: turn clockwise to close.",
+          "applianceKind": null,
+          "visibility": "everyone",
+          "aliases": []
+        },
+        {
+          "id": "pmk-b5286198bfcd",
+          "kind": "fire_extinguisher",
+          "name": "Fire extinguisher",
+          "x": 0.9,
+          "y": 4.7,
+          "anchor": null,
+          "note": "Next to the front door.",
+          "applianceKind": null,
+          "visibility": "everyone",
+          "aliases": []
+        },
+        {
+          "id": "pmk-9ab68dbdadfd",
+          "kind": "washing_machine",
+          "name": "Washing machine",
+          "x": 1.0,
+          "y": 0.5,
+          "anchor": null,
+          "note": "Kitchen, under the counter.",
+          "applianceKind": "washing_machine",
+          "visibility": "everyone",
+          "aliases": [
+            "washer"
+          ]
+        },
+        {
+          "id": "pmk-a9fd0448303c",
+          "kind": "boiler",
+          "name": "Gas boiler",
+          "x": 14.23,
+          "y": 1.6,
+          "anchor": null,
+          "note": "On the bathroom wall. Reset: hold the reset button for 3 seconds.",
+          "applianceKind": "boiler",
+          "visibility": "everyone",
+          "aliases": [
+            "heater"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "fpl-9c4132a4e69e",
+      "unitId": "unt-1c0f31e48f8b",
+      "buildingId": null,
+      "name": "Apartment · floor 4",
+      "order": 0,
+      "by": "Lena Hartmann",
+      "shapes": {
+        "size": [
+          11.6,
+          5.0
+        ],
+        "walls": [
+          {
+            "id": "w_n",
+            "from": [
+              -0.12,
+              -0.12
+            ],
+            "to": [
+              11.719999999999999,
+              -0.12
+            ],
+            "thick": 0.24,
+            "outer": true
+          },
+          {
+            "id": "w_e",
+            "from": [
+              11.719999999999999,
+              -0.12
+            ],
+            "to": [
+              11.719999999999999,
+              5.12
+            ],
+            "thick": 0.24,
+            "outer": true
+          },
+          {
+            "id": "w_s",
+            "from": [
+              -0.12,
+              5.12
+            ],
+            "to": [
+              11.719999999999999,
+              5.12
+            ],
+            "thick": 0.24,
+            "outer": true
+          },
+          {
+            "id": "w_w",
+            "from": [
+              -0.12,
+              -0.12
+            ],
+            "to": [
+              -0.12,
+              5.12
+            ],
+            "thick": 0.24,
+            "outer": true
+          },
+          {
+            "id": "w_hall",
+            "from": [
+              -0.12,
+              3.7
+            ],
+            "to": [
+              11.719999999999999,
+              3.7
+            ],
+            "thick": 0.1
+          },
+          {
+            "id": "w_r1",
+            "from": [
+              2.9,
+              -0.12
+            ],
+            "to": [
+              2.9,
+              3.7
+            ],
+            "thick": 0.1
+          },
+          {
+            "id": "w_r2",
+            "from": [
+              5.8,
+              -0.12
+            ],
+            "to": [
+              5.8,
+              3.7
+            ],
+            "thick": 0.1
+          },
+          {
+            "id": "w_r3",
+            "from": [
+              8.7,
+              -0.12
+            ],
+            "to": [
+              8.7,
+              3.7
+            ],
+            "thick": 0.1
+          }
+        ],
+        "openings": [
+          {
+            "id": "d_in",
+            "type": "door",
+            "wall": "w_s",
+            "at": 0.4,
+            "len": 0.9,
+            "hinge": "end",
+            "opens": "left",
+            "entrance": true,
+            "name": "Front door"
+          },
+          {
+            "id": "d_r0",
+            "type": "door",
+            "wall": "w_hall",
+            "at": 1.05,
+            "len": 0.8,
+            "hinge": "start",
+            "opens": "left"
+          },
+          {
+            "id": "win_r0",
+            "type": "window",
+            "wall": "w_n",
+            "at": 0.85,
+            "len": 1.2
+          },
+          {
+            "id": "d_r1",
+            "type": "door",
+            "wall": "w_hall",
+            "at": 3.95,
+            "len": 0.8,
+            "hinge": "start",
+            "opens": "left"
+          },
+          {
+            "id": "win_r1",
+            "type": "window",
+            "wall": "w_n",
+            "at": 3.75,
+            "len": 1.2
+          },
+          {
+            "id": "d_r2",
+            "type": "door",
+            "wall": "w_hall",
+            "at": 6.85,
+            "len": 0.8,
+            "hinge": "start",
+            "opens": "left"
+          },
+          {
+            "id": "win_r2",
+            "type": "window",
+            "wall": "w_n",
+            "at": 6.65,
+            "len": 1.2
+          },
+          {
+            "id": "d_r3",
+            "type": "door",
+            "wall": "w_hall",
+            "at": 9.75,
+            "len": 0.8,
+            "hinge": "start",
+            "opens": "left"
+          }
+        ],
+        "rooms": [
+          {
+            "id": "r0",
+            "name": "Living room with kitchen",
+            "label": [
+              1.45,
+              1.85
+            ]
+          },
+          {
+            "id": "r1",
+            "name": "Bedroom",
+            "label": [
+              4.35,
+              1.85
+            ]
+          },
+          {
+            "id": "r2",
+            "name": "Bedroom 2",
+            "label": [
+              7.25,
+              1.85
+            ]
+          },
+          {
+            "id": "r3",
+            "name": "Bathroom",
+            "label": [
+              10.15,
+              1.85
+            ]
+          }
+        ],
+        "furniture": [
+          {
+            "id": "f_ctr0",
+            "type": "counter",
+            "name": "Kitchen counter",
+            "x": 0.2,
+            "y": 0.1,
+            "w": 1.8,
+            "h": 0.6,
+            "rot": 0
+          },
+          {
+            "id": "f_sofa0",
+            "type": "sofa",
+            "name": "Sofa",
+            "x": 0.2,
+            "y": 2.0,
+            "w": 1.8,
+            "h": 0.8,
+            "rot": 0
+          },
+          {
+            "id": "f_bed1",
+            "type": "bed2",
+            "name": "Bed",
+            "x": 3.1,
+            "y": 0.4,
+            "w": 1.6,
+            "h": 2.0,
+            "rot": 0
+          },
+          {
+            "id": "f_bed2",
+            "type": "bed2",
+            "name": "Bed",
+            "x": 6.0,
+            "y": 0.4,
+            "w": 1.6,
+            "h": 2.0,
+            "rot": 0
+          },
+          {
+            "id": "f_shower",
+            "type": "shower",
+            "name": "Shower",
+            "x": 8.9,
+            "y": 0.1,
+            "w": 0.9,
+            "h": 0.9,
+            "rot": 0
+          },
+          {
+            "id": "f_wc",
+            "type": "wc",
+            "name": "Toilet",
+            "x": 8.9,
+            "y": 1.3,
+            "w": 0.4,
+            "h": 0.6,
+            "rot": 0
+          },
+          {
+            "id": "f_basin",
+            "type": "basin",
+            "name": "Basin",
+            "x": 8.9,
+            "y": 2.2,
+            "w": 0.6,
+            "h": 0.4,
+            "rot": 0
+          },
+          {
+            "id": "f_shoe",
+            "type": "cabinet",
+            "name": "Shoe cabinet",
+            "x": 1.5,
+            "y": 4.5,
+            "w": 0.8,
+            "h": 0.35,
+            "rot": 0
+          }
+        ]
+      },
+      "markers": [
+        {
+          "id": "pmk-b52938153f78",
+          "kind": "fuse_box",
+          "name": "Fuse box",
+          "x": 0.3,
+          "y": 4.7,
+          "anchor": null,
+          "note": "Next to the front door, white cover. Switches up = on.",
+          "applianceKind": null,
+          "visibility": "everyone",
+          "aliases": []
+        },
+        {
+          "id": "pmk-7413ea7ba4ec",
+          "kind": "router",
+          "name": "Wi-Fi router",
+          "x": 1.9,
+          "y": 4.4,
+          "anchor": null,
+          "note": "Router next to the TV. Unplug it for 10 seconds to restart it.",
+          "applianceKind": "router",
+          "visibility": "everyone",
+          "aliases": []
+        },
+        {
+          "id": "pmk-891cfc6ee7ae",
+          "kind": "water_main",
+          "name": "Water main",
+          "x": 9.0,
+          "y": 2.8,
+          "anchor": null,
+          "note": "Under the basin, blue tap: turn clockwise to close.",
+          "applianceKind": null,
+          "visibility": "everyone",
+          "aliases": []
+        },
+        {
+          "id": "pmk-9ea45f83b3d5",
+          "kind": "fire_extinguisher",
+          "name": "Fire extinguisher",
+          "x": 0.9,
+          "y": 4.7,
+          "anchor": null,
+          "note": "Next to the front door.",
+          "applianceKind": null,
+          "visibility": "everyone",
+          "aliases": []
+        },
+        {
+          "id": "pmk-ef4baa48ad06",
+          "kind": "washing_machine",
+          "name": "Washing machine",
+          "x": 9.5,
+          "y": 0.5,
+          "anchor": null,
+          "note": "Bathroom.",
+          "applianceKind": "washing_machine",
+          "visibility": "everyone",
+          "aliases": [
+            "washer"
+          ]
+        }
+      ]
+    }
+  ]
+}

@@ -1,4 +1,4 @@
-import { ApplianceKind, DocumentKind, Priority, Severity, TeamKind } from "@stayfix/contracts";
+import { ApplianceKind, DocumentKind, DoorKind, Priority, Severity, StayTimeChange, TeamKind } from "@stayfix/contracts";
 import { z } from "zod";
 import { DANGER_LANGS, END_KINDS, PLAYBOOK_GROUPS, STAY_FACTS, type EndKind, type Playbook } from "./types.js";
 
@@ -16,6 +16,7 @@ const snake = (max: number, what: string) => z.string().max(max).regex(/^[a-z][a
 export const RESERVED_STEP_IDS = ["guest_asked_for_person"] as const;
 
 const Condition = z.discriminatedUnion("kind", [
+  z.strictObject({ kind: z.literal("on_report") }),
   z.strictObject({ kind: z.literal("always") }),
   z.strictObject({ kind: z.literal("self_serve_failed") }),
   z.strictObject({ kind: z.literal("guest_requests_human") }),
@@ -24,6 +25,7 @@ const Condition = z.discriminatedUnion("kind", [
   z.strictObject({ kind: z.literal("guest_says"), anyOf: z.array(text(60)).min(1).max(20), line: text(200).optional(), skipsSelfHelp: z.boolean().optional() }),
   z.strictObject({ kind: z.literal("severity_at_least"), level: Severity }),
   z.strictObject({ kind: z.literal("repeat_issue"), withinDays: z.number().int().positive().max(365) }),
+  z.strictObject({ kind: z.literal("door_lock"), is: z.array(DoorKind).min(1).max(3) }),
 ]);
 
 const TicketTemplate = z.strictObject({
@@ -106,7 +108,7 @@ export const PlaybookShape = z.strictObject({
   defaultSeverity: Severity,
   intake: z.array(z.strictObject({ key: snake(64, "intake keys"), question: text(300), required: z.boolean(), short: text(60).optional() })).max(10),
   selfServe: z
-    .strictObject({ appliance: ApplianceKind.optional(), fallbackSteps: z.array(text(300)).min(1).max(10), maxRounds: z.number().int().positive().max(5), summary: text(120).optional() })
+    .strictObject({ appliance: ApplianceKind.optional(), fallbackSteps: z.array(text(300)).min(1).max(10), maxRounds: z.number().int().positive().max(5), summary: text(120).optional(), door: z.array(DoorKind).min(1).max(3).optional() })
     .optional(),
   escalateWhen: z.array(Condition).min(1).max(12),
   tickets: z.array(TicketTemplate).max(10),
@@ -146,6 +148,19 @@ export const PlaybookShape = z.strictObject({
     .optional(),
   papers: z.array(DocumentKind).max(6).optional(),
   stayChange: z.enum(["move", "dates", "extend"]).optional(),
+  answerOnly: z.strictObject({ how: text(600), fault: text(300) }).optional(),
+  settle: z
+    .strictObject({
+      changes: z.array(StayTimeChange).min(1).max(3),
+      toPerson: z.array(z.strictObject({ kind: z.enum(["money", "needs_answer"]), when: text(200) })).max(4),
+      guestLines: z.strictObject({
+        confirmed: text(300),
+        notPossible: text(300),
+        confirm: text(300).optional(),
+        leaving: z.strictObject({ smart_lock: text(300), key_box: text(300), physical_key: text(300) }).optional(),
+      }),
+    })
+    .optional(),
   goesTo: z.array(z.strictObject({ when: Condition, playbookId: snake(64, "playbook ids"), why: text(120), title: text(60).optional() })).max(4).optional(),
   ends: z.array(z.enum(END_KINDS)).min(1).max(8).optional(),
   endsAt: z.array(z.strictObject({ kind: z.enum(END_KINDS), from: z.string().regex(/^[a-z_:0-9]+$/).max(64), label: text(80).optional() })).max(10).optional(),
