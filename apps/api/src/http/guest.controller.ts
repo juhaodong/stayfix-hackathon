@@ -30,8 +30,8 @@ const handoffCode = () => Array.from(randomBytes(10), (b) => BASE32[b % 32]).joi
 @Controller("guest")
 export class GuestController {
   private readonly made: { at: number; by: string }[] = [];
-  /** Codes not yet used, in memory: a restart only makes the guest scan a fresh one. */
-  private readonly handoffs = new Map<string, { reservationId: string; until: number }>();
+  /** Codes not yet used, in memory, one per conversation: a restart only makes the guest scan a fresh one. */
+  private readonly handoffs = new Map<string, { reservationId: string; conversationId: string; until: number }>();
 
   constructor(
     private readonly em: EntityManager,
@@ -68,10 +68,10 @@ export class GuestController {
     const conv = await this.conversations.get(conversationId);
     if (!conv.reservationId) throw new NotFoundException("No stay found for this guest");
     const now = Date.now();
-    for (const [code, h] of this.handoffs) if (h.until <= now) this.handoffs.delete(code);
+    for (const [code, h] of this.handoffs) if (h.until <= now || h.conversationId === conversationId) this.handoffs.delete(code);
     const code = handoffCode();
     const until = now + HANDOFF_TTL_MS;
-    this.handoffs.set(code, { reservationId: conv.reservationId, until });
+    this.handoffs.set(code, { reservationId: conv.reservationId, conversationId, until });
     return { code, expiresAt: new Date(until).toISOString() };
   }
 

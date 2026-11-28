@@ -53,7 +53,7 @@ export function NeedHelp({ conversationId, fallback }: { conversationId: string;
     const headline = headlineOf(active);
     const asked = active.stage === "confirm";
     return (
-      <section aria-labelledby="need-help" className="mb-8 flex flex-col gap-4 rounded-2xl bg-muted p-4 animate-in fade-in slide-in-from-top-2">
+      <section aria-labelledby="need-help" className="mt-6 flex flex-col gap-4 rounded-2xl bg-muted p-4 animate-in fade-in slide-in-from-top-2">
         <div role="status" aria-live="polite" className="flex items-start gap-3">
           <headline.icon className={cn("mt-0.5 shrink-0", asked ? "text-primary" : "text-muted-foreground")} />
           <div className="flex min-w-0 flex-1 flex-col gap-1">
@@ -74,7 +74,7 @@ export function NeedHelp({ conversationId, fallback }: { conversationId: string;
   }
 
   return (
-    <section aria-labelledby="need-help" className="mb-8 flex flex-col gap-4 rounded-2xl bg-muted p-4">
+    <section aria-labelledby="need-help" className="mt-6 flex flex-col gap-4 rounded-2xl bg-muted p-4">
       <div className="flex flex-col gap-1">
         <h2 id="need-help" className="text-lg font-semibold">
           {t("need.title")}

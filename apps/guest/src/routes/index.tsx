@@ -55,8 +55,6 @@ function Reservation({ session, staleSince }: { session: GuestSession; staleSinc
     <div className="flex flex-col px-6 pt-8 pb-8">
       {staleSince && <StaleLine since={staleSince} className="mb-4 flex items-start gap-2 text-sm text-warning" />}
 
-      <NeedHelp conversationId={session.conversationId} fallback={stay.activeCase ?? null} />
-
       <header className="flex flex-col gap-3">
         <span className="flex items-center gap-2">
           <span className="rounded-md bg-primary/10 px-2 py-1 font-mono text-xs tracking-wider text-primary uppercase">{t("kicker.stay")}</span>
@@ -80,6 +78,8 @@ function Reservation({ session, staleSince }: { session: GuestSession; staleSinc
           <When label={t("res.checkOut")} date={day(booking.departureDate)} time={booking.checkOutTime} className="border-l border-border pl-4" />
         </div>
       )}
+
+      <NeedHelp conversationId={session.conversationId} fallback={stay.activeCase ?? null} />
 
       <div className="mt-4 flex flex-col">
         <Fold kicker={t("access.kicker")} title={t("access.title")} sub={t("access.sub")} open>
