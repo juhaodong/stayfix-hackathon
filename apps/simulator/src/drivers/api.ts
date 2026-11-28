@@ -4,17 +4,19 @@ import type { GuestDriver, OpenStay } from "./driver.js";
 /** Talks to the chat endpoint the guest app uses, without a browser. */
 export class ApiDriver implements GuestDriver {
   private conversationId = "";
+  private token = "";
 
   constructor(private readonly apiUrl: string) {}
 
   async open(stay: OpenStay): Promise<void> {
     this.conversationId = stay.conversationId;
+    this.token = stay.token;
   }
 
   async send(text: string): Promise<void> {
     const res = await fetch(`${this.apiUrl}/conversations/${this.conversationId}/chat`, {
       method: "POST",
-      headers: { "content-type": "application/json" },
+      headers: { "content-type": "application/json", "x-guest-token": this.token },
       body: JSON.stringify({ id: this.conversationId, messages: [{ id: randomUUID(), role: "user", parts: [{ type: "text", text }] }] }),
     });
     if (!res.ok) throw new Error(`chat ${res.status}: ${(await res.text()).slice(0, 200)}`);

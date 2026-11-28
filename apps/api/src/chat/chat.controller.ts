@@ -29,7 +29,7 @@ export class ChatController {
 
   @Post(":id/chat")
   @Access.owns("conversation")
-  @Access.guest("the guest's own conversation, by its id; a conversation without a guest is refused")
+  @Access.guestOf("the guest's own conversation, by its id; a conversation without a guest is refused")
   async turn(@Param("id") id: string, @Body() body: unknown, @Res() res: Response) {
     const { messages } = parse(ChatRequest, body);
     if (await this.chat.isTeamConversation(id)) {
