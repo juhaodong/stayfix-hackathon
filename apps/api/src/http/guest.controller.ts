@@ -30,7 +30,7 @@ const handoffCode = () => Array.from(randomBytes(10), (b) => BASE32[b % 32]).joi
 @Controller("guest")
 export class GuestController {
   private readonly made: { at: number; by: string }[] = [];
-  /** Codes not yet used, in memory, one per conversation: a restart only makes the guest scan a fresh one. */
+  /** Codes not yet used, in memory, at most two per conversation (the one on screen and the one before it): a restart only makes the guest scan a fresh one. */
   private readonly handoffs = new Map<string, { reservationId: string; conversationId: string; until: number }>();
 
   constructor(
@@ -68,7 +68,13 @@ export class GuestController {
     const conv = await this.conversations.get(conversationId);
     if (!conv.reservationId) throw new NotFoundException("No stay found for this guest");
     const now = Date.now();
-    for (const [code, h] of this.handoffs) if (h.until <= now || h.conversationId === conversationId) this.handoffs.delete(code);
+    // The code just replaced stays good: a phone that scanned it a moment before the screen moved on still gets in.
+    const mine: string[] = [];
+    for (const [code, h] of this.handoffs) {
+      if (h.until <= now) this.handoffs.delete(code);
+      else if (h.conversationId === conversationId) mine.push(code);
+    }
+    for (const code of mine.slice(0, -1)) this.handoffs.delete(code);
     const code = handoffCode();
     const until = now + HANDOFF_TTL_MS;
     this.handoffs.set(code, { reservationId: conv.reservationId, conversationId, until });

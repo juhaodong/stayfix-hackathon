@@ -11,13 +11,17 @@ export function PhoneHandoff({ conversationId, className }: { conversationId: st
   const { data, isError } = useQuery({
     queryKey: ["guest-handoff", conversationId],
     queryFn: () => api<GuestHandoff>(`/guest/conversations/${conversationId}/handoff`, { method: "POST" }),
-    // A code is used once and lives ten minutes: a fresh one well before that.
-    refetchInterval: 4 * 60_000,
-    staleTime: 4 * 60_000,
+    // A code works once and for ten minutes: a fresh one every minute, also in a tab in the background,
+    // so a code someone just used is soon replaced and the one on screen is never out of date.
+    refetchInterval: 60_000,
+    refetchIntervalInBackground: true,
+    staleTime: 60_000,
     retry: false,
   });
-  // Without a code (the api did not answer) the QR opens the start page, where the guest picks this stay again.
-  const target = data ? `${window.location.origin}/start?handoff=${data.code}` : isError ? `${window.location.origin}/start` : null;
+  // A code still good is shown; without one (the api did not answer) the QR opens the start page,
+  // where the guest picks this stay again.
+  const live = data && Date.parse(data.expiresAt) > Date.now() ? data : null;
+  const target = live ? `${window.location.origin}/start?handoff=${live.code}` : isError || data ? `${window.location.origin}/start` : null;
   const svg = useMemo(() => {
     if (!target) return null;
     const qr = qrcode(0, "M");
@@ -32,7 +36,7 @@ export function PhoneHandoff({ conversationId, className }: { conversationId: st
       <div className="flex flex-col gap-1">
         <p className="text-base font-semibold">You can also try this on your phone</p>
         <p className="text-sm text-muted-foreground">
-          {data ? "Scan to open this stay there. The code works once and for ten minutes." : "Scan to open the guest app there, then choose this guest again."}
+          {live ? "Scan to continue this stay on your phone." : "Scan to open the guest app there, then choose this guest again."}
         </p>
       </div>
     </aside>
