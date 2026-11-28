@@ -1,4 +1,4 @@
-import { CALL_SAMPLE_RATE, CALL_SOCKET_PATH, type CallInfo, type CallServerMessage, type CallUtterance } from "@stayfix/contracts";
+import { CALL_SAMPLE_RATE, CALL_SOCKET_PATH, type CallInfo, type CallServerMessage, type CallSpeaker, type CallUtterance } from "@stayfix/contracts";
 import { CallLine, callSocketUrl } from "@stayfix/ui/lib/call-audio";
 import { queryOptions } from "@tanstack/react-query";
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -19,6 +19,8 @@ export type GuestCall = {
   phase: CallPhase;
   call: CallInfo | null;
   lines: CallUtterance[];
+  /** Words still being said, by who says them: the guest's as they are heard, Fixie's as they are spoken. */
+  speaking: Partial<Record<CallSpeaker, string>>;
   agentSpeaking: boolean;
   muted: boolean;
   start(): void;
@@ -32,6 +34,7 @@ export function useCall(conversationId: string): GuestCall {
   const [phase, setPhase] = useState<CallPhase>("idle");
   const [call, setCall] = useState<CallInfo | null>(null);
   const [lines, setLines] = useState<CallUtterance[]>([]);
+  const [speaking, setSpeaking] = useState<Partial<Record<CallSpeaker, string>>>({});
   const [agentSpeaking, setAgentSpeaking] = useState(false);
   const [muted, setMutedState] = useState(false);
 
@@ -39,6 +42,7 @@ export function useCall(conversationId: string): GuestCall {
     if (line.current) return;
     setPhase("connecting");
     setLines([]);
+    setSpeaking({});
     setCall(null);
     setMutedState(false);
     const l = new CallLine({
@@ -50,7 +54,11 @@ export function useCall(conversationId: string): GuestCall {
           setCall(m.call);
           if (m.call?.state === "ended") setPhase((p) => (p === "failed" ? p : m.call?.endReason === "failed" ? "failed" : "ended"));
           else if (m.call) setPhase("live");
-        } else if (m.type === "utterance") setLines((all) => [...all, m.utterance]);
+        } else if (m.type === "utterance") {
+          setLines((all) => [...all, m.utterance]);
+          setSpeaking(({ [m.utterance.speaker]: _done, ...rest }) => rest);
+        } else if (m.type === "partial") setSpeaking((now) => ({ ...now, [m.speaker]: m.text }));
+        else if (m.type === "agent_phrase") setSpeaking((now) => ({ ...now, agent: `${now.agent ?? ""}${m.text}` }));
         else if (m.type === "agent_speaking") setAgentSpeaking(m.speaking);
         else if (m.type === "clear") l.clear();
         else if (m.type === "error") setPhase("failed");
@@ -87,5 +95,5 @@ export function useCall(conversationId: string): GuestCall {
 
   useEffect(() => () => line.current?.close(), []);
 
-  return { phase, call, lines, agentSpeaking, muted, start, hangUp, setMuted, dismiss };
+  return { phase, call, lines, speaking, agentSpeaking, muted, start, hangUp, setMuted, dismiss };
 }

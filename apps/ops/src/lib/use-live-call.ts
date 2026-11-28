@@ -59,6 +59,11 @@ export function useLiveCall(conversationId: string, enabled: boolean): LiveCall 
             }
             setCall((before) => m.call ?? (before?.state === "ended" ? before : null));
           } else if (m.type === "partial") setPartials((all) => [...all.filter((p) => p.speaker !== m.speaker), m]);
+          else if (m.type === "agent_phrase")
+            setPartials((all) => {
+              const said = all.find((p) => p.speaker === "agent")?.text;
+              return [...all.filter((p) => p.speaker !== "agent"), { speaker: "agent", speakerName: "Fixie", text: `${said ?? ""}${m.text}` }];
+            });
           else if (m.type === "utterance") {
             setLines((all) => [...all, m.utterance]);
             setPartials((all) => all.filter((p) => p.speaker !== m.utterance.speaker));
