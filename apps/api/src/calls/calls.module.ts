@@ -7,7 +7,9 @@ import { attachCallSocket } from "./call-socket.js";
 import { GradiumSpeech } from "./gradium.js";
 import { CALL_CONCIERGE, CALL_GATE, CALL_SPEECH, CALL_TRANSCRIPT, type CallConcierge, type CallGate, type CallTranscript } from "./ports.js";
 import type { Speech } from "./speech.js";
-import { MemoryTranscript, OpenGate, ScriptedConcierge } from "./stub-ports.js";
+import { AccessModule } from "../http/access.js";
+import { AccessCallGate } from "./access-gate.js";
+import { MemoryTranscript, ScriptedConcierge } from "./stub-ports.js";
 
 @Injectable()
 class CallSocket implements OnApplicationBootstrap, OnApplicationShutdown {
@@ -36,11 +38,12 @@ class CallSocket implements OnApplicationBootstrap, OnApplicationShutdown {
 const logger = new Logger("Calls");
 
 @Module({
+  imports: [AccessModule],
   providers: [
     { provide: CALL_SPEECH, useFactory: (): Speech => new GradiumSpeech(env.gradium!) },
     { provide: CALL_TRANSCRIPT, useClass: MemoryTranscript },
     { provide: CALL_CONCIERGE, useFactory: () => new ScriptedConcierge() },
-    { provide: CALL_GATE, useClass: OpenGate },
+    { provide: CALL_GATE, useClass: AccessCallGate },
     {
       provide: CallHub,
       inject: [CALL_SPEECH, CALL_TRANSCRIPT, CALL_CONCIERGE],

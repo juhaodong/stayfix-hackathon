@@ -5,8 +5,14 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import WebSocket from "ws";
 import { CallHub } from "../src/calls/call-hub.js";
 import { attachCallSocket } from "../src/calls/call-socket.js";
-import { MemoryTranscript, OpenGate, ScriptedConcierge } from "../src/calls/stub-ports.js";
+import type { CallGate } from "../src/calls/ports.js";
+import { MemoryTranscript, ScriptedConcierge } from "../src/calls/stub-ports.js";
 import { FakeSpeech } from "./fake-speech.js";
+
+const gate: CallGate = {
+  guest: async (id) => (id ? { speaker: "guest", id: `guest:${id}`, name: "Guest" } : null),
+  staff: async (_id, staffId) => (staffId ? { speaker: "staff", id: staffId, name: staffId } : null),
+};
 
 let server: Server;
 let socket: { close(): void };
@@ -17,7 +23,7 @@ beforeEach(async () => {
   speech = new FakeSpeech();
   const hub = new CallHub({ speech, transcript: new MemoryTranscript(), concierge: new ScriptedConcierge(0) });
   server = createServer((_req, res) => res.writeHead(404).end());
-  socket = attachCallSocket(server, { hub, gate: new OpenGate(), originAllowed: (o) => o === "http://localhost:5173" });
+  socket = attachCallSocket(server, { hub, gate, originAllowed: (o) => o === "http://localhost:5173" });
   await new Promise<void>((r) => server.listen(0, r));
   base = `ws://localhost:${(server.address() as AddressInfo).port}${CALL_SOCKET_PATH}`;
 });
