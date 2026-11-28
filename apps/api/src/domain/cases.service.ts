@@ -69,7 +69,7 @@ export class CasesService {
       if (open) return toCaseDto(open);
       const severity = input.severity ?? getPlaybook(input.playbookId)?.defaultSeverity ?? (request ? "low" : "medium");
       const c = em.create(CaseSchema, {
-        id: newId("case"),
+        id: newId("cas"),
         key: await nextCaseKey(em),
         conversation: conv,
         reservation: conv.reservation,
@@ -99,7 +99,7 @@ export class CasesService {
       if (!unit) throw new BadRequestException(`No unit ${input.unitId}`);
       const opener = memberOf(actor);
       const conv = em.create(ConversationSchema, {
-        id: newId("conv"),
+        id: newId("cnv"),
         reservation: null,
         // Nobody outside the team writes here; the channel only matters for guest conversations.
         channel: "app_chat",
@@ -108,7 +108,7 @@ export class CasesService {
       if (opener) await joinRoom(em, conv, opener);
       const severity = getPlaybook(input.playbookId)?.defaultSeverity ?? "medium";
       const c = em.create(CaseSchema, {
-        id: newId("case"),
+        id: newId("cas"),
         key: await nextCaseKey(em),
         conversation: conv,
         reservation: null,
@@ -256,7 +256,7 @@ export class CasesService {
       // Exactly the person the board names (guestDeciderOf): guest communication for this
       // apartment's manager, the room's assignee for the room's own guest, else the colleague on duty.
       const teams = await loadTeams(em);
-      const gc = teamFor(teams, "guest_comms", c.unit.city, c.unit.manager.id);
+      const gc = teamFor(teams, "guest_communication", c.unit.city, c.unit.manager.id);
       const r = c.reservation;
       const cv = c.conversation;
       const now = new Date();

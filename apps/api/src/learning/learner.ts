@@ -154,7 +154,7 @@ export class PlaybookLearner implements OnModuleInit, OnModuleDestroy {
     return this.bus.run(async ({ em, emit }) => {
       const base = await em.findOne(PlaybookRevisionSchema, { playbookId: d.playbookId }, { orderBy: { publishedAt: "desc", id: "desc" } });
       const row = em.create(PlaybookProposalSchema, {
-        id: newId("prop"),
+        id: newId("pps"),
         key: f.key,
         kind: f.basis.kind,
         playbookId: d.playbookId,
@@ -182,7 +182,7 @@ export class PlaybookLearner implements OnModuleInit, OnModuleDestroy {
   async guestNamesOf(caseIds: string[]): Promise<string[]> {
     if (!caseIds.length) return [];
     const rows = await this.em.fork().find(CaseSchema, { id: { $in: caseIds } }, { populate: ["reservation"] });
-    return rows.flatMap((c) => (c.reservation?.guest?.name ? [c.reservation.guest.name] : []));
+    return rows.flatMap((c) => (c.reservation?.guest?.fullName ? [c.reservation.guest.fullName] : []));
   }
 
   /**
@@ -229,7 +229,7 @@ export class PlaybookLearner implements OnModuleInit, OnModuleDestroy {
         closedAt,
         guestText: own.filter((m) => m.role === "guest" && m.createdAt <= cut).map((m) => m.text).join("\n"),
         staffText: own.filter((m) => m.role === "staff" && m.audience === "everyone").map((m) => m.text).join("\n"),
-        guestNames: guest?.name ? [guest.name] : [],
+        guestNames: guest?.fullName ? [guest.fullName] : [],
         teams: own_tickets.filter((t) => t.status !== "cancelled" && t.playbookStep !== HANDOVER_STEP).map((t) => t.team),
         selfServeFailed: moves.some((m) => m.from === "self_serve" && m.to === "escalated") && !askedForPerson,
         escalatedAt,

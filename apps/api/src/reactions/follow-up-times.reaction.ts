@@ -1,3 +1,4 @@
+import { OFF_STATES } from "../domain/stays.js";
 import { EntityManager } from "@mikro-orm/postgresql";
 import { Injectable, Logger } from "@nestjs/common";
 import { OnEvent } from "@nestjs/event-emitter";
@@ -76,8 +77,8 @@ export class FollowUpTimesReaction {
     if (!repair || !checks.length) return 0;
     const arrival = await em.findOne(
       ReservationSchema,
-      { unit: c.unit.id, status: { $in: ["upcoming", "in_house"] }, checkIn: { $gt: now }, ...(c.reservation ? { id: { $ne: c.reservation.id } } : {}) },
-      { orderBy: { checkIn: "asc" } },
+      { unit: c.unit.id, lifecycleState: { $nin: OFF_STATES }, checkInAt: { $gt: now }, ...(c.reservation ? { id: { $ne: c.reservation.id } } : {}) },
+      { orderBy: { checkInAt: "asc" } },
     );
     if (!arrival) return 0;
     // The repair's time: expected while open; once done, when it was finished (it keeps its floor).
@@ -91,9 +92,9 @@ export class FollowUpTimesReaction {
       // was a person's (raised to Urgent, reopened, or a due time given). Lowering a priority sets none.
       const byPerson = await this.personSetDue(em, t.id);
       const dueAt = checkDue({
-        ruleDue: dueBeforeArrival(tpl, t.createdAt, arrival.checkIn) ?? t.dueAt ?? null,
+        ruleDue: dueBeforeArrival(tpl, t.createdAt, arrival.checkInAt) ?? t.dueAt ?? null,
         repairEta: eta,
-        arrival: arrival.checkIn,
+        arrival: arrival.checkInAt,
         bufferMinutes: tpl.dueBeforeNextArrivalMinutes!,
         personDue: byPerson ? (t.dueAt ?? null) : null,
       });
@@ -105,7 +106,7 @@ export class FollowUpTimesReaction {
         ? `“${repair.title}” has no time now: due as before the next guests arrive.`
         : follows
           ? `After “${repair.title}” (${doneAt ? "done" : "expected"} ${clockTime(eta, tz)}), before the next guests arrive.`
-          : `Before the next guests arrive (${clockTime(arrival.checkIn, tz)}). “${repair.title}” is ${doneAt ? "done" : "expected"} at ${clockTime(eta, tz)}, after this check.`;
+          : `Before the next guests arrive (${clockTime(arrival.checkInAt, tz)}). “${repair.title}” is ${doneAt ? "done" : "expected"} at ${clockTime(eta, tz)}, after this check.`;
       await this.tickets.setDue(t.id, { dueAt, reason }, DISPATCHER);
       moved++;
     }

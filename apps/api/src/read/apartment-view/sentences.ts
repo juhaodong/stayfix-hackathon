@@ -1,3 +1,4 @@
+import { CHANNEL_LABEL } from "@stayfix/contracts";
 /**
  * Every sentence the apartment page and list say, as templates from facts, in the apartment's
  * time zone. The same facts always read the same; no model writes any of them.
@@ -22,8 +23,7 @@ export const dayLabel = (ymd: string) => fmt(new Date(`${ymd}T12:00:00Z`), "UTC"
 
 export const euro = (cents: number) => `€${(cents / 100).toLocaleString("en-GB", { maximumFractionDigits: 0 })}`;
 
-const CHANNEL: Record<string, string> = { airbnb: "Airbnb", booking: "Booking.com", direct: "Direct", expedia: "Expedia" };
-export const channelWord = (c: string) => CHANNEL[c] ?? c;
+export const channelWord = (c: string) => (CHANNEL_LABEL as Record<string, string>)[c] ?? c;
 
 const LANGUAGE: Record<string, string> = { en: "English", de: "German", fr: "French", es: "Spanish", it: "Italian", nl: "Dutch", pl: "Polish" };
 export const languageWord = (l: string) => LANGUAGE[l] ?? l;

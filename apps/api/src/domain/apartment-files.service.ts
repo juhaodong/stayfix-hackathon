@@ -1,3 +1,4 @@
+import { unitWhere } from "./places.js";
 import { createHash } from "node:crypto";
 import { LockMode } from "@mikro-orm/core";
 import { EntityManager } from "@mikro-orm/postgresql";
@@ -26,7 +27,7 @@ export class ApartmentFilesService {
   ) {}
 
   private async unitByCode(em: EntityManager, code: string) {
-    const u = await em.findOne(UnitSchema, code.startsWith("u_") ? { id: code } : { code: code.toUpperCase() });
+    const u = await em.findOne(UnitSchema, unitWhere(code));
     if (!u) throw new NotFoundException(`No apartment ${code}`);
     return u;
   }
@@ -117,7 +118,7 @@ export class ApartmentFilesService {
     em: EntityManager,
     f: { unitId: string; kind: C.ApartmentFileKind; title: string; applianceKind: C.ApplianceKind | null; mediaType: string; version: number; lineage: string | null; fixieMayUse: boolean; data: Buffer; actor: C.Actor },
   ): Promise<string> {
-    const id = newId("file");
+    const id = newId("afl");
     const attachmentId = newId("att");
     em.create(AttachmentSchema, { id: attachmentId, ownerKind: "apartment_file", ownerId: id, sha256: createHash("sha256").update(f.data).digest("hex"), mediaType: f.mediaType, size: f.data.length, data: f.data });
     const row = em.create(ApartmentFileSchema, {

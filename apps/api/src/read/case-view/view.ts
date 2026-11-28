@@ -117,9 +117,13 @@ export function caseWorkOf(d: C.PanelCase, playbook: C.PlaybookProgress | null, 
 
 type Row = Pick<C.Message, "id" | "createdAt" | "audience" | "author" | "text" | "role" | "kind" | "textEn" | "attachments" | "privateTo"> & { sources?: C.MessageSource[]; parts?: C.MessagePart[] };
 
-/** Who wrote a message, for the timeline: the guest, Fixie (the concierge, the system's lines) or a colleague. */
+/**
+ * Who wrote a message, for the timeline: the guest, Fixie (the concierge, the system's lines), an automation
+ * of the history (the automatic replies, by the name it carries) or a colleague.
+ */
 function authorOf(m: Row, guestName: string | null): C.CaseMessage["author"] {
   if (m.role === "guest") return { side: "guest", id: "guest", name: guestName ?? "Guest" };
+  if (m.role === "agent" && m.author && m.author.id !== "fixie") return { side: "fixie", id: m.author.id, name: m.author.name };
   if (m.role === "agent" || m.role === "system" || m.author?.id === "fixie") return { side: "fixie", id: "fixie", name: "Fixie" };
   return { side: "team", id: m.author?.id ?? "staff", name: m.author?.name ?? "A colleague" };
 }

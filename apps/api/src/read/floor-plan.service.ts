@@ -1,3 +1,4 @@
+import { unitWhere } from "../domain/places.js";
 import { EntityManager } from "@mikro-orm/postgresql";
 import { GoneException, Injectable, NotFoundException } from "@nestjs/common";
 import * as C from "@stayfix/contracts";
@@ -26,7 +27,7 @@ export function markerDto(m: PlanMarker): C.PlanMarker {
 
 /** An apartment by its code (or id), else 404 as a missing one. */
 export async function unitByCode(em: EntityManager, code: string) {
-  const u = await em.findOne(UnitSchema, code.startsWith("u_") ? { id: code } : { code: code.toUpperCase() }, { populate: ["building"] });
+  const u = await em.findOne(UnitSchema, unitWhere(code), { populate: ["building"] });
   if (!u) throw new NotFoundException(`No apartment ${code}`);
   return u;
 }
@@ -63,14 +64,14 @@ export class FloorPlanViewService {
   async plan(code: string): Promise<C.FloorPlanView> {
     const em = this.em.fork();
     const unit = await unitByCode(em, code);
-    return { code: unit.code, floors: (await floorsOf(em, unit)).map(({ floor, markers }) => floorDto(floor, markers)) };
+    return { code: unit.idReference, floors: (await floorsOf(em, unit)).map(({ floor, markers }) => floorDto(floor, markers)) };
   }
 
   /** `GET /apartments/:code/plan/edit`: the same with each floor's tracing underlay (only the editor reads it). */
   async edit(code: string): Promise<C.FloorPlanEditView> {
     const em = this.em.fork();
     const unit = await unitByCode(em, code);
-    return { code: unit.code, floors: (await floorsOf(em, unit)).map(({ floor, markers }) => ({ ...floorDto(floor, markers), underlay: floor.underlay ?? null })) };
+    return { code: unit.idReference, floors: (await floorsOf(em, unit)).map(({ floor, markers }) => ({ ...floorDto(floor, markers), underlay: floor.underlay ?? null })) };
   }
 
   /** `GET /cases/:id/plan`: the plan of the case's apartment, for the team panel's Apartment tab. */
@@ -89,7 +90,7 @@ export class FloorPlanViewService {
     const unit = await unitByCode(em, code);
     if (unit.owner.id !== ownerId) throw new NotFoundException(`No apartment ${code}`);
     return {
-      code: unit.code,
+      code: unit.idReference,
       floors: (await floorsOf(em, unit)).map(({ floor, markers }) => ({
         id: floor.id,
         name: floor.name,
@@ -117,7 +118,7 @@ export class FloorPlanViewService {
     if (asked.some((k) => C.TEAM_ONLY_KINDS.includes(k))) return { status: "access" };
     const tz = timeZoneOf(r.unit.city);
     if (!doorCodeWindowOpen(r, now, tz)) {
-      const fromLocal = new Intl.DateTimeFormat("en-GB", { weekday: "long", day: "numeric", month: "long", timeZone: tz }).format(r.checkIn);
+      const fromLocal = new Intl.DateTimeFormat("en-GB", { weekday: "long", day: "numeric", month: "long", timeZone: tz }).format(r.checkInAt);
       return { status: "not_now", fromLocal };
     }
     const floors = await floorsOf(em, r.unit);
@@ -178,8 +179,8 @@ export class FloorPlanViewService {
     const m = await em.findOne(PlanMarkerSchema, markerId, { populate: ["floor"] });
     if (!m) throw new NotFoundException(`No marker ${markerId}`);
     const floor = m.floor as FloorPlan;
-    const unit = floor.unit ? await em.findOneOrFail(UnitSchema, floor.unit.id, { fields: ["code"] }) : await em.findOneOrFail(UnitSchema, { building: floor.building!.id }, { fields: ["code"], orderBy: { id: "asc" } });
-    return { ...this.cardOf(floor, m), code: unit.code, visibility: m.visibility };
+    const unit = floor.unit ? await em.findOneOrFail(UnitSchema, floor.unit.id, { fields: ["idReference"] }) : await em.findOneOrFail(UnitSchema, { building: floor.building!.id }, { fields: ["idReference"], orderBy: { id: "asc" } });
+    return { ...this.cardOf(floor, m), code: unit.idReference, visibility: m.visibility };
   }
 
   /** The photo on a guest's plan card: the same checks as the card. */

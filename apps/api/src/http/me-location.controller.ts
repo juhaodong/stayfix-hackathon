@@ -11,18 +11,21 @@ export class MeLocationController {
   constructor(private readonly locations: StaffLocationService) {}
 
   @Get("me/location")
+  @Access.external("their own")
   @Access.none("the caller's own setting")
   mine(@CurrentActor() actor: C.Actor) {
     return this.locations.mine(staffOf(actor));
   }
 
   @Put("me/location/sharing")
+  @Access.external("their own")
   @Access.none("the caller's own setting")
   sharing(@Body() body: unknown, @CurrentActor() actor: C.Actor) {
     return this.locations.setSharing(staffOf(actor), parse(C.SetLocationSharing, body));
   }
 
   @Post("me/location")
+  @Access.external("their own")
   @Access.none("the caller's own position")
   report(@Body() body: unknown, @CurrentActor() actor: C.Actor) {
     return this.locations.report(staffOf(actor), parse(C.ReportLocation, body));

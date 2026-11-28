@@ -69,9 +69,9 @@ export class StreamRefsService {
   private async unitCode(em: EntityManager, unitId: string): Promise<string | null> {
     let c = this.unitCodes.get(unitId);
     if (!c) {
-      const row = await em.findOne(UnitSchema, { id: unitId }, { fields: ["code"] });
+      const row = await em.findOne(UnitSchema, { id: unitId }, { fields: ["idReference"] });
       if (!row) return null;
-      c = row.code;
+      c = row.idReference;
       remember(this.unitCodes, unitId, c);
     }
     return c;

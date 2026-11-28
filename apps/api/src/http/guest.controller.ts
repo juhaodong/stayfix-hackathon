@@ -3,7 +3,7 @@ import { Body, Controller, NotFoundException, Optional, Post } from "@nestjs/com
 import * as C from "@stayfix/contracts";
 import { CaseWorkflowService } from "../domain/case-workflow.service.js";
 import { ConversationsService } from "../domain/conversations.service.js";
-import { staysNow } from "../domain/stays.js";
+import { staysNow, OFF_STATES } from "../domain/stays.js";
 import { EventSchema, ReservationSchema, UnitSchema } from "../entities/index.js";
 import { GuestDelivery } from "../translate/guest-delivery.js";
 import { parse } from "./zod.js";
@@ -27,7 +27,7 @@ export class GuestController {
   async session(@Body() body: unknown): Promise<C.GuestSession> {
     const input = parse(C.StartGuestSession, body ?? {});
     const em = this.em.fork();
-    const r = input.reservationCode && !input.unitCode ? await em.findOne(ReservationSchema, { code: input.reservationCode }) : await this.stayIn(em, input.unitCode ?? "BER-MIT-101", input.reservationCode);
+    const r = input.reservationCode && !input.unitCode ? await em.findOne(ReservationSchema, { externalId: input.reservationCode }) : await this.stayIn(em, input.unitCode ?? "BER-MIT-101", input.reservationCode);
     if (!r) throw new NotFoundException("No stay found for this guest");
     const conv = await this.conversations.findOrStart({ reservationId: r.id, channel: "app_chat" });
     const scope = { conversationId: conv.id, reservationId: r.id };
@@ -47,11 +47,11 @@ export class GuestController {
    * latest arrival, should two overlap); nobody in house is nobody.
    */
   private async stayIn(em: EntityManager, unitCode: string, remembered?: string) {
-    const unit = await em.findOne(UnitSchema, { code: unitCode }, { fields: ["id"] });
+    const unit = await em.findOne(UnitSchema, { idReference: unitCode }, { fields: ["id"] });
     if (!unit) return null;
     if (remembered) {
       // Staying is a matter of time: nothing sets "in_house" at check-in.
-      const found = await em.findOne(ReservationSchema, { code: remembered });
+      const found = await em.findOne(ReservationSchema, { externalId: remembered });
       const r = found && staysNow(found, new Date()) ? found : null;
       if (r && r.unit.id === unit.id) return r;
       if (r) {
@@ -60,6 +60,6 @@ export class GuestController {
       }
     }
     const now = new Date();
-    return (await em.find(ReservationSchema, { unit: unit.id, status: { $in: ["in_house", "upcoming"] }, checkIn: { $lte: now }, checkOut: { $gt: now } }, { orderBy: { checkIn: "desc" } })).find((x) => staysNow(x, now)) ?? null;
+    return (await em.find(ReservationSchema, { unit: unit.id, lifecycleState: { $nin: OFF_STATES }, checkInAt: { $lte: now }, checkOutAt: { $gt: now } }, { orderBy: { checkInAt: "desc" } })).find((x) => staysNow(x, now)) ?? null;
   }
 }

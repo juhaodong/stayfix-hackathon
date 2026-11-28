@@ -1,3 +1,4 @@
+import { unitWhere, guestUnitOf, accessStepsOf, resolvedOf, appliancesOfUnit } from "../domain/places.js";
 import { PROBLEM_CASES } from "../domain/cases.service.js";
 import { EntityManager } from "@mikro-orm/postgresql";
 import { Injectable, NotFoundException, Optional } from "@nestjs/common";
@@ -12,7 +13,7 @@ import { cardOf } from "./case-view/card.js";
 import { type NeedsYou } from "./case-view/needs.js";
 import * as S from "./case-view/sentences.js";
 import { timeZoneOf } from "../domain/time.js";
-import { arrivesLater, staysNow } from "../domain/stays.js";
+import { arrivesLater, staysNow, OFF_STATES } from "../domain/stays.js";
 import { notDoneBy } from "./facts/work.js";
 
 const DAY = 86_400_000;
@@ -54,34 +55,34 @@ export class ApartmentsService {
   /** With `manager`, only that manager's apartments (a partner sees only their own). */
   async list(query: { manager?: string } = {}, now = new Date()): Promise<C.ApartmentSummary[]> {
     const em = this.em.fork();
-    const units = await em.find(UnitSchema, query.manager ? { manager: query.manager } : {}, { populate: ["building", "owner", "manager"], orderBy: { code: "asc" } });
+    const units = await em.find(UnitSchema, query.manager ? { manager: query.manager } : {}, { populate: ["building", "owner", "manager"], orderBy: { idReference: "asc" } });
     return this.summaries(em, units, now);
   }
 
-  /** By code (BER-MIT-101) or id. With `manager`, another manager's apartment is not found. */
+  /** By listing reference (LST-7304) or id. With `manager`, another manager's apartment is not found. */
   async detail(codeOrId: string, query: { manager?: string } = {}, now = new Date()): Promise<C.ApartmentDetail> {
     const em = this.em.fork();
-    const u = await em.findOne(UnitSchema, codeOrId.startsWith("u_") ? { id: codeOrId } : { code: codeOrId.toUpperCase() }, { populate: ["building", "owner", "manager"] });
+    const u = await em.findOne(UnitSchema, unitWhere(codeOrId), { populate: ["building", "owner", "manager"] });
     if (!u || (query.manager && u.manager.id !== query.manager)) throw new NotFoundException(`No apartment ${codeOrId}`);
     const [summary] = await this.summaries(em, [u], now);
-    const stays = await em.find(ReservationSchema, { unit: u.id }, { orderBy: { checkIn: "desc" }, limit: 10 });
+    const stays = await em.find(ReservationSchema, { unit: u.id }, { orderBy: { checkInAt: "desc" }, limit: 10 });
     const tickets = (
       await em.find(TicketSchema, { $or: [{ status: { $in: [...OPEN_TICKET_STATUSES] } }, { updatedAt: { $gte: new Date(now.getTime() - 30 * DAY) } }] }, { orderBy: { updatedAt: "desc" } })
       // The apartment's work: repairs and visits, not the guest communication of a stay ("asked for a person").
-    ).filter((t) => scopeUnitIds(t.scope).includes(u.id) && t.team !== "guest_comms" && t.playbookStep !== HANDOVER_STEP);
+    ).filter((t) => scopeUnitIds(t.scope).includes(u.id) && t.team !== "guest_communication" && t.playbookStep !== HANDOVER_STEP);
     return {
       ...summary!,
-      access: { type: u.access.type, instructions: u.access.instructions },
+      access: { type: guestUnitOf(u, { wifi: null, door: null }).access.type, instructions: accessStepsOf(resolvedOf(u)).map((x) => `${x.title}: ${x.text}`).join(" ") },
       // The same service record the warranty claim reads: Fixie and the papers know the same facts.
-      appliances: u.appliances.map((a) => ({ kind: a.kind, model: a.model, lastServicedAt: a.lastServicedAt, servicedBy: a.servicedBy })),
+      appliances: appliancesOfUnit(u).map((a) => ({ kind: a.kind, model: a.model, status: a.status, lastServicedAt: a.lastServicedAt, servicedBy: a.servicedBy })),
       stays: stays.map((s) => ({
-        reservationCode: s.code,
-        guestName: s.guest.name,
-        checkIn: s.checkIn.toISOString(),
-        checkOut: s.checkOut.toISOString(),
-        guests: s.guests,
-        status: s.status,
-        channel: s.channel,
+        reservationCode: s.externalId,
+        guestName: s.guest.fullName,
+        checkIn: s.checkInAt.toISOString(),
+        checkOut: s.checkOutAt.toISOString(),
+        guests: s.guest.composition.numberOfGuests,
+        status: s.lifecycleState,
+        channel: s.channelName,
       })),
       tickets: await this.jobsWithLines(tickets, u.city, now),
       terms: {
@@ -113,7 +114,7 @@ export class ApartmentsService {
 
   private async summaries(em: EntityManager, units: Unit[], now: Date): Promise<C.ApartmentSummary[]> {
     const ids = units.map((u) => u.id);
-    const stays = await em.find(ReservationSchema, { unit: { $in: ids }, status: { $in: ["in_house", "upcoming"] } }, { orderBy: { checkIn: "asc" } });
+    const stays = await em.find(ReservationSchema, { unit: { $in: ids }, lifecycleState: { $nin: OFF_STATES } }, { orderBy: { checkInAt: "asc" } });
     const open = await em.find(TicketSchema, { status: { $in: [...OPEN_TICKET_STATUSES] } });
     // Its own open case, else an open case about its whole building (the lift).
     const buildings = [...new Set(units.map((u) => u.building.id))];
@@ -131,7 +132,7 @@ export class ApartmentsService {
       workCases.find((x) => buildingWork.some((t) => t.case!.id === x.id && scopeUnitIds(t.scope).includes(u.id)));
     // The apartment's own open work: repairs and visits, not the chat ("asked for a person"). Without
     // an open case of its own (the guest was moved, the case closed) this is what the row says.
-    const workOf = (u: Unit) => open.filter((t) => scopeUnitIds(t.scope).includes(u.id) && t.team !== "guest_comms" && t.playbookStep !== HANDOVER_STEP);
+    const workOf = (u: Unit) => open.filter((t) => scopeUnitIds(t.scope).includes(u.id) && t.team !== "guest_communication" && t.playbookStep !== HANDOVER_STEP);
     // One word per row: an open case of the apartment's own wins, also over work an older,
     // closed case left behind; that work still makes the sentence say "before the work here is done"
     // when it applies, and the apartment's page lists every open job.
@@ -160,23 +161,23 @@ export class ApartmentsService {
       const card = c ? cards.get(c.id) : undefined;
       return {
         id: u.id,
-        code: u.code,
+        code: u.idReference,
         name: u.name,
         city: u.city,
         address: u.building.address,
         buildingName: u.building.name,
-        floor: u.floor,
+        floor: u.floor ?? 0,
         bedrooms: u.bedrooms,
-        maxGuests: u.maxGuests,
+        maxGuests: u.maxOccupancy,
         owner: { id: u.owner.id, name: u.owner.name, approvalLimitEur: u.owner.approvalLimitEur },
         manager: { id: u.manager.id, name: u.manager.name, kind: u.manager.kind },
-        tonight: inHouse ? { guestName: inHouse.guest.name, reservationCode: inHouse.code, checkOut: inHouse.checkOut.toISOString(), guests: inHouse.guests } : null,
+        tonight: inHouse ? { guestName: inHouse.guest.fullName, reservationCode: inHouse.externalId, checkOut: inHouse.checkOutAt.toISOString(), guests: inHouse.guest.composition.numberOfGuests } : null,
         nextArrival: next
           ? {
-              reservationCode: next.code,
-              checkIn: next.checkIn.toISOString(),
-              guests: next.guests,
-              ...(workOf(u).some((t) => notDoneBy(t, next, now)) ? { beforeWorkDone: true } : {}),
+              reservationCode: next.externalId,
+              checkIn: next.checkInAt.toISOString(),
+              guests: next.guest.composition.numberOfGuests,
+              ...(workOf(u).some((t) => notDoneBy(t, { id: next.id, checkIn: next.checkInAt }, now)) ? { beforeWorkDone: true } : {}),
             }
           : null,
         openTickets: open.filter((t) => scopeUnitIds(t.scope).includes(u.id)).length,

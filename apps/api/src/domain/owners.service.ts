@@ -95,7 +95,7 @@ export class OwnersService {
     const c = t.case ? await em.findOne(CaseSchema, t.case.id, { populate: ["unit"] }) : null;
     const playbook = c ? getPlaybook(c.playbookId) : undefined;
     const template = playbook?.tickets.find((x) => x.id === t.playbookStep);
-    if (template) return fill(template.title, { unit: { code: c!.unit.code } });
+    if (template) return fill(template.title, { unit: { code: c!.unit.idReference } });
     // A job a person added by hand: the title they gave it is what the owner is asked about.
     if (!t.playbookStep) return `“${t.title}”`;
     if (playbook && playbook.id !== FALLBACK_PLAYBOOK_ID) return playbook.title.toLowerCase();

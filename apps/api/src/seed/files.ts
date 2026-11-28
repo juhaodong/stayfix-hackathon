@@ -8,14 +8,14 @@ import { ApartmentFileSchema, AttachmentSchema, FileChunkSchema } from "../entit
 import { fakePdf } from "./fake-pdf.js";
 
 /**
- * The seed's apartment files: BER-KRZ-101's manuals, house rules,
- * check-in instructions, a floor plan, photos and the management contract. Invented: no real manual is
- * available, so the boiler's is a small PDF whose page 12 is about the pressure (the card's done
- * criterion: asking about the boiler pressure cites page 12). Rebuilt by every seed and demo reset.
+ * The seed's apartment files: Lindenhof Loft 31's boiler manual (its page 12 is the water pressure, page 13
+ * the status codes with F.28), house rules, check-in instructions, a floor plan, photos and the management
+ * contract, and the Kanalblick Loft's washing machine instructions. Invented: the pack has no files.
+ * Rebuilt by every seed and demo reset.
  */
 
 const VAILLANT_PAGES: string[][] = [
-  ["Vaillant ecoTEC plus", "Wall-hung gas condensing boiler", "Operating instructions for the user", "Keep these instructions near the boiler."],
+  ["Vaillant ecoTEC", "Wall-hung gas condensing boiler", "Operating instructions for the user", "Keep these instructions near the boiler."],
   ["Contents", "1 Safety  2 About the boiler  3 The controls  4 Switching on  5 Heating", "6 Hot water  7 Frost protection  8 Water pressure  9 Status codes  10 Care  11 Warranty"],
   ["1 Safety", "If you smell gas: do not use switches or flames, open the windows, leave the building.", "Close the gas valve below the boiler if it is safe to do so and call the gas emergency line."],
   ["1 Safety (continued)", "Do not remove the casing. Only a qualified technician may open or service the boiler.", "Do not block the air inlet or the flue outlet."],
@@ -55,20 +55,20 @@ const CONTRACT_PAGES: string[][] = [
   ["Terms", "The manager decides on repairs up to the approval limit. Above it the owner is asked.", "This contract is not for guests."],
 ];
 
-const HOUSE_RULES = `House rules, Oranienstraße 31
-Quiet hours are from 22:00 to 7:00. No parties.
-No smoking inside the apartment or on the staircase.
-Rubbish: the bins are in the courtyard, paper blue, packaging yellow, glass in the containers on the street.
+const HOUSE_RULES = `House rules, Lindenhofer Straße 38
+Quiet hours are from 22:00 to 6:00. No parties.
+No smoking inside the apartment, in the staircase or in the courtyard.
+Rubbish: the bins are in the courtyard on the right, behind the bike stands. Yellow packaging, blue paper, brown food waste, black the rest.
 Bikes go in the courtyard, never in the staircase.
-Please switch off the lights and close the windows when you leave.`;
+Please close the windows and switch off the lights when you leave.`;
 
-const CHECK_IN = `Check-in instructions, BER-KRZ-101
-Check-in from 16:00, check-out by 11:00.
-The street door has a keypad on the right, between the bakery and the bike shop.
-Your door code and the keybox code are sent to you in the chat on the day you arrive.
-Go through the archway; staircase B is on the left, 1st floor, door on the left.
-The key is in the keybox on the right of the door frame. Put it back at check-out.
-An old sheet said the keypad code was 482915; it no longer works.`;
+const CHECK_IN = `Check-in instructions, Lindenhof Loft 31
+Check-in from 15:00, check-out by 11:00.
+The courtyard gate is the big wooden door next to the bakery; your personal code opens it.
+Cross the courtyard to the back building; the same code opens its door.
+Third floor, the top, no lift. The keypad is next to the apartment door.
+Your personal code is sent to you in the chat two days before you arrive.
+An old sheet said the gate code was 482915; it no longer works.`;
 
 /** A small grey PNG, `w` × `h` pixels (the floor plan and the photo stand-ins). */
 function png(w: number, h: number, shade: number): Buffer {
@@ -101,15 +101,16 @@ function png(w: number, h: number, shade: number): Buffer {
 type SeedFile = { id: string; unitId: string; kind: C.ApartmentFileKind; title: string; applianceKind: C.ApplianceKind | null; mediaType: string; data: Buffer; fixieMayUse?: boolean };
 
 export function seedFiles(): SeedFile[] {
-  const u = "u_ber_krz_101";
+  const loft = "unt-a80ad179fd0b";
+  const kanal = "unt-01c572fed84c";
   return [
-    { id: "file_krz_vaillant", unitId: u, kind: "manual", title: "Vaillant ecoTEC plus · user manual", applianceKind: "boiler", mediaType: "application/pdf", data: fakePdf("Vaillant ecoTEC plus - user manual", VAILLANT_PAGES) },
-    { id: "file_krz_bosch", unitId: u, kind: "manual", title: "Bosch washing machine · instructions", applianceKind: "washing_machine", mediaType: "application/pdf", data: fakePdf("Bosch Serie 6 - instructions for use", BOSCH_PAGES) },
-    { id: "file_krz_rules", unitId: u, kind: "house_rules", title: "House rules", applianceKind: null, mediaType: "text/plain", data: Buffer.from(HOUSE_RULES) },
-    { id: "file_krz_checkin", unitId: u, kind: "check_in", title: "Check-in instructions", applianceKind: null, mediaType: "text/plain", data: Buffer.from(CHECK_IN) },
-    { id: "file_krz_plan", unitId: u, kind: "floor_plan", title: "Floor plan", applianceKind: null, mediaType: "image/png", data: png(64, 48, 200) },
-    { id: "file_krz_photos", unitId: u, kind: "photos", title: "Photos of the apartment", applianceKind: null, mediaType: "image/png", data: png(48, 32, 160) },
-    { id: "file_krz_contract", unitId: u, kind: "contract", title: "Management contract", applianceKind: null, mediaType: "application/pdf", data: fakePdf("Management contract", CONTRACT_PAGES) },
+    { id: "afl-a80ad1790001", unitId: loft, kind: "manual", title: "Vaillant ecoTEC · user manual", applianceKind: "boiler", mediaType: "application/pdf", data: fakePdf("Vaillant ecoTEC - user manual", VAILLANT_PAGES) },
+    { id: "afl-a80ad1790002", unitId: loft, kind: "house_rules", title: "House rules", applianceKind: null, mediaType: "text/plain", data: Buffer.from(HOUSE_RULES) },
+    { id: "afl-a80ad1790003", unitId: loft, kind: "check_in", title: "Check-in instructions", applianceKind: null, mediaType: "text/plain", data: Buffer.from(CHECK_IN) },
+    { id: "afl-a80ad1790004", unitId: loft, kind: "floor_plan", title: "Floor plan", applianceKind: null, mediaType: "image/png", data: png(64, 48, 200) },
+    { id: "afl-a80ad1790005", unitId: loft, kind: "photos", title: "Photos of the apartment", applianceKind: null, mediaType: "image/png", data: png(48, 32, 160) },
+    { id: "afl-a80ad1790006", unitId: loft, kind: "contract", title: "Management contract", applianceKind: null, mediaType: "application/pdf", data: fakePdf("Management contract", CONTRACT_PAGES) },
+    { id: "afl-01c572fe0001", unitId: kanal, kind: "manual", title: "Bosch washing machine · instructions", applianceKind: "washing_machine", mediaType: "application/pdf", data: fakePdf("Bosch Serie 6 - instructions for use", BOSCH_PAGES) },
   ];
 }
 
@@ -118,7 +119,7 @@ export async function seedApartmentFiles(em: EntityManager, at = new Date()): Pr
   const secrets = await allSecrets(em);
   const files = seedFiles();
   for (const [i, f] of files.entries()) {
-    const attachmentId = `att_${f.id}`;
+    const attachmentId = `att-${f.id.slice(4)}`;
     const pages = await pageCountOf(f.data, f.mediaType);
     em.create(AttachmentSchema, { id: attachmentId, ownerKind: "apartment_file", ownerId: f.id, sha256: createHash("sha256").update(f.data).digest("hex"), mediaType: f.mediaType, size: f.data.length, data: f.data });
     em.create(ApartmentFileSchema, {
@@ -142,7 +143,7 @@ export async function seedApartmentFiles(em: EntityManager, at = new Date()): Pr
     });
     for (const [n, p] of (await pagesOf(f.data, f.mediaType)).entries()) {
       const text = scrubCodes(p.text, secrets);
-      if (text) em.create(FileChunkSchema, { id: `chk_${f.id}_${n + 1}`, file: f.id, page: p.page, text });
+      if (text) em.create(FileChunkSchema, { id: `chk-${createHash("sha256").update(`${f.id}:${n + 1}`).digest("hex").slice(0, 12)}`, file: f.id, page: p.page, text });
     }
   }
   await em.flush();

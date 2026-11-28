@@ -110,15 +110,15 @@ export class RoomFactsService {
       const movedAt = c ? movedCases.get(c.id) : undefined;
       const grace = movedAt && waiting && waiting.createdAt <= movedAt ? 0 : UNANSWERED_MS;
       const unanswered = !closed && !!waiting && Date.now() - waiting.createdAt.getTime() > grace;
-      const lane = laneOf(conv, c, open.some((t) => t.team === "guest_comms") || unanswered);
+      const lane = laneOf(conv, c, open.some((t) => t.team === "guest_communication") || unanswered);
       return [{
         conversationId: conv.id,
         mode: conv.mode,
         ...roomOf(conv),
         lane,
         // The language the guest writes, else their profile's.
-        guest: { name: r.guest.name, language: conv.language ?? r.guest.language, reservationCode: r.code, reservationId: r.id },
-        unit: { id: r.unit.id, code: r.unit.code, city: r.unit.city, managerId: r.unit.manager.id },
+        guest: { name: r.guest.fullName, language: conv.language ?? r.guest.preferredLanguage, reservationCode: r.externalId, reservationId: r.id },
+        unit: { id: r.unit.id, code: r.unit.idReference, city: r.unit.city, managerId: r.unit.manager.id },
         case: c ? { id: c.id, playbookId: c.playbookId ?? null, summary: c.summary, severity: c.severity, status: c.status, guestStatus: c.guestStatus ?? null } : null,
         lastMessage: last ? toMessageDto(last) : null,
         waitingSince: waiting && lane !== "resolved" ? (visible.findLast((m) => m.role === "guest") ?? waiting).createdAt.toISOString() : null,

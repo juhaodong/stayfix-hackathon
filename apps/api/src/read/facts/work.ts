@@ -44,7 +44,7 @@ export function mainTicket(tickets: TicketFacts[]): TicketFacts | undefined {
   // The work, not the hand-over: the job the guest waits for; else an open job a team does on
   // site before guest communication's (the catch-all playbook's "decide the next step" job is not the
   // work while a person added the real one); else what is open; else the first.
-  const onSite = byAge.filter((t) => t.team !== "guest_comms");
+  const onSite = byAge.filter((t) => t.team !== "guest_communication");
   return waitedForOf(byAge) ?? onSite.find(OPEN) ?? byAge.find(OPEN) ?? onSite.at(-1) ?? byAge[0];
 }
 
@@ -149,7 +149,7 @@ export const WARRANTY = /(?<![\p{L}])(?:warranty|warranties|garantie|gewährleis
 export const mentionsWarranty = (note: string | null | undefined) => !!note && WARRANTY.test(note);
 
 /** Real work the guest waits for: guest-facing, not the hand-over, not guest communication's chat side. */
-export const guestWork = (t: Pick<TicketFacts, "guestFacing" | "playbookStep" | "team">) => t.guestFacing && t.playbookStep !== HANDOVER_STEP && t.team !== "guest_comms";
+export const guestWork = (t: Pick<TicketFacts, "guestFacing" | "playbookStep" | "team">) => t.guestFacing && t.playbookStep !== HANDOVER_STEP && t.team !== "guest_communication";
 
 /** The viewer may estimate for the job's team: the ops lead or a partner manager (no team), or that team's people. */
 export const mayEstimate = (t: Pick<TicketFacts, "team">, viewer: Viewer) => !viewer.team || viewer.team === t.team;

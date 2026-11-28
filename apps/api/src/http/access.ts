@@ -12,12 +12,12 @@ import {
   SetMetadata,
 } from "@nestjs/common";
 import { APP_GUARD, APP_INTERCEPTOR, Reflector } from "@nestjs/core";
-import type { DomainEvent } from "@stayfix/contracts";
+import { EXTERNAL_TYPES, SIGN_IN_TYPES, type DomainEvent } from "@stayfix/contracts";
 import type { Request } from "express";
 import { from, mergeMap, type Observable } from "rxjs";
 import { DocumentSchema } from "../documents/document.entity.js";
 import { scopeUnitIds } from "../domain/tickets.service.js";
-import { StaffSchema, ApartmentFileSchema, AttachmentSchema, CaseSchema, ConversationSchema, FloorPlanSchema, MessageSchema, PlanMarkerSchema, ReservationSchema, SuggestionSchema, TeamSchema, TicketSchema, UnitSchema } from "../entities/index.js";
+import { PersonSchema, ApartmentFileSchema, AttachmentSchema, CaseSchema, ConversationSchema, FloorPlanSchema, MessageSchema, PlanMarkerSchema, ReservationSchema, SuggestionSchema, TeamSchema, TicketSchema, UnitSchema } from "../entities/index.js";
 import { PlaybookProposalSchema } from "../learning/entities.js";
 import { DecidersService } from "./deciders.js";
 import { loadTeams } from "../domain/people.js";
@@ -51,6 +51,7 @@ export type Rule =
   | { how: "handler"; reason: string }
   | { how: "none"; reason: string }
   | { how: "guest"; reason: string }
+  | { how: "external"; reason: string }
   | { how: "owner"; reason: string }
   | { how: "public"; reason: string };
 
@@ -101,6 +102,12 @@ export const Access = {
    * conversation's guest may see (their own conversation by its id, the guest audience, an everyone photo).
    */
   guest: (reason: string): MethodDecorator => add({ how: "guest", reason }),
+  /**
+   * A cleaner or a technician (an external partner, signed in) may call it: every id the route addresses
+   * must be theirs (`AccessService.externalVisible`: their jobs, those jobs' cases, rooms, stays and
+   * apartments). Every other route answers them 404.
+   */
+  external: (reason: string): MethodDecorator => add({ how: "external", reason }),
   /** The owner portal may call it (`x-owner-id`): the handler serves only the signed-in owner's own. */
   owner: (reason: string): MethodDecorator => add({ how: "owner", reason }),
   /** Anyone, with a reason: the health check, the owner portal's sign-in list, a reset behind its own header. */
@@ -200,7 +207,7 @@ export class Seen extends Map<string, string | undefined> {
 
 @Injectable()
 export class AccessService {
-  private directory: { at: number; people: Map<string, Partner>; partners: Set<string>; staff: Set<string> } | null = null;
+  private directory: { at: number; people: Map<string, Partner>; partners: Set<string>; staff: Set<string>; external: Set<string> } | null = null;
 
   constructor(private readonly em: EntityManager) {}
 
@@ -220,9 +227,11 @@ export class AccessService {
       }
     }
     const people = new Map<string, Partner>([...byPerson].map(([id, e]) => [id, e.first || !e.partners.size ? null : [...e.partners].sort()]));
-    // Every colleague on file, in a team or not (a lead between teams): who may be staff at all.
-    const staff = new Set([...byPerson.keys(), ...(await this.em.fork().find(StaffSchema, {}, { fields: ["id"] })).map((s) => s.id)]);
-    this.directory = { at: Date.now(), people, partners, staff };
+    // Everyone who signs in (an employee, a cleaner, a technician), in a team or not: who may be staff at all.
+    const persons = await this.em.fork().find(PersonSchema, { type: { $in: [...SIGN_IN_TYPES] } }, { fields: ["id", "type"] });
+    const staff = new Set(persons.map((s) => s.id));
+    const external = new Set(persons.filter((s) => (EXTERNAL_TYPES as readonly string[]).includes(s.type)).map((s) => s.id));
+    this.directory = { at: Date.now(), people, partners, staff, external };
     return this.directory;
   }
 
@@ -236,6 +245,38 @@ export class AccessService {
     const d = await this.people();
     if (!d.staff.has(personId)) return [NO_MANAGER];
     return d.people.get(personId) ?? null;
+  }
+
+  /** Whether a person who signs in is an external partner (a cleaner, a technician): they see only their own work. */
+  async isExternal(personId: string | null | undefined): Promise<boolean> {
+    return !!personId && (await this.people()).external.has(personId);
+  }
+
+  /**
+   * Whether an external partner may see `kind` by id: a job given to them; a case, its room and its stay
+   * when one of its jobs is theirs; an apartment while a job of theirs there is open. Nothing else.
+   */
+  async externalVisible(personId: string, kind: Owned, id: string): Promise<boolean> {
+    const em = this.em.fork();
+    const mine = await em.find(TicketSchema, { assignee: personId }, { fields: ["id", "key", "case", "scope", "status"] });
+    switch (kind) {
+      case "ticket":
+        return mine.some((t) => t.id === id || t.key === id);
+      case "case":
+        return mine.some((t) => t.case?.id === id);
+      case "conversation": {
+        const cases = await em.find(CaseSchema, { conversation: id }, { fields: ["id"] });
+        return cases.some((c) => mine.some((t) => t.case?.id === c.id));
+      }
+      case "reservation":
+        return mine.some((t) => t.scope.kind === "reservation" && t.scope.reservationId === id);
+      case "unit": {
+        const u = await em.findOne(UnitSchema, { $or: [{ id }, { idReference: id.toUpperCase() }] }, { fields: ["id"] });
+        return !!u && mine.some((t) => t.status !== "done" && t.status !== "cancelled" && scopeUnitIds(t.scope).includes(u.id));
+      }
+      default:
+        return false;
+    }
   }
 
   /** Whether an id is a colleague on file: only they are staff (the guard's 401 otherwise). */
@@ -303,7 +344,11 @@ export class AccessService {
   }
 
   /** Whether a domain event may reach a partner's person on /stream/ops (about their manager, or the platform's playbooks). */
-  async eventVisible(partner: Partner, e: DomainEvent, seen: Map<string, string | undefined> = new Seen()): Promise<boolean> {
+  async eventVisible(partner: Partner, e: DomainEvent, seen: Map<string, string | undefined> = new Seen(), external?: string): Promise<boolean> {
+    if (external) {
+      const ref = eventRef(e);
+      return !!ref && (ref.kind === "ticket" || ref.kind === "case" || ref.kind === "conversation") && (await this.externalVisible(external, ref.kind, ref.id));
+    }
     if (!partner) return true;
     const ref = eventRef(e);
     // Allowed by list: what cannot be put to a manager goes nowhere, unless it is the platform's.
@@ -315,7 +360,7 @@ export class AccessService {
 
   /** An apartment's manager by its code (BER-MIT-101), for lookups by code. */
   async unitManagerByCode(code: string): Promise<string | undefined> {
-    return (await this.em.fork().findOne(UnitSchema, { code: code.toUpperCase() }, { fields: ["id", "manager"] }))?.manager.id;
+    return (await this.em.fork().findOne(UnitSchema, { idReference: code.toUpperCase() }, { fields: ["id", "manager"] }))?.manager.id;
   }
 
   /** id → the manager of the apartment it belongs to (absent: not found). */
@@ -330,11 +375,11 @@ export class AccessService {
     };
     switch (kind) {
       case "unit": {
-        // By id or code (BER-KRZ-101): the apartment routes address it by its code.
+        // By id or listing reference (LST-7304): the apartment routes address it by its reference.
         const codes = ids.map((x) => x.toUpperCase());
-        for (const u of await em.find(UnitSchema, { $or: [{ id: { $in: ids } }, { code: { $in: codes } }] }, { fields: ["id", "code", "manager"] })) {
+        for (const u of await em.find(UnitSchema, { $or: [{ id: { $in: ids } }, { idReference: { $in: codes } }] }, { fields: ["id", "idReference", "manager"] })) {
           out.set(u.id, u.manager.id);
-          for (const x of ids) if (x.toUpperCase() === u.code) out.set(x, u.manager.id);
+          for (const x of ids) if (x.toUpperCase() === u.idReference) out.set(x, u.manager.id);
         }
         return out;
       }
@@ -437,6 +482,17 @@ export class AccessGuard implements CanActivate {
     const staffId = staffIdOf(req)!;
     // A staff id nobody has is not a colleague: `x-staff-id: x` sees nothing.
     if (!(await this.access.isColleague(staffId))) throw new UnauthorizedException("Sign in as a colleague to do this");
+    if (await this.access.isExternal(staffId)) {
+      if (!rules.some((r) => r.how === "external")) throw new NotFoundException(`Cannot ${req.method} ${req.path}`);
+      for (const r of rules) {
+        if (r.how !== "owns") continue;
+        const value = r.pick(req);
+        if (value === undefined || value === null) continue;
+        for (const id of Array.isArray(value) ? value : [value])
+          if (typeof id !== "string" || !(await this.access.externalVisible(staffId, r.kind, id))) throw new NotFoundException(`No ${r.label ?? LABEL[r.kind]} ${String(id)}`);
+      }
+      return true;
+    }
     const partner = await this.access.partnerOf(staffId);
     if (!partner) return true;
     // A route that says nothing, or the platform's own action, is not there for a partner's person.

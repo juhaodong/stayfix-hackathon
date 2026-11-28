@@ -1,3 +1,4 @@
+import { unitWhere } from "../domain/places.js";
 import { EntityManager } from "@mikro-orm/postgresql";
 import { Injectable, NotFoundException } from "@nestjs/common";
 import * as C from "@stayfix/contracts";
@@ -34,7 +35,7 @@ export class ApartmentFilesReadService {
   /** `GET /apartments/:code/files`. */
   async view(code: string, now = new Date()): Promise<C.ApartmentFilesView> {
     const em = this.em.fork();
-    const u = await em.findOne(UnitSchema, code.startsWith("u_") ? { id: code } : { code: code.toUpperCase() }, { fields: ["id", "code"] });
+    const u = await em.findOne(UnitSchema, unitWhere(code), { fields: ["id", "idReference"] });
     if (!u) throw new NotFoundException(`No apartment ${code}`);
     const files = await this.currentOf(em, u.id);
     const all = await em.find(ApartmentFileSchema, { unit: u.id }, { fields: ["id", "lineage", "title"] });
@@ -61,7 +62,7 @@ export class ApartmentFilesReadService {
       const c = await em.findOne(CaseSchema, { conversation: last.m.conversation.id }, { orderBy: { createdAt: "desc" }, fields: ["id", "key"] });
       const src = last.s[0]!;
       const title = files.find((f) => f.lineage === lineageOf.get(src.fileId))?.title ?? all.find((f) => f.id === src.fileId)?.title ?? "a file";
-      if (c) lastCitation = { group: `${u.code} · ${c.key}`, caseId: c.id, at: last.m.createdAt.toISOString(), text: last.m.text, fileId: src.fileId, fileTitle: title, page: src.page ?? null };
+      if (c) lastCitation = { group: `${u.idReference} · ${c.key}`, caseId: c.id, at: last.m.createdAt.toISOString(), text: last.m.text, fileId: src.fileId, fileTitle: title, page: src.page ?? null };
     }
 
     return {

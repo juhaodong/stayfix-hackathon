@@ -1,4 +1,6 @@
 /** The case views' service: loads the facts and calls the pure functions; the queries that are not facts (candidates, waiting guests). */
+import { unitTimeZone, guestUnitOf, appliancesOfUnit, resolvedOf } from "../../domain/places.js";
+import { stayOf, NO_NIGHTS } from "../../domain/stays.js";
 import { roomOf } from "../../domain/room.js";
 import { ConversationMemberSchema } from "../../entities/index.js";
 import { ANSWERED_BY_REPLY_SQL, answersGuest, GUEST_OR_ANSWER_SQL } from "../../domain/answers.js";
@@ -129,10 +131,10 @@ export class CaseViewService {
     // they answer or were asked, or guest communication's while nobody is.
     for (const c of waitingGuests) {
       if (c.latestCaseId || (query.manager && c.managerId !== query.manager)) continue;
-      if (query.teamId ? !team || !chatIsTeams(c, team, teams) : query.scope === "team" && v.team && v.team !== "guest_comms") continue;
+      if (query.teamId ? !team || !chatIsTeams(c, team, teams) : query.scope === "team" && v.team && v.team !== "guest_communication") continue;
       // A guest waiting, like one on a case: rank 2, longest first.
       const need: NeedsYou = { reason: "guest_waiting", since: c.since, askedForPerson: false, rank: 2 };
-      const next = chatNextMove(c, need, v, now, teamFor(teams, "guest_comms", c.city, c.managerId)?.id ?? null);
+      const next = chatNextMove(c, need, v, now, teamFor(teams, "guest_communication", c.city, c.managerId)?.id ?? null);
       const card = chatCard(c, need, now, next);
       if (next.group === "you") needsYou.push({ card, need, affected: true, id: c.conversationId });
       else if (next.group === "other") others.push({ card, need, affected: true, id: c.conversationId });
@@ -210,7 +212,7 @@ export class CaseViewService {
         steps: stepsOf(f!, stage, main, now, v),
         next: f!.tickets
           .filter((t) => t !== stepsTicketOf(f!, main) && OPEN(t) && t.playbookStep !== HANDOVER_STEP)
-          .map((t) => ({ ticketId: t.id, ticketKey: t.key, title: t.title, line: S.nextLine(f!, t, now), actions: jobActions(t), guestFacing: !f!.closedAt && waitedForOf(f!.tickets)?.id === t.id, onSite: t.team !== "guest_comms", estimateEur: t.costEstimateEur ?? null })),
+          .map((t) => ({ ticketId: t.id, ticketKey: t.key, title: t.title, line: S.nextLine(f!, t, now), actions: jobActions(t), guestFacing: !f!.closedAt && waitedForOf(f!.tickets)?.id === t.id, onSite: t.team !== "guest_communication", estimateEur: t.costEstimateEur ?? null })),
         ...mainAndWaited(f!, stepsTicketOf(f!, main), now),
       },
       documents: f!.documents,
@@ -261,13 +263,13 @@ export class CaseViewService {
     const row = await em.findOneOrFail(CaseSchema, caseId, { populate: ["reservation", "unit", "unit.building", "unit.manager"] });
     const [f] = await this.facts(em, [row], now);
     const v = await this.viewerOf(em, viewer, query);
-    const teams = (await loadTeams(em)).filter((t) => t.manager.id === row.unit.manager.id || t.kind === "guest_comms");
+    const teams = (await loadTeams(em)).filter((t) => t.manager.id === row.unit.manager.id || t.kind === "guest_communication");
     const inGroup = new Set((d.group?.members ?? []).map((m) => m.id));
     const addable = new Map<string, C.CaseView["addable"][number]>();
     for (const t of teams) for (const p of t.people ?? []) if (!inGroup.has(p.id) && !addable.has(p.id)) addable.set(p.id, { person: { id: p.id, name: p.name }, role: addableRole(t, p.id, row.unit.manager.name) });
     const basedOn = await caseVersion(em, caseId, row.conversation.id);
     const b = row.unit.building;
-    return caseViewOf(d, f!, v, { reservationCode: row.reservation?.code ?? null, checkIn: row.reservation?.checkIn ?? null, address: b.address, buildingId: b.id, lat: b.lat ?? null, lng: b.lng ?? null, addable: [...addable.values()], basedOn });
+    return caseViewOf(d, f!, v, { reservationCode: row.reservation?.externalId ?? null, checkIn: row.reservation?.checkInAt ?? null, address: b.address, buildingId: b.id, lat: b.lat ?? null, lng: b.lng ?? null, addable: [...addable.values()], basedOn });
   }
 
   /** `GET /cases/:id/work`: the decision first, the steps, the playbook's trace, next jobs, team notes, history. */
@@ -290,7 +292,7 @@ export class CaseViewService {
       { orderBy: MESSAGE_ORDER, filters: { notPrivate: false } },
     );
     const titles = await new ApartmentFilesReadService(this.em).titles(rows.flatMap((m) => (m.sources ?? []).map((x) => x.fileId)));
-    return caseMessagesOf(rows.map(toMessageDto), viewer.staffId ?? null, row.reservation?.guest.name ?? null, titles);
+    return caseMessagesOf(rows.map(toMessageDto), viewer.staffId ?? null, row.reservation?.guest.fullName ?? null, titles);
   }
 
   /** `GET /cases/:id/documents`: the case's papers, the one that waits for the viewer first. */
@@ -312,12 +314,12 @@ export class CaseViewService {
       em.find(ReservationChargeSchema, { reservation: r.id }, { orderBy: { at: "asc" } }),
       this.documents.forCases([caseId]),
       em.find(CaseSchema, { reservation: r.id, id: { $ne: caseId } }, { orderBy: { createdAt: "asc" } }),
-      em.findOne(MessageSchema, { conversation: row.conversation.id, role: "guest", createdAt: { $gte: r.checkIn } }, { orderBy: { createdAt: "asc" }, fields: ["createdAt"] }),
+      em.findOne(MessageSchema, { conversation: row.conversation.id, role: "guest", createdAt: { $gte: r.checkInAt } }, { orderBy: { createdAt: "asc" }, fields: ["createdAt"] }),
     ]);
-    const tz = timeZoneOf((await em.findOneOrFail(UnitSchema, row.unit.id)).city);
+    const tz = unitTimeZone(await em.findOneOrFail(UnitSchema, row.unit.id, { populate: ["building"] }));
     const otherFacts = await this.facts(em, others, now);
     return caseStayOf(
-      r,
+      stayOf(r),
       charges.map((c) => ({ kind: c.kind, title: c.title, amountCents: c.amountCents, status: c.status, documentId: c.documentId ?? null, at: c.at })),
       docs.filter((x) => x.kind === "compensation"),
       otherFacts.map((o) => ({ id: o.id, key: `${o.place} · ${o.key}`, title: o.title, closed: !!o.closedAt, line: o.closedAt ? `${o.solvedByFixie ? "Fixed by Fixie" : "Closed"} · ${S.when(o.closedAt, now, tz)}` : "Open" })),
@@ -334,7 +336,7 @@ export class CaseViewService {
     const u = row.unit;
     const [tickets, stays, teams, asks] = await Promise.all([
       em.find(TicketSchema, { status: { $in: OPEN_TICKET_STATUSES } }, { populate: ["case"] }),
-      em.find(ReservationSchema, { unit: u.id, checkOut: { $gt: now }, status: { $ne: "cancelled" } }, { orderBy: { checkIn: "asc" } }),
+      em.find(ReservationSchema, { unit: u.id, checkOutAt: { $gt: now }, lifecycleState: { $nin: NO_NIGHTS } }, { orderBy: { checkInAt: "asc" } }),
       loadTeams(em),
       em.find(DecisionSchema, { kind: "owner_cost", status: "open" }, { fields: ["ticketId"] }),
     ]);
@@ -342,17 +344,17 @@ export class CaseViewService {
     // A job is the team routing gives it (`jobTeamOf`).
     const teamOf = (t: (typeof tickets)[number]) => jobTeamOf(teams, t, f!.city, u.manager.id);
     const work = (t: (typeof tickets)[number]) => ({ key: t.key, title: t.title, teamName: teamOf(t)?.name ?? t.team, assignee: t.assignee?.name ?? null, status: t.status, when: t.eta ? S.when(t.eta, now, f!.timeZone) : null, teamId: teamOf(t)?.id ?? null, late: !!t.slaBreachedAt || (!!t.dueAt && t.dueAt < now) });
-    const tonight = stays.find((s) => s.checkIn <= now);
-    const next = stays.find((s) => s.checkIn > now);
+    const tonight = stays.find((s) => s.checkInAt <= now);
+    const next = stays.find((s) => s.checkInAt > now);
     return caseApartmentOf({
-      unit: { code: u.code, name: u.name, maxGuests: u.maxGuests, access: u.access, appliances: u.appliances, building: { address: u.building.address } },
-      tonight: tonight ? { guest: tonight.guest.name, until: tonight.checkOut, isThisCase: tonight.id === row.reservation?.id } : null,
-      nextGuest: next ? { checkIn: next.checkIn } : null,
+      unit: { code: u.idReference, name: u.name, maxGuests: u.maxOccupancy, access: guestUnitOf(u, { wifi: null, door: null }).access, appliances: appliancesOfUnit(u), building: { address: u.building.address } },
+      tonight: tonight ? { guest: tonight.guest.fullName, until: tonight.checkOutAt, isThisCase: tonight.id === row.reservation?.id } : null,
+      nextGuest: next ? { checkIn: next.checkInAt } : null,
       owner: { name: u.owner.name, approvalLimitEur: u.owner.approvalLimitEur, asksWaiting: asks.filter((a) => here.some((t) => t.id === a.ticketId)).length },
       otherWork: here.filter((t) => t.case?.id !== caseId).map(work),
       caseWork: here.filter((t) => t.case?.id === caseId).map(work),
       manager: { id: u.manager.id, name: u.manager.name, kind: u.manager.kind, city: u.city },
-      teams: teams.filter((t) => t.manager.id === u.manager.id || t.kind === "guest_comms").map((t) => ({ id: t.id, name: t.name, kind: t.kind, leadId: t.leadId, onDutyId: t.onDutyId, people: t.people ?? [] })),
+      teams: teams.filter((t) => t.manager.id === u.manager.id || t.kind === "guest_communication").map((t) => ({ id: t.id, name: t.name, kind: t.kind, leadId: t.leadId, onDutyId: t.onDutyId, people: t.people ?? [] })),
       members: (f!.conversation.members ?? []).map((m) => m.id),
     });
   }
@@ -384,7 +386,7 @@ export class CaseViewService {
     const rows: { conversation_id: string; since: Date | string; last_at: Date | string; last_text: string; said: { text: string; text_en: string | null; lang: string | null; created_at: string }[] }[] = await em.getConnection().execute(
       `with c as (
          select conv.id from conversation conv join reservation r on r.id = conv.reservation_id
-         where r.check_out >= ?
+         where r.check_out_at >= ?
        ), m as (
          select msg.id, msg.conversation_id, msg.role, msg.text, msg.text_en, msg.lang, msg.created_at from message msg join c on c.id = msg.conversation_id
          where ${GUEST_OR_ANSWER_SQL}
@@ -418,8 +420,8 @@ export class CaseViewService {
       out.push({
         conversationId: conv.id,
         mode: conv.mode,
-        guestName: r.guest.name,
-        place: r.unit.code,
+        guestName: r.guest.fullName,
+        place: r.unit.idReference,
         city: r.unit.city,
         managerId: r.unit.manager.id,
         timeZone: timeZoneOf(r.unit.city),
@@ -451,8 +453,8 @@ export class CaseViewService {
       return {
         conversationId: conv.id,
         mode: conv.mode,
-        guestName: r.guest.name,
-        place: r.unit.code,
+        guestName: r.guest.fullName,
+        place: r.unit.idReference,
         managerId: r.unit.manager.id,
         timeZone: timeZoneOf(r.unit.city),
         messages: recent.filter((m) => m.conversation.id === conv.id && (m.role === "guest" || answersGuest(m))).map((m) => ({ role: m.role, ...guestWords(m), at: m.createdAt, author: m.author?.name ?? null })),
@@ -490,7 +492,7 @@ export class CaseViewService {
       const jobs = busy.filter((t) => t.assignee?.id === p.id && t.playbookStep !== HANDOVER_STEP);
       const on = jobs[0];
       const at = on ? unit.get(scopeUnitIds(on.scope)[0] ?? "") : undefined;
-      const place = on?.scope.kind === "building" ? (at?.building.name ?? "") : (at?.code ?? "");
+      const place = on?.scope.kind === "building" ? (at?.building.name ?? "") : (at?.idReference ?? "");
       return { id: p.id, name: p.name, note: S.candidateNote(on ? { title: on.title, place, eta: on.eta ?? null } : null, now, tz, { guests: guests.get(p.id) ?? 0, jobs: jobs.length }) };
     });
   }

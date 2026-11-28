@@ -1,10 +1,11 @@
+import { appliancesOfUnit } from "../domain/places.js";
 import type { EntityManager } from "@mikro-orm/postgresql";
 import { approvalOf } from "../domain/decisions.js";
 import { MESSAGE_ORDER } from "../domain/message-order.js";
 import type * as C from "@stayfix/contracts";
 import { OPEN_TICKET_STATUSES } from "@stayfix/contracts";
 import { lowerFirst, upperFirst, type PlaceFacts } from "@stayfix/documents";
-import { playbookFor, type Playbook } from "@stayfix/playbook";
+import { playbookFor, type Playbook, TEAM_LABEL } from "@stayfix/playbook";
 import { clockTime, timeZoneOf } from "../domain/time.js";
 import { isOpenWork, scopeUnitIds, waitedForOf } from "../domain/tickets.service.js";
 import {
@@ -31,7 +32,7 @@ import { PROBLEM_CASES } from "../domain/cases.service.js";
 import { routedScope, teamFor } from "../domain/routing.js";
 import { maskNames, redact } from "../domain/privacy.js";
 import { endedByMove } from "../domain/moves.js";
-import { arrivesLater, staysNow } from "../domain/stays.js";
+import { arrivesLater, staysNow, OFF_STATES } from "../domain/stays.js";
 import { DocumentSchema, type DocumentRow } from "./document.entity.js";
 import { loadTeams } from "../domain/people.js";
 
@@ -110,7 +111,7 @@ export async function loadCase(em: EntityManager, caseId: string): Promise<CaseR
   const messages = c.conversation ? await em.find(MessageSchema, { conversation: c.conversation.id }, { orderBy: MESSAGE_ORDER }) : [];
   const teams = await loadTeams(em);
   const buildingUnits = (await em.find(UnitSchema, { building: u.building.id }, { fields: ["id"] })).map((x) => x.id);
-  const stays = await em.find(ReservationSchema, { unit: { $in: buildingUnits }, status: { $in: ["in_house", "upcoming"] } }, { orderBy: { checkIn: "asc" } });
+  const stays = await em.find(ReservationSchema, { unit: { $in: buildingUnits }, lifecycleState: { $nin: OFF_STATES } }, { orderBy: { checkInAt: "asc" } });
   const moved = [...events].reverse().find((e): e is Extract<C.DomainEvent, { type: "reservation.relocated" }> => e.type === "reservation.relocated");
   const movedTo = moved ? await em.findOne(UnitSchema, moved.toUnitId, { populate: ["building"] }) : null;
   const owners = await em.find(OwnerSchema, {});
@@ -147,7 +148,7 @@ export async function loadCase(em: EntityManager, caseId: string): Promise<CaseR
       )
     ).filter((d) => d.case && d.case.playbookId === c.playbookId && d.case.status !== "resolved" && d.case.status !== "closed"),
   };
-  rec.number = mainTicket(rec)?.key ?? rec.reservation?.code ?? c.id;
+  rec.number = mainTicket(rec)?.key ?? rec.reservation?.externalId ?? c.id;
   return rec;
 }
 
@@ -157,14 +158,14 @@ const live = (t: Ticket) => t.status !== "cancelled";
 export function mainTicket(rec: Pick<CaseRecord, "tickets">): Ticket | null {
   const work = rec.tickets.filter((t) => live(t) && t.playbookStep !== HANDOVER_STEP);
   // The work, not the hand-over: a team's job on site before guest communication's.
-  return waitedForOf(rec.tickets) ?? work.find((t) => t.team !== "guest_comms") ?? work[0] ?? rec.tickets.find(live) ?? null;
+  return waitedForOf(rec.tickets) ?? work.find((t) => t.team !== "guest_communication") ?? work[0] ?? rec.tickets.find(live) ?? null;
 }
 
 /** The repair: a team's work on the apartment (not guest comms answering the guest), the job the guest waits for first. */
 export function repairTicket(rec: Pick<CaseRecord, "tickets">): Ticket | null {
   const waited = waitedForOf(rec.tickets);
-  if (waited && waited.team !== "guest_comms") return waited;
-  return rec.tickets.find((t) => live(t) && t.team !== "guest_comms") ?? null;
+  if (waited && waited.team !== "guest_communication") return waited;
+  return rec.tickets.find((t) => live(t) && t.team !== "guest_communication") ?? null;
 }
 
 /** The latest ticket the owner was asked about. */
@@ -173,14 +174,13 @@ export function approvalTicket(rec: Pick<CaseRecord, "tickets">): Ticket | null 
   return asked.sort((a, b) => Date.parse(approvalOf(a)!.requestedAt) - Date.parse(approvalOf(b)!.requestedAt)).at(-1) ?? null;
 }
 
-/** The team that owns the ticket in the apartment's city ("Maintenance Berlin"), else its kind ("Maintenance"). */
-export const teamName = (rec: CaseRecord, t: Ticket) =>
-  teamFor(rec.teams, t.team, rec.unit.city, rec.manager.id, routedScope(t, rec.c))?.name ?? upperFirst(t.team.replaceAll("_", " "));
+/** The team that owns the ticket in the apartment's city ("Property Management Berlin"), else its kind ("Property Management"). */
+export const teamName = (rec: CaseRecord, t: Ticket) => teamFor(rec.teams, t.team, rec.unit.city, rec.manager.id, routedScope(t, rec.c))?.name ?? TEAM_LABEL[t.team];
 
 export const placeOf = (rec: StayRecord, t?: Ticket | null): PlaceFacts => ({
-  unitCode: rec.unit.code,
+  unitCode: rec.unit.idReference,
   address: rec.building.address,
-  floor: rec.unit.floor,
+  floor: rec.unit.floor ?? null,
   wholeBuilding: t?.scope.kind === "building",
 });
 
@@ -195,10 +195,10 @@ export const placeOf = (rec: StayRecord, t?: Ticket | null): PlaceFacts => ({
 export const problemName = (rec: CaseRecord) => {
   if (rec.playbook.id !== "other") return rec.playbook.title;
   // A team case is "other" too: it keeps the neutral phrase.
-  if (!rec.reservation) return `A problem at ${rec.unit.code}`;
+  if (!rec.reservation) return `A problem at ${rec.unit.idReference}`;
   const waited = waitedForOf(rec.tickets);
   if (waited && !waited.playbookStep) return waited.title;
-  return caseTitle(rec) ?? `A problem at ${rec.unit.code}`;
+  return caseTitle(rec) ?? `A problem at ${rec.unit.idReference}`;
 };
 
 /** The case's own title for a paper outside the team: its summary, names and contact details out; null when empty. */
@@ -233,8 +233,8 @@ export function workOf(rec: CaseRecord, t: Ticket): string {
  */
 export function guestNamesOf(rec: CaseRecord, now = new Date()): string[] {
   const units = new Set(rec.c.wholeBuilding ? rec.stays.map((s) => s.unit.id) : [rec.unit.id, ...rec.tickets.flatMap((t) => scopeUnitIds(t.scope))]);
-  const there = rec.stays.filter((s) => units.has(s.unit.id) && staysNow(s, now)).map((s) => s.guest.name);
-  return [...new Set([...(rec.reservation ? [rec.reservation.guest.name] : []), ...there])];
+  const there = rec.stays.filter((s) => units.has(s.unit.id) && staysNow(s, now)).map((s) => s.guest.fullName);
+  return [...new Set([...(rec.reservation ? [rec.reservation.guest.fullName] : []), ...there])];
 }
 
 /** Who stays in the case's apartment at this time, by the clock: the case's guest, or whoever came after a move. */
@@ -254,7 +254,7 @@ export const problemOf = (t: Ticket) => t.description.split("\n\nWhy:")[0]!.trim
 /** The appliance the case's playbook is about, as this apartment has it. */
 export const applianceOf = (rec: CaseRecord): C.Appliance | null => {
   const kind = rec.playbook.selfServe?.appliance;
-  return (kind && rec.unit.appliances.find((a) => a.kind === kind)) || null;
+  return (kind && appliancesOfUnit(rec.unit).find((a) => a.kind === kind)) || null;
 };
 
 const APPLIANCE_NAME: Record<C.ApplianceKind, string> = {
@@ -294,7 +294,7 @@ export function closing(rec: CaseRecord): Extract<C.DomainEvent, { type: "case.s
 }
 
 /** Team work: a ticket that is not cancelled and not guest comms answering the guest. */
-const teamWork = (t: Ticket) => t.status !== "cancelled" && t.team !== "guest_comms";
+const teamWork = (t: Ticket) => t.status !== "cancelled" && t.team !== "guest_communication";
 
 /** The team's work on the case got done (some team job is done). */
 export const workDone = (rec: CaseRecord) => rec.tickets.some((t) => teamWork(t) && t.status === "done");
@@ -309,7 +309,7 @@ export const workGoesOn = (rec: CaseRecord) => !!closing(rec) && !workDone(rec) 
 
 /** Team ticket ids (cancelled ones too) and their done / cancelled events, oldest first. */
 function teamEnds(rec: CaseRecord) {
-  const team = new Set(rec.tickets.filter((t) => t.team !== "guest_comms").map((t) => t.id));
+  const team = new Set(rec.tickets.filter((t) => t.team !== "guest_communication").map((t) => t.id));
   return rec.events.filter(
     (e): e is Extract<C.DomainEvent, { type: "ticket.status_changed" }> => e.type === "ticket.status_changed" && team.has(e.ticketId) && (e.to === "done" || e.to === "cancelled"),
   );
@@ -322,7 +322,7 @@ function teamEnds(rec: CaseRecord) {
 export function cancelledAfterClose(rec: CaseRecord): boolean {
   const close = closing(rec);
   if (!close) return false;
-  const gone = new Set(rec.tickets.filter((t) => t.team !== "guest_comms" && t.status === "cancelled").map((t) => t.id));
+  const gone = new Set(rec.tickets.filter((t) => t.team !== "guest_communication" && t.status === "cancelled").map((t) => t.id));
   return teamEnds(rec).some((e) => e.to === "cancelled" && gone.has(e.ticketId) && Date.parse(e.at) > Date.parse(close.at));
 }
 
@@ -330,7 +330,7 @@ export function cancelledAfterClose(rec: CaseRecord): boolean {
 function doneAtClose(rec: CaseRecord, closedAt: number): boolean {
   const last = new Map<string, C.TicketStatus>();
   for (const e of rec.events) if (e.type === "ticket.status_changed" && Date.parse(e.at) <= closedAt) last.set(e.ticketId, e.to);
-  return rec.tickets.some((t) => t.team !== "guest_comms" && last.get(t.id) === "done");
+  return rec.tickets.some((t) => t.team !== "guest_communication" && last.get(t.id) === "done");
 }
 
 /**
@@ -363,7 +363,7 @@ export function firstOn<T extends C.DomainEvent["type"]>(rec: CaseRecord, ticket
 export function arrivalsFor(rec: CaseRecord, t: Ticket, now: Date): Reservation[] {
   const units = new Set(scopeUnitIds(t.scope));
   const until = now.getTime() + 48 * 3_600_000;
-  return rec.stays.filter((s) => arrivesLater(s, now) && units.has(s.unit.id) && s.checkIn.getTime() <= until && s.id !== rec.reservation?.id);
+  return rec.stays.filter((s) => arrivesLater(s, now) && units.has(s.unit.id) && s.checkInAt.getTime() <= until && s.id !== rec.reservation?.id);
 }
 
 /** Bookings in house in the building right now: each gets a building notice in its chat. */
@@ -380,7 +380,7 @@ export function photosOf(rec: CaseRecord): { attachmentId: string; caption: stri
 }
 
 /** A team did (or was given) work on the case: not just guest comms answering the guest. */
-export const hadWork = (rec: CaseRecord) => rec.tickets.some((t) => t.status !== "cancelled" && t.team !== "guest_comms");
+export const hadWork = (rec: CaseRecord) => rec.tickets.some((t) => t.status !== "cancelled" && t.team !== "guest_communication");
 
 /** When the repair was done, if it is done. */
 export function fixedAt(rec: CaseRecord): string | null {
@@ -393,10 +393,10 @@ export function fixedAt(rec: CaseRecord): string | null {
 export function emptyUntil(rec: CaseRecord, now: Date): string | null {
   const here = rec.stays.filter((s) => s.unit.id === rec.unit.id);
   if (here.some((s) => staysNow(s, now))) return null;
-  return here.find((s) => arrivesLater(s, now))?.checkIn.toISOString() ?? null;
+  return here.find((s) => arrivesLater(s, now))?.checkInAt.toISOString() ?? null;
 }
 
-const ROLE: Record<string, string> = { maintenance: "A technician", cleaning: "A cleaner", local_ops: "A colleague on site", guest_comms: "A colleague" };
+const ROLE: Record<string, string> = { property_management: "A technician", cleaning: "A cleaner", guest_communication: "A colleague", guest_experience: "A colleague", central_ops: "A colleague", finops: "A colleague" };
 
 /**
  * What happened, in a few lines, for papers that leave the team: the report, the work taken,

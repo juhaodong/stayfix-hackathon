@@ -1,3 +1,4 @@
-import { randomUUID } from "node:crypto";
+import { randomBytes } from "node:crypto";
 
-export const newId = (prefix: string) => `${prefix}_${randomUUID().replaceAll("-", "").slice(0, 16)}`;
+/** A new id in the pack's resource id format: a three-letter prefix and 12 hex characters (`job-a80ad179fd0b`). */
+export const newId = (prefix: string) => `${prefix}-${randomBytes(6).toString("hex")}`;

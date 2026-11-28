@@ -138,9 +138,9 @@ function describeGroup(keyword: string, group: ClosedCase[]): NewPattern {
   const shared = count(group.flatMap((c) => [...new Set(words(c.summary))]))
     .filter(([w, n]) => w !== keyword && n > group.length / 2)
     .map(([w]) => w);
-  const visitedCases = group.filter((c) => c.teams.some((t) => t !== "guest_comms"));
+  const visitedCases = group.filter((c) => c.teams.some((t) => t !== "guest_communication"));
   const inChat = group.filter((c) => !visitedCases.includes(c));
-  const visitTeam = (count(visitedCases.flatMap((c) => c.teams.filter((t) => t !== "guest_comms")))[0]?.[0] as TeamKind | undefined) ?? null;
+  const visitTeam = (count(visitedCases.flatMap((c) => c.teams.filter((t) => t !== "guest_communication")))[0]?.[0] as TeamKind | undefined) ?? null;
 
   // The phrase people used most in the cases solved in the chat: two words, both meaningful.
   const bigrams = (text: string) => {

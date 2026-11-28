@@ -16,7 +16,7 @@ export function makeEvent<T extends DomainEventType>(
   actor: Actor,
   fields: EventFields<T>,
 ): Extract<DomainEvent, { type: T }> {
-  return { id: newId("ev"), at: new Date().toISOString(), type, actor, ...fields } as Extract<DomainEvent, { type: T }>;
+  return { id: newId("evt"), at: new Date().toISOString(), type, actor, ...fields } as Extract<DomainEvent, { type: T }>;
 }
 
 /** One unit of work: a transaction-bound EntityManager and a place to record events. */

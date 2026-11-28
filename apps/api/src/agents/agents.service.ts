@@ -8,6 +8,7 @@ import { CaseWorkflowService } from "../domain/case-workflow.service.js";
 import { CasesService } from "../domain/cases.service.js";
 import { TicketsService } from "../domain/tickets.service.js";
 import { ApartmentFilesService } from "../domain/apartment-files.service.js";
+import { KnowledgeService } from "../read/knowledge.service.js";
 import { filesFor } from "../domain/apartment-files.js";
 import { AccessService } from "../http/access.js";
 import { FloorPlanViewService } from "../read/floor-plan.service.js";
@@ -68,6 +69,7 @@ export class AgentsService {
     @Optional() assistantFacts?: AssistantFactsService,
     @Optional() files?: ApartmentFilesService,
     @Optional() floorPlans?: FloorPlanViewService,
+    @Optional() knowledge?: KnowledgeService,
   ) {
     const need = <T>(x: T | undefined): T => {
       if (!x) throw new Error("Not available here");
@@ -147,6 +149,7 @@ export class AgentsService {
               },
             }
           : {}),
+        ...(knowledge ? { lookUpKnowledge: (scope: { reservationId: string }, { question }: { question: string }) => knowledge.forStay(scope.reservationId, question) } : {}),
         whereIs: (scope, input) => need(floorPlans).whereIs(scope.reservationId, input),
         requestDocument: async (scope, input) => {
           const { doc, outcome } = await need(documents).requestForConversation(scope.conversationId, input.kind, concierge);
@@ -198,6 +201,8 @@ export class AgentsService {
         // Guests' cases, the board and open promises, from the caller's board and scope.
         cases: (search, asker) => need(assistantFacts).cases(search, asker),
         openPromises: (asker) => need(assistantFacts).openPromises(asker),
+        knowledge: (search) => need(knowledge).search(search),
+        mail: (search) => need(knowledge).mail(search),
         waiting: (asker) => need(assistantFacts).waiting(asker),
         // Bound by the learning module; where it is not loaded the tools say so, as an answer, not an error.
         playbookStats: async (id, asker) => (this.playbookTools ? this.playbookTools.playbookStats(id, asker) : NO_PLAYBOOK_TOOLS),

@@ -245,7 +245,7 @@ export function historyLine(h: JobHistory, time: (iso: string) => string): strin
  */
 export function notFixedDraft(team: string, at: { backWithSame: boolean; assigned: boolean; asked: boolean }): string {
   const start = "They told us it was done, and it is still not right for you.";
-  if (team === "guest_comms") return `${start} ${at.backWithSame ? "It is back with the colleague who looked at it. They will answer you here." : "A colleague will look at it again."}`;
+  if (team === "guest_communication") return `${start} ${at.backWithSame ? "It is back with the colleague who looked at it. They will answer you here." : "A colleague will look at it again."}`;
   const role = (ROLE[team] ?? "a colleague").replace(/^an? /, "");
   if (at.backWithSame && at.asked) return `${start} I've asked the ${role} who worked on it to look at it again.`;
   if (at.backWithSame) return `${start} It is back with the ${role} who worked on it.`;

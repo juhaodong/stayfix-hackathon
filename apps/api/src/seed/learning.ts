@@ -8,28 +8,24 @@ import { guestJoins, joinRoom } from "../domain/room.js";
  *
  * These cases are history, so they are written directly with back-dated times (rows and their
  * events), not through the services: nothing reacts to them, no guest stream.
- * They sit on past stays (checked-out reservations), never on BER-MIT-101, the live demo apartment.
+ * They sit on past stays (completed reservations) without a conversation in the pack.
  */
 import { nextCaseKey } from "../domain/cases.service.js";
 import type { EntityManager, MikroORM } from "@mikro-orm/postgresql";
 import type { Actor, CaseStatus, DomainEvent, RoomMember, TicketStatus } from "@stayfix/contracts";
 import { newId } from "../domain/ids.js";
 import { CAST } from "./cast.js";
-import { CaseSchema, ConversationSchema, EventSchema, MessageSchema, ReservationSchema, StaffSchema, TicketSchema, type Reservation } from "../entities/index.js";
+import { CaseSchema, ConversationSchema, EventSchema, MessageSchema, ReservationSchema, PersonSchema, TicketSchema, type Reservation } from "../entities/index.js";
 import { actorStaffId } from "../domain/people.js";
 
 const concierge: Actor = { type: "agent", agentId: "concierge" };
 const guest: Actor = { type: "guest" };
 const lena: Actor = CAST.lena;
 const LENA: RoomMember = { id: CAST.lena.staffId, name: CAST.lena.name };
-/**
- * Who took the repair, by city: that city's maintenance people in the cast (seed/cast.ts): Tom
- * Weber for Maintenance Berlin, David Thaler for Isar Homes in Munich. Nobody where the cast has
- * none: the ticket then has no assignee, so no invented name turns up as a candidate.
- */
+/** Who took the repair, by city: the technician company the pack names for that city. */
 const TECHNICIAN: Record<string, Actor> = {
-  Berlin: CAST.tom,
-  Munich: CAST.david,
+  Berlin: CAST.kowalczyk,
+  Wien: CAST.wagner,
 };
 const system: Actor = { type: "system" };
 
@@ -41,7 +37,7 @@ interface Story {
   lines: Line[];
   /** Case status moves, minutes after the report. */
   moves: { after: number; to: CaseStatus }[];
-  tickets: { after: number; done: number; team: "guest_comms" | "maintenance"; title: string; step: string | null; guestFacing: boolean; by: Actor | "technician"; note: string }[];
+  tickets: { after: number; done: number; team: "guest_communication" | "property_management"; title: string; step: string | null; guestFacing: boolean; by: Actor | "technician"; note: string }[];
 }
 
 const OTHER_ACK = "Thanks for letting us know.";
@@ -63,7 +59,7 @@ function childLock(summary: string, report: string, tip: string, thanks: string)
       { after: 1, to: "escalated" },
       { after: 10, to: "resolved" },
     ],
-    tickets: [{ after: 1, done: 10, team: "guest_comms", title: `Guest needs help: ${summary}`, step: "human_review", guestFacing: false, by: lena, note: "Child lock was on, guest switched it off" }],
+    tickets: [{ after: 1, done: 10, team: "guest_communication", title: `Guest needs help: ${summary}`, step: "human_review", guestFacing: false, by: lena, note: "Child lock was on, guest switched it off" }],
   };
 }
 
@@ -88,8 +84,8 @@ function electrician(summary: string, report: string, reply: string, fix: string
       { after: 201, to: "resolved" },
     ],
     tickets: [
-      { after: 1, done: 10, team: "guest_comms", title: `Guest needs help: ${summary}`, step: "human_review", guestFacing: false, by: lena, note: "No lock symbol, no power: electrician needed" },
-      { after: 10, done: 190, team: "maintenance", title: "Hob has no power", step: null, guestFacing: true, by: "technician", note: fix },
+      { after: 1, done: 10, team: "guest_communication", title: `Guest needs help: ${summary}`, step: "human_review", guestFacing: false, by: lena, note: "No lock symbol, no power: electrician needed" },
+      { after: 10, done: 190, team: "property_management", title: "Hob has no power", step: null, guestFacing: true, by: "technician", note: fix },
     ],
   };
 }
@@ -117,7 +113,7 @@ function f28(summary: string, report: string, tried: string, wait: number, fix: 
       { after: wait + 20, to: "in_progress" },
       { after: wait + 151, to: "resolved" },
     ],
-    tickets: [{ after: wait, done: wait + 140, team: "maintenance", title: "No hot water", step: "fix_boiler", guestFacing: true, by: "technician", note: fix }],
+    tickets: [{ after: wait, done: wait + 140, team: "property_management", title: "No hot water", step: "fix_boiler", guestFacing: true, by: "technician", note: fix }],
   };
 }
 
@@ -141,8 +137,9 @@ export const LEARNING_STORIES: Story[] = [
 
 export async function seedLearning(orm: MikroORM, now = new Date()): Promise<{ cases: number }> {
   const em = orm.em.fork();
-  const found = await em.find(ReservationSchema, { status: "checked_out", checkOut: { $lt: now }, unit: { code: { $ne: "BER-MIT-101" } } }, { populate: ["unit"], orderBy: { checkOut: "desc" } });
-  // Berlin first: its maintenance team has a named person in the demo seed.
+  const talked = new Set((await em.find(ConversationSchema, { reservation: { $ne: null } }, { fields: ["reservation"] })).map((c) => c.reservation!.id));
+  const found = (await em.find(ReservationSchema, { lifecycleState: "completed", checkOutAt: { $lt: now } }, { populate: ["unit"], orderBy: { checkOutAt: "desc" } })).filter((r) => !talked.has(r.id));
+  // Berlin first.
   const past = [...found.filter((r) => r.unit.city === "Berlin"), ...found.filter((r) => r.unit.city !== "Berlin")];
   if (!past.length) return { cases: 0 };
   for (const [i, story] of LEARNING_STORIES.entries()) await writeCase(em, past[i % past.length]!, story, i, now);
@@ -153,18 +150,18 @@ export async function seedLearning(orm: MikroORM, now = new Date()): Promise<{ c
 /** One closed case, with its conversation, tickets and events at back-dated times. */
 async function writeCase(em: EntityManager, r: Reservation, s: Story, i: number, now: Date) {
   // During the stay, in the evening; never later than an hour before now.
-  const evening = new Date(r.checkIn.getTime() + (27 + (i % 4)) * 3_600_000 + (i * 7) % 50 * 60_000);
-  const latest = Math.min(r.checkOut.getTime(), now.getTime()) - (Math.max(...s.lines.map((l) => l.after)) + 60) * 60_000;
+  const evening = new Date(r.checkInAt.getTime() + (27 + (i % 4)) * 3_600_000 + (i * 7) % 50 * 60_000);
+  const latest = Math.min(r.checkOutAt.getTime(), now.getTime()) - (Math.max(...s.lines.map((l) => l.after)) + 60) * 60_000;
   const opened = new Date(Math.min(evening.getTime(), latest));
   const at = (min: number) => new Date(opened.getTime() + min * 60_000);
   const events: DomainEvent[] = [];
-  const ev = (minutes: number, actor: Actor, e: Record<string, unknown>) => events.push({ id: newId("ev"), at: at(minutes).toISOString(), actor, ...e } as DomainEvent);
+  const ev = (minutes: number, actor: Actor, e: Record<string, unknown>) => events.push({ id: newId("evt"), at: at(minutes).toISOString(), actor, ...e } as DomainEvent);
 
-  const conv = em.create(ConversationSchema, { id: newId("conv"), reservation: r, channel: "app_chat", mode: "agent", createdAt: at(-1) });
+  const conv = em.create(ConversationSchema, { id: newId("cnv"), reservation: r, channel: "app_chat", mode: "agent", createdAt: at(-1) });
   guestJoins(em, conv);
   ev(-1, guest, { type: "conversation.started", conversationId: conv.id, reservationId: r.id });
 
-  const caseId = newId("case");
+  const caseId = newId("cas");
   const closed = s.moves.at(-1)!.after;
   em.create(CaseSchema, {
     id: caseId,
@@ -203,7 +200,7 @@ async function writeCase(em: EntityManager, r: Reservation, s: Story, i: number,
 
   for (const t of s.tickets) {
     const [{ n }] = await em.getConnection().execute<{ n: string }[]>("select nextval('ticket_key_seq') as n");
-    const id = newId("tkt");
+    const id = newId("job");
     const keys = { ticketId: id, caseId };
     const by = t.by === "technician" ? (TECHNICIAN[r.unit.city] ?? system) : t.by;
     const who = by.type === "staff" ? by.name : null;
@@ -211,24 +208,24 @@ async function writeCase(em: EntityManager, r: Reservation, s: Story, i: number,
       id,
       key: `SF-${n}`,
       case: caseId,
-      title: `${t.title} at ${r.unit.code}`,
+      title: `${t.title} at ${r.unit.name}`,
       description: t.step === "human_review" ? "No playbook covers this case. Read the conversation and decide the next step." : `${t.title}. Self-serve did not help.`,
       team: t.team,
-      assignee: who ? await em.findOne(StaffSchema, { id: actorStaffId(by) ?? "" }) : null,
+      assignee: who ? await em.findOne(PersonSchema, { id: actorStaffId(by) ?? "" }) : null,
       scope: { kind: "reservation", reservationId: r.id, unitId: r.unit.id },
       status: "done",
       priority: "p2",
-      dueAt: at(t.after + (t.team === "guest_comms" ? 30 : 120)),
+      dueAt: at(t.after + (t.team === "guest_communication" ? 30 : 120)),
       slaBreachedAt: null,
       eta: null,
       playbookStep: t.step,
       guestFacing: t.guestFacing,
       costEstimateEur: null,
-      createdBy: t.team === "guest_comms" ? concierge : lena,
+      createdBy: t.team === "guest_communication" ? concierge : lena,
       createdAt: at(t.after),
       updatedAt: at(t.done),
     });
-    ev(t.after, t.team === "guest_comms" ? concierge : lena, { type: "ticket.created", ...keys });
+    ev(t.after, t.team === "guest_communication" ? concierge : lena, { type: "ticket.created", ...keys });
     if (who) ev(t.after + 1, by, { type: "ticket.assigned", ...keys, assignee: who });
     const steps: [TicketStatus, TicketStatus][] = [["todo", "in_progress"], ["in_progress", "done"]];
     ev(t.after + 2, by, { type: "ticket.status_changed", ...keys, from: steps[0]![0], to: steps[0]![1] });

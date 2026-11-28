@@ -194,6 +194,7 @@ export class FloorPlansController {
 
   /** The team panel's Apartment tab: the plan of the case's apartment. */
   @Get("cases/:id/plan")
+  @Access.external("the apartment of a job given to them, while that job is open")
   @Access.owns("case")
   ofCase(@Param("id") id: string, @CurrentActor() actor: C.Actor): Promise<C.FloorPlanView> {
     staffOnly(actor, `case ${id}`);

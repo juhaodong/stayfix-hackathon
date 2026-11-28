@@ -1,52 +1,67 @@
 import { defineEntity, p, type InferEntity } from "@mikro-orm/core";
-import type { TeamKind } from "@stayfix/contracts";
+import type { PersonAttributes, PersonContact, PersonType, TeamKind } from "@stayfix/contracts";
 import { ManagerSchema } from "./stays.js";
 
-/** People: colleagues, the teams they are on, and where a technician is. */
+/** People: everyone in `people.json` by type (teams too), the teams' own settings, owners' terms, and where someone is. */
 
-/** A colleague: one row per person, whatever team they are on. Their id is what the console sends as `x-staff-id`. */
-export const StaffSchema = defineEntity({
-  name: "Staff",
+/**
+ * One person of the pack, whatever their type: a colleague, a cleaner, a technician company, an owner,
+ * a team, the automatic replies. Their id is the pack's `_id`, which the console and the field app send
+ * as `x-staff-id` (Employees, Cleaners, Technicians).
+ */
+export const PersonSchema = defineEntity({
+  name: "Person",
   properties: {
     id: p.string().primary(),
+    type: p.string().$type<PersonType>().index(),
     name: p.string(),
+    description: p.text().nullable(),
+    /** The team (a person of type Team) they belong to. */
+    parent: p.string().nullable(),
+    attributes: p.json<PersonAttributes>(),
+    contacts: p.json<PersonContact[]>(),
+    status: p.string(),
     /** A photo; null: the console draws an illustrated face from the first name. */
     avatarUrl: p.string().nullable(),
-    /** When they work: weekdays (0 Sunday … 6 Saturday) and the local hours. Null: no set hours. */
-    hours: p.json<StaffHours>().nullable(),
+    /** When they work and when they are on call. Empty: no set hours. */
+    shifts: p.json<Shift[]>().default([]),
     /** They share where they are while on duty (their own choice; off until they turn it on). */
     shareLocation: p.boolean().default(false),
   },
 });
-export type Staff = InferEntity<typeof StaffSchema>;
-/** Working hours: these weekdays (0 = Sunday), from `from` to `to` local time ("24:00" = midnight), in `timeZone`. */
-export type StaffHours = { days: number[]; from: string; to: string; timeZone: string };
+export type Person = InferEntity<typeof PersonSchema>;
 
+/**
+ * A stretch of work: these weekdays (0 = Sunday), from `from` to `to` local time in `timeZone`. A range
+ * whose `to` is not after its `from` runs over midnight and belongs to the day it starts. `on_call`: reachable
+ * by phone for emergencies, not answering messages.
+ */
+export type Shift = { days: number[]; from: string; to: string; timeZone: string; kind: "shift" | "on_call" };
+
+/** A team's settings: the person of type Team with the same id. */
 export const TeamSchema = defineEntity({
   name: "Team",
   properties: {
     id: p.string().primary(),
     kind: p.string().$type<TeamKind>(),
+    /** What people call it ("Guest Communication"); the person's `name` is the pack's (`guest_comm_de_at`). */
     name: p.string(),
     city: p.string().nullable(),
     manager: () => p.manyToOne(ManagerSchema),
-    /** Who is on the team (rows of team_member). */
     members: () => p.oneToMany(TeamMemberSchema).mappedBy("team"),
     about: p.text().nullable(),
-    /** Takes its kind's building-wide work in its city before the apartments' team. */
-    buildingWide: p.boolean().default(false),
   },
 });
 /** The team's row as stored. The code reads teams as `Team` (= `TeamView`, with its people): `loadTeams`. */
 export type TeamRow = InferEntity<typeof TeamSchema>;
 export type { TeamView as Team } from "../domain/people.js";
 
-/** A person on a team: its lead, and who is on duty (guest communication's answers the guest first). */
+/** A person on a team: its lead, and who is on duty. */
 export const TeamMemberSchema = defineEntity({
   name: "TeamMember",
   properties: {
     team: () => p.manyToOne(TeamSchema).primary(),
-    staff: () => p.manyToOne(StaffSchema).primary(),
+    person: () => p.manyToOne(PersonSchema).primary(),
     role: p.string().$type<"lead" | "member">().default("member"),
     onDuty: p.boolean().default(false),
   },
@@ -54,15 +69,13 @@ export const TeamMemberSchema = defineEntity({
 export type TeamMember = InferEntity<typeof TeamMemberSchema>;
 
 /**
- * Where a technician is, for the Board's map: one row per person, only the latest
- * position, no history. Whether they share at all is theirs (`staff.share_location`); a position is
- * kept only while they are on duty and is dropped when they are not. Not a domain event: the event
- * log is kept forever, a position must not be.
+ * Where someone is, for the Board's map: one row per person, only the latest position, no history.
+ * Kept only while they share and are on duty. Not a domain event: the event log is kept forever.
  */
 export const StaffLocationSchema = defineEntity({
   name: "StaffLocation",
   properties: {
-    staff: () => p.oneToOne(StaffSchema).primary(),
+    person: () => p.oneToOne(PersonSchema).primary(),
     lat: p.double().$type<number>().nullable(),
     lng: p.double().$type<number>().nullable(),
     accuracy: p.double().$type<number>().nullable(),

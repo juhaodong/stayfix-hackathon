@@ -25,7 +25,7 @@ export function caseApartmentOf(input: {
   const { unit } = input;
   const router = unit.appliances.find((a) => a.kind === "router");
   const caseTeams = new Set(input.caseWork.map((w) => w.teamId).filter(Boolean));
-  const teams = input.teams.filter((t) => caseTeams.has(t.id) || t.kind === "guest_comms");
+  const teams = input.teams.filter((t) => caseTeams.has(t.id) || t.kind === "guest_communication");
   const leadTeam = teams.find((t) => t.leadId) ?? input.teams.find((t) => t.leadId);
   const lead = leadTeam ? leadTeam.people.find((p) => p.id === leadTeam.leadId) : undefined;
   return {

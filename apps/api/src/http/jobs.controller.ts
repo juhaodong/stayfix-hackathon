@@ -6,7 +6,7 @@ import { TicketsService } from "../domain/tickets.service.js";
 import { JobViewService } from "../read/job-view.js";
 import { CurrentActor } from "./actor.js";
 import { parse } from "./zod.js";
-import { Access } from "./access.js";
+import { Access, AccessService } from "./access.js";
 
 /**
  * Jobs: read with GET, every change a `POST /jobs/:key/<verb>`
@@ -20,23 +20,33 @@ export class JobsController {
     private readonly tickets: TicketsService,
     private readonly owners: OwnersService,
     private readonly jobs: JobViewService,
+    private readonly access: AccessService,
   ) {}
 
   /** The Board: the cards, the buildings for the map, the technicians the viewer may see. */
   @Get("jobs")
   @Access.manager()
-  board(@Query() query: unknown, @CurrentActor() actor: C.Actor) {
-    return this.jobs.board(parse(C.JobsQuery, query), actor.type === "staff" ? { staffId: actor.staffId, name: actor.name } : { staffId: null, name: null });
+  @Access.external("only the jobs given to them, and no technicians on the map")
+  async board(@Query() query: unknown, @CurrentActor() actor: C.Actor) {
+    const view = await this.jobs.board(parse(C.JobsQuery, query), actor.type === "staff" ? { staffId: actor.staffId, name: actor.name } : { staffId: null, name: null });
+    if (actor.type !== "staff" || !(await this.access.isExternal(actor.staffId))) return view;
+    const mine = (j: C.JobCard) => j.person?.id === actor.staffId;
+    const jobs = view.jobs.filter(mine);
+    const doneToday = view.doneToday.filter(mine);
+    const buildings = new Set([...jobs, ...doneToday].map((j) => j.place.buildingId));
+    return { ...view, jobs, doneToday, buildings: view.buildings.filter((b) => buildings.has(b.id)), technicians: [] };
   }
 
   @Get("jobs/:key")
   @Access.owns("ticket", "key", "job")
+  @Access.external("a job given to them")
   detail(@Param("key") key: string) {
     return this.jobs.detail(key);
   }
 
   @Get("jobs/:key/timeline")
   @Access.owns("ticket", "key", "job")
+  @Access.external("a job given to them")
   timeline(@Param("key") key: string) {
     return this.jobs.timeline(key);
   }
@@ -64,6 +74,7 @@ export class JobsController {
   @Post("jobs/:key/move")
   @HttpCode(200)
   @Access.owns("ticket", "key", "job")
+  @Access.external("a job given to them")
   async move(@Param("key") key: string, @Body() body: unknown, @CurrentActor() actor: C.Actor) {
     const { costEur, ...move } = parse(C.MoveJob, body);
     if (costEur !== undefined && move.to !== "blocked") throw new UnprocessableEntityException("A cost goes with putting the job on hold.");
@@ -92,6 +103,7 @@ export class JobsController {
   @Post("jobs/:key/set-eta")
   @HttpCode(200)
   @Access.owns("ticket", "key", "job")
+  @Access.external("a job given to them")
   async setEta(@Param("key") key: string, @Body() body: unknown, @CurrentActor() actor: C.Actor) {
     return this.view((await this.tickets.setEta(key, parse(C.SetTicketEta, body), actor)).id);
   }
@@ -117,6 +129,7 @@ export class JobsController {
   @Post("jobs/:key/comment")
   @HttpCode(200)
   @Access.owns("ticket", "key", "job")
+  @Access.external("a job given to them")
   async comment(@Param("key") key: string, @Body() body: unknown, @CurrentActor() actor: C.Actor) {
     return this.view((await this.tickets.comment(key, parse(C.AddTicketComment, body), actor)).id);
   }

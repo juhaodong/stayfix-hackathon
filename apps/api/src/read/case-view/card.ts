@@ -130,7 +130,7 @@ export interface RecentChat {
 
 /** A waiting guest without a case is this team's: the apartment's guest communication team (as isTeamCase). */
 export function chatIsTeams(c: Pick<WaitingGuest, "city" | "managerId">, team: Pick<Team, "id">, teams: Team[]): boolean {
-  return teamFor(teams, "guest_comms", c.city, c.managerId)?.id === team.id;
+  return teamFor(teams, "guest_communication", c.city, c.managerId)?.id === team.id;
 }
 
 /**

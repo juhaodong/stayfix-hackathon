@@ -68,11 +68,11 @@ export function outcomeOf(t: Pick<Ticket, "status" | "eta">, a: C.OwnerApproval 
 }
 
 /** What a team does, in the owner's words (never a team's own name). */
-const TRADE: Record<C.TeamKind, string> = { maintenance: "maintenance", cleaning: "cleaning", local_ops: "on-site team", guest_comms: "guest support" };
+const TRADE: Record<C.TeamKind, string> = { property_management: "repair", cleaning: "cleaning", guest_communication: "guest support", guest_experience: "guest support", central_ops: "calendar", finops: "payments" };
 
 /**
  * Who asks, to an owner: the company that manages the apartment and what the team does, never a
- * person's name: "Arbio maintenance". The trade is that of the team the
+ * person's name: "Arbio repair". The trade is that of the team the
  * person who gave the estimate is on, else the job's own team's.
  */
 export function askedByTeamOf(manager: string, actor: C.Actor | null, jobTeam: C.TeamKind, teams: { kind: C.TeamKind; people?: C.TeamPerson[] | null }[]): string {
@@ -98,7 +98,7 @@ export function warrantyOf(claim: { status: C.DocumentStatus; body: C.DocumentBo
 }
 
 /** Who took a job, by its kind of work: a role, never a name. */
-const ROLE: Record<C.TeamKind, string> = { maintenance: "A technician", cleaning: "A cleaner", local_ops: "A colleague on site", guest_comms: "A colleague" };
+const ROLE: Record<C.TeamKind, string> = { property_management: "A technician", cleaning: "A cleaner", guest_communication: "A colleague", guest_experience: "A colleague", central_ops: "A colleague", finops: "A colleague" };
 
 /**
  * A job's short history in the owner's terms: reported, taken, asked you, you decided (with

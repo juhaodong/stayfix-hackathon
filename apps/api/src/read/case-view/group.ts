@@ -21,10 +21,12 @@ export const jobsOf = (f: Pick<CaseFacts, "tickets">) => f.tickets.filter((t) =>
 
 /** The one word for what a person does in a group, by the kind of job they have or their team. */
 export const ROLE_WORD: Record<C.TeamKind, string> = {
-  guest_comms: "guest support",
-  maintenance: "technician",
+  guest_communication: "guest support",
+  property_management: "technician",
+  guest_experience: "guest support",
+  central_ops: "guest support",
+  finops: "guest support",
   cleaning: "cleaner",
-  local_ops: "local team",
 };
 
 /**
@@ -51,7 +53,7 @@ export function groupMembersOf(f: CaseFacts, teams: Pick<Team, "kind" | "name" |
     seen.add(m.name);
     const job = jobOf(m.name);
     const answering = answeringId === m.id;
-    out.push({ id: m.id, name: m.name, role: job ? ROLE_WORD[job.team] : answering ? ROLE_WORD.guest_comms : teamWord(m.id), side: "team", ...(answering ? { answering } : {}) });
+    out.push({ id: m.id, name: m.name, role: job ? ROLE_WORD[job.team] : answering ? ROLE_WORD.guest_communication : teamWord(m.id), side: "team", ...(answering ? { answering } : {}) });
   }
   for (const t of jobs) {
     if (!t.assignee || seen.has(t.assignee)) continue;
@@ -94,7 +96,7 @@ export function groupEventsOf(f: CaseFacts, callouts: C.FixCallout[], lead: stri
     }
     if (t.acceptedAt) add(t.acceptedAt, "work", `${t.acceptedBy?.name ?? t.assignee ?? "Someone"} accepted ${job(t)}`);
     // Work done in the chat (guest communication) is not a visit: "done by", never "arrives".
-    if (t.etaSetAt && t.eta) add(t.etaSetAt, "work", t.team === "guest_comms" ? `${t.assignee ?? t.teamName} expects to be done by ${at(t.eta)}` : `${t.assignee ?? t.teamName} arrives ${at(t.eta)}`);
+    if (t.etaSetAt && t.eta) add(t.etaSetAt, "work", t.team === "guest_communication" ? `${t.assignee ?? t.teamName} expects to be done by ${at(t.eta)}` : `${t.assignee ?? t.teamName} arrives ${at(t.eta)}`);
     if (t.startedAt) add(t.startedAt, "work", `${t.assignee ?? t.teamName} started ${job(t)}`);
     for (const b of t.blocks) {
       add(b.from, "work", b.reason ? `${Job(t)} is on hold: ${b.reason}` : `${Job(t)} is on hold`);
@@ -154,7 +156,7 @@ export function activityOf(conversationId: string, messages: Pick<Message, "role
   const said = messages.filter((m) => m.role !== "system" && !(m.audience !== "everyone" && (m.role === "agent" || guestName)) && m.text.trim()).sort((a, b) => a.createdAt.getTime() - b.createdAt.getTime());
   const mine = (m: (typeof said)[number]) => m.role === "staff" && !!viewer.staffId && m.author?.id === viewer.staffId;
   const who = (m: (typeof said)[number]) =>
-    mine(m) ? "You" : m.role === "guest" ? (guestName ? firstName(guestName) : "Guest") : m.role === "agent" || m.author?.id === "fixie" ? "Fixie" : firstName(m.author?.name ?? "A colleague");
+    mine(m) ? "You" : m.role === "guest" ? (guestName ? firstName(guestName) : "Guest") : m.role === "agent" && m.author && m.author.id !== "fixie" ? m.author.name : m.role === "agent" || m.author?.id === "fixie" ? "Fixie" : firstName(m.author?.name ?? "A colleague");
   const last = said.at(-1);
   const lastMine = [...said].reverse().find(mine);
   const unread = said.filter((m) => !mine(m) && (!lastMine || m.createdAt > lastMine.createdAt));

@@ -1,4 +1,6 @@
-import { currentSecret, noteGivenToStay } from "./access-codes.js";
+import { PLACE_POPULATE, guestUnitOf, resolvedOf, addressOf, lockIdsOf } from "./places.js";
+import { OFF_STATES } from "./stays.js";
+import { currentSecret, noteGivenToStay, issueGuestCode } from "./access-codes.js";
 import { timeZoneOf } from "./time.js";
 import { LockMode } from "@mikro-orm/core";
 import { EntityManager } from "@mikro-orm/postgresql";
@@ -13,7 +15,6 @@ import { EventBus, makeEvent, type Uow } from "./event-bus.js";
 import { scopeUnitIds, TicketsService } from "./tickets.service.js";
 export { endedByMove } from "./moves.js";
 
-const BUSY: C.ReservationStatus[] = ["in_house", "upcoming"];
 
 
 /** Words that agree and nothing more (with thanks and praise), in the languages the playbooks carry (en, de, fr, es, it). */
@@ -82,20 +83,20 @@ export class RelocationService {
     // Same city and the same manager: a partner's guest moves within the partner's apartments.
     const candidates = await em.find(
       UnitSchema,
-      { city: from.city, manager: from.manager.id, id: { $ne: from.id }, maxGuests: { $gte: r.guests } },
+      { city: from.city, manager: from.manager.id, id: { $ne: from.id }, maxOccupancy: { $gte: r.guest.composition.numberOfGuests } },
       { populate: ["building"] },
     );
     const busy = await em.find(ReservationSchema, {
       unit: { $in: candidates.map((u) => u.id) },
-      status: { $in: BUSY },
-      checkIn: { $lt: r.checkOut },
-      checkOut: { $gt: now },
+      lifecycleState: { $nin: OFF_STATES },
+      checkInAt: { $lt: r.checkOutAt },
+      checkOutAt: { $gt: now },
     });
     const taken = new Set(busy.map((b) => b.unit.id));
     // Days an apartment cannot be used that overlap the rest of the stay: it is not free either.
     const tz = timeZoneOf(from.city);
     const day = (d: Date) => new Intl.DateTimeFormat("en-CA", { timeZone: tz }).format(d);
-    const lastNight = day(new Date(r.checkOut.getTime() - 1));
+    const lastNight = day(new Date(r.checkOutAt.getTime() - 1));
     const blocked = await em.find(UnitBlockSchema, { unit: { $in: candidates.map((u) => u.id) }, removedAt: null, fromDay: { $lte: lastNight }, toDay: { $gte: day(now) } });
     for (const b of blocked) taken.add(b.unit.id);
     const open = await em.find(TicketSchema, { status: { $in: [...OPEN_TICKET_STATUSES] } });
@@ -104,11 +105,11 @@ export class RelocationService {
       .filter((u) => !taken.has(u.id))
       .map((u) => ({
         unitId: u.id,
-        code: u.code,
+        code: u.idReference,
         name: u.name,
         address: u.building.address,
         bedrooms: u.bedrooms,
-        maxGuests: u.maxGuests,
+        maxGuests: u.maxOccupancy,
         sameBuilding: u.building.id === from.building.id,
         openIssues: issues(u),
       }))
@@ -127,7 +128,7 @@ export class RelocationService {
       const r = await em.findOneOrFail(ReservationSchema, c.reservation.id, { lockMode: LockMode.PESSIMISTIC_WRITE });
       const option = (await this.options(caseId, now, em)).find((o) => o.unitId === input.unitId);
       if (!option) throw new ConflictException("That apartment isn't free for the rest of this stay any more");
-      const to = await em.findOneOrFail(UnitSchema, input.unitId, { populate: ["building"] });
+      const to = await em.findOneOrFail(UnitSchema, input.unitId, { populate: PLACE_POPULATE });
       const fromUnitId = r.unit.id;
       // The apartment's problem stays when its guest leaves: a problem moved away from while the
       // guest was still trying the steps never reached the team, so its work opens now, for the old
@@ -142,17 +143,19 @@ export class RelocationService {
 
       // Everything the guest needs to get in, in the chat (they're in house: the code is theirs to have).
       // The codes come out of `access_code`; the access log says they were posted, never what.
-      const code = await currentSecret(em, to.id, "door", now);
+      const code = (await issueGuestCode(em, { reservationId: r.id, locks: lockIdsOf(to), from: now, until: r.checkOutAt })) ?? (await currentSecret(em, to.id, "door", now));
       const wifiPassword = (await currentSecret(em, to.id, "wifi", now)) ?? "";
-      const given = { unitId: to.id, reservationId: r.id, reservationCode: r.code, how: "move" as const, at: now };
+      const getIn = guestUnitOf(to, { wifi: wifiPassword, door: code }).access.instructions;
+      const ssid = resolvedOf(to).wifi?.ssid ?? "";
+      const given = { unitId: to.id, reservationId: r.id, reservationCode: r.externalId, how: "move" as const, at: now };
       if (code) await noteGivenToStay(em, { ...given, which: "door" });
       if (wifiPassword) await noteGivenToStay(em, { ...given, which: "wifi" });
-      const first = r.guest.name.split(" ")[0];
+      const first = r.guest.firstName;
       const lines = [
         `${first}, we've moved you to a free apartment for the rest of your stay:`,
-        `${to.name}, ${to.building.address}, floor ${to.floor}.`,
-        `Getting in: ${to.access.instructions}${code ? ` Code: **${code}**.` : ""}`,
-        `Wi-Fi: ${to.wifi.ssid} / ${wifiPassword}`,
+        `${to.name}, ${addressOf(to)}${to.floor != null ? `, floor ${to.floor}` : ""}.`,
+        `Getting in:\n${getIn}${code ? `\nYour code: **${code}**.` : ""}`,
+        `Wi-Fi: ${ssid} / ${wifiPassword}`,
         ...(input.note?.trim() ? [] : ["Take your time packing. If you need a hand or a taxi, just write here."]),
       ];
       const role = actor.type === "staff" ? "staff" : "agent";
@@ -166,8 +169,8 @@ export class RelocationService {
       // address, the codes, the Wi-Fi) is masked when it is translated, so the sentence is a fixed one
       // (cached, warm, no personal data) and each value comes back byte for byte. A code written inside
       // the access instructions ("key box A3") is a value too.
-      const instructionCodes = to.access.instructions.match(/[\p{L}\d][\p{L}\d-]*\d[\p{L}\d-]*/gu) ?? [];
-      const filledValues = [first!, to.name, to.building.address, code ?? "", to.wifi.ssid, wifiPassword, ...instructionCodes].filter((v) => v && v.trim().length > 0);
+      const instructionCodes = getIn.match(/[\p{L}\d][\p{L}\d-]*\d[\p{L}\d-]*/gu) ?? [];
+      const filledValues = [first!, to.name, addressOf(to), code ?? "", ssid, wifiPassword, ...instructionCodes].filter((v) => v && v.trim().length > 0);
       const at = new Date();
       await this.conversations.post(c.conversation.id, { role, text: lines.join("\n\n"), audience: "everyone", ruleLine: true, filledValues, at, move: true, ...(asked ? { kind: "update" as const } : {}) }, actor, uow);
       // A colleague's own note is theirs: its own message, as written, a moment after the address (the
@@ -175,7 +178,7 @@ export class RelocationService {
       if (input.note?.trim()) await this.conversations.post(c.conversation.id, { role, text: input.note.trim(), audience: "everyone", at: new Date(at.getTime() + 1) }, actor, uow);
 
       for (const t of await em.find(TicketSchema, { case: c.id, guestFacing: true, status: { $in: [...OPEN_TICKET_STATUSES] } })) {
-        await this.tickets.release(t.id, `Guest moved to ${to.code}: nobody waits in the apartment now. Still needs fixing for the next arrival.`, actor, uow);
+        await this.tickets.release(t.id, `Guest moved to ${to.idReference}: nobody waits in the apartment now. Still needs fixing for the next arrival.`, actor, uow);
       }
       // The address is in the chat message above (and the apartment change paper): the line does not repeat it.
       // The apartment's name is a value: masked with the rest, never a word to translate ("Sunny Loft" stays).

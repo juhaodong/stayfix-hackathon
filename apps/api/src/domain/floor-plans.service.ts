@@ -92,7 +92,7 @@ export class FloorPlansService {
       const place = input.scope === "building" ? { building: unit.building.id } : { unit: unit.id };
       const last = await em.findOne(FloorPlanSchema, { $or: [{ unit: unit.id }, { building: unit.building.id }] }, { orderBy: { order: "desc" } });
       const floor = em.create(FloorPlanSchema, {
-        id: newId("fp"),
+        id: newId("fpl"),
         unit: null,
         building: null,
         ...place,
@@ -236,7 +236,7 @@ export class FloorPlansService {
       await this.checkCodeFree(em, f, [input.name, input.note, ...input.aliases]);
       const now = new Date();
       const m = em.create(PlanMarkerSchema, {
-        id: newId("mk"),
+        id: newId("pmk"),
         floor: f.id,
         kind: input.kind,
         name: input.name,

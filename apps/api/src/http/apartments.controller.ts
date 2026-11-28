@@ -112,6 +112,7 @@ export class ApartmentsController {
 
   /** Shows one code to the colleague asking: logged, then returned (masked again on their page after 30 s). */
   @Post("apartments/:code/access/codes/:which/show")
+  @Access.external("their own")
   @Access.owns("unit", "code")
   // Every Show is logged: its answer (the code) is never kept for a repeat of the same key.
   @NotKept()

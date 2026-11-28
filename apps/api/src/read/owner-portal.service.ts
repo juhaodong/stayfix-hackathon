@@ -1,3 +1,4 @@
+import { appliancesOfUnit } from "../domain/places.js";
 import { DocumentSchema } from "../documents/document.entity.js";
 import { approvalOf } from "../domain/decisions.js";
 import { MESSAGE_ORDER } from "../domain/message-order.js";
@@ -9,9 +10,9 @@ import { maskNames, redact } from "../domain/privacy.js";
 import { paperPrivacyProblems } from "../documents/documents.service.js";
 import { loadCase } from "../documents/record.js";
 import { timeZoneOf } from "../domain/time.js";
-import { arrivesLater, staysNow } from "../domain/stays.js";
+import { arrivesLater, staysNow, OFF_STATES } from "../domain/stays.js";
 import { HANDOVER_STEP, scopeUnitIds } from "../domain/tickets.service.js";
-import { CaseSchema, EventSchema, MessageSchema, OwnerSchema, ReservationSchema, TeamSchema, TicketSchema, UnitSchema, type Ticket } from "../entities/index.js";
+import { CaseSchema, EventSchema, MessageSchema, OwnerSchema, ReservationSchema, TeamSchema, TicketSchema, UnitSchema, type Ticket, type Unit } from "../entities/index.js";
 import { getPlaybook } from "@stayfix/playbook";
 import { askedByTeamOf, dateAt, dayAt, historyOf, movedLine, onHoldOf, outcomeOf, warrantyOf, when } from "./owner-sentences.js";
 import { loadTeams } from "../domain/people.js";
@@ -44,9 +45,9 @@ export class OwnerPortalService {
     const em = this.em.fork();
     const o = await em.findOne(OwnerSchema, ownerId);
     if (!o) throw new NotFoundException(`No owner ${ownerId}`);
-    const units = await em.find(UnitSchema, { owner: ownerId }, { populate: ["building", "manager"], orderBy: { code: "asc" } });
+    const units = await em.find(UnitSchema, { owner: ownerId }, { populate: ["building", "manager"], orderBy: { idReference: "asc" } });
     const unitIds = new Set(units.map((u) => u.id));
-    const stays = await em.find(ReservationSchema, { unit: { $in: [...unitIds] }, status: { $in: ["in_house", "upcoming"] } }, { orderBy: { checkIn: "asc" } });
+    const stays = await em.find(ReservationSchema, { unit: { $in: [...unitIds] }, lifecycleState: { $nin: OFF_STATES } }, { orderBy: { checkInAt: "asc" } });
 
     // Repair work only: guest communication (a guest asking for a person, help in the chat) is not
     // the owner's business, and it is where guests' names are.
@@ -56,9 +57,9 @@ export class OwnerPortalService {
       (t) =>
         scopeUnitIds(t.scope).some((u) => unitIds.has(u)) &&
         // A job that waits for this owner's OK is always theirs to see, whatever team has it.
-        (approvalOf(t)?.ownerId === ownerId || (t.team !== "guest_comms" && t.playbookStep !== HANDOVER_STEP)),
+        (approvalOf(t)?.ownerId === ownerId || (t.team !== "guest_communication" && t.department !== "housekeeping" && t.playbookStep !== HANDOVER_STEP)),
     );
-    const views = await this.views(em, tickets, units, { id: o.id, name: o.name }, now, stays);
+    const views = await this.views(em, tickets, units.map(ownerUnitOf), { id: o.id, name: o.name }, now, stays);
     const viewOf = new Map(views.map((v) => [v.id, v]));
     // Guests moved out of one of these apartments whose stay goes on elsewhere: why it is free.
     // Only the moves of cases about these apartments (not the whole event log).
@@ -73,7 +74,7 @@ export class OwnerPortalService {
       if (!m) return null;
       const c = movedCases.find((x) => x.id === m.caseId);
       // The repair itself (a technician's job), not a check before the next arrival.
-      const repairOpen = tickets.some((t) => t.case?.id === m.caseId && t.team === "maintenance" && OPEN_TICKET_STATUSES.includes(t.status) && scopeUnitIds(t.scope).includes(unitId));
+      const repairOpen = tickets.some((t) => t.case?.id === m.caseId && t.team === "property_management" && OPEN_TICKET_STATUSES.includes(t.status) && scopeUnitIds(t.scope).includes(unitId));
       return movedLine(c ? (getPlaybook(c.playbookId)?.repairedThing ?? null) : null, repairOpen);
     };
 
@@ -84,13 +85,13 @@ export class OwnerPortalService {
         const occupied = mine.some((s) => staysNow(s, now));
         return {
           id: u.id,
-          code: u.code,
+          code: u.idReference,
           name: u.name,
           address: u.building.address,
           city: u.city,
           occupied,
           managedBy: u.manager.name,
-          nextArrival: mine.find((s) => arrivesLater(s, now))?.checkIn.toISOString() ?? null,
+          nextArrival: mine.find((s) => arrivesLater(s, now))?.checkInAt.toISOString() ?? null,
           timeZone: timeZoneOf(u.city),
           openIssues: tickets.filter((t) => OPEN_TICKET_STATUSES.includes(t.status) && scopeUnitIds(t.scope).includes(u.id)).length,
           note: occupied ? null : movedNote(u.id),
@@ -145,7 +146,7 @@ export class OwnerPortalService {
     units: { id: string; code: string; city: string; building: { address: string }; manager: { name: string }; appliances: C.Appliance[] }[],
     viewer: { id: string; name: string },
     now: Date,
-    stays: { unit: { id: string }; status: string; checkIn: Date; checkOut: Date }[],
+    stays: { unit: { id: string }; lifecycleState: string; checkInAt: Date; checkOutAt: Date }[],
   ): Promise<C.OwnerTicketView[]> {
     const viewerId = viewer.id;
     const ids = tickets.map((t) => t.id);
@@ -170,7 +171,7 @@ export class OwnerPortalService {
     for (const t of [...tickets].sort((x, y) => x.createdAt.getTime() - y.createdAt.getTime())) if (t.case && !firstOfCase.has(t.case.id)) firstOfCase.set(t.case.id, t.id);
     // The teams of these apartments' managers, and Arbio's (whose teams take what a partner has no team for).
     const managers = await em.find(UnitSchema, { id: { $in: units.map((u) => u.id) } }, { fields: ["manager"] });
-    const teams = await loadTeams(em, { manager: { $in: [...new Set([...managers.map((u) => u.manager.id), "m_arbio"])] } });
+    const teams = await loadTeams(em, { manager: { $in: [...new Set([...managers.map((u) => u.manager.id), "7f3c2a10-5b8e-4c61-9d2f-0a1b2c3d4e5f"])] } });
     // When a colleague last reminded the owner: the cost approval paper of that very request.
     const refs = tickets.flatMap((t) => (approvalOf(t) ? [`${t.id}@${approvalOf(t)!.requestedAt}`] : []));
     const approvals = refs.length ? await em.find(DocumentSchema, { kind: "cost_approval", ref: { $in: refs } }) : [];
@@ -183,7 +184,7 @@ export class OwnerPortalService {
     return tickets.map((t) => {
       const c = cases.find((x) => x.id === t.case?.id);
       const photos = c ? messages.filter((m) => m.conversation.id === c.conversation.id).flatMap((m) => m.attachments ?? []) : [];
-      const guest = c?.reservation ? (reservations.find((r) => r.id === c.reservation!.id)?.guest.name ?? null) : null;
+      const guest = c?.reservation ? (reservations.find((r) => r.id === c.reservation!.id)?.guest.fullName ?? null) : null;
       const private_ = (text: string) => maskNames(text, [guest]);
       const unit = units.find((u) => scopeUnitIds(t.scope).includes(u.id));
       const tz = timeZoneOf(unit?.city ?? "Berlin");
@@ -202,9 +203,9 @@ export class OwnerPortalService {
       const mineUnits = units.filter((u) => scopeUnitIds(t.scope).includes(u.id)).map((u) => u.id);
       const here = stays.filter((r) => mineUnits.includes(r.unit.id));
       const staying = here.some((r) => staysNow(r, now));
-      const next = here.filter((r) => r.checkIn > now && r.checkIn.getTime() - now.getTime() <= 7 * DAY).sort((x, y) => x.checkIn.getTime() - y.checkIn.getTime())[0];
+      const next = here.filter((r) => r.checkInAt > now && r.checkInAt.getTime() - now.getTime() <= 7 * DAY).sort((x, y) => x.checkInAt.getTime() - y.checkInAt.getTime())[0];
       const situation =
-        a?.status === "pending" ? [staying ? "Guests are staying there now." : "Nobody is staying there right now.", ...(next ? [`The next guests arrive on ${dateAt(next.checkIn, tz)}.`] : [])] : undefined;
+        a?.status === "pending" ? [staying ? "Guests are staying there now." : "Nobody is staying there right now.", ...(next ? [`The next guests arrive on ${dateAt(next.checkInAt, tz)}.`] : [])] : undefined;
       const onHold = onHoldOf(t, mine, viewerId, tz, now);
       return {
         id: t.id,
@@ -310,3 +311,5 @@ function applianceOf(units: { id: string; appliances: C.Appliance[] }[], t: Tick
   const here = units.filter((u) => scopeUnitIds(t.scope).includes(u.id)).flatMap((u) => u.appliances ?? []);
   return here.find((a) => a.servicedBy === claim.body.to.name && a.lastServicedAt) ?? null;
 }
+
+const ownerUnitOf = (u: Unit) => ({ id: u.id, code: u.idReference, city: u.city, building: u.building, manager: u.manager, appliances: appliancesOfUnit(u) });

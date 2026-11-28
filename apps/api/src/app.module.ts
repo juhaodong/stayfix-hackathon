@@ -20,6 +20,7 @@ import { AttachmentsController } from "./http/attachments.controller.js";
 import { BoardController } from "./http/board.controller.js";
 import { MeLocationController } from "./http/me-location.controller.js";
 import { PeopleController } from "./http/people.controller.js";
+import { KnowledgeController } from "./http/knowledge.controller.js";
 import { CaseViewController } from "./http/case-view.controller.js";
 import { CasesController } from "./http/cases.controller.js";
 import { ReadModule } from "./read/read.module.js";
@@ -74,6 +75,6 @@ export const HTTP_GLOBALS = [
   // A lookup that finds nothing answers 404, never 500: the fronts retry only what is a failure.
   // A change sent again ("Try again") with the same Idempotency-Key is answered, not done twice.
   providers: [SlaSweeper, LocationSweeper, UnderlaySweeper, ...HTTP_GLOBALS],
-  controllers: [ApartmentsController, FilesController, FloorPlansController, OwnersController, AttachmentsController, DemoController, HealthController, MeLocationController, PeopleController, BoardController, JobsController, CasesController, CaseViewController, ConversationsController, GuestController],
+  controllers: [ApartmentsController, FilesController, FloorPlansController, OwnersController, AttachmentsController, DemoController, HealthController, MeLocationController, PeopleController, KnowledgeController, BoardController, JobsController, CasesController, CaseViewController, ConversationsController, GuestController],
 })
 export class AppModule {}

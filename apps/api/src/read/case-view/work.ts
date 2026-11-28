@@ -265,7 +265,7 @@ export function calloutsOf(
 
   // A closed case keeps suggestions about its open work; one closed by moving the guest all that are left.
   const pending = pendingSuggestions(f).filter((x) => !closed || (movedOut(f) && openWorkOf(f).length > 0) || openWorkOf(f).some((t) => t.id === x.ticketId));
-  const guestComms = viewer.team === "guest_comms";
+  const guestComms = viewer.team === "guest_communication";
   // Only the first suggestion that touches the guest is titled with the guest's problem (one
   // line each, never the same title twice); the others say what Fixie suggests.
   let guestTitled = false;
