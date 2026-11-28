@@ -32,3 +32,5 @@ Shot 7 plays a simulator grid (`pnpm simulate all --reset`, see `apps/simulator`
 `apps/simulator/runs/*/grid.mp4`, or `VIDEO_GRID=<file>`.
 
 Generated files stay in `.work/` and `out/`, which git ignores.
+
+Remotion is free for individuals and teams of up to three; larger companies need a Remotion company licence.

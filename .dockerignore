@@ -16,3 +16,5 @@ docs
 **/.DS_Store
 .vscode
 .idea
+demo/video/.work
+demo/video/out
