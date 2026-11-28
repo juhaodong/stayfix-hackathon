@@ -60,6 +60,18 @@ function latestWrite(rows: Record<Table, Row[]>, since: Date): Date | null {
   return latest ? new Date(latest) : null;
 }
 
+/**
+ * Values the api filled into a message (a code a colleague set, a time, a guest's first name) that
+ * look like a code: one token that is not a plain capitalised name, a time or a date.
+ */
+const NOT_A_CODE = /^(\p{Lu}\p{Ll}+|\d{1,2}[:.]\d{2}|\d{4}-\d{2}-\d{2}.*|\d{1,2}\.\d{1,2}\.(\d{2,4})?)$/u;
+
+function filledSecrets(messages: Row[]): string[] {
+  return messages
+    .flatMap((m) => (Array.isArray(m.filled_values) ? (m.filled_values as unknown[]) : []))
+    .filter((v): v is string => typeof v === "string" && v.length >= 4 && !/\s/.test(v) && !NOT_A_CODE.test(v));
+}
+
 export async function freeze(args: { situation: string; reservationId: string; packArrivalDate: string; snapshot: string; since: Date; until: Date }): Promise<string> {
   const client = new pg.Client({ connectionString: databaseUrl() });
   await client.connect();
@@ -71,10 +83,11 @@ export async function freeze(args: { situation: string; reservationId: string; p
     const cases = guest_case.map((r) => r.id as string);
     const ticket = await q("select * from ticket where case_id = any($1)", [cases]);
     const tickets = ticket.map((r) => r.id as string);
+    const messages = await q("select * from message where conversation_id = any($1) and external_id is null order by seq", [convs]);
     const rows: Record<Table, Row[]> = {
       conversation,
       conversation_member: await q("select * from conversation_member where conversation_id = any($1)", [convs]),
-      message: (await q("select * from message where conversation_id = any($1) and external_id is null order by seq", [convs])).map(({ seq: _seq, ...m }) => ({ ...m, attachments: null, filled_values: null })),
+      message: messages.map(({ seq: _seq, ...m }) => ({ ...m, attachments: null, filled_values: null })),
       guest_case,
       ticket,
       decision: await q("select * from decision where case_id = any($1)", [cases]),
@@ -88,7 +101,7 @@ export async function freeze(args: { situation: string; reservationId: string; p
     const since = args.since < seededSnapshot ? args.since : seededSnapshot;
     const until = latestWrite(rows, since) ?? args.until;
     const move = shifter(since, until, new Date(args.snapshot), seedShiftMs);
-    const known = knownSecrets();
+    const known = [...knownSecrets(), ...filledSecrets(messages)];
     for (const t of TABLES) rows[t] = rows[t].map((r) => masked(move(r), known) as Row);
     const replay: Replay = { situation: args.situation, snapshot: args.snapshot, refs: { reservationResourceId: args.reservationId }, rows };
     mkdirSync(REPLAYS_DIR, { recursive: true });
