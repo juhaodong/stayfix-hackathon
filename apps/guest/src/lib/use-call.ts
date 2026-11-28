@@ -52,8 +52,12 @@ export function useCall(conversationId: string): GuestCall {
         const m = JSON.parse(raw) as CallServerMessage;
         if (m.type === "call") {
           setCall(m.call);
-          if (m.call?.state === "ended") setPhase((p) => (p === "failed" ? p : m.call?.endReason === "failed" ? "failed" : "ended"));
-          else if (m.call) setPhase("live");
+          if (m.call?.state === "ended") {
+            setPhase((p) => (p === "failed" ? p : m.call?.endReason === "failed" ? "failed" : "ended"));
+            l.close();
+            if (line.current === l) line.current = null;
+            setAgentSpeaking(false);
+          } else if (m.call) setPhase("live");
         } else if (m.type === "utterance") {
           setLines((all) => [...all, m.utterance]);
           setSpeaking(({ [m.utterance.speaker]: _done, ...rest }) => rest);
@@ -64,7 +68,7 @@ export function useCall(conversationId: string): GuestCall {
         else if (m.type === "error") setPhase("failed");
       },
       onClose: () => {
-        line.current = null;
+        if (line.current === l) line.current = null;
         setAgentSpeaking(false);
         setPhase((p) => (p === "connecting" ? "failed" : p === "live" ? "ended" : p));
       },
@@ -91,7 +95,11 @@ export function useCall(conversationId: string): GuestCall {
     setMutedState(m);
   }, []);
 
-  const dismiss = useCallback(() => setPhase("idle"), []);
+  const dismiss = useCallback(() => {
+    line.current?.close();
+    line.current = null;
+    setPhase("idle");
+  }, []);
 
   useEffect(() => () => line.current?.close(), []);
 
