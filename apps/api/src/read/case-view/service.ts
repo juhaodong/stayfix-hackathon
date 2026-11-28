@@ -269,7 +269,7 @@ export class CaseViewService {
     for (const t of teams) for (const p of t.people ?? []) if (!inGroup.has(p.id) && !addable.has(p.id)) addable.set(p.id, { person: { id: p.id, name: p.name }, role: addableRole(t, p.id, row.unit.manager.name) });
     const basedOn = await caseVersion(em, caseId, row.conversation.id);
     const b = row.unit.building;
-    return caseViewOf(d, f!, v, { reservationCode: row.reservation?.externalId ?? null, checkIn: row.reservation?.checkInAt ?? null, address: b.address, buildingId: b.id, lat: b.lat ?? null, lng: b.lng ?? null, addable: [...addable.values()], basedOn });
+    return caseViewOf(d, f!, v, { reservationCode: row.reservation?.externalId ?? null, checkIn: row.reservation?.checkInAt ?? null, address: b.address, buildingId: b.id, lat: b.lat ?? null, lng: b.lng ?? null, addable: [...addable.values()], basedOn }, now);
   }
 
   /** `GET /cases/:id/work`: the decision first, the steps, the playbook's trace, next jobs, team notes, history. */

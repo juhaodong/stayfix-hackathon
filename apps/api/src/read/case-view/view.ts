@@ -57,7 +57,7 @@ export type ViewRows = {
 };
 
 /** `GET /cases/:id`. */
-export function caseViewOf(d: C.PanelCase, f: CaseFacts, v: Viewer, rows: ViewRows): C.CaseView {
+export function caseViewOf(d: C.PanelCase, f: CaseFacts, v: Viewer, rows: ViewRows, now: Date): C.CaseView {
   const key = d.card.caseKey ?? f.key;
   return {
     caseId: f.id,
@@ -75,7 +75,7 @@ export function caseViewOf(d: C.PanelCase, f: CaseFacts, v: Viewer, rows: ViewRo
         ? { name: f.guest.name, firstName: firstOf(f.guest.name), reservationCode: rows.reservationCode ?? "", checkIn: (rows.checkIn ?? f.guest.checkIn ?? f.createdAt).toISOString(), checkOut: f.guest.checkOut.toISOString(), nowIn: d.guestNowIn ?? null }
         : null,
     status: statusMarkOf(d),
-    waitingFor: d.closed ? [] : waitingForOf(f, d, v.staffId ?? null, new Date()),
+    waitingFor: d.closed ? [] : waitingForOf(f, d, v.staffId ?? null, now),
     closed: !!d.closed,
     card: d.card,
     members: d.group?.members ?? [],
