@@ -1,0 +1,1186 @@
+{
+  "set": {
+    "ame-710992d2fa64": {
+      "model": "Inissia XN1001",
+      "instructions": [
+        {
+          "name": "Make coffee",
+          "description": "Fill the water tank, lift the lever, put a capsule in, close and press the small or big cup button."
+        },
+        {
+          "name": "Descale",
+          "description": "Both buttons blink fast: it needs descaling; tell us."
+        }
+      ]
+    },
+    "ame-73d34a6a2cbc": {
+      "model": "Serie 4 WAN28123",
+      "instructions": [
+        {
+          "name": "Cotton 40",
+          "description": "Everyday cotton, about 2 h 30, up to 8 kg."
+        },
+        {
+          "name": "Wool / hand wash",
+          "description": "Wool and hand-wash labels: cold to 40 °C, 800 rpm, about 40 min, up to 2 kg."
+        },
+        {
+          "name": "Quick 15'",
+          "description": "2 kg lightly soiled in 15 minutes."
+        },
+        {
+          "name": "Detergent",
+          "description": "Compartment II at the front left; softener in the middle one. The door opens about 2 minutes after the end."
+        }
+      ]
+    },
+    "ame-50347563b536": {
+      "model": "iQ300 SN63HX36TE",
+      "instructions": [
+        {
+          "name": "Eco 50",
+          "description": "The everyday programme, about 3 h 15."
+        },
+        {
+          "name": "Quick 45'",
+          "description": "Lightly soiled dishes in 45 minutes."
+        },
+        {
+          "name": "Tabs",
+          "description": "One tab in the dispenser in the door; salt and rinse aid are filled."
+        }
+      ]
+    },
+    "ame-ee5b750b90b6": {
+      "model": "L7FEE48SA ProSteam",
+      "instructions": [
+        {
+          "name": "Cotton",
+          "description": "40–60 °C, about 3 h."
+        },
+        {
+          "name": "Wool / Silk",
+          "description": "Wool and silk at 30 °C, 1000 rpm, about 55 min."
+        },
+        {
+          "name": "20 min 3 kg",
+          "description": "A quick wash for a few lightly soiled items."
+        },
+        {
+          "name": "Detergent",
+          "description": "Drawer at the top left: left compartment for the main wash."
+        }
+      ]
+    },
+    "ame-edeedfe2b96a": {
+      "model": "TCA230WP",
+      "instructions": [
+        {
+          "name": "Cottons",
+          "description": "Cupboard dry for a full load, about 2 h 30."
+        },
+        {
+          "name": "Woollens finish",
+          "description": "Only for wool that says tumble dry: 4 minutes to fluff it up."
+        },
+        {
+          "name": "Lint filter",
+          "description": "Empty the filter in the door after each load."
+        }
+      ]
+    },
+    "ame-6a25efd44d97": {
+      "model": "Serie 4 SMS4HVI33E",
+      "instructions": [
+        {
+          "name": "Eco 50",
+          "description": "The everyday programme, about 3 h 15."
+        },
+        {
+          "name": "Quick 45'",
+          "description": "Lightly soiled dishes in 45 minutes."
+        },
+        {
+          "name": "Tabs",
+          "description": "One tab in the dispenser in the door; salt and rinse aid are filled."
+        }
+      ]
+    },
+    "ame-1802d00709fd": {
+      "model": "WTV 8636 XS",
+      "instructions": [
+        {
+          "name": "Cotton Eco",
+          "description": "40 °C everyday cotton, about 3 h."
+        },
+        {
+          "name": "Wool / Hand wash",
+          "description": "30 °C at most, 600 rpm, about 45 min, up to 1.5 kg."
+        },
+        {
+          "name": "Xpress 14'",
+          "description": "A small load in 14 minutes."
+        },
+        {
+          "name": "Detergent",
+          "description": "Drawer on the left; compartment 2 for the main wash."
+        }
+      ]
+    },
+    "ame-a709962445a2": {
+      "brand": "Samsung",
+      "model": "WW80T534AAW",
+      "instructions": [
+        {
+          "name": "Cotton",
+          "description": "40 °C, about 3 h."
+        },
+        {
+          "name": "Wool",
+          "description": "Wool and hand-wash items, cold to 40 °C, 400 rpm, about 50 min."
+        },
+        {
+          "name": "15' Quick Wash",
+          "description": "2 kg in 15 minutes."
+        },
+        {
+          "name": "Detergent",
+          "description": "Drawer at the top left, the middle compartment for the main wash."
+        }
+      ]
+    },
+    "ame-7678b503b4ae": {
+      "brand": "Samsung",
+      "model": "WW80T534AAW",
+      "instructions": [
+        {
+          "name": "Cotton",
+          "description": "40 °C, about 3 h."
+        },
+        {
+          "name": "Wool",
+          "description": "Wool and hand-wash items, cold to 40 °C, 400 rpm, about 50 min."
+        },
+        {
+          "name": "15' Quick Wash",
+          "description": "2 kg in 15 minutes."
+        },
+        {
+          "name": "Detergent",
+          "description": "Drawer at the top left, the middle compartment for the main wash."
+        }
+      ]
+    },
+    "ame-2561475f263a": {
+      "brand": "Philips",
+      "model": "DST3010",
+      "instructions": [
+        {
+          "name": "Wool and silk",
+          "description": "The lowest dot (•) is for wool and silk; use the steam button only on cotton."
+        }
+      ]
+    },
+    "ame-f77a9cf226a8": {
+      "model": "Emberton II",
+      "instructions": [
+        {
+          "name": "Pair",
+          "description": "Hold the joystick for 2 seconds until it blinks, then pick 'Emberton' on your phone."
+        }
+      ]
+    }
+  },
+  "add": {
+    "unt-04d1cfc2733a": [
+      {
+        "resourceId": "ame-ecfa874bd4fd",
+        "type": "equipment",
+        "name": "Induction hob",
+        "description": null,
+        "instructions": [
+          {
+            "name": "Switch on",
+            "description": "Touch the power symbol, then the ring, and set 1–9 on the slider."
+          },
+          {
+            "name": "Child lock",
+            "description": "A key symbol means the child lock is on: hold the key symbol for 4 seconds."
+          },
+          {
+            "name": "Pans",
+            "description": "Only magnetic pans work; a flashing 'U' means no suitable pan."
+          }
+        ],
+        "location": "Kitchen",
+        "brand": "Bosch",
+        "model": "PIE631FB1E",
+        "status": "operational",
+        "statusNote": null,
+        "availabilityType": "fixed",
+        "isOnDemand": false,
+        "notes": null,
+        "fields": {},
+        "suppressed": false
+      },
+      {
+        "resourceId": "ame-4e19ca8cc753",
+        "type": "equipment",
+        "name": "Smart TV",
+        "description": null,
+        "instructions": [
+          {
+            "name": "Apps",
+            "description": "Press the home button on the remote: Netflix, Prime Video and YouTube are there. Sign in with your own account and sign out before you leave."
+          },
+          {
+            "name": "No picture",
+            "description": "Press Source and choose TV or HDMI 1."
+          }
+        ],
+        "location": "Living room",
+        "brand": "LG",
+        "model": "32LQ63006LA",
+        "status": "operational",
+        "statusNote": null,
+        "availabilityType": "fixed",
+        "isOnDemand": false,
+        "notes": null,
+        "fields": {},
+        "suppressed": false
+      },
+      {
+        "resourceId": "ame-e74c6a7b8d7b",
+        "type": "equipment",
+        "name": "Kettle",
+        "description": null,
+        "instructions": [],
+        "location": "Kitchen",
+        "brand": "WMF",
+        "model": "Lono",
+        "status": "operational",
+        "statusNote": null,
+        "availabilityType": "fixed",
+        "isOnDemand": false,
+        "notes": null,
+        "fields": {},
+        "suppressed": false
+      }
+    ],
+    "unt-6afae923ccc8": [
+      {
+        "resourceId": "ame-0eef57b734f1",
+        "type": "equipment",
+        "name": "Induction hob",
+        "description": null,
+        "instructions": [
+          {
+            "name": "Switch on",
+            "description": "Touch the power symbol, then the ring, and set 1–9 on the slider."
+          },
+          {
+            "name": "Child lock",
+            "description": "A key symbol means the child lock is on: hold the key symbol for 4 seconds."
+          },
+          {
+            "name": "Pans",
+            "description": "Only magnetic pans work; a flashing 'U' means no suitable pan."
+          }
+        ],
+        "location": "Kitchen",
+        "brand": "Bosch",
+        "model": "PIE631FB1E",
+        "status": "operational",
+        "statusNote": null,
+        "availabilityType": "fixed",
+        "isOnDemand": false,
+        "notes": null,
+        "fields": {},
+        "suppressed": false
+      },
+      {
+        "resourceId": "ame-4bbb35abbda4",
+        "type": "equipment",
+        "name": "Oven",
+        "description": null,
+        "instructions": [
+          {
+            "name": "Clock",
+            "description": "If the display blinks 0:00, set the time first (touch the clock symbol), else it does not heat."
+          },
+          {
+            "name": "Hot air",
+            "description": "3D hot air for baking on one or two levels; 180 °C for most things."
+          }
+        ],
+        "location": "Kitchen",
+        "brand": "Bosch",
+        "model": "HBA534BS0",
+        "status": "operational",
+        "statusNote": null,
+        "availabilityType": "fixed",
+        "isOnDemand": false,
+        "notes": null,
+        "fields": {},
+        "suppressed": false
+      },
+      {
+        "resourceId": "ame-112396123774",
+        "type": "equipment",
+        "name": "Smart TV",
+        "description": null,
+        "instructions": [
+          {
+            "name": "Apps",
+            "description": "Press the home button on the remote: Netflix, Prime Video and YouTube are there. Sign in with your own account and sign out before you leave."
+          },
+          {
+            "name": "No picture",
+            "description": "Press Source and choose TV or HDMI 1."
+          }
+        ],
+        "location": "Living room",
+        "brand": "Samsung",
+        "model": "UE43CU7179U",
+        "status": "operational",
+        "statusNote": null,
+        "availabilityType": "fixed",
+        "isOnDemand": false,
+        "notes": null,
+        "fields": {},
+        "suppressed": false
+      },
+      {
+        "resourceId": "ame-395fda438121",
+        "type": "equipment",
+        "name": "Kettle",
+        "description": null,
+        "instructions": [],
+        "location": "Kitchen",
+        "brand": "WMF",
+        "model": "Lono",
+        "status": "operational",
+        "statusNote": null,
+        "availabilityType": "fixed",
+        "isOnDemand": false,
+        "notes": null,
+        "fields": {},
+        "suppressed": false
+      }
+    ],
+    "unt-f781c5368a2e": [
+      {
+        "resourceId": "ame-228bcac9d9a8",
+        "type": "equipment",
+        "name": "Induction hob",
+        "description": null,
+        "instructions": [
+          {
+            "name": "Switch on",
+            "description": "Touch the power symbol, then the ring, and set 1–9 on the slider."
+          },
+          {
+            "name": "Child lock",
+            "description": "A key symbol means the child lock is on: hold the key symbol for 4 seconds."
+          },
+          {
+            "name": "Pans",
+            "description": "Only magnetic pans work; a flashing 'U' means no suitable pan."
+          }
+        ],
+        "location": "Kitchen",
+        "brand": "Siemens",
+        "model": "EU631BJB5E",
+        "status": "operational",
+        "statusNote": null,
+        "availabilityType": "fixed",
+        "isOnDemand": false,
+        "notes": null,
+        "fields": {},
+        "suppressed": false
+      },
+      {
+        "resourceId": "ame-3416a658be5c",
+        "type": "equipment",
+        "name": "Oven",
+        "description": null,
+        "instructions": [
+          {
+            "name": "Clock",
+            "description": "If the display blinks 0:00, set the time first (touch the clock symbol), else it does not heat."
+          },
+          {
+            "name": "Hot air",
+            "description": "3D hot air for baking on one or two levels; 180 °C for most things."
+          }
+        ],
+        "location": "Kitchen",
+        "brand": "Siemens",
+        "model": "HB234ABS3",
+        "status": "operational",
+        "statusNote": null,
+        "availabilityType": "fixed",
+        "isOnDemand": false,
+        "notes": null,
+        "fields": {},
+        "suppressed": false
+      },
+      {
+        "resourceId": "ame-602a40845fec",
+        "type": "equipment",
+        "name": "Smart TV",
+        "description": null,
+        "instructions": [
+          {
+            "name": "Apps",
+            "description": "Press the home button on the remote: Netflix, Prime Video and YouTube are there. Sign in with your own account and sign out before you leave."
+          },
+          {
+            "name": "No picture",
+            "description": "Press Source and choose TV or HDMI 1."
+          }
+        ],
+        "location": "Living room",
+        "brand": "Samsung",
+        "model": "UE43CU7179U",
+        "status": "operational",
+        "statusNote": null,
+        "availabilityType": "fixed",
+        "isOnDemand": false,
+        "notes": null,
+        "fields": {},
+        "suppressed": false
+      },
+      {
+        "resourceId": "ame-d4cce7abadd2",
+        "type": "equipment",
+        "name": "Kettle",
+        "description": null,
+        "instructions": [],
+        "location": "Kitchen",
+        "brand": "WMF",
+        "model": "Lono",
+        "status": "operational",
+        "statusNote": null,
+        "availabilityType": "fixed",
+        "isOnDemand": false,
+        "notes": null,
+        "fields": {},
+        "suppressed": false
+      },
+      {
+        "resourceId": "ame-cb0ce39d58f9",
+        "type": "equipment",
+        "name": "Filter coffee machine",
+        "description": null,
+        "instructions": [
+          {
+            "name": "Make coffee",
+            "description": "Filter size 1x4 in the cupboard above; about 8 spoons for a full jug."
+          }
+        ],
+        "location": "Kitchen",
+        "brand": "Melitta",
+        "model": "Look V Timer",
+        "status": "operational",
+        "statusNote": null,
+        "availabilityType": "fixed",
+        "isOnDemand": false,
+        "notes": null,
+        "fields": {},
+        "suppressed": false
+      }
+    ],
+    "unt-a80ad179fd0b": [
+      {
+        "resourceId": "ame-b52f95b4748d",
+        "type": "equipment",
+        "name": "Induction hob",
+        "description": null,
+        "instructions": [
+          {
+            "name": "Switch on",
+            "description": "Touch the power symbol, then the ring, and set 1–9 on the slider."
+          },
+          {
+            "name": "Child lock",
+            "description": "A key symbol means the child lock is on: hold the key symbol for 4 seconds."
+          },
+          {
+            "name": "Pans",
+            "description": "Only magnetic pans work; a flashing 'U' means no suitable pan."
+          }
+        ],
+        "location": "Kitchen",
+        "brand": "Bosch",
+        "model": "PIE631FB1E",
+        "status": "operational",
+        "statusNote": null,
+        "availabilityType": "fixed",
+        "isOnDemand": false,
+        "notes": null,
+        "fields": {},
+        "suppressed": false
+      },
+      {
+        "resourceId": "ame-f9ad86eab4f9",
+        "type": "equipment",
+        "name": "Smart TV",
+        "description": null,
+        "instructions": [
+          {
+            "name": "Apps",
+            "description": "Press the home button on the remote: Netflix, Prime Video and YouTube are there. Sign in with your own account and sign out before you leave."
+          },
+          {
+            "name": "No picture",
+            "description": "Press Source and choose TV or HDMI 1."
+          }
+        ],
+        "location": "Living room",
+        "brand": "Samsung",
+        "model": "UE43CU7179U",
+        "status": "operational",
+        "statusNote": null,
+        "availabilityType": "fixed",
+        "isOnDemand": false,
+        "notes": null,
+        "fields": {},
+        "suppressed": false
+      },
+      {
+        "resourceId": "ame-c4b442987e69",
+        "type": "equipment",
+        "name": "Kettle",
+        "description": null,
+        "instructions": [],
+        "location": "Kitchen",
+        "brand": "WMF",
+        "model": "Lono",
+        "status": "operational",
+        "statusNote": null,
+        "availabilityType": "fixed",
+        "isOnDemand": false,
+        "notes": null,
+        "fields": {},
+        "suppressed": false
+      }
+    ],
+    "unt-01c572fed84c": [
+      {
+        "resourceId": "ame-83bde69700c6",
+        "type": "equipment",
+        "name": "Induction hob",
+        "description": null,
+        "instructions": [
+          {
+            "name": "Switch on",
+            "description": "Touch the power symbol, then the ring, and set 1–9 on the slider."
+          },
+          {
+            "name": "Child lock",
+            "description": "A key symbol means the child lock is on: hold the key symbol for 4 seconds."
+          },
+          {
+            "name": "Pans",
+            "description": "Only magnetic pans work; a flashing 'U' means no suitable pan."
+          }
+        ],
+        "location": "Kitchen",
+        "brand": "Miele",
+        "model": "KM 7201 FR",
+        "status": "operational",
+        "statusNote": null,
+        "availabilityType": "fixed",
+        "isOnDemand": false,
+        "notes": null,
+        "fields": {},
+        "suppressed": false
+      },
+      {
+        "resourceId": "ame-9e1dd93c520f",
+        "type": "equipment",
+        "name": "Oven",
+        "description": null,
+        "instructions": [
+          {
+            "name": "Clock",
+            "description": "If the display blinks 0:00, set the time first (touch the clock symbol), else it does not heat."
+          },
+          {
+            "name": "Hot air",
+            "description": "3D hot air for baking on one or two levels; 180 °C for most things."
+          }
+        ],
+        "location": "Kitchen",
+        "brand": "Miele",
+        "model": "H 2265-1 B",
+        "status": "operational",
+        "statusNote": null,
+        "availabilityType": "fixed",
+        "isOnDemand": false,
+        "notes": null,
+        "fields": {},
+        "suppressed": false
+      },
+      {
+        "resourceId": "ame-3989d769ebc7",
+        "type": "equipment",
+        "name": "Smart TV",
+        "description": null,
+        "instructions": [
+          {
+            "name": "Apps",
+            "description": "Press the home button on the remote: Netflix, Prime Video and YouTube are there. Sign in with your own account and sign out before you leave."
+          },
+          {
+            "name": "No picture",
+            "description": "Press Source and choose TV or HDMI 1."
+          }
+        ],
+        "location": "Living room",
+        "brand": "LG",
+        "model": "55UR78006LK",
+        "status": "operational",
+        "statusNote": null,
+        "availabilityType": "fixed",
+        "isOnDemand": false,
+        "notes": null,
+        "fields": {},
+        "suppressed": false
+      },
+      {
+        "resourceId": "ame-d7d543bb6b25",
+        "type": "equipment",
+        "name": "Nespresso machine",
+        "description": null,
+        "instructions": [
+          {
+            "name": "Make coffee",
+            "description": "Push the lever to open, put a Vertuo capsule in, close and press the button once."
+          }
+        ],
+        "location": "Kitchen",
+        "brand": "De'Longhi",
+        "model": "Vertuo Next",
+        "status": "operational",
+        "statusNote": null,
+        "availabilityType": "fixed",
+        "isOnDemand": false,
+        "notes": null,
+        "fields": {},
+        "suppressed": false
+      }
+    ],
+    "unt-467bd4d4d64f": [
+      {
+        "resourceId": "ame-04f9dee66ac6",
+        "type": "equipment",
+        "name": "Induction hob",
+        "description": null,
+        "instructions": [
+          {
+            "name": "Switch on",
+            "description": "Touch the power symbol, then the ring, and set 1–9 on the slider."
+          },
+          {
+            "name": "Child lock",
+            "description": "A key symbol means the child lock is on: hold the key symbol for 4 seconds."
+          },
+          {
+            "name": "Pans",
+            "description": "Only magnetic pans work; a flashing 'U' means no suitable pan."
+          }
+        ],
+        "location": "Kitchen",
+        "brand": "Bosch",
+        "model": "PIE631FB1E",
+        "status": "operational",
+        "statusNote": null,
+        "availabilityType": "fixed",
+        "isOnDemand": false,
+        "notes": null,
+        "fields": {},
+        "suppressed": false
+      },
+      {
+        "resourceId": "ame-e94c7efe3f4a",
+        "type": "equipment",
+        "name": "Smart TV",
+        "description": null,
+        "instructions": [
+          {
+            "name": "Apps",
+            "description": "Press the home button on the remote: Netflix, Prime Video and YouTube are there. Sign in with your own account and sign out before you leave."
+          },
+          {
+            "name": "No picture",
+            "description": "Press Source and choose TV or HDMI 1."
+          }
+        ],
+        "location": "Living room",
+        "brand": "LG",
+        "model": "43UR78006LK",
+        "status": "operational",
+        "statusNote": null,
+        "availabilityType": "fixed",
+        "isOnDemand": false,
+        "notes": null,
+        "fields": {},
+        "suppressed": false
+      },
+      {
+        "resourceId": "ame-9ff1cca3f9c4",
+        "type": "equipment",
+        "name": "Kettle",
+        "description": null,
+        "instructions": [],
+        "location": "Kitchen",
+        "brand": "WMF",
+        "model": "Lono",
+        "status": "operational",
+        "statusNote": null,
+        "availabilityType": "fixed",
+        "isOnDemand": false,
+        "notes": null,
+        "fields": {},
+        "suppressed": false
+      }
+    ],
+    "unt-a3bd2dc97b50": [
+      {
+        "resourceId": "ame-2ef4bfca006f",
+        "type": "equipment",
+        "name": "Induction hob",
+        "description": null,
+        "instructions": [
+          {
+            "name": "Switch on",
+            "description": "Touch the power symbol, then the ring, and set 1–9 on the slider."
+          },
+          {
+            "name": "Child lock",
+            "description": "A key symbol means the child lock is on: hold the key symbol for 4 seconds."
+          },
+          {
+            "name": "Pans",
+            "description": "Only magnetic pans work; a flashing 'U' means no suitable pan."
+          }
+        ],
+        "location": "Kitchen",
+        "brand": "Gorenje",
+        "model": "IT643BCSC",
+        "status": "operational",
+        "statusNote": null,
+        "availabilityType": "fixed",
+        "isOnDemand": false,
+        "notes": null,
+        "fields": {},
+        "suppressed": false
+      },
+      {
+        "resourceId": "ame-60cd217e9d35",
+        "type": "equipment",
+        "name": "Oven",
+        "description": null,
+        "instructions": [
+          {
+            "name": "Clock",
+            "description": "If the display blinks 0:00, set the time first (touch the clock symbol), else it does not heat."
+          },
+          {
+            "name": "Hot air",
+            "description": "3D hot air for baking on one or two levels; 180 °C for most things."
+          }
+        ],
+        "location": "Kitchen",
+        "brand": "Gorenje",
+        "model": "BO6735E02X",
+        "status": "operational",
+        "statusNote": null,
+        "availabilityType": "fixed",
+        "isOnDemand": false,
+        "notes": null,
+        "fields": {},
+        "suppressed": false
+      },
+      {
+        "resourceId": "ame-9fdccc4894b5",
+        "type": "equipment",
+        "name": "Smart TV",
+        "description": null,
+        "instructions": [
+          {
+            "name": "Apps",
+            "description": "Press the home button on the remote: Netflix, Prime Video and YouTube are there. Sign in with your own account and sign out before you leave."
+          },
+          {
+            "name": "No picture",
+            "description": "Press Source and choose TV or HDMI 1."
+          }
+        ],
+        "location": "Living room",
+        "brand": "Samsung",
+        "model": "UE43CU7179U",
+        "status": "operational",
+        "statusNote": null,
+        "availabilityType": "fixed",
+        "isOnDemand": false,
+        "notes": null,
+        "fields": {},
+        "suppressed": false
+      },
+      {
+        "resourceId": "ame-726af2c8b097",
+        "type": "equipment",
+        "name": "Kettle",
+        "description": null,
+        "instructions": [],
+        "location": "Kitchen",
+        "brand": "WMF",
+        "model": "Lono",
+        "status": "operational",
+        "statusNote": null,
+        "availabilityType": "fixed",
+        "isOnDemand": false,
+        "notes": null,
+        "fields": {},
+        "suppressed": false
+      }
+    ],
+    "unt-7c8c5824772c": [
+      {
+        "resourceId": "ame-7de2f6c1b0c2",
+        "type": "equipment",
+        "name": "Induction hob",
+        "description": null,
+        "instructions": [
+          {
+            "name": "Switch on",
+            "description": "Touch the power symbol, then the ring, and set 1–9 on the slider."
+          },
+          {
+            "name": "Child lock",
+            "description": "A key symbol means the child lock is on: hold the key symbol for 4 seconds."
+          },
+          {
+            "name": "Pans",
+            "description": "Only magnetic pans work; a flashing 'U' means no suitable pan."
+          }
+        ],
+        "location": "Kitchen",
+        "brand": "Gorenje",
+        "model": "IT643BCSC",
+        "status": "operational",
+        "statusNote": null,
+        "availabilityType": "fixed",
+        "isOnDemand": false,
+        "notes": null,
+        "fields": {},
+        "suppressed": false
+      },
+      {
+        "resourceId": "ame-16b8406e32f6",
+        "type": "equipment",
+        "name": "Oven",
+        "description": null,
+        "instructions": [
+          {
+            "name": "Clock",
+            "description": "If the display blinks 0:00, set the time first (touch the clock symbol), else it does not heat."
+          },
+          {
+            "name": "Hot air",
+            "description": "3D hot air for baking on one or two levels; 180 °C for most things."
+          }
+        ],
+        "location": "Kitchen",
+        "brand": "Gorenje",
+        "model": "BO6735E02X",
+        "status": "operational",
+        "statusNote": null,
+        "availabilityType": "fixed",
+        "isOnDemand": false,
+        "notes": null,
+        "fields": {},
+        "suppressed": false
+      },
+      {
+        "resourceId": "ame-03032f9b166c",
+        "type": "equipment",
+        "name": "Smart TV",
+        "description": null,
+        "instructions": [
+          {
+            "name": "Apps",
+            "description": "Press the home button on the remote: Netflix, Prime Video and YouTube are there. Sign in with your own account and sign out before you leave."
+          },
+          {
+            "name": "No picture",
+            "description": "Press Source and choose TV or HDMI 1."
+          }
+        ],
+        "location": "Living room",
+        "brand": "Samsung",
+        "model": "UE43CU7179U",
+        "status": "operational",
+        "statusNote": null,
+        "availabilityType": "fixed",
+        "isOnDemand": false,
+        "notes": null,
+        "fields": {},
+        "suppressed": false
+      },
+      {
+        "resourceId": "ame-8b66f5f315ca",
+        "type": "equipment",
+        "name": "Kettle",
+        "description": null,
+        "instructions": [],
+        "location": "Kitchen",
+        "brand": "WMF",
+        "model": "Lono",
+        "status": "operational",
+        "statusNote": null,
+        "availabilityType": "fixed",
+        "isOnDemand": false,
+        "notes": null,
+        "fields": {},
+        "suppressed": false
+      },
+      {
+        "resourceId": "ame-07c8e3880cec",
+        "type": "equipment",
+        "name": "Dishwasher",
+        "description": null,
+        "instructions": [
+          {
+            "name": "Eco 50",
+            "description": "The everyday programme, about 3 h 15."
+          },
+          {
+            "name": "Quick 45'",
+            "description": "Lightly soiled dishes in 45 minutes."
+          },
+          {
+            "name": "Tabs",
+            "description": "One tab in the dispenser in the door; salt and rinse aid are filled."
+          }
+        ],
+        "location": "Kitchen",
+        "brand": "Bosch",
+        "model": "Serie 2 SMS2ITW08E",
+        "status": "operational",
+        "statusNote": null,
+        "availabilityType": "fixed",
+        "isOnDemand": false,
+        "notes": null,
+        "fields": {},
+        "suppressed": false
+      }
+    ],
+    "unt-f7264edf7620": [
+      {
+        "resourceId": "ame-40c5a14f6519",
+        "type": "equipment",
+        "name": "Induction hob",
+        "description": null,
+        "instructions": [
+          {
+            "name": "Switch on",
+            "description": "Touch the power symbol, then the ring, and set 1–9 on the slider."
+          },
+          {
+            "name": "Child lock",
+            "description": "A key symbol means the child lock is on: hold the key symbol for 4 seconds."
+          },
+          {
+            "name": "Pans",
+            "description": "Only magnetic pans work; a flashing 'U' means no suitable pan."
+          }
+        ],
+        "location": "Kitchen",
+        "brand": "Siemens",
+        "model": "EX875LYC1E",
+        "status": "operational",
+        "statusNote": null,
+        "availabilityType": "fixed",
+        "isOnDemand": false,
+        "notes": null,
+        "fields": {},
+        "suppressed": false
+      },
+      {
+        "resourceId": "ame-cd62a7f2b334",
+        "type": "equipment",
+        "name": "Oven",
+        "description": null,
+        "instructions": [
+          {
+            "name": "Clock",
+            "description": "If the display blinks 0:00, set the time first (touch the clock symbol), else it does not heat."
+          },
+          {
+            "name": "Hot air",
+            "description": "3D hot air for baking on one or two levels; 180 °C for most things."
+          }
+        ],
+        "location": "Kitchen",
+        "brand": "Siemens",
+        "model": "HB578G5S6",
+        "status": "operational",
+        "statusNote": null,
+        "availabilityType": "fixed",
+        "isOnDemand": false,
+        "notes": null,
+        "fields": {},
+        "suppressed": false
+      },
+      {
+        "resourceId": "ame-b9a095f8b442",
+        "type": "equipment",
+        "name": "Smart TV",
+        "description": null,
+        "instructions": [
+          {
+            "name": "Apps",
+            "description": "Press the home button on the remote: Netflix, Prime Video and YouTube are there. Sign in with your own account and sign out before you leave."
+          },
+          {
+            "name": "No picture",
+            "description": "Press Source and choose TV or HDMI 1."
+          }
+        ],
+        "location": "Living room",
+        "brand": "Sony",
+        "model": "KD-55X85L",
+        "status": "operational",
+        "statusNote": null,
+        "availabilityType": "fixed",
+        "isOnDemand": false,
+        "notes": null,
+        "fields": {},
+        "suppressed": false
+      },
+      {
+        "resourceId": "ame-ae0e9eb6dc5c",
+        "type": "equipment",
+        "name": "Dishwasher",
+        "description": null,
+        "instructions": [
+          {
+            "name": "Eco 50",
+            "description": "The everyday programme, about 3 h 15."
+          },
+          {
+            "name": "Quick 45'",
+            "description": "Lightly soiled dishes in 45 minutes."
+          },
+          {
+            "name": "Tabs",
+            "description": "One tab in the dispenser in the door; salt and rinse aid are filled."
+          }
+        ],
+        "location": "Kitchen",
+        "brand": "Siemens",
+        "model": "iQ500 SN65ZX49CE",
+        "status": "operational",
+        "statusNote": null,
+        "availabilityType": "fixed",
+        "isOnDemand": false,
+        "notes": null,
+        "fields": {},
+        "suppressed": false
+      },
+      {
+        "resourceId": "ame-b50fc4d1bf40",
+        "type": "equipment",
+        "name": "Espresso machine",
+        "description": null,
+        "instructions": [
+          {
+            "name": "Make coffee",
+            "description": "Beans in the top, water tank at the back; press the one-cup button. The grounds drawer needs emptying when the red light shows."
+          }
+        ],
+        "location": "Kitchen",
+        "brand": "De'Longhi",
+        "model": "Magnifica S",
+        "status": "operational",
+        "statusNote": null,
+        "availabilityType": "fixed",
+        "isOnDemand": false,
+        "notes": null,
+        "fields": {},
+        "suppressed": false
+      }
+    ],
+    "unt-cab3955b7c25": [
+      {
+        "resourceId": "ame-a5944e6b312a",
+        "type": "equipment",
+        "name": "Hot plate",
+        "description": null,
+        "instructions": [
+          {
+            "name": "Use",
+            "description": "Turn the knob to 1–6; the light shows it is hot."
+          }
+        ],
+        "location": "Studio, kitchenette",
+        "brand": "Severin",
+        "model": "KP 1092",
+        "status": "operational",
+        "statusNote": null,
+        "availabilityType": "fixed",
+        "isOnDemand": false,
+        "notes": null,
+        "fields": {},
+        "suppressed": false
+      },
+      {
+        "resourceId": "ame-b64ad93810bd",
+        "type": "equipment",
+        "name": "Smart TV",
+        "description": null,
+        "instructions": [
+          {
+            "name": "Apps",
+            "description": "Press the home button on the remote: Netflix, Prime Video and YouTube are there. Sign in with your own account and sign out before you leave."
+          },
+          {
+            "name": "No picture",
+            "description": "Press Source and choose TV or HDMI 1."
+          }
+        ],
+        "location": "Living room",
+        "brand": "Philips",
+        "model": "32PHS6808",
+        "status": "operational",
+        "statusNote": null,
+        "availabilityType": "fixed",
+        "isOnDemand": false,
+        "notes": null,
+        "fields": {},
+        "suppressed": false
+      },
+      {
+        "resourceId": "ame-b829291db0a9",
+        "type": "equipment",
+        "name": "Kettle",
+        "description": null,
+        "instructions": [],
+        "location": "Kitchen",
+        "brand": "WMF",
+        "model": "Lono",
+        "status": "operational",
+        "statusNote": null,
+        "availabilityType": "fixed",
+        "isOnDemand": false,
+        "notes": null,
+        "fields": {},
+        "suppressed": false
+      }
+    ]
+  }
+}

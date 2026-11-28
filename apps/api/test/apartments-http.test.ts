@@ -178,7 +178,7 @@ describe("one apartment", () => {
     const d = (await get(`/apartments/${APT}/details`, JONAS)).body;
     expect(d.location).toMatchObject({ address: "Am Kanalbogen 7, 12047 Berlin · Neukölln", sameBuilding: [NEIGHBOUR, "LST-7355", "LST-7356", "LST-7357", "LST-7358"], sameBuildingLine: "· all Mehmet Aksoy" });
     expect(d.owner).toMatchObject({ name: "Mehmet Aksoy", contact: "m.aksoy@aksoy-invest.example" });
-    expect(d.appliances.find((a: { name: string }) => a.name === "Washing machine")).toMatchObject({ model: "Beko", service: expect.stringMatching(/^Service due \d+ \w+$/) });
+    expect(d.appliances.find((a: { name: string }) => a.name === "Washing machine")).toMatchObject({ model: "Beko WTV 8636 XS", service: expect.stringMatching(/^Service due \d+ \w+$/) });
     const a = (await get(`/apartments/${APT}/access`, JONAS)).body;
     expect(a.steps.map((s: { title: string; code: { which: string } | null }) => [s.title, s.code?.which ?? null])).toEqual([
       ["Building door", "door"],
