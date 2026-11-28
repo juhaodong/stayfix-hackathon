@@ -7,7 +7,10 @@ import { BARGE_IN_WORDS, Phrases, Turns } from "./turns.js";
 export const AGENT_NAME = "Fixie";
 export const GREETING = "Hi, this is Fixie, Arbio's digital assistant. This call is transcribed so our team can help you, and it isn't recorded. How can I help?";
 /** What Fixie says while it looks something up, in turn so it never sounds like a loop. */
-export const FILLERS = ["Let me look.", "Just a second.", "Okay, checking.", "One moment."];
+export const FILLERS = ["Let me check that for you.", "Just a second, I'm looking it up.", "Okay, let me see what I can do.", "One moment while I check."];
+/** Said once when the answer is still not there a while after the filler. */
+export const PROGRESS = ["Still checking, one more moment.", "Almost there, thanks for waiting."];
+export const PROGRESS_AFTER_MS = 4000;
 export const FILLER = FILLERS[0]!;
 /** Silence after the guest's turn before Fixie says a filler without having started a lookup. */
 export const FILLER_AFTER_MS = 3500;
@@ -403,10 +406,15 @@ export class CallHub {
     let words = "";
     // A filler only while Fixie looks something up or keeps the guest waiting: once a round, never two rounds running.
     let filled = false;
+    let answered = false;
+    let progress: ReturnType<typeof setTimeout> | undefined;
     const fill = () => {
       if (filled || call.filledLastRound || spoken.reply || round.signal.aborted || call.closed) return;
       filled = true;
       out(FILLERS[call.fillers++ % FILLERS.length]!);
+      progress = setTimeout(() => {
+        if (!answered && !round.signal.aborted && !call.closed) out(PROGRESS[call.fillers % PROGRESS.length]!);
+      }, PROGRESS_AFTER_MS);
     };
     const filler = setTimeout(fill, FILLER_AFTER_MS);
     try {
@@ -415,6 +423,10 @@ export class CallHub {
         if ("busy" in piece) {
           fill();
           continue;
+        }
+        if (piece.text.trim()) {
+          answered = true;
+          clearTimeout(progress);
         }
         if (byWord) {
           words += piece.text;
@@ -427,6 +439,7 @@ export class CallHub {
       }
     } finally {
       clearTimeout(filler);
+      clearTimeout(progress);
       call.filledLastRound = filled;
     }
     if (round.signal.aborted || call.closed) return;
