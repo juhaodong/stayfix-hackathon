@@ -159,7 +159,11 @@ export const BEATS = [
       await t.click(f, f.page.getByRole("button", { name: "Put on hold" }), "put on hold");
       await until(async () => (await g.page.getByText(/swimming|pool/i).count()) > 0, { timeout: 120_000, what: "Fixie's shower offer" });
       await read();
-      await sleep(2500);
+      // The technician leaves until the part comes.
+      const leave = f.page.getByRole("button", { name: "Leave for now" });
+      await t.click(f, leave, "leave for now");
+      await leave.waitFor({ state: "hidden", timeout: 15_000 });
+      await sleep(3000);
     },
   },
   {
