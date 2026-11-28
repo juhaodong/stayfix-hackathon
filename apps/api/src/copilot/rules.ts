@@ -1,6 +1,6 @@
 import type { ConversationDetail, CopilotAction, CopilotSuggestion, GuestStage, RelocationOption, ReservationContext, JobView } from "@stayfix/contracts";
 import { guestWordsForCase, languageNameOf } from "@stayfix/agents";
-import { fill, genericGuestComms, playbookFor, selfHelpSkipped } from "@stayfix/playbook";
+import { fill, genericGuestComms, playbookFor, selfHelpSkipped, teamRoles } from "@stayfix/playbook";
 import { doneInChat } from "../domain/routing.js";
 import { etaMissed, waitedForOf } from "../domain/tickets.service.js";
 import { clockTime, timeZoneOf } from "../domain/time.js";
@@ -143,7 +143,7 @@ export function rulesSuggestion(
 }
 
 /** Who does the work, for a guest: a role. */
-export const ROLE: Record<string, string> = { property_management: "a technician", cleaning: "a cleaner", guest_communication: "a colleague", guest_experience: "a colleague", central_ops: "a colleague", finops: "a colleague" };
+export const ROLE: Record<string, string> = teamRoles();
 
 /** What a guest would call an appliance kind. */
 const APPLIANCE_WORDS: Record<string, string> = {

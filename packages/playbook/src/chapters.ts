@@ -24,15 +24,32 @@ export const TEAM_LABEL: Record<TeamKind, string> = {
   cleaning: "Cleaning",
 };
 
-/** Who the guest waits for, as a role: what staff-facing lines say a team sends. */
-export const TEAM_ROLE: Record<TeamKind, string> = {
-  guest_communication: "a colleague",
-  property_management: "a technician",
-  guest_experience: "a colleague",
-  central_ops: "a colleague",
-  finops: "a colleague",
-  cleaning: "a cleaner",
+const ROLE_NOUN: Record<TeamKind, "technician" | "cleaner" | "colleague"> = {
+  guest_communication: "colleague",
+  property_management: "technician",
+  guest_experience: "colleague",
+  central_ops: "colleague",
+  finops: "colleague",
+  cleaning: "cleaner",
 };
+
+/**
+ * Who does a team's work, as a guest may hear it: a role, never a team or a name. `article`: "a
+ * technician", "the technician" ("our colleague" for a colleague), or the bare noun; `capital` starts a
+ * sentence with it.
+ */
+export function roleOf(team: TeamKind, { article = "a", capital = false }: { article?: "a" | "the" | "none"; capital?: boolean } = {}): string {
+  const noun = ROLE_NOUN[team];
+  const word = article === "none" ? noun : article === "the" ? (noun === "colleague" ? "our colleague" : `the ${noun}`) : `a ${noun}`;
+  return capital ? word.charAt(0).toUpperCase() + word.slice(1) : word;
+}
+
+/** `roleOf` for every team, for a lookup by team. */
+export const teamRoles = (opts?: Parameters<typeof roleOf>[1]): Record<TeamKind, string> =>
+  Object.fromEntries((Object.keys(ROLE_NOUN) as TeamKind[]).map((t) => [t, roleOf(t, opts)])) as Record<TeamKind, string>;
+
+/** Who the guest waits for, as a role: what staff-facing lines say a team sends. */
+export const TEAM_ROLE: Record<TeamKind, string> = teamRoles();
 
 /** "washing_machine" → "washing machine". */
 export const applianceLabel = (kind: string) => kind.replace(/_/g, " ");

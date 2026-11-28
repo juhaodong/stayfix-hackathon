@@ -108,3 +108,4 @@ export * from "./lanes.js";
 export * from "./trace.js";
 export * from "./health.js";
 export * from "./wording.js";
+export * from "./hot-water-alternative.js";

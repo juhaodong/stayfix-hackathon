@@ -3,6 +3,7 @@ import { approvalOf } from "../domain/decisions.js";
 import { OPEN_TICKET_STATUSES } from "@stayfix/contracts";
 import { clockTime } from "../domain/time.js";
 import type { Ticket } from "../entities/index.js";
+import { teamRoles } from "@stayfix/playbook";
 
 /**
  * Every sentence the owner portal says about a job, from facts of the state only:
@@ -81,7 +82,7 @@ export function askedByTeamOf(manager: string, actor: C.Actor | null, jobTeam: C
 }
 
 /** Who took a job, by its kind of work: a role, never a name. */
-const ROLE: Record<C.TeamKind, string> = { property_management: "A technician", cleaning: "A cleaner", guest_communication: "A colleague", guest_experience: "A colleague", central_ops: "A colleague", finops: "A colleague" };
+const ROLE = teamRoles({ capital: true });
 
 /**
  * A job's short history in the owner's terms: reported, taken, asked you, you decided (with

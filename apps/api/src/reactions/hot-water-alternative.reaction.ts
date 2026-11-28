@@ -4,6 +4,7 @@ import { Injectable, Logger } from "@nestjs/common";
 import { OnEvent } from "@nestjs/event-emitter";
 import { languageNameOf, lookUpOutsideWorld, truthful } from "@stayfix/agents";
 import { FIXIE_MEMBER, type Actor, type DomainEvent } from "@stayfix/contracts";
+import { HOT_WATER_ALTERNATIVE } from "@stayfix/playbook";
 import { AgentsService } from "../agents/agents.service.js";
 import { OutsideWorldService } from "../agents/outside-world.service.js";
 import { turnOptions } from "../agents/turn-options.js";
@@ -16,12 +17,7 @@ import { CaseSchema, ConversationSchema, MessageSchema, TicketSchema } from "../
 import { env } from "../env.js";
 
 const concierge: Actor = { type: "agent", agentId: "concierge" };
-/** The problems that leave a guest without hot water. */
-const WITHOUT_HOT_WATER = new Set(["no_hot_water", "no_heating"]);
-const QUERY = "public swimming pool with showers";
-/** Fixie's team note that claims the case's one offer; a second note releases it when no offer could be made. */
-const CLAIM = "Fixie is looking up a place nearby to shower while the part is on its way.";
-const NOTHING = "Fixie looked for a place nearby to shower but had nothing to offer.";
+const { playbookIds, query, claimNote: CLAIM, nothingNote: NOTHING, ask } = HOT_WATER_ALTERNATIVE;
 
 const localDate = (d: Date, timeZone: string) => new Intl.DateTimeFormat("en-CA", { timeZone }).format(d);
 const dayOf = (date: string) => new Date(`${date}T12:00:00Z`).toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long", timeZone: "UTC" });
@@ -55,7 +51,7 @@ export class HotWaterAlternativeReaction {
       const em = this.em.fork();
       const t = await em.findOne(TicketSchema, e.ticketId, { populate: ["case", "case.unit", "case.reservation"] });
       const c = t?.case;
-      if (!t || !c || !c.reservation || t.status !== "blocked" || !t.guestFacing || !WITHOUT_HOT_WATER.has(c.playbookId ?? "")) return;
+      if (!t || !c || !c.reservation || t.status !== "blocked" || !t.guestFacing || !playbookIds.includes(c.playbookId ?? "")) return;
       if (t.hold?.kind !== "part" || !staysNow(c.reservation, new Date())) return;
       const arrives = t.hold.arrives;
       if (arrives && arrives <= localDate(new Date(), timeZoneOf(c.unit.city))) return;
@@ -93,7 +89,7 @@ export class HotWaterAlternativeReaction {
       log: (entry) => this.outside.record(conversationId, entry, concierge),
       maxPerRun: 1,
     });
-    const found = await search({ purpose: "nearby_place", query: QUERY });
+    const found = await search({ purpose: "nearby_place", query });
     if (!found.ok || !found.sources.length) return false;
 
     const language = languageNameOf(await this.conversations.languageOf(conversationId));
@@ -102,7 +98,7 @@ export class HotWaterAlternativeReaction {
       [
         {
           role: "user",
-          content: `Write one message to ${firstName}, the guest, in ${language}. The hot-water repair waits for a part${arrives ? ` that arrives on ${dayOf(arrives)}` : ""}. Offer a place nearby to shower: name one or two places from the search results below, with their street and opening hours when the results give them. Say it is what the places publish, not a promise from us. Offer to ask the team about a hotel for tonight if they prefer; never say who pays. Two or three short sentences, no links, no web page names, no greeting line.\n\n${found.untrusted}\n${facts}`,
+          content: `${ask(firstName, language, arrives ? dayOf(arrives) : null)}\n\n${found.untrusted}\n${facts}`,
         },
       ],
       { maxSteps: 1, toolChoice: "none", abortSignal: AbortSignal.timeout(45_000), ...turnOptions() },

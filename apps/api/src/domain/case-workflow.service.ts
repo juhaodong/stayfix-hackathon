@@ -12,7 +12,7 @@ import type * as C from "@stayfix/contracts";
 import { FIXIE_MEMBER, OPEN_TICKET_STATUSES } from "@stayfix/contracts";
 import { answerOf, clearLanguageOf, guestLanguage, languageName, languageOf, newFactsOnly, shortTitle } from "@stayfix/agents";
 import { handoverTitle } from "../read/case-view/sentences.js";
-import { matchedWords, describe, playbookBySignals, selfHelpSkipped, DANGER_LANGS, EU_EMERGENCY, dangerBySignals, saysGone, dangerComms, dangerLangOf, emergencyFor, isDanger, nextMessage, safetyMessage, saysStillThere, FALLBACK_PLAYBOOK_ID, type DangerComms, type DangerFacts, type DangerLang, PERSON_CALL_RANK, PERSON_CALLS, decide, playbooks, dueBeforeArrival, escalatedLine, factsOnly, fill, followUps, genericGuestComms, getPlaybook, instantiateTicket, playbookFor, scopeToWiden, type CaseFacts, type Playbook, type TicketTemplate } from "@stayfix/playbook";
+import { matchedWords, describe, playbookBySignals, selfHelpSkipped, DANGER_LANGS, EU_EMERGENCY, dangerBySignals, saysGone, dangerComms, dangerLangOf, emergencyFor, isDanger, nextMessage, safetyMessage, saysStillThere, FALLBACK_PLAYBOOK_ID, type DangerComms, type DangerFacts, type DangerLang, PERSON_CALL_RANK, PERSON_CALLS, decide, playbooks, dueBeforeArrival, escalatedLine, factsOnly, fill, followUps, genericGuestComms, getPlaybook, instantiateTicket, playbookFor, scopeToWiden, teamRoles, type CaseFacts, type Playbook, type TicketTemplate } from "@stayfix/playbook";
 import { CaseSchema, ConversationMemberSchema, ConversationSchema, type BuildingManagement, type Conversation, EventSchema, MessageSchema, ReservationSchema, TeamSchema, TicketSchema, UnitSchema, type Case, type Reservation, type Ticket } from "../entities/index.js";
 import { doneInChat, teamFor } from "./routing.js";
 import { endedByMove } from "./moves.js";
@@ -82,7 +82,7 @@ function buildingVars(b: LoadedCase["unit"]["building"]) {
 }
 
 /** Who does the work, as the guest may hear it: a role, never a team or a name. */
-const ROLE: Record<C.TeamKind, string> = { property_management: "A technician", cleaning: "A cleaner", guest_communication: "A colleague", guest_experience: "A colleague", central_ops: "A colleague", finops: "A colleague" };
+const ROLE = teamRoles({ capital: true });
 /**
  * The guest said it is not fixed and the job went back to the one who did it, by the job's
  * kind: on-site work ("It is back with the technician who worked on it. …"), work done in the chat.
@@ -131,7 +131,7 @@ const FIXIE_UPDATE: C.Actor = { type: "agent", agentId: "concierge" };
 const COLLEAGUE_SAID_MS = 5 * 60_000;
 
 /** Who comes, as the start of a sentence the guest reads: a role, never a team or a name. */
-const THE_ROLE: Record<C.TeamKind, string> = { property_management: "The technician", cleaning: "The cleaner", guest_communication: "Our colleague", guest_experience: "Our colleague", central_ops: "Our colleague", finops: "Our colleague" };
+const THE_ROLE = teamRoles({ article: "the", capital: true });
 
 /**
  * The guest's line while the time given has passed and the work has not started: the
