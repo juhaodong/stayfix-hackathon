@@ -440,6 +440,12 @@ async function problemTurn(deps: ConciergeDeps, scope: ConversationScope, text: 
     }
     activities.push("Looking up what to do…", "Making a note…");
     await deps.openCase(scope, { playbookId: p.id, summary: text.slice(0, 120), ...(confirmedInNewApartment ? { confirmedInNewApartment } : {}) });
+    // The rules read no times: a colleague settles what the model would settle alone.
+    if (p.settle) {
+      activities.push("Checking what happens next…");
+      const r = await deps.callPerson(scope, { kind: "needs_answer", reason: `${first} asks: ${p.title.toLowerCase()} ("${text.slice(0, 80)}").` });
+      return { activities, reply: r.guestMessage ?? "I've passed this to a colleague from our team, who will answer you here." };
+    }
     const todo = steps(p, stay, guestSaidIn(stay, history, text));
     // What the apartment's own manual says about it, also while a person is on the way.
     const tip = await manualTip(deps, scope, text);

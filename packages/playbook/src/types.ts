@@ -1,4 +1,4 @@
-import type { ApplianceKind, DocumentKind, Priority, Severity, TeamKind } from "@stayfix/contracts";
+import type { ApplianceKind, DocumentKind, Priority, Severity, StayTimeChange, TeamKind } from "@stayfix/contracts";
 
 /**
  * A playbook is what an experienced guest comms person knows about one kind of problem:
@@ -85,6 +85,11 @@ export interface Playbook {
   papers?: DocumentKind[];
   /** It changes the stay itself. */
   stayChange?: "move" | "dates" | "extend";
+  /**
+   * Fixie settles it alone, with no person and no approval, when the stay's plan allows it: it reads
+   * what is possible (stay_times) and makes the change (change_stay_times), which moves the cleaning.
+   */
+  settle?: StayTimesSettle;
   /** It hands over to another playbook when this holds (Getting in → Locked out). */
   goesTo?: { when: Condition; playbookId: string; why: string; title?: string }[];
   /** How it can end, in the order the page lists them. */
@@ -126,6 +131,22 @@ export const END_KINDS = [
   "ready_next_guest",
 ] as const;
 export type EndKind = (typeof END_KINDS)[number];
+
+/** How the guest's apartment door is locked, for what the guest reads about leaving. */
+export type DoorKind = "smart_lock" | "key_box" | "physical_key";
+
+export interface StayTimesSettle {
+  /** The changes Fixie makes alone. */
+  changes: StayTimeChange[];
+  /** What a person still decides: the call_colleague kind and when it applies. */
+  toPerson: { kind: "money" | "needs_answer"; when: string }[];
+  /**
+   * What the guest reads. Roles, never teams. `{time}` and `{date}`: the new local time and date;
+   * `{possible}`: the latest check-out or earliest check-in the plan allows. `leaving`: how to leave,
+   * by the apartment door's lock, after a check-out change.
+   */
+  guestLines: { confirmed: string; notPossible: string; leaving?: Record<DoorKind, string> };
+}
 
 export interface DecisionStep {
   /** Who decides first: the colleague on duty, or a lead. */

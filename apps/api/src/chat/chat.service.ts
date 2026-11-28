@@ -921,6 +921,16 @@ export function contextNote(given: GuestSafeContext, history: Message[], extra: 
         selfServe: p.selfServe ?? null,
         ...(followed.skipped ? { selfHelp: `${followed.skipped.line} Offer no steps to try.` } : {}),
         guestComms: p.guestComms,
+        // Fixie settles it alone: no colleague unless the playbook names one.
+        ...(p.settle
+          ? {
+              settle: {
+                changes: p.settle.changes,
+                how: "No colleague and no approval: read stay_times, then change_stay_times in the turn the guest gives a time that fits. If it does not fit, offer the time it allows or to leave the luggage. A colleague only for these:",
+                toPerson: p.settle.toPerson,
+              },
+            }
+          : {}),
         // A danger: the system says the safety message and asks the intake by rule.
         ...(p.danger
           ? {
