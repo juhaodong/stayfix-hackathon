@@ -1,7 +1,7 @@
 import { DropdownMenu, DropdownMenuContent, DropdownMenuRadioGroup, DropdownMenuRadioItem, DropdownMenuTrigger } from "@stayfix/ui/core/components/ui/dropdown-menu";
 import { IntentRegion } from "@stayfix/ui/compound/intent";
 import { cn } from "@stayfix/ui/lib/utils";
-import { ChevronDownIcon, ChevronUpIcon, LockIcon } from "@stayfix/ui/compound/icon";
+import { ChevronDownIcon, LockIcon } from "@stayfix/ui/compound/icon";
 import { useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 
 import { FixieAvatar } from "@/components/fixie/fixie-avatar";
@@ -86,11 +86,6 @@ export function Composer({
   const c = useCompose(storeKey);
   const set = (patch: Parameters<typeof updateCompose>[1]) => updateCompose(storeKey, patch);
   const input = useRef<HTMLTextAreaElement>(null);
-  // The draft's field height when it was clicked: the textarea starts at least that tall, so the
-  // field does not shrink under the pointer (the draft's words wrap beside Fixie's mark, a little
-  // narrower). Only while there is text; a cleared or sent box goes back to its own height.
-  const draftBox = useRef<HTMLButtonElement>(null);
-  const draftHeight = useRef<number | undefined>(undefined);
   const id = useId();
 
   // the group has two audiences, everyone in it and "Only you" (a private question to Fixie).
@@ -100,8 +95,6 @@ export function Composer({
   const [focused, setFocused] = useState(false);
   /** The audience menu ("To Anna ▾"). */
   const [menuOpen, setMenuOpen] = useState(false);
-  /** "Fixie has a draft" opened to read. */
-  const [asideOpen, setAsideOpen] = useState(false);
   // A draft on screen is not swapped for a newer one while the room stays as it is: the first one
   // shown stays until it is used. Once the room moved on (a new message), it was written for a state
   // that is gone and is dropped; what the person typed or took into the box is never touched.
@@ -117,20 +110,20 @@ export function Composer({
   // room's default may flip while they type, when the guest asks for a person or they are assigned).
   const fix = (): Partial<Compose> => (mode !== "ask" && c.toTeam === undefined ? { toTeam } : {});
   const words = (v: string): Partial<Compose> => ({ ...(slot === "note" ? { note: v } : { text: v }), ...fix() });
-  const showDraft = placed.view?.where === "box";
-  const showAside = placed.view?.where === "aside";
+  // Fixie's draft stands as a card above the box, never in it: "Send" sends it as it is, "Use" takes it in to edit.
+  const showAside = !!placed.view;
   // The English of exactly the words shown: under the box while it holds a draft untouched
   // (shown in it, or taken in with "Use this draft"); with the draft beside the box, there. The
   // person's own words, or a draft they edited, have none.
   // A translation of their words (edited or not) shows what they wrote; a draft untouched, its English.
-  const boxGloss = guestSide ? (c.english && !showDraft ? c.english.text : glossOf?.(showDraft ? shownDraft : c.text)) : undefined;
+  const boxGloss = guestSide ? (c.english ? c.english.text : glossOf?.(c.text)) : undefined;
   const asideGloss = guestSide && glossOf ? glossOf(shownDraft) : undefined;
   // "Translate to German": in the box's bar while it holds the person's own words to the guest
   // (not a draft or a translation already: those have their English). Only on their click.
   const [translating, setTranslating] = useState(false);
   const [translateFailed, setTranslateFailed] = useState<string | null>(null);
   // Not while the box holds a translation (edited or not): "Back to my text" returns the words.
-  const ownWords = guestSide && !showDraft && !!c.text.trim() && !c.english && !glossOf?.(c.text);
+  const ownWords = guestSide && !!c.text.trim() && !c.english && !glossOf?.(c.text);
   const canTranslate = !!translateTo && !!onTranslate && ownWords;
   const translate = async () => {
     if (!onTranslate || translating) return;
@@ -152,28 +145,23 @@ export function Composer({
   useEffect(() => {
     if (remember) updateCompose(storeKey, JSON.parse(remember) as Partial<Compose>);
   }, [remember, storeKey]);
-  useEffect(() => {
-    if (!showAside) setAsideOpen(false);
-  }, [showAside]);
 
-  const send = () => {
-    const t = (showDraft ? shownDraft! : value).trim();
+  const sendDraft = () => {
+    const t = shownDraft?.trim();
     if (!t || streaming) return;
-    onSend(t, toTeam, slot === "text" && !showDraft ? c.english : undefined);
-    draftHeight.current = undefined;
+    onSend(t, false);
+    set((x) => ({ draft: undefined, draftAside: false, draftDone: x.draftFor ?? draftFor }));
+  };
+  const send = () => {
+    const t = value.trim();
+    if (!t || streaming) return;
+    onSend(t, toTeam, slot === "text" ? c.english : undefined);
     // Only what was sent is cleared: the other audience's words stay.
     set((x) => (slot === "note" ? { note: "" } : { text: "", editing: false, draft: undefined, draftAside: false, draftDone: x.draftFor ?? draftFor, before: undefined, english: undefined }));
   };
-  // Editing Fixie's draft: the cursor goes to the end, so new words follow the draft.
   const caretToEnd = useRef(false);
-  const edit = () => {
-    caretToEnd.current = true;
-    draftHeight.current = draftBox.current?.offsetHeight;
-    set((x) => ({ ...takeDraft({ ...x, draft: shownDraft }, x.draftFor ?? draftFor), ...fix() }));
-  };
   // "Use this draft": only on that click do the draft's words replace what is in the box.
   const applyDraft = () => {
-    setAsideOpen(false);
     caretToEnd.current = true;
     set((x) => ({ ...takeDraft({ ...x, draft: shownDraft }, x.draftFor ?? draftFor), ...fix() }));
   };
@@ -194,7 +182,6 @@ export function Composer({
     [storeKey],
   );
   const clear = () => {
-    draftHeight.current = undefined;
     // The guest's box stays empty: this draft does not come back (`draftDone`); a newer one, after a new
     // message, is offered beside the box. The note box just empties.
     set((x) => (slot === "note" ? { note: "" } : clearDraft(x, x.draftFor ?? draftFor)));
@@ -261,30 +248,23 @@ export function Composer({
         {/* Fixie's draft beside a box being written in: one small button above the box; opened,
             the draft to read and "Use this draft", the only way its words get into the box. */}
         {showAside && (
-          <div className="flex flex-col gap-3">
-            <button
-              type="button"
-              aria-expanded={asideOpen}
-              aria-controls={`${id}-aside`}
-              onClick={() => setAsideOpen((o) => !o)}
-              className={cn(buttonClass("outlined", "sm"), "gap-2 self-start pr-2 pl-2")}
-            >
-              <FixieAvatar className="size-5" />
-              Fixie has a draft
-              {asideOpen ? <ChevronUpIcon /> : <ChevronDownIcon />}
-            </button>
-            {asideOpen && (
-              <div id={`${id}-aside`} className="flex flex-col gap-3">
-                {/* The draft and its English scroll together: opened, the block is no taller than the draft alone was. */}
-                <div className="flex max-h-40 flex-col gap-2 overflow-y-auto">
-                  <p className="text-base whitespace-pre-wrap text-foreground">{shownDraft}</p>
-                  {asideGloss && <p className="text-sm whitespace-pre-wrap text-muted-foreground">{`In English: ${asideGloss}`}</p>}
-                </div>
-                <QuietButton size="sm" className="self-start" onClick={applyDraft}>
-                  Use this draft
-                </QuietButton>
+          <div role="group" aria-label="Fixie's draft reply" className="flex flex-col gap-3 rounded-2xl border border-border bg-background px-4 py-3">
+            <div className="flex max-h-40 items-start gap-3 overflow-y-auto">
+              <FixieAvatar className="size-6" />
+              <div className="flex min-w-0 flex-1 flex-col gap-2">
+                <span className="text-sm text-muted-foreground">Fixie's draft{name ? ` for ${name}` : ""}</span>
+                <p className="text-base whitespace-pre-wrap text-foreground">{shownDraft}</p>
+                {asideGloss && <p className="text-sm whitespace-pre-wrap text-muted-foreground">{`In English: ${asideGloss}`}</p>}
               </div>
-            )}
+            </div>
+            <div className="flex gap-2">
+              <PrimaryButton type="button" size="sm" disabled={streaming} onClick={sendDraft} className="min-w-24">
+                Send
+              </PrimaryButton>
+              <QuietButton size="sm" onClick={applyDraft}>
+                Use
+              </QuietButton>
+            </div>
           </div>
         )}
         {/* "Back to my text": the words "Use this draft" replaced, until the person types again or sends.
@@ -303,29 +283,7 @@ export function Composer({
             toTeam ? TEAM_ONLY_SURFACE : "bg-background",
           )}
         >
-          {showDraft ? (
-            // Fixie's draft, not sent yet: in the box where the typed text stands, Fixie's mark at its
-            // left edge, the words in the text colour (what the guest will read). The words
-            // themselves start editing. Named for what it does; the draft is its description. A click
-            // that ends a selection does not start editing.
-            <button
-              ref={draftBox}
-              type="button"
-              aria-label="Edit Fixie's draft"
-              aria-describedby={`${id}-draft`}
-              onClick={() => {
-                if (window.getSelection()?.toString()) return;
-                edit();
-              }}
-              className="flex max-h-60 min-h-16 min-w-0 [@media(max-height:820px)]:max-h-40 cursor-text items-start gap-3 overflow-y-auto rounded-t-2xl px-4 pt-3 pb-1 text-left text-base text-foreground select-text outline-none"
-            >
-              <FixieAvatar className="size-6" />
-              <span id={`${id}-draft`} className="min-w-0 flex-1">
-                {shownDraft}
-              </span>
-            </button>
-          ) : (
-            <>
+          <>
               <label htmlFor={id} className="sr-only">
                 {mode === "ask" || toTeam ? "Question for Fixie, only you read it" : name ? `Message to everyone, ${name} too` : "Message to everyone in the group"}
               </label>
@@ -335,7 +293,6 @@ export function Composer({
                 rows={2}
                 value={value}
                 onChange={(e) => {
-                  if (!e.target.value) draftHeight.current = undefined;
                   // Typing again: "Back to my text" goes (a draft taken in); after a translation it stays; an
                   // emptied box forgets the translation (`typedWords`).
                   set({ ...words(e.target.value), ...(slot === "text" ? typedWords(c, e.target.value) : {}) });
@@ -353,11 +310,9 @@ export function Composer({
                   }
                 }}
                 placeholder={placeholder}
-                style={slot === "text" && c.text && draftHeight.current ? { minHeight: draftHeight.current } : undefined}
                 className="max-h-60 min-h-16 w-full min-w-0 [@media(max-height:820px)]:max-h-40 resize-none rounded-t-2xl bg-transparent px-4 pt-3 pb-1 text-base outline-none [field-sizing:content] placeholder:text-muted-foreground"
               />
-            </>
-          )}
+          </>
           {/* The box's bar, on one line: who reads it, what else acts on the words, the filled button. In
               a panel too narrow for all of it, "Translate to …" takes a second line of the bar, whole
               (never cut, never outside the box). */}
@@ -385,7 +340,7 @@ export function Composer({
             </div>
             {/* Clear: whenever the field shown has words (the chat with Fixie keeps its own Stop). */}
             {/* Not beside "Back to my text": one way out at a time. */}
-            {mode !== "ask" && !showDraft && !!value && !(slot === "text" && c.before !== undefined) && (
+            {mode !== "ask" && !!value && !(slot === "text" && c.before !== undefined) && (
               <QuietButton size="sm" onClick={clear} className="intent-control px-3">
                 Clear
               </QuietButton>
@@ -407,7 +362,7 @@ export function Composer({
                 // One filled button per panel: outlined while a pinned decision holds it.
                 const Send = quietSend ? QuietButton : PrimaryButton;
                 return (
-                  <Send type="submit" size="sm" disabled={!showDraft && !value.trim()} className="min-w-24">
+                  <Send type="submit" size="sm" disabled={!value.trim()} className="min-w-24">
                     {/* The button names who gets it, so nobody writes to the guest by accident. */}
                     {mode === "ask" ? "Ask" : toTeam ? "Ask Fixie privately" : name ? `Send to ${name}` : "Send"}
                   </Send>

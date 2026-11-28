@@ -7,9 +7,10 @@ import { ArrowUpIcon, CameraIcon, CloseIcon } from "@stayfix/ui/compound/icon";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 
 import { Bubble, LiveBubble, speakerOf, StoredBubble, Thinking } from "@/components/bubbles";
-import { TalkButton, TalkLevel, TalkLine } from "@/components/hold-to-talk";
 import { CallButton, CallRecord, CallScreen, callsIn } from "@/components/call-screen";
-import { CallUs, StatusLine } from "@/components/case-status";
+import { openCase, StatusStrip } from "@/components/case-status";
+import { FixieMark } from "@stayfix/ui/compound/brand";
+import { PersonAvatar } from "@stayfix/ui/compound/person-avatar";
 import { PinnedVisit, QuickReplies } from "@/components/visit";
 import { NobodyHere } from "@/components/nobody-here";
 import { OnTheWay } from "@/components/on-the-way";
@@ -21,13 +22,12 @@ import { threadChannel } from "@/lib/channel";
 import { sessionQuery } from "@/lib/session";
 import type { ThreadItem } from "@/lib/thread-news";
 import { answersRound, outbox, useOutbox } from "@/lib/outbox";
-import { joinNames, t, tActivity, useT, type Key } from "@/lib/i18n";
+import { t, tActivity, useT, type Key } from "@/lib/i18n";
 import { callsQuery, useCall } from "@/lib/use-call";
 import { useGuestConversation } from "@/lib/use-guest-conversation";
-import { useHoldToTalk } from "@/lib/use-hold-to-talk";
 
 export const Route = createFileRoute("/chat")({
-  validateSearch: (s: Record<string, unknown>): { call?: 1 } => (s.call ? { call: 1 } : {}),
+  validateSearch: (s: Record<string, unknown>): { call?: 1; write?: 1 } => ({ ...(s.call ? { call: 1 as const } : {}), ...(s.write ? { write: 1 as const } : {}) }),
   component: ChatPage,
 });
 
@@ -89,9 +89,33 @@ function Chat({ session }: { session: GuestSession }) {
   const t = useT();
   const c = useGuestConversation(session.conversationId);
   const phone = useCall(session.conversationId);
+  // A call that ended (by the guest or the other side) goes straight back to the chat, at its record.
+  const endedCallId = phone.phase === "ended" ? (phone.call?.id ?? "") : null;
+  const closeCall = phone.dismiss;
+  const [showRecord, setShowRecord] = useState<string | null>(null);
+  useEffect(() => {
+    if (endedCallId === null) return;
+    setShowRecord(endedCallId);
+    closeCall();
+  }, [endedCallId, closeCall]);
+  useEffect(() => {
+    if (showRecord === null) return;
+    let tries = 0;
+    // The record is stored a moment after the call ends: look for it for a few seconds.
+    const id = setInterval(() => {
+      const records = document.querySelectorAll<HTMLElement>("[data-call]");
+      const record = (showRecord && document.querySelector<HTMLElement>(`[data-call="${CSS.escape(showRecord)}"]`)) || (tries >= 10 ? records[records.length - 1] : null);
+      if (record || ++tries > 12) {
+        clearInterval(id);
+        record?.scrollIntoView({ block: "center", behavior: "smooth" });
+        setShowRecord(null);
+      }
+    }, 250);
+    return () => clearInterval(id);
+  }, [showRecord]);
   const { data: callsOn } = useQuery(callsQuery);
   // "Call" on the reservation page lands here with `?call=1`: the call starts once calls are known to work.
-  const { call: callAsked } = Route.useSearch();
+  const { call: callAsked, write: writeAsked } = Route.useSearch();
   const navigate = useNavigate({ from: "/chat" });
   const startCall = phone.start;
   useEffect(() => {
@@ -122,17 +146,13 @@ function Chat({ session }: { session: GuestSession }) {
     el.style.height = "auto";
     el.style.height = `${el.scrollHeight}px`;
   }, []);
-  // Hold to talk: the words go in the box when the guest lets go (after what is typed); they read them and send.
-  const talk = useHoldToTalk((text, byKeyboard) => {
-    setDraft((before) => (before.trim() ? `${before.trimEnd()} ${text}` : text));
-    // A keyboard user goes on in the box; on a phone the keyboard stays closed so send is in reach.
-    if (byKeyboard) requestAnimationFrame(() => field.current?.focus());
-  }, draft);
-  const talking = talk.state.phase !== "idle";
-  // While held, the box shows what is typed and then the words as they are heard (read only); it stays in
-  // place so a phone keyboard that is open does not close and move the bar under the finger.
-  const shownText = talking && talk.state.text ? (draft.trim() ? `${draft.trimEnd()} ${talk.state.text}` : talk.state.text) : draft;
-  useLayoutEffect(fit, [shownText, fit]);
+  // "Message us" on the reservation page lands here with `?write=1`: straight into the box.
+  useEffect(() => {
+    if (!writeAsked) return;
+    field.current?.focus();
+    void navigate({ search: {}, replace: true });
+  }, [writeAsked, navigate]);
+  useLayoutEffect(fit, [draft, fit]);
   useEffect(() => {
     const el = field.current;
     if (!el) return;
@@ -187,7 +207,7 @@ function Chat({ session }: { session: GuestSession }) {
   const firstName = session.stay.reservation.guestName.split(" ")[0];
   const channel = threadChannel(visible, session.booking?.channel);
   // Asked, not here yet: the header says so; "joined" is said in the thread when they write.
-  const askedLine = c.presence.people.length === 0 && c.presence.asked?.length ? t("presence.asked", { names: joinNames(c.presence.asked) }) : null;
+  const askedLine = c.presence.people.length === 0 && c.presence.asked?.length ? t("presence.asked") : null;
 
   // The outbox waits until this screen's own message is stored (not for the whole reply: the api reads
   // what waits together), and not once the screen is left.
@@ -202,8 +222,6 @@ function Chat({ session }: { session: GuestSession }) {
   }, [conv, c.stored, box.items]);
 
   const submit = (text: string, chip?: GuestChip, reply?: string) => {
-    // Not while the guest holds the microphone: the words still coming would land in an emptied box.
-    if (talking) return;
     const t = text.trim();
     if (!t && !photos.length) return;
     // While Fixie answers (or earlier messages wait), the message waits its turn, out of the box
@@ -231,6 +249,8 @@ function Chat({ session }: { session: GuestSession }) {
 
   // Who does what in the group, by first name: a colleague's label says their role.
   const roles = new Map((c.caseView?.group?.members ?? []).filter((m) => m.side === "team").map((m) => [m.name, m.role] as const));
+  // A colleague holding the chat is who the guest talks to; else Fixie.
+  const answering = c.presence.mode !== "agent" ? (c.presence.people[0] ?? null) : null;
   // One list in time order; a label above a bubble only when the speaker changes.
   type Row = { at: string; key: string; speaker: string | null; render: (labelled: boolean) => React.ReactNode };
   const rows: Row[] = [
@@ -260,7 +280,7 @@ function Chat({ session }: { session: GuestSession }) {
         at: offer.createdAt,
         key: `replies-${offer.id}`,
         speaker: speakerOf(offer) ?? "fixie",
-        render: () => <QuickReplies key={`replies-${offer.id}`} replies={offer.replies!} picked={picked} onPick={answer || talking || c.busy || outbox.active(conv) ? undefined : (r) => submit(r.label, undefined, r.id)} />,
+        render: () => <QuickReplies key={`replies-${offer.id}`} replies={offer.replies!} picked={picked} onPick={answer || c.busy || outbox.active(conv) ? undefined : (r) => submit(r.label, undefined, r.id)} />,
       });
       rows.sort((a, b) => a.at.localeCompare(b.at));
     }
@@ -298,26 +318,18 @@ function Chat({ session }: { session: GuestSession }) {
 
   return (
     <div className="flex h-full flex-col">
-      <header className="flex items-center gap-3 px-4 pt-3 pb-2">
-        {/* Who is with the guest is said in the thread (the joined line, the name on each message); who was asked, here. */}
+      <header className="flex items-center gap-3 border-b border-border px-4 py-2.5">
+        {answering ? <PersonAvatar name={answering} className="size-8" /> : <FixieMark className="size-8" />}
         <div className="min-w-0 flex-1">
-          <h1 className="flex items-center gap-2 truncate text-base leading-tight font-semibold">
-            {t("tab.messages")}
-            <span className="flex items-center gap-1.5 text-sm font-normal text-muted-foreground">
-              · <span aria-hidden className="size-2 rounded-full bg-foreground" style={channel.accent ? { backgroundColor: channel.accent } : undefined} />
-              {t("msg.via", { channel: channel.name })}
-            </span>
+          <h1 className="truncate text-base leading-tight font-semibold">
+            {answering ? `${answering}${roles.get(answering) ? ` · ${t(`role.${roles.get(answering)}` as Key)}` : ""}` : t("fixie.name")}
           </h1>
-          {c.caseView?.group?.name && <p className="mt-0.5 truncate text-sm text-muted-foreground">{c.caseView.group.name}</p>}
-          {c.caseView ? (
-            <StatusLine view={c.caseView} people={c.presence.mode !== "agent" && c.presence.people.length ? t("presence.answering", { names: joinNames(c.presence.people) }) : null} asked={askedLine} />
-          ) : (
-            askedLine && <p className="mt-0.5 truncate text-sm text-muted-foreground animate-in fade-in">{askedLine}</p>
-          )}
+          <p className="mt-0.5 truncate text-sm text-muted-foreground">{answering ? t("header.answering") : (askedLine ?? t("header.fixie"))}</p>
         </div>
-        {/* One way to call: the urgent number while the case gives one, else Fixie. */}
-        {c.caseView?.callUs ? <CallUs phone={c.caseView.callUs} className="self-start" /> : callsOn && <CallButton call={phone} />}
+        {callsOn && <CallButton call={phone} />}
       </header>
+      {/* Only concrete progress: the hand-over line ("passed to a colleague", nobody has it yet) is left to the header. */}
+      {c.caseView?.guestStatus && openCase(c.caseView) && !c.caseView.statusIsEscalation && <StatusStrip view={c.caseView} status={c.caseView.guestStatus} />}
       <CallScreen call={phone} />
       {/* The stream has been down for a moment: what is shown stays, said to be from then; it goes once
           the conversation is current again. One behaviour with the Stay screen's line. */}
@@ -351,14 +363,13 @@ function Chat({ session }: { session: GuestSession }) {
         {c.busy && (c.activity || c.waiting || !replyStarted) && <Thinking label={c.activity ? tActivity(c.activity) : t("thinking")} />}
         {/* The failed turn's apology, where it happened: before anything queued after it. */}
         {(c.error || (box.noAnswer && !c.busy)) && (
-          <Bubble from="agent" who={labelled("fixie") ? t("fixie") : undefined}>
+          <Bubble from="agent" who={labelled("fixie") ? t("fixie") : undefined} face={labelled("fixie") ? <FixieMark className="size-8" /> : undefined}>
             {t("apology")}
           </Bubble>
         )}
         {waiting.map((r) => r.render(labelled(r.speaker)))}
         {/* A queued message's reply is on its way (it arrives as a stored message). */}
         {!c.busy && (awaited || (box.sending && queued.some((q) => q.state === "stored"))) && <Thinking label={t("thinking")} />}
-        {c.handedOff && !c.busy && <p className="text-center text-sm text-muted-foreground">{t("handedOff")}</p>}
       </Thread>
 
       <div className="bg-background px-6 pt-2 pb-4">
@@ -370,7 +381,6 @@ function Chat({ session }: { session: GuestSession }) {
                 key={r.id}
                 type="button"
                 className="h-9 shrink-0 rounded-full bg-muted px-4 text-sm font-medium text-foreground transition-colors outline-none hover:bg-foreground/10 focus-visible:ring-3 focus-visible:ring-ring/50 active:bg-foreground/15 disabled:opacity-50"
-                disabled={talking}
                 onClick={() => submit(r.text, r.id)}
               >
                 {r.text}
@@ -396,7 +406,6 @@ function Chat({ session }: { session: GuestSession }) {
           </div>
         )}
         {photoError && <p className="mb-2 text-sm text-destructive">{photoError}</p>}
-        {talk.supported && <TalkLine state={talk.state} />}
         <form
           className="flex items-end gap-1 rounded-3xl bg-muted p-1 focus-within:ring-2 focus-within:ring-ring/40"
           onSubmit={(e) => {
@@ -405,10 +414,7 @@ function Chat({ session }: { session: GuestSession }) {
           }}
         >
           <input ref={fileInput} type="file" accept="image/*" multiple hidden onChange={(e) => void addPhotos(e.target.files)} />
-          {talking ? (
-            <TalkLevel speaking={talk.state.speaking} />
-          ) : (
-            <Button
+          <Button
               type="button"
               variant="ghost"
               size="icon"
@@ -419,11 +425,9 @@ function Chat({ session }: { session: GuestSession }) {
             >
               <CameraIcon />
             </Button>
-          )}
           <textarea
             ref={field}
-            value={shownText}
-            readOnly={talking}
+            value={draft}
             onChange={(e) => setDraft(e.target.value)}
             onKeyDown={(e) => {
               // Enter sends, also while Fixie answers (queued); not while an input method composes a word.
@@ -433,13 +437,11 @@ function Chat({ session }: { session: GuestSession }) {
               }
             }}
             rows={1}
-            placeholder={talking ? t("talk.listening") : talk.supported ? t("talk.placeholder") : t("message")}
+            placeholder={answering ? t("composer.person", { name: answering }) : t("composer.fixie")}
             aria-label={t("message")}
             className="max-h-40 min-h-10 flex-1 resize-none overflow-y-auto bg-transparent px-1 py-2 text-base leading-6 outline-none placeholder:truncate placeholder:text-muted-foreground"
           />
-          {/* The microphone beside send, where the browser can listen: hold it to talk. */}
-          {talk.supported && <TalkButton talk={talk} />}
-          <Button type="submit" size="icon" className="size-10 shrink-0 rounded-full" disabled={talking || (!draft.trim() && !photos.length)} aria-label={t("send")}>
+          <Button type="submit" size="icon" className="size-10 shrink-0 rounded-full" disabled={!draft.trim() && !photos.length} aria-label={t("send")}>
             <ArrowUpIcon />
           </Button>
         </form>

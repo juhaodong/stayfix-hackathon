@@ -191,7 +191,7 @@ describe("the seed", () => {
     const em = orm.em.fork();
     const cities = await apartments().cities();
     expect(cities.map((c) => [c.name, c.apartments])).toEqual([
-      ["Berlin", 6],
+      ["Berlin", 14],
       ["Wien", 4],
     ]);
     expect(cities.find((c) => c.name === "Berlin")!.managers).toEqual(["Arbio"]);
@@ -211,7 +211,7 @@ describe("the seed", () => {
       const cities = await apartments().cities({ manager: "m_partner" });
       expect(cities.map((c) => [c.name, c.apartments, c.managers])).toEqual([["Wien", 1, ["Partner Homes"]]]);
       expect((await apartments().cities()).map((c) => [c.name, c.apartments])).toEqual([
-        ["Berlin", 6],
+        ["Berlin", 14],
         ["Wien", 4],
       ]);
     } finally {
@@ -222,14 +222,15 @@ describe("the seed", () => {
   it("the codes are in access_code and lock_access_code only; every apartment has a way in and a Wi-Fi password", async () => {
     const em = orm.em.fork();
     const units = await em.find(UnitSchema, {});
-    expect(units).toHaveLength(10);
+    expect(units).toHaveLength(18);
     for (const u of units) {
       expect(u.profile.wifiDetails?.password ?? null).toBeNull();
       for (const step of u.accessInfo.checkInSteps) expect(step.lock.defaultCode).toBeNull();
     }
-    expect(await em.count(AccessCodeSchema, { which: "wifi" })).toBe(10);
-    // Kanalblick's keypads have a code of the apartment; every other door opens with its stay's own code.
-    expect(await em.count(AccessCodeSchema, { which: "door" })).toBe(2);
+    expect(await em.count(AccessCodeSchema, { which: "wifi" })).toBe(18);
+    // A keypad's code is the apartment's: Kanalblick's building door (its six apartments) and two Lindenhof demo
+    // apartments' own doors; every other door opens with its stay's own code.
+    expect(await em.count(AccessCodeSchema, { which: "door" })).toBe(8);
     expect(await currentSecret(em, KANALBLICK_LOFT, "door")).toBe("4471");
     expect(await em.count(LockAccessCodeSchema, {})).toBeGreaterThan(0);
     const anna = await em.findOneOrFail(ReservationSchema, ANNA);

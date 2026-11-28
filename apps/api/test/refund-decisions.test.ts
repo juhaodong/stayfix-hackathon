@@ -102,4 +102,17 @@ describe("a refund is a decision on the stay", () => {
     await expect(w.refunds.decide(more.id, { outcome: "approve" }, lena)).resolves.toMatchObject({ outcome: "approved" });
     expect(conv2.id).toBe(w.conv.id);
   });
+
+  it("Fixie proposes a quarter of one night when asked in the room, kept within the asker's limit; the asker approves it", async () => {
+    const room = { channel: "room" as const, staffId: "lena", name: "Lena Meyer", conversationId: w.conv.id };
+    const p = await w.refunds.proposeForAsker({ reason: "Anna had no hot water for a night" }, room);
+    expect(p).toMatchObject({ ok: true, amountEur: 30, waitsFor: "anyone in the team", yours: true, title: "Refund €30 for Anna" });
+    const open = await orm.em.fork().findOneOrFail(DecisionSchema, { kind: "refund", status: "open" });
+    expect(open.askedBy).toEqual({ type: "agent", agentId: "fixie" });
+    await w.refunds.decide(open.id, { outcome: "approve" }, lena);
+    // With €85 of the stay's €100 already given, Fixie's €30 would be the lead's: it keeps its suggestion within Lena's €15 left.
+    await orm.em.fork().nativeUpdate(DecisionSchema, { id: open.id }, { amountCents: 8500 });
+    expect(await w.refunds.proposeForAsker({ reason: "Still no hot water" }, room)).toMatchObject({ ok: true, amountEur: 15, yours: true });
+    expect(await w.refunds.proposeForAsker({ reason: "x" }, { channel: "console", staffId: "lena" })).toMatchObject({ ok: false });
+  });
 });

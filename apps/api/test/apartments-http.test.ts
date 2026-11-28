@@ -101,7 +101,7 @@ describe("the list and the city picker", () => {
   it("the cities a viewer may see, with counts; Petra only Wien", async () => {
     const lena = (await get("/apartments/cities", LENA)).body as unknown as { city: string; apartments: number; mine: boolean }[];
     expect(lena.map((c) => [c.city, c.apartments])).toEqual([
-      ["Berlin", 6],
+      ["Berlin", 14],
       ["Wien", 4],
     ]);
     expect(lena.filter((c) => c.mine).map((c) => c.city)).toEqual(["Berlin"]);
@@ -111,7 +111,8 @@ describe("the list and the city picker", () => {
 
   it("one city's rows by address, with the nights, the owner, who is on duty and the open case", async () => {
     const rows = (await get("/apartments?city=Berlin", JONAS)).body as unknown as any[];
-    expect(rows).toHaveLength(6);
+    // The pack's six and the eight demo apartments kept free for new guests.
+    expect(rows).toHaveLength(14);
     expect([...new Set(rows.map((r) => r.address.street))]).toEqual(["Am Kanalbogen 7", "Lindenhofer Straße 38"]);
     const row = rows.find((r) => r.code === APT);
     expect(row).toMatchObject({ bedrooms: 1, sleeps: 2, address: { postcode: "12047", district: "Neukölln", floor: 0 }, owner: { name: "Mehmet Aksoy", approvalLimitEur: 300 }, staying: { guest: "Henrik L." } });
@@ -123,7 +124,7 @@ describe("the list and the city picker", () => {
     // The washing machine's service (in 12 days) is not within the next 7.
     expect(row.maintenance.titles.every((t: string) => !/Washing machine service/.test(t))).toBe(true);
     // Without a city: the viewer's own (Jonas is in Berlin).
-    expect(((await get("/apartments", JONAS)).body as unknown as any[]).map((r) => r.city)).toEqual(Array(6).fill("Berlin"));
+    expect(((await get("/apartments", JONAS)).body as unknown as any[]).map((r) => r.city)).toEqual(Array(14).fill("Berlin"));
     // Petra asking for Berlin gets nothing of Arbio's.
     expect((await get("/apartments?city=Berlin", PETRA)).body).toEqual([]);
   });
@@ -174,7 +175,7 @@ describe("one apartment", () => {
 
   it("the details and the access tab: neighbours, the owner, steps, codes only as labels", async () => {
     const d = (await get(`/apartments/${APT}/details`, JONAS)).body;
-    expect(d.location).toMatchObject({ address: "Am Kanalbogen 7, 12047 Berlin · Neukölln", sameBuilding: [NEIGHBOUR], sameBuildingLine: "· all Mehmet Aksoy" });
+    expect(d.location).toMatchObject({ address: "Am Kanalbogen 7, 12047 Berlin · Neukölln", sameBuilding: [NEIGHBOUR, "LST-7355", "LST-7356", "LST-7357", "LST-7358"], sameBuildingLine: "· all Mehmet Aksoy" });
     expect(d.owner).toMatchObject({ name: "Mehmet Aksoy", contact: "m.aksoy@aksoy-invest.example" });
     expect(d.appliances.find((a: { name: string }) => a.name === "Washing machine")).toMatchObject({ model: "Beko", service: expect.stringMatching(/^Service due \d+ \w+$/) });
     const a = (await get(`/apartments/${APT}/access`, JONAS)).body;

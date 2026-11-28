@@ -74,6 +74,18 @@ export const CaseCard = z.object({
     .nullable(),
   /** Who answers the guest right now. "none" for a case without a guest. */
   answering: z.enum(["ai", "person", "none"]),
+  /**
+   * Who handles it: Fixie (no person needed yet), nobody while someone is needed (the call to act),
+   * or the colleague who took it; with the open job's taker and phase when there is one.
+   */
+  handler: z
+    .object({
+      state: z.enum(["fixie", "needs_someone", "person"]),
+      person: z.object({ id: z.string().nullable(), name: z.string() }).nullable(),
+      /** "Haustechnik Kowalczyk · On the way · 11:40". */
+      job: z.string().nullable(),
+    })
+    .optional(),
   closedAt: z.iso.datetime().nullable(),
   /** Closed without a person or a team doing anything: Fixie solved it with the guest. */
   solvedByFixie: z.boolean(),
@@ -200,6 +212,8 @@ export type FixStep = z.infer<typeof FixStep>;
 export const FixCallout = z.discriminatedUnion("kind", [
   /** The case is on track: "Fixie tells Mei when Erik arrives, and asks her to confirm once it is fixed." */
   z.object({ kind: z.literal("nothing_needed"), body: z.string() }),
+  /** The guest's last words say they no longer need anything: Fixie suggests closing the case, quietly. */
+  z.object({ kind: z.literal("withdrawn"), title: z.string(), body: z.string(), guestName: z.string() }),
   z.object({
     kind: z.literal("owner_approval"),
     ticketId: z.string(),

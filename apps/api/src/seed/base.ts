@@ -34,7 +34,7 @@ import {
 } from "../entities/index.js";
 import { seedApartmentFiles } from "./files.js";
 import { maskSecrets } from "../domain/mask.js";
-import { packClock, readPack, readStayfix, shiftDay, weeksShift, withoutCodes, ZONE_OF_COUNTRY, type Pack } from "./pack.js";
+import { packClock, readFloorPlans, readPack, shiftDay, weeksShift, withoutCodes, ZONE_OF_COUNTRY, type Pack } from "./pack.js";
 
 /** A floor plan as the data writes it: an apartment's or a building's floor, with its markers. */
 const SeedFloor = z.object({
@@ -62,7 +62,7 @@ export async function seedBase(orm: MikroORM, { restartKeys = true, now = new Da
   const at = packClock(pack.meta, shift);
   const atOrNull = (iso: string | null | undefined) => (iso ? at(iso) : null);
   const day = (ymd: string) => shiftDay(ymd, shift);
-  const floors = z.array(SeedFloor).parse(readStayfix("floor_plans.json"));
+  const floors = z.array(SeedFloor).parse(readFloorPlans());
 
   const problems = [...packProblems(pack), ...floorPlanProblems(floors, unitCodesOf(pack))];
   if (problems.length) throw new Error(`Seed data: ${problems.join("; ")}`);

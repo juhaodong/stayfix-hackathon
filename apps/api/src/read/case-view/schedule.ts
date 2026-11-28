@@ -1,6 +1,6 @@
 /** An apartment's schedule (`CaseApartment.schedule`): its next days, day by day. Pure; every sentence is here. */
 import type * as C from "@stayfix/contracts";
-import { holdLabel, jobPhase, phaseDay, scheduledIso } from "@stayfix/contracts";
+import { OPEN_TICKET_STATUSES, holdLabel, jobPhase, phaseDay, scheduledIso } from "@stayfix/contracts";
 
 export type ScheduleStay = { guest: string; guests: number; checkInAt: Date; checkOutAt: Date };
 export type ScheduleJob = {
@@ -21,7 +21,6 @@ export type ScheduleJob = {
 
 const DAYS = 7;
 const DAY_MS = 86_400_000;
-const OPEN: C.TicketStatus[] = ["todo", "acknowledged", "in_progress", "blocked"];
 
 const dayKey = (d: Date, timeZone: string) => new Intl.DateTimeFormat("en-CA", { timeZone, year: "numeric", month: "2-digit", day: "2-digit" }).format(d);
 const hhmm = (d: Date, timeZone: string) => new Intl.DateTimeFormat("en-GB", { timeZone, hour: "2-digit", minute: "2-digit", hour12: false }).format(d);
@@ -37,7 +36,7 @@ function dayLabel(date: string, today: string): string {
 
 type Placed = { date: string; at: Date | null; item: Omit<C.ScheduleItem, "count"> };
 
-function jobItems(j: ScheduleJob, now: Date, timeZone: string, today: string): Placed[] {
+function jobItems(j: ScheduleJob, now: Date, timeZone: string, today: string, last: string): Placed[] {
   const phase = jobPhase(
     { status: j.status, assignee: j.assignee, department: j.department, eta: j.eta?.toISOString() ?? null, scheduledDate: j.scheduledDate, scheduledTime: j.scheduledTime, hold: j.hold, ownerPending: !!j.owner, visitEndedAt: j.visitEndedAt?.toISOString() ?? null },
     now,
@@ -48,7 +47,7 @@ function jobItems(j: ScheduleJob, now: Date, timeZone: string, today: string): P
   if (j.status === "blocked") {
     const until = j.hold?.kind === "part" ? j.hold.arrives : null;
     const why = j.hold?.kind === "part" ? (until ? `Part arrives ${phaseDay(until, now, timeZone)}` : `Waits for a part: ${j.hold.part}`) : j.hold?.kind === "other" ? `On hold: ${j.hold.text}` : j.owner ? `Waits for ${j.owner.name}'s OK` : holdLabel(j.hold, now, timeZone);
-    out.push({ date: until && until >= today ? until : today, at: null, item: { ...base, kind: "hold", time: null, line: [j.assignee, why === phase.label ? null : why].filter(Boolean).join(" · ") || null } });
+    out.push({ date: until && until >= today && until <= last ? until : today, at: null, item: { ...base, kind: "hold", time: null, line: [j.assignee, why === phase.label ? null : why].filter(Boolean).join(" · ") || null } });
   } else {
     const at = j.eta ?? (j.scheduledDate ? new Date(scheduledIso(j.scheduledDate, j.scheduledTime, timeZone)) : null) ?? j.dueAt;
     const kind: C.ScheduleItem["kind"] = j.department === "housekeeping" ? "cleaning" : j.eta && j.assignee ? "visit" : "repair";
@@ -67,7 +66,7 @@ function jobItems(j: ScheduleJob, now: Date, timeZone: string, today: string): P
  */
 export function scheduleOf(input: { stays: ScheduleStay[]; jobs: ScheduleJob[] }, now: Date, timeZone: string): C.ScheduleDay[] {
   const today = dayKey(now, timeZone);
-  const last = plus(today, DAYS);
+  const last = plus(today, DAYS - 1);
   const placed: Placed[] = [];
   for (const s of input.stays) {
     const guests = `${s.guests} ${s.guests === 1 ? "guest" : "guests"}`;
@@ -76,7 +75,7 @@ export function scheduleOf(input: { stays: ScheduleStay[]; jobs: ScheduleJob[] }
     if (inDay >= today && inDay <= last) placed.push({ date: inDay, at: s.checkInAt, item: { kind: "arrival", time: hhmm(s.checkInAt, timeZone), title: `${s.guest} arrives`, line: guests, phase: null, ticketKey: null, caseId: null } });
     if (outDay >= today && outDay <= last) placed.push({ date: outDay, at: s.checkOutAt, item: { kind: "departure", time: hhmm(s.checkOutAt, timeZone), title: `${s.guest} leaves`, line: guests, phase: null, ticketKey: null, caseId: null } });
   }
-  for (const j of input.jobs) if (OPEN.includes(j.status)) placed.push(...jobItems(j, now, timeZone, today));
+  for (const j of input.jobs) if (OPEN_TICKET_STATUSES.includes(j.status)) placed.push(...jobItems(j, now, timeZone, today, last));
 
   const days = new Map<string, Map<string, C.ScheduleItem & { at: number }>>();
   for (const p of placed) {

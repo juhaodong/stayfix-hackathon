@@ -22,7 +22,7 @@ const wait = { timeout: 5_000, interval: 20 };
 
 describe("what the guest sees of the person coming", () => {
   const job = { id: "tkt_1", status: "acknowledged" as const, eta: new Date(NOW.getTime() + 30 * MIN), team: "maintenance" as const, assignee: { id: "tom" } };
-  const person = { id: "tom", name: "Tom Weber", shareLocation: true };
+  const person = { id: "tom", name: "Tom Weber", type: "Employee" as const, shareLocation: true };
   const location = { ...TOM_AT, at: new Date(NOW.getTime() - 30_000), onTheWayTo: "tkt_1", onTheWayUntil: new Date(NOW.getTime() + 90 * MIN) };
 
   it("is the first name, the role, where they are and how far, after they tapped On my way", () => {
@@ -30,6 +30,10 @@ describe("what the guest sees of the person coming", () => {
     expect(v).toMatchObject({ firstName: "Tom", role: "technician", position: TOM_AT, destination: HOME, at: location.at.toISOString(), until: location.onTheWayUntil.toISOString() });
     expect(v.distanceM).toBeGreaterThan(1500);
     expect(v.distanceM).toBeLessThan(2500);
+  });
+
+  it("names a partner company by its role only, never a word of the company's name", () => {
+    expect(onTheWayFrom(job, { ...person, name: "Haustechnik Kowalczyk", type: "Technician" }, location, HOME, NOW)).toMatchObject({ firstName: null, role: "technician" });
   });
 
   it("is nothing without the tap: a time, an accepted job or being on duty never start it", () => {

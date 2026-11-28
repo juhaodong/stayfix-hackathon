@@ -50,7 +50,7 @@ export class HotWaterAlternativeReaction {
 
   @OnEvent(DOMAIN_EVENT, { async: true, promisify: true })
   async handle(e: DomainEvent): Promise<void> {
-    if (e.type !== "ticket.status_changed" || e.to !== "blocked" || env.concierge === "rules" || !this.agents.hasModel || !this.outside.client.enabled) return;
+    if (e.type !== "ticket.status_changed" || e.to !== "blocked" || !this.agents.hasModel || !this.outside.client.enabled) return;
     try {
       const em = this.em.fork();
       const t = await em.findOne(TicketSchema, e.ticketId, { populate: ["case", "case.unit", "case.reservation"] });

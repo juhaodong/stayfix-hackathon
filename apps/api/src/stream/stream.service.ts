@@ -225,6 +225,7 @@ export class StreamService {
   private async toGuestOne(e: DomainEvent): Promise<GuestStreamEvent | null> {
     switch (e.type) {
       case "reservation.relocated":
+      case "reservation.times_changed":
         return { type: "stay" };
       case "conversation.language_changed":
         return { type: "language", language: e.language };

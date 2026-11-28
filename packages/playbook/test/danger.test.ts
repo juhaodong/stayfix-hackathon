@@ -106,7 +106,7 @@ describe("the danger playbooks", () => {
     expect(safetyMessage(water.danger!.texts.de, { fire: "112" })).toMatch(/Er ist oft unter der Küchenspüle oder im Bad\./);
     // Who answers is the second message, never the safety message.
     for (const lang of DANGER_LANGS) expect(safetyMessage(gas.danger!.texts[lang], { fire: "112" })).not.toContain(gas.danger!.texts[lang].next);
-    expect(nextMessage(gas.danger!.texts.en, "Lena")).toBe("I've asked the team to send someone. I'll tell you here as soon as someone is on the way.\nLena from our team will answer you here.");
+    expect(nextMessage(gas.danger!.texts.en, "Lena")).toBe("I've asked the team to send someone. I'll tell you here as soon as someone is on the way.\nA team member will answer you here.");
   });
 
   it("are written in every language with every text, the status lines too", () => {

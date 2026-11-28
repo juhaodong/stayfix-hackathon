@@ -175,6 +175,13 @@ it("7. a time set on a job nobody has taken yet reaches the guest; a block takes
   expect((await s.workflow.guestCaseView(c.id)).guestStatus).not.toContain(local);
 });
 
+it("9b. a technician's escalation line stays after a colleague writes; it is about who comes, not who answers", async () => {
+  const { s, c, done } = await hotWater();
+  await s.conversations.post(c.conversationId, { role: "staff", text: "Hi, I'm here to help.", audience: "everyone" }, { type: "staff", staffId: "lena", name: "Lena Meyer" });
+  await done();
+  expect(await s.workflow.guestCaseView(c.id)).toMatchObject({ statusIsEscalation: true, guestStatus: expect.stringContaining("technician") });
+});
+
 it("9. says when the guest's line is the escalation's: untaken yes; blocked untaken, accepted, timed, done no", async () => {
   const { s, c, fix, done } = await hotWater();
   const flag = async () => (await s.workflow.guestCaseView(c.id)).statusIsEscalation;

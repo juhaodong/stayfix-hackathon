@@ -46,7 +46,7 @@ export class CaseViewController {
     private readonly conversations: ConversationsService,
     private readonly relocation: RelocationService,
     private readonly bus: EventBus,
-    @Optional() private readonly refunds?: RefundsService,
+    private readonly refunds: RefundsService,
     @Optional() private readonly copilot?: CopilotService,
     @Optional() translations?: TranslationService,
     @Optional() private readonly access?: AccessService,
@@ -80,7 +80,7 @@ export class CaseViewController {
   @Access.manager()
   async work(@Param("id") id: string, @Query() query: unknown, @CurrentActor() actor: C.Actor): Promise<C.CaseWork> {
     const w = await this.views.work(id, viewerOf(actor), parse(C.BoardQuery, query));
-    return this.refunds ? { ...w, refunds: await this.refunds.forViewer(w.refunds, actor) } : w;
+    return { ...w, refunds: await this.refunds.forViewer(w.refunds, actor) };
   }
 
   @Get(":id/messages")
@@ -137,10 +137,8 @@ export class CaseViewController {
   @Access.owns("case")
   async close(@Param("id") id: string, @Body() body: unknown, @CurrentActor() actor: C.Actor) {
     const { to, basedOn } = parse(Close, body ?? {});
-    if (this.refunds) {
-      const why = await this.refunds.refundUndecided(id);
-      if (why) throw new ConflictException(why);
-    }
+    const why = await this.refunds.refundUndecided(id);
+    if (why) throw new ConflictException(why);
     // Resolving goes through the workflow so the guest's status line follows.
     return checked(this.bus, id, basedOn, (uow) => (to === "resolved" ? this.workflow.resolve({ caseId: id, guestConfirmed: false }, actor, uow) : this.cases.setStatus(id, to, actor, uow)));
   }

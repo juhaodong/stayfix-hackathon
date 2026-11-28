@@ -13,10 +13,11 @@ import { calloutKey } from "@/components/case/lead-callout";
 import { PersonAvatar } from "@stayfix/ui/compound/person-avatar";
 import { FixieAvatar } from "@/components/fixie/fixie-avatar";
 import { Room } from "@/components/messages/room";
-import { buttonClass, LINK, QuietButton } from "@/components/shell/buttons";
+import { buttonClass, LINK, PrimaryButton, QuietButton } from "@/components/shell/buttons";
 import { ExpandButton, SCROLL } from "@/components/shell/panel";
 import { Status, TEAM_ONLY_SURFACE } from "@/components/shell/status";
 import { WorkPanel } from "./work-panel";
+import { useHandBack, useTakeIt } from "@/components/messages/room";
 import { ApiError, ME, reasonSentence, send } from "@/lib/api";
 import { caseApartmentQuery, caseStayQuery, caseViewQuery, caseWorkQuery } from "./queries";
 import { ApartmentTab, History, PlaybookSection, StayTab } from "./team-panel";
@@ -308,6 +309,26 @@ function DrawerBody({ d, caseId, tab, waitingRefunds, onTab, onClose, autoFocusC
   );
 }
 
+/** "Take it": shown while the case needs someone and Fixie still holds the chat. */
+function TakeItButton({ conversationId, inRoom }: { conversationId: string; inRoom: boolean }) {
+  const takeIt = useTakeIt(conversationId, inRoom);
+  return (
+    <PrimaryButton size="sm" className="shrink-0 max-md:hidden" disabled={takeIt.isPending} onClick={() => takeIt.mutate()}>
+      Take it
+    </PrimaryButton>
+  );
+}
+
+/** "Hand back to Fixie": shown while a colleague answers the guest. */
+function HandBackButton({ conversationId }: { conversationId: string }) {
+  const handBack = useHandBack(conversationId);
+  return (
+    <QuietButton size="sm" className="shrink-0 max-md:hidden" disabled={handBack.isPending} onClick={() => handBack.mutate()}>
+      Hand back to Fixie
+    </QuietButton>
+  );
+}
+
 /**
  * The panel's one top row: the name, what happened, the guest's stay and the status word
  * (cut short when there is no room, whole on hover); who is in the group as avatars; the buttons that
@@ -352,6 +373,8 @@ function TopRow({ d, drawer, waitingRefunds, onClose }: { d: PanelCase; drawer: 
           <Status tone={tone}>{word}</Status>
         </span>
       </div>
+      {d.card.origin === "guest" && d.mode !== "agent" && !isClosed(d) && <HandBackButton conversationId={d.conversationId} />}
+      {d.card.origin === "guest" && d.mode === "agent" && d.card.handler?.state === "needs_someone" && !isClosed(d) && <TakeItButton conversationId={d.conversationId} inRoom={d.members.some((m) => m.id === ME.id)} />}
       {/* Who is in the group: their avatars; one button, it opens the people menu (add someone, join, leave). */}
       {members.length > 0 && <PeopleMenu conversationId={d.conversationId} members={d.members} roles={members} label={`In this group: ${membersLine(members)}. Add someone.`} trigger={<Members members={members} />} />}
       {/* One way into the team's panel: an icon button, pressed while it is open; it opens on the tab read last. */}
@@ -460,8 +483,8 @@ function Pinned({ d, onOpenWork }: { d: PanelCase; onOpenWork: () => void }) {
   // What the guest wrote after "is it fixed?" waits for this decision, not for a reply: "It is
   // not fixed" / "It is fixed" are pinned even while the board shows the case as a guest waiting.
   else if (lead?.kind === "guest_answered") card = <Callout key={calloutKey(lead)} c={lead} d={d} primary />;
-  else if (forViewer && need === "guest_waiting") card = <Need d={d} />;
-  else if (lead && lead.kind !== "nothing_needed") card = <Callout key={calloutKey(lead)} c={lead} d={d} primary />;
+  else if (forViewer && (need === "guest_waiting" || need === "refund")) card = <Need d={d} />;
+  else if (lead && lead.kind !== "nothing_needed" && lead.kind !== "suggestion") card = <Callout key={calloutKey(lead)} c={lead} d={d} primary />;
   else if (forViewer && need) card = <Need d={d} />;
   if (!card) return null;
   // A slim bar in the timeline's column: the need and, on its right, the way to Work, which has
@@ -515,6 +538,7 @@ function ClosedLine({ onReopen, busy }: { onReopen: () => void; busy: boolean })
 function GroupRoom({ d }: { d: PanelCase }) {
   const panel = usePanel();
   const byKey = new Map(d.fix.callouts.map((c) => [calloutKey(c), c] as [string, FixCallout]));
+  const suggestions = d.fix.callouts.filter((c) => c.kind === "suggestion").length;
   return (
     <Room
       conversationId={d.conversationId}
@@ -525,7 +549,14 @@ function GroupRoom({ d }: { d: PanelCase }) {
       waiting={d.guestWaiting ?? d.card.needsYou?.reason === "guest_waiting"}
       asked={d.askedToAnswer ?? (d.pulledIn ? [d.pulledIn] : [])}
       closed={isClosed(d)}
-      events={d.group?.events}
+      events={d.group?.events.filter((e) => !(e.kind === "decision" && e.calloutKey && byKey.get(e.calloutKey)?.kind === "suggestion"))}
+      beforeComposer={
+        suggestions > 0 ? (
+          <button type="button" onClick={() => panel.setTab("fix")} className="cursor-pointer self-start rounded-lg text-sm text-muted-foreground outline-none hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50">
+            {suggestions === 1 ? "Fixie has 1 suggestion →" : `Fixie has ${suggestions} suggestions →`}
+          </button>
+        ) : undefined
+      }
       decision={(key) => {
         const c = byKey.get(key);
         return c ? <Callout c={c} d={d} primary={false} /> : null;

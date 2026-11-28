@@ -1,6 +1,7 @@
 import { LockMode } from "@mikro-orm/core";
 import { EntityManager } from "@mikro-orm/postgresql";
 import { BadRequestException, ConflictException, ForbiddenException, Injectable, Logger, NotFoundException, UnprocessableEntityException } from "@nestjs/common";
+import type { AssistantAsker, NotAvailable, ProposedRefund } from "@stayfix/agents";
 import type * as C from "@stayfix/contracts";
 import { REFUND_TERMS } from "@stayfix/contracts";
 import { CaseSchema, DecisionSchema, ReservationChargeSchema, ReservationSchema, TicketSchema, type Decision } from "../entities/index.js";
@@ -10,13 +11,14 @@ import { CasesService } from "./cases.service.js";
 import { ConversationsService } from "./conversations.service.js";
 import { answerDecision, askDecision, REFUND_DECISION_MINUTES, toDecisionDto, withdrawDecision } from "./decisions.js";
 import { EventBus, makeEvent, type Uow } from "./event-bus.js";
-import { addWorkingDays, euroInText } from "./money.js";
+import { addWorkingDays, euroInText, suggestedRefundEur } from "./money.js";
 import { actorStaffId } from "./people.js";
 import { refundUndecidedSince } from "./refund-ask.js";
 import { staysNow } from "./stays.js";
 import { TicketsService } from "./tickets.service.js";
 
 const FIXIE_MEMBER: C.RoomMember = { id: "fixie", name: "Fixie" };
+const FIXIE: C.Actor = { type: "agent", agentId: "fixie" };
 
 class StayChanged extends Error {
   constructor(
@@ -89,6 +91,29 @@ export class RefundsService {
     });
     await this.takeMoneyHandover(caseId, actor, false);
     return toDecisionDto(decision);
+  }
+
+  /**
+   * Fixie's proposal, asked in a case's room (or with the case open in the console): the amount given,
+   * else Fixie's suggestion (a quarter of one night) kept within what the asker may approve for the stay.
+   * Proposed by Fixie, for a person to approve on the case's card. Another manager's case is not found.
+   */
+  async proposeForAsker(input: { amountEur?: number; reason: string }, asker: AssistantAsker): Promise<ProposedRefund | NotAvailable> {
+    if (!asker.conversationId) return { ok: false, reason: "Ask in the case's room: a refund belongs to a guest's stay." };
+    const caseId = await this.caseForMoneyAsk(asker.conversationId);
+    if (!caseId) return { ok: false, reason: "This room has no guest case to refund." };
+    const c = await this.em.fork().findOneOrFail(CaseSchema, caseId, { populate: ["unit", "reservation"] });
+    if (asker.managers && !asker.managers.includes(c.unit.manager.id)) return { ok: false, reason: "This case is not one you may see." };
+    if (!c.reservation) return { ok: false, reason: "This case has no guest booking to refund." };
+    const staff: C.Actor | null = asker.staffId ? { type: "staff", staffId: asker.staffId, name: asker.name ?? asker.staffId } : null;
+    const already = await this.stayRefundCents(this.em.fork(), c.reservation.id);
+    const lead = staff ? await this.deciders.isLead(staff, c.unit.manager.id) : false;
+    const room = lead ? Infinity : (await this.deciders.refundLimitCents(c.unit.manager.id)) - already;
+    const asked = input.amountEur !== undefined ? Math.round(input.amountEur * 100) : Math.min(suggestedRefundEur(c.unit.bedrooms) * 100, room >= 100 ? room : Infinity);
+    const d = await this.propose(caseId, { amountCents: asked, reason: input.reason }, FIXIE);
+    const waitsFor = d.decider === "lead" ? d.waitingFor.map((l) => l.name).join(" or ") : "anyone in the team";
+    const yours = !!staff && (await this.deciders.may(staff, "refund", c.unit.manager.id, { amountCents: already + d.amountCents }));
+    return { ok: true, title: d.title, amountEur: d.amountCents / 100, waitsFor, yours };
   }
 
   /** Whether this caller may decide this refund now: within the limit for the stay anyone in the team, above it a lead. */

@@ -2,7 +2,7 @@ import { createTool } from "@mastra/core/tools";
 import { getPlaybook, PERSON_CALLS, playbooks, selfHelpSkipped } from "@stayfix/playbook";
 import { followedRules, withoutSelfHelp } from "../rules-followed.js";
 import { z } from "zod";
-import { KIND_WORDS, MarkerKind } from "@stayfix/contracts";
+import { KIND_WORDS, MarkerKind, StayTimeChange } from "@stayfix/contracts";
 import type { AgentDeps } from "../deps.js";
 import { boundOf, scopeOf } from "./scope.js";
 
@@ -47,7 +47,7 @@ export function createConciergeTools(deps: AgentDeps["concierge"]) {
 
   const openCase = createTool({
     id: "open_case",
-    description: "Open a case once you know which playbook fits (playbookId = playbook id, or 'other'). Returns the case already open, if any. After the guest was moved to another apartment because of a problem, that same problem opens again only with confirmedInNewApartment: true (otherwise opened: false, with the reason); any other case opens as usual.",
+    description: "Open a case once you know which playbook fits (playbookId = playbook id, or 'other'). The same problem returns the case already open. A different problem while a case is open (a fault said beside a request, a second fault): open it too, with its own playbook; it opens beside the first, which keeps its work. After the guest was moved to another apartment because of a problem, that same problem opens again only with confirmedInNewApartment: true (otherwise opened: false, with the reason); any other case opens as usual.",
     inputSchema: z.object({
       playbookId: z.string(),
       summary: z
@@ -84,7 +84,7 @@ export function createConciergeTools(deps: AgentDeps["concierge"]) {
 
   const callColleague = createTool({
     id: "call_colleague",
-    description: `Pull a colleague from our team into this chat, now, in this turn. When (the playbook's rules): ${PERSON_CALLS.map((c) => `${c.kind}: ${c.when}`).join(" ")} Never ask the guest to confirm first. guestMessage says who answers; base your reply on it and promise nothing more (no amount, no date, no time for the answer). alreadyAsked: a colleague already had this before this message; say they have it and will answer here, never that you just passed it on. Call it again only for a new request or a new reason, not when the guest asks about the same one.`,
+    description: `Pull a colleague from our team into this chat, now, in this turn. When (the playbook's rules): ${PERSON_CALLS.map((c) => `${c.kind}: ${c.when}`).join(" ")} Never ask the guest to confirm first. guestMessage says who answers; base your reply on it and promise nothing more (no amount, no date, no time for the answer). Name a colleague only when guestMessage names them: until someone has taken it, it is with our team and nobody has taken it yet. alreadyAsked: our team already had this before this message; never say you just passed it on, and say again who answers only if the guest asks. Call it again only for a new request or a new reason, not when the guest asks about the same one.`,
     inputSchema: z.object({
       kind: z.enum(["asked_for_person", "money", "needs_answer", "urgent"]),
       reason: z
@@ -173,6 +173,27 @@ export function createConciergeTools(deps: AgentDeps["concierge"]) {
     execute: async (input, context) => deps.whereIs(scopeOf(context), input),
   });
 
+  const stayTimes = createTool({
+    id: "stay_times",
+    description:
+      "The guest's check-in and check-out (local date and time) and what the plan allows: latestCheckOut on the departure day, earliestCheckIn on the arrival day (null: no longer possible), and fixieMay, the changes you make yourself. Read it when the guest asks to arrive earlier, leave later or leave earlier, before you answer.",
+    inputSchema: z.object({}),
+    execute: async (_input, context) => (deps.stayTimes ? deps.stayTimes(scopeOf(context)) : { fixieMay: [] }),
+  });
+
+  const changeStayTimes = createTool({
+    id: "change_stay_times",
+    description:
+      "Change the guest's check-in or check-out yourself, in the turn the guest asks for a time that stay_times allows (a change in fixieMay); the guest asking is their consent, except when the result says confirm: then ask with guestMessage, and call again with confirmed: true only once the guest says yes to that date and time. early_check_out: an earlier departure (date and time; date only when it is another day). late_check_out: a later time on the departure day. early_check_in: an earlier time on the arrival day. The cleaning and the door code follow by themselves. changed: say guestMessage in the guest's language and nothing more about it. Not changed: say reason, and offer the latest or earliest time it gives, or to leave their luggage, instead. Money (a refund for nights not stayed, a paid extra) is never yours: call_colleague with kind money.",
+    inputSchema: z.object({
+      change: StayTimeChange,
+      date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional().describe("YYYY-MM-DD, local, only for an early check-out on another day than the booked one"),
+      time: z.string().regex(/^\d{2}:\d{2}$/).describe("HH:MM, local to the apartment, 24-hour"),
+      confirmed: z.boolean().optional().describe("true only when the guest's latest message says yes to this exact date and time, after you asked"),
+    }),
+    execute: async (input, context) => (deps.changeStayTimes ? deps.changeStayTimes(scopeOf(context), input) : { changed: false, reason: "Not available.", guestMessage: "" }),
+  });
+
   // Keys are the names the model sees; keep them equal to the ids the prompt uses.
   return {
     look_up_apartment_file: lookUpApartmentFile,
@@ -189,6 +210,8 @@ export function createConciergeTools(deps: AgentDeps["concierge"]) {
     give_steps: giveSteps,
     call_colleague: callColleague,
     confirm_fixed: confirmFixed,
+    stay_times: stayTimes,
+    change_stay_times: changeStayTimes,
     where_is: whereIs,
   };
 }

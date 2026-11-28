@@ -18,6 +18,9 @@ import type {
   MarkerKind,
   WhereIsResult,
   QuickReply,
+  StayTimeChange,
+  StayTimesNow,
+  StayTimesResult,
 } from "@stayfix/contracts";
 
 /** Which conversation an agent run belongs to. Set by the api per run, never by the model. */
@@ -80,6 +83,10 @@ export interface ConciergeDeps {
   /** The guest's answer about their visit; `guestMessage` is what Fixie says, `replies` the buttons under it. Null: nothing of the kind is open. */
   visitAction?(scope: ConversationScope, action: VisitAction): Promise<{ guestMessage: string; replies?: QuickReply[] } | null>;
   whereIs(scope: ConversationScope, input: { kind?: MarkerKind; words: string }): Promise<WhereIsResult>;
+  /** The stay's check-in and check-out and what the plan allows around them. Absent: Fixie changes no times. */
+  stayTimes?(scope: ConversationScope): Promise<StayTimesNow>;
+  /** Move the check-in or check-out within what the plan allows; the cleaning and the door code follow. */
+  changeStayTimes?(scope: ConversationScope, input: { change: StayTimeChange; date?: string; time: string; confirmed?: boolean }): Promise<StayTimesResult>;
   /**
    * Search the apartment's own files: manuals, house rules, check-in instructions, only those a
    * person switched on for Fixie, never a contract. The best pages for the question, door codes taken
@@ -140,6 +147,19 @@ export interface AssistantAsker {
   manager?: string;
   /** The playbook page they ask from: Fixie's playbook tools are bound to it, and the step chosen on it. */
   playbook?: { id: string; step?: string };
+  /** The case's room they ask in, or the one open in the console: Fixie's refund proposal is bound to it. */
+  conversationId?: string;
+}
+
+/** What `propose_refund` answers: the refund Fixie proposed, waiting on the case's card for a person's OK. */
+export interface ProposedRefund {
+  ok: true;
+  title: string;
+  amountEur: number;
+  /** Who may approve it: the team within the manager's limit for the stay, else a lead (named). */
+  waitsFor: string;
+  /** The asker may approve it themselves. */
+  yours: boolean;
 }
 
 /** How a playbook's cases went (`playbook_stats`): counts from closed cases' traces, never a model's. */
@@ -276,6 +296,8 @@ export interface OpsDeps {
   knowledge?(search: { question: string; apartment?: string }, asker: AssistantAsker): Promise<KnowledgeHit[]>;
   /** The shared ops mailbox, by words: offers, building management notices, new door codes. */
   mail?(search: { question: string }, asker: AssistantAsker): Promise<MailHit[]>;
+  /** A refund for the case of the asker's room, proposed by Fixie for a person to approve; never approved here. */
+  proposeRefund?(input: { amountEur?: number; reason: string }, asker: AssistantAsker): Promise<ProposedRefund | NotAvailable>;
   /**
    * What a tool result looks like to the model: the api adds each time's local text beside its
    * ISO field (`etaLocal: "19:08 today"`, in the apartment's zone) and drops what the model must not

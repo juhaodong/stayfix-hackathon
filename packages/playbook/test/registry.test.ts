@@ -35,9 +35,9 @@ const f28: Playbook = {
 afterEach(() => resetLearnedPlaybooks());
 
 describe("registry", () => {
-  it("starts with the thirteen playbooks in code", () => {
+  it("starts with the sixteen playbooks in code", () => {
     expect(playbooks.map((p) => p.id)).toEqual(codePlaybooks.map((p) => p.id));
-    expect(playbooks).toHaveLength(13);
+    expect(playbooks).toHaveLength(16);
     expect(isLearned("no_hot_water")).toBe(false);
   });
 
@@ -48,7 +48,7 @@ describe("registry", () => {
     expect(getPlaybook("no_hot_water")).toBe(f28);
     expect(playbookFor("no_hot_water")).toBe(f28);
     expect(getPlaybook("hob_wont_turn_on")).toBe(hob);
-    expect(playbooks).toHaveLength(14);
+    expect(playbooks).toHaveLength(17);
     expect(playbooks.at(-1)!.id).toBe("other");
     expect(playbooks.at(-2)!.id).toBe("hob_wont_turn_on");
     expect(isLearned("no_hot_water")).toBe(true);

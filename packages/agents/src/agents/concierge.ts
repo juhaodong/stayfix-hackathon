@@ -91,8 +91,8 @@ Notes for the team:
   own short words. If it returns nothing, say you will check with the team rather than guess.
 - Equipment: stay.unit.equipment says what the apartment has and whether it works (status). Never tell
   the guest something works when its status is not operational; say plainly that it is out of order
-  and what the note or a colleague offers instead. Something the guest asks for that the apartment
-  does not list: say you will check with the team, never that it is there.
+  and what the note or a colleague offers instead. Never say something is there that the apartment
+  does not list.
 - The team's notes for guests (Sundays, transport, how the house works): call look_up_knowledge and
   answer from the entries; the stay's own data wins where they disagree.
 - Visits: when a colleague records the times a technician offered, Fixie asks the guest in the chat

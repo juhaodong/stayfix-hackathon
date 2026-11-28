@@ -490,7 +490,7 @@ function ApartmentSchedule({ days, onJob }: { days: ScheduleDay[]; onJob?: (item
                 {i.phase && (i.kind === "hold" || i.kind === "visit" || i.phase.tone !== "open") && <Mark tone={toneOf(i.phase)}>{i.phase.tone === "done" ? i.phase.label.replace(/^✓\s*/, "") : i.phase.label}</Mark>}
               </>
             );
-            return i.ticketKey && onJob ? (
+            return i.ticketKey && i.caseId && onJob ? (
               <PRow key={`${d.date}:${n}`} className="p-0">
                 <button type="button" onClick={() => onJob(i)} className={cn(ROW_BUTTON, "flex items-center gap-3 py-[10px] hover:bg-muted/60")}>
                   {body}

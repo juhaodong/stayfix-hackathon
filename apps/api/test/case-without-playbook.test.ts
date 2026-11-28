@@ -267,6 +267,10 @@ describe("one job the guest waits for, and what reaches the guest", () => {
     await settle();
     expect(await s.workflow.guestCaseView(c.id)).toMatchObject({ status: "escalated", guestStatus: "I've passed this to a colleague. I'll tell you here as soon as someone has it." });
     expect((await s.tickets.timeline(internal.id)).map((e) => e.type)).toContain("ticket.guest_facing_changed");
+    // A colleague answers the guest: "as soon as someone has it" is over.
+    await s.conversations.post(c.conversationId, { role: "staff", text: "Hi, Lena here, I'm looking into it.", audience: "everyone" }, lena);
+    await settle();
+    expect(await s.workflow.guestCaseView(c.id)).toMatchObject({ guestStatus: null, statusIsEscalation: false });
     void conv;
   });
 

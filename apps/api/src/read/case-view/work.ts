@@ -14,7 +14,7 @@ import * as S from "./sentences.js";
 
 import type { TicketFacts, CaseFacts, Viewer } from "../facts/types.js";
 import { CLOSED, OPEN, STAGES, stageOf, isLate, isMine, openWorkOf, mayEstimate, untakenAllOf, approvalOvertaken } from "../facts/work.js";
-import { guestInHouse } from "../facts/guest.js";
+import { guestInHouse, noLongerNeeded } from "../facts/guest.js";
 import { movedOut, holdWithTime } from "../facts/moves.js";
 import { NeedsYou, guestDecisionOf, decidesForGuest, needsOf, pendingSuggestions } from "./needs.js";
 import { cardOf } from "./card.js";
@@ -184,6 +184,13 @@ export type Candidates = { name: string; note: string; id?: string }[];
  * callout agree; the rest keep the order above. Waiting for the owner is a status line for
  * OWNER_REPLY_MS after the ask or the last reminder, and whenever something is above it.
  */
+function withdrawnOf(f: CaseFacts): C.FixCallout | null {
+  const last = f.lastGuestMessage;
+  if (f.origin !== "guest" || !f.guest || !last || !noLongerNeeded(last.text)) return null;
+  const guest = S.firstName(f.guest.name);
+  return { kind: "withdrawn", guestName: guest, title: S.withdrawnTitle(guest), body: S.withdrawnBody(guest, last.text) };
+}
+
 export function calloutsOf(
   f: CaseFacts,
   stage: C.CaseStage,
@@ -310,6 +317,8 @@ export function calloutsOf(
     if (hit) led.push(hit);
   }
   out = [...led, ...out.filter((x) => !led.includes(x))];
+  const gone = closed ? null : withdrawnOf(f);
+  if (gone) out.unshift(gone);
   // Waiting for the owner is a state while anything is above it, or in its first minutes.
   out.forEach((x, i) => {
     if (x.kind === "owner_approval" && x.approval.status === "pending") x.quiet = now.getTime() < Date.parse(x.remindAt!) || i > 0;
@@ -395,6 +404,7 @@ export function calloutTitle(c: C.FixCallout): string {
     case "not_fixed":
     case "suggestion":
     case "hold_with_guest":
+    case "withdrawn":
       return c.title;
     case "owner_approval":
       if (c.title) return c.title;

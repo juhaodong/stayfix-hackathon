@@ -227,7 +227,7 @@ export class DispatcherAgentService implements OnModuleDestroy {
       const who = e.actor.type === "staff" ? e.actor.name : e.actor.type === "owner" ? `${e.actor.name} (owner)` : e.actor.type === "agent" ? e.actor.agentId : e.actor.type;
       const ticket = own.find((t) => t.id === row.ticketId)?.key ?? "";
       const detail =
-        e.type === "ticket.comment" ? `: "${e.text}"` : "to" in e ? ` → ${typeof e.to === "string" ? e.to : e.to.kind}` : e.type === "ticket.eta_set" || e.type === "ticket.eta_missed" ? ` ${at(e.eta)}` : "";
+        e.type === "ticket.comment" ? `: "${e.text}"` : "to" in e ? ` → ${typeof e.to === "string" ? e.to : "kind" in e.to ? e.to.kind : `${e.to.date} ${e.to.time}`}` : e.type === "ticket.eta_set" || e.type === "ticket.eta_missed" ? ` ${at(e.eta)}` : "";
       return `- ${at(e.at)} ${who} ${e.type} ${ticket}${detail}`;
     };
 

@@ -3,6 +3,8 @@
  * (`case-view.ts`), the chat never carries a team note, and the commands under `/cases/:id/*`
  * change what they name.
  */
+import { RefundsService } from "../src/domain/refunds.service.js";
+import { DecidersService } from "../src/http/deciders.js";
 import type { MikroORM } from "@mikro-orm/postgresql";
 import * as C from "@stayfix/contracts";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
@@ -41,8 +43,9 @@ async function boiler() {
   const c = await s.cases.open({ conversationId: conv.id, playbookId: "no_hot_water", summary: "No hot water" }, concierge);
   await s.workflow.escalate({ caseId: c.id, selfServeFailed: true, selfServeRounds: 1, guestRequestedHuman: true }, concierge);
   await settle();
-  const api = new CaseViewController(new CaseViewService(orm.em), orm.em, s.cases, s.workflow, s.conversations, s.relocation, s.bus);
-  const cases = new CasesController(s.cases, s.workflow, s.relocation, s.bus);
+  const refunds = new RefundsService(orm.em, s.bus, s.conversations, s.cases, s.tickets, new DecidersService(orm.em));
+  const api = new CaseViewController(new CaseViewService(orm.em), orm.em, s.cases, s.workflow, s.conversations, s.relocation, s.bus, refunds);
+  const cases = new CasesController(s.cases, s.workflow, s.relocation, s.bus, refunds);
   return { s, settle, conv, c, api, cases };
 }
 

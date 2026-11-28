@@ -1,3 +1,4 @@
+import { DoorKind } from "./door.js";
 import { z } from "zod";
 import { GuestChip } from "./conversation.js";
 import { GuestGroup, GuestRole } from "./group.js";
@@ -81,7 +82,7 @@ export const GuestSafeContext = z.object({
     locationInBuilding: z.string().nullable().optional(),
     /** The password only while the guest stays (check-in passed, check-out to come), else null. */
     wifi: z.object({ ssid: z.string(), password: z.string().nullable(), routerLocation: z.string().nullable().optional(), instructions: z.string().nullable().optional() }),
-    access: z.object({ type: z.string(), instructions: z.string(), code: z.string().nullable(), keyboxCode: z.string().nullable().optional() }),
+    access: z.object({ type: z.string(), door: DoorKind.optional(), instructions: z.string(), code: z.string().nullable(), keyboxCode: z.string().nullable().optional() }),
     /** Getting in, gate to apartment door, from every layer of the building. Which code a step needs, never the code. */
     checkInSteps: z.array(z.object({ title: z.string(), text: z.string(), code: z.enum(["door", "keybox", "wifi"]).nullable() })).optional(),
     appliances: z.array(z.object({ kind: z.string(), model: z.string().optional(), location: z.string().optional(), selfHelpSteps: z.array(z.string()), status: EquipmentStatus.optional() })),
@@ -142,10 +143,11 @@ const Point = z.object({ lat: z.number(), lng: z.number() });
  * The person on their way to the guest: only after they tapped "On my way" for the job the guest waits for,
  * until they start the work, the job is cancelled, done or given to someone else, or the time runs out
  * (`ON_THE_WAY_AFTER_MS`, `ON_THE_WAY_MAX_MS`); only while they share their location and the position is recent.
- * First name and role, never a team. Not stored anywhere for the guest.
+ * Role, and first name when they are a person rather than a partner company; never a team or company.
+ * Not stored anywhere for the guest.
  */
 export const GuestOnTheWay = z.object({
-  firstName: z.string(),
+  firstName: z.string().nullable(),
   role: GuestRole,
   position: Point,
   /** The apartment's building. */
@@ -192,8 +194,6 @@ export const GuestCaseView = z.object({
   tryingSteps: z.boolean().optional(),
   /** The confirm stage's two answers in the question's own terms: yes first, then no. */
   confirmReplies: z.tuple([z.string(), z.string()]).optional(),
-  /** The manager's on-duty number, only while an urgent problem is open (the playbook's own urgency). */
-  callUs: z.string().optional(),
   /** The status line is to be read as written (safety instructions): never translated. */
   guestStatusAsWritten: z.boolean().optional(),
   /** The quick replies the api offers now, by id; the guest app shows them in its language. */
@@ -227,6 +227,12 @@ export type GuestSafeProgress = z.infer<typeof GuestSafeProgress>;
  */
 export const StartGuestSession = z.object({ reservationId: z.string().regex(/^rsv-[0-9a-f]{12}$/) });
 export type StartGuestSession = z.infer<typeof StartGuestSession>;
+
+/** A one-time code that opens a guest's stay on another device (the desktop's QR code): no token in the URL. */
+export const GuestHandoff = z.object({ code: z.string(), expiresAt: z.iso.datetime() });
+export type GuestHandoff = z.infer<typeof GuestHandoff>;
+export const RedeemGuestHandoff = z.object({ code: z.string().regex(/^[A-Z2-7]{10}$/) });
+export type RedeemGuestHandoff = z.infer<typeof RedeemGuestHandoff>;
 
 /** A prepared situation the guest app offers to try (`GET /guest/situations`): one stay of the data pack. */
 export const GuestSituation = z.object({ id: z.string(), title: z.string(), about: z.string(), reservationId: z.string(), guest: z.string(), apartment: z.string(), city: z.string() });

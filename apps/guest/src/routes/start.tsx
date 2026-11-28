@@ -4,13 +4,16 @@ import { Skeleton } from "@stayfix/ui/core/components/ui/skeleton";
 import { ChevronRightIcon } from "@stayfix/ui/compound/icon";
 import { useQuery } from "@tanstack/react-query";
 import { createFileRoute } from "@tanstack/react-router";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 import { api, ApiError, retryWhileUnreachable } from "@/lib/api";
 import { channelOf } from "@/lib/channel";
 import { enterStay } from "@/lib/session";
 
-export const Route = createFileRoute("/start")({ component: StartPage });
+export const Route = createFileRoute("/start")({
+  validateSearch: (s: Record<string, unknown>): { handoff?: string } => (typeof s.handoff === "string" ? { handoff: s.handoff } : {}),
+  component: StartPage,
+});
 
 const CHANNELS: ChannelName[] = ["airbnbOfficial", "bookingcom", "expedia", "direct"];
 
@@ -19,6 +22,40 @@ const CHANNELS: ChannelName[] = ["airbnbOfficial", "bookingcom", "expedia", "dir
  * an empty apartment, or one of the data pack's prepared situations.
  */
 function StartPage() {
+  const { handoff } = Route.useSearch();
+  if (handoff) return <Handoff code={handoff} />;
+  return <Choose />;
+}
+
+/** Opened from the desktop's QR code: the one-time code names the stay, which opens here with its own session. */
+function Handoff({ code }: { code: string }) {
+  const [error, setError] = useState<string | null>(null);
+  // The code works once: a second run of the effect (React's dev double run) must not spend it again.
+  const tried = useRef(false);
+  useEffect(() => {
+    if (tried.current) return;
+    tried.current = true;
+    api<{ reservationId: string }>("/guest/handoff/redeem", { method: "POST", body: JSON.stringify({ code }) })
+      .then((r) => enterStay(r.reservationId))
+      .catch((e: unknown) => setError(e instanceof ApiError && e.said ? e.said : "This code could not be used. Scan the new one on the screen."));
+  }, [code]);
+  return (
+    <div className="flex flex-col gap-3 px-5 pt-16 text-center">
+      {error ? (
+        <>
+          <p className="text-lg font-semibold">{error}</p>
+          <a href="/start" className="text-base font-medium underline underline-offset-2">
+            Choose a guest instead
+          </a>
+        </>
+      ) : (
+        <p className="text-lg font-semibold">Opening your stay…</p>
+      )}
+    </div>
+  );
+}
+
+function Choose() {
   const { data: situations, isLoading } = useQuery({
     queryKey: ["guest-situations"],
     queryFn: () => api<GuestSituation[]>("/guest/situations"),
@@ -40,7 +77,7 @@ function StartPage() {
         {isLoading && [0, 1, 2].map((i) => <Skeleton key={i} className="h-24 w-full rounded-2xl" />)}
         <ul className="flex flex-col gap-3">
           {(situations ?? []).map((s) => (
-            <li key={s.id}>
+            <li key={`${s.id}-${s.reservationId}`}>
               <button
                 type="button"
                 onClick={() => enterStay(s.reservationId)}
@@ -75,7 +112,7 @@ function NewGuest() {
       const made = await api<{ reservationId: string }>("/guest/new-stay", { method: "POST", body: JSON.stringify({ ...(name.trim() ? { name: name.trim() } : {}), ...(channel ? { channel } : {}) }) });
       enterStay(made.reservationId);
     } catch (e) {
-      setError(e instanceof ApiError && (e.status === 422 || e.status === 403) ? (/"message":"([^"]+)"/.exec(e.message)?.[1] ?? "Not possible right now.") : "The new guest was not created. Try again.");
+      setError(e instanceof ApiError && (e.status === 422 || e.status === 403) ? (e.said ?? "Not possible right now.") : "The new guest was not created. Try again.");
       setBusy(false);
     }
   };

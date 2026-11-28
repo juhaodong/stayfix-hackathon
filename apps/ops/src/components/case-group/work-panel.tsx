@@ -7,7 +7,7 @@ import { toast } from "sonner";
 
 import { CaseActions, Callout } from "@/components/case/fix-tab";
 import { FixDialogs, type FixDialog } from "@/components/case/fix-dialogs";
-import { fixTop } from "@/components/case/lead-callout";
+import { calloutKey, fixTop } from "@/components/case/lead-callout";
 import { isClosed } from "@/components/case/closed";
 import { GROUP_TITLE, ROW_OPENS, RowChevron } from "@/components/shell/rows";
 import { QuietTextButton } from "@/components/shell/page-parts";
@@ -15,6 +15,7 @@ import { guestSaw } from "@/components/messages/thread";
 import { PrimaryButton, QuietButton } from "@/components/shell/buttons";
 import { Status, type StatusTone } from "@/components/shell/status";
 import { useCaseCommand } from "@/components/ticket/commands";
+import { DayPicker, DayTimePicker, localOf, nextSlot } from "@/components/shell/day-time";
 import { ME } from "@/lib/api";
 import { clock, firstName, quoteLine, TEAM_LABEL } from "@/lib/format";
 import { usePanel } from "@/lib/panel";
@@ -55,7 +56,8 @@ function WorkList({ d, jobs, notes }: { d: PanelCase; jobs: Job[]; notes?: React
   const [dialog, setDialog] = useState<FixDialog | null>(null);
   const closed = isClosed(d);
   const { lead } = fixTop(d, undefined);
-  const decision = lead && lead.kind !== "unassigned" && lead.kind !== "nothing_needed" ? lead : undefined;
+  const decision = lead && lead.kind !== "unassigned" && lead.kind !== "nothing_needed" && lead.kind !== "suggestion" ? lead : undefined;
+  const suggestions = d.fix.callouts.filter((c) => c.kind === "suggestion");
   const order = (a: Job, b: Job) => Number(a.status === "done") - Number(b.status === "done") || (RANK[a.priority ?? "p3"] ?? 2) - (RANK[b.priority ?? "p3"] ?? 2);
   const ids = new Set(jobs.map((j) => j.ticketId));
   const sorted = jobs
@@ -64,6 +66,14 @@ function WorkList({ d, jobs, notes }: { d: PanelCase; jobs: Job[]; notes?: React
     .flatMap((p) => [p, ...jobs.filter((c) => c.parentId === p.ticketId).sort(order)]);
   return (
     <div className="flex flex-col gap-8 px-6 pt-4 pb-10">
+      {suggestions.length > 0 && (
+        <section className="flex flex-col gap-3" aria-label="Fixie suggests">
+          <h3 className={GROUP_TITLE}>Fixie suggests</h3>
+          {suggestions.map((c) => (
+            <Callout key={calloutKey(c)} c={c} d={d} primary={false} />
+          ))}
+        </section>
+      )}
       <Brief d={d} />
       {decision && (
         <section className="flex flex-col gap-3">
@@ -296,13 +306,11 @@ function Timeline({ updates, messages, guest, next }: { updates: GroupEvent[]; m
   );
 }
 
-/** Today in the apartment's day, as the `datetime-local` input wants it. */
-const localInput = (d: Date) => new Date(d.getTime() - d.getTimezoneOffset() * 60_000).toISOString().slice(0, 16);
 
 function JobActions({ job, openChildren }: { job: Job; openChildren: Job[] }) {
   const cmd = useCaseCommand();
   const [form, setForm] = useState<"time" | "hold" | "close" | null>(null);
-  const [time, setTime] = useState(() => localInput(new Date(Date.now() + 2 * 3600_000)));
+  const [time, setTime] = useState(() => (job.eta ? localOf(job.eta) : nextSlot()));
   const run = (c: Parameters<typeof cmd.mutate>[0], done: string) => cmd.mutate(c, { onSuccess: () => (setForm(null), toast.success(done)) });
   const id = job.ticketId;
   const phase = job.phase?.phase;
@@ -338,7 +346,7 @@ function JobActions({ job, openChildren }: { job: Job; openChildren: Job[] }) {
       </div>
       {form === "time" && (
         <div className="flex flex-wrap items-center gap-2">
-          <input type="datetime-local" value={time} onChange={(e) => setTime(e.target.value)} className="h-9 rounded-xl border border-input bg-background px-3 text-base" aria-label="Time" />
+          <DayTimePicker value={time} onChange={setTime} label="Time" />
           <B primary onClick={() => !Number.isNaN(Date.parse(time)) && run({ kind: "eta", ticketId: id, body: { eta: new Date(time).toISOString() } }, "Time saved")}>Save the time</B>
         </div>
       )}
@@ -384,7 +392,7 @@ function HoldForm({ busy, onHold }: { busy: boolean; onHold: (h: Hold) => void }
           <input className={FIELD} placeholder="Ordered by" value={by} onChange={(e) => setBy(e.target.value)} />
           <label className="flex items-center gap-2 text-sm text-muted-foreground">
             Arrives
-            <input type="date" className={FIELD} value={arrives} onChange={(e) => setArrives(e.target.value)} />
+            <DayPicker value={arrives} onChange={setArrives} label="Arrives" />
           </label>
         </>
       )}

@@ -1210,3 +1210,6 @@ export function repairAfterCheckLine(f: CaseFacts, need: NeedsYou, now: Date): s
 export function notDecidedLine(name: string, since: Date, now: Date): string {
   return `${name} has not decided for ${waitLength(now.getTime() - since.getTime())}.`;
 }
+
+export const withdrawnTitle = (guest: string) => `Close the case: ${guest} no longer needs this`;
+export const withdrawnBody = (guest: string, words: string) => `${guest} wrote “${words.length > 120 ? `${words.slice(0, 119)}…` : words}”. Closing sends ${guest} nothing.`;

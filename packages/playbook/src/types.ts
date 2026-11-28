@@ -1,4 +1,6 @@
-import type { ApplianceKind, Priority, Severity, TeamKind } from "@stayfix/contracts";
+import type { ApplianceKind, DoorKind, Priority, Severity, StayTimeChange, TeamKind } from "@stayfix/contracts";
+
+export type { DoorKind } from "@stayfix/contracts";
 
 /**
  * A playbook is what an experienced guest comms person knows about one kind of problem:
@@ -34,6 +36,8 @@ export interface Playbook {
     fallbackSteps: string[];
     /** Stop after this many failed rounds and escalate. */
     maxRounds: number;
+    /** The steps apply only behind these doors (a lost key behind a smart lock is a code to type again). */
+    door?: DoorKind[];
     /** The steps in one line, for the Playbooks page's flow ("Find the boiler, check the pressure, reset it, run the tap"). */
     summary?: string;
   };
@@ -85,6 +89,16 @@ export interface Playbook {
   papers?: PlaybookPaper[];
   /** It changes the stay itself. */
   stayChange?: "move" | "dates" | "extend";
+  /**
+   * Fixie settles it alone, with no person and no approval, when the stay's plan allows it: it reads
+   * what is possible (stay_times) and makes the change (change_stay_times), which moves the cleaning.
+   */
+  settle?: StayTimesSettle;
+  /**
+   * Fixie answers it from the apartment's own data and opens no case: open_case refuses it with `how`.
+   * `fault`: when it is a fault after all (the listing has it and it is missing or broken).
+   */
+  answerOnly?: { how: string; fault: string };
   /** It hands over to another playbook when this holds (Getting in → Locked out). */
   goesTo?: { when: Condition; playbookId: string; why: string; title?: string }[];
   /** How it can end, in the order the page lists them. */
@@ -126,6 +140,20 @@ export const END_KINDS = [
   "ready_next_guest",
 ] as const;
 export type EndKind = (typeof END_KINDS)[number];
+
+export interface StayTimesSettle {
+  /** The changes Fixie makes alone. */
+  changes: StayTimeChange[];
+  /** What a person still decides: the call_colleague kind and when it applies. */
+  toPerson: { kind: "money" | "needs_answer"; when: string }[];
+  /**
+   * What the guest reads. Roles, never teams. `{time}` and `{date}`: the new local time and date;
+   * `{possible}`: the latest check-out or earliest check-in the plan allows. `leaving`: how to leave,
+   * by the apartment door's lock, after a check-out change (`{codeUntil}`: when the door code stops working).
+   * `confirm`: the question before a change the guest must say yes to first (another day, or within the hour).
+   */
+  guestLines: { confirmed: string; notPossible: string; confirm?: string; leaving?: Record<DoorKind, string> };
+}
 
 export interface DecisionStep {
   /** Who decides first: the colleague on duty, or a lead. */
@@ -184,7 +212,7 @@ export type DangerComms = GuestComms & {
 };
 
 /**
- * One language's danger texts. `{emergency.fire}`, `{emergency.gas}`, `{appliance.where}`, `{person}`
+ * One language's danger texts. `{emergency.fire}`, `{emergency.gas}`, `{appliance.where}`
  * are filled by the api. The safety message is one instruction per line: `first` alone, the `steps`
  * as a list, then `call` and the numbers each on their own line, then `after`.
  */
@@ -207,7 +235,7 @@ export interface DangerTexts {
   whereUnknown?: string;
   /** The second message: what happens next ("I've asked the team to send someone. …"). */
   next: string;
-  /** Who answers, when a colleague was pulled in: "{person} from our team will answer you here." */
+  /** Who answers, when a colleague was pulled in: "A team member will answer you here." Never a name before they wrote. */
   person: string;
   /** When nobody is on duty. */
   noPerson: string;
@@ -233,6 +261,8 @@ export interface IntakeQuestion {
 
 export type Condition =
   | { kind: "always" }
+  /** The job opens as soon as the guest reports it: nobody decides first. */
+  | { kind: "on_report" }
   | { kind: "self_serve_failed" }
   | { kind: "guest_requests_human" }
   | { kind: "night"; fromHour: number; toHour: number }
@@ -247,6 +277,8 @@ export type Condition =
   // (self_serve_failed and guest_requests_human only exist at escalation time: never use them in a
   // ticket template's `when`, the dispatcher re-checks those later without them. A test enforces it.)
   | { kind: "severity_at_least"; level: Severity }
+  /** The apartment door is locked this way (the unit's primary access step). */
+  | { kind: "door_lock"; is: DoorKind[] }
   | { kind: "repeat_issue"; withinDays: number };
 
 export interface TicketTemplate {

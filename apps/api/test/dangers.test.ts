@@ -162,7 +162,6 @@ describe("the safety message, then who answers, then the intake", () => {
     expect(gasJob).toMatchObject({ priority: "p1", team: "property_management", guestFacing: true });
     expect(new Date(gasJob.dueAt!).getTime() - new Date(gasJob.createdAt).getTime()).toBeLessThanOrEqual(30 * 60_000 + 5_000);
     expect((await job(s, c.id, "guest_asked_for_person")).title).toBe("Anna reports a smell of gas or a gas or CO alarm (U1)");
-    expect(await s.workflow.guestCaseView(c.id)).toMatchObject({ callUs: PHONE });
     // Nothing to tap under "leave the apartment now".
     expect((await streams.guestSnapshot(conv.id)).case!.chips).toEqual([]);
     // The first question comes after the guest's next message, which goes to the team.

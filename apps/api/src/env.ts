@@ -11,13 +11,6 @@ if (process.env.VITEST) {
   for (const k of Object.keys(process.env)) if (/^(ANTHROPIC_|GOOGLE_|OPENAI_|GRADIUM_|STAYFIX_|DEMO_|TAVILY_)/.test(k) && k !== "STAYFIX_SECRET_KEY") delete process.env[k];
 }
 
-const CONCIERGE_MODES = ["auto", "rules", "model"] as const;
-// An empty value (KEY= in an env file) counts as unset.
-const concierge = process.env.STAYFIX_CONCIERGE || "auto";
-if (!(CONCIERGE_MODES as readonly string[]).includes(concierge)) {
-  throw new Error(`STAYFIX_CONCIERGE must be one of ${CONCIERGE_MODES.join(", ")} (got "${concierge}")`);
-}
-
 /**
  * Whether a model router id's provider has its key ("anthropic/…" → ANTHROPIC_API_KEY, "openai/…" →
  * OPENAI_API_KEY): a model without it fails every call. The Google provider reads
@@ -72,8 +65,6 @@ export const env = {
   translateModel: chooseTranslateModel(process.env.STAYFIX_TRANSLATE_MODEL, model),
   /** Fixie's model on a phone call, where the guest waits in silence: the fast one unless STAYFIX_PHONE_MODEL says otherwise. */
   phoneModel: process.env.STAYFIX_PHONE_MODEL || chooseTranslateModel(process.env.STAYFIX_TRANSLATE_MODEL, model),
-  /** "auto" (model if one is configured, else rules), "rules" or "model". */
-  concierge: concierge as (typeof CONCIERGE_MODES)[number],
   /**
    * POST /demo/reset wipes the database and loads the demo again. On unless DEMO_RESET=off. A
    * demo deployment keeps it on; any other deployment turns it off.

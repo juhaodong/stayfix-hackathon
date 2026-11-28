@@ -1,3 +1,4 @@
+import { StayTimesService } from "../domain/stay-times.service.js";
 import { Inject, Injectable, NotFoundException, Optional } from "@nestjs/common";
 import type { MastraModelConfig } from "@mastra/core/llm";
 import { createStayfixMastra, NOT_OPENED_AFTER_MOVE, NOT_OPENED_ON_THANKS, onlyThanks, refusedAfterMove, shortTitle, truthful, type AgentDeps, type OpsDeps, type StayfixMastra } from "@stayfix/agents";
@@ -76,6 +77,7 @@ export class AgentsService {
     @Optional() outside?: OutsideWorldService,
     @Optional() visits?: VisitsService,
     @Optional() conversations?: ConversationsService,
+    @Optional() stayTimes?: StayTimesService,
   ) {
     const need = <T>(x: T | undefined): T => {
       if (!x) throw new Error("Not available here");
@@ -108,6 +110,8 @@ export class AgentsService {
           if (moved && confirmedInNewApartment && input.playbookId === moved.playbookId && moved.lastGuestText !== null && onlyThanks(moved.lastGuestText)) {
             return { opened: false as const, reason: NOT_OPENED_ON_THANKS };
           }
+          const answerOnly = getPlaybook(input.playbookId)?.answerOnly;
+          if (answerOnly) return { opened: false as const, reason: answerOnly.how };
           // A short title, the problem only: the rest of what was written goes into the team note.
           // Only a case without a playbook title shows the summary as its title.
           const titled = !!getPlaybook(input.playbookId) && input.playbookId !== FALLBACK_PLAYBOOK_ID;
@@ -162,6 +166,12 @@ export class AgentsService {
           return say ? { guestMessage: say.text, ...(say.replies ? { replies: say.replies } : {}) } : null;
         },
         whereIs: (scope, input) => need(floorPlans).whereIs(scope.reservationId, input),
+        ...(stayTimes
+          ? {
+              stayTimes: (scope) => stayTimes.now(scope.conversationId),
+              changeStayTimes: (scope, input) => stayTimes.change(scope.conversationId, input, concierge),
+            }
+          : {}),
       },
       // Bound to the run's conversation: the copilot reads only its apartment's manager's.
       staff: {
@@ -202,6 +212,7 @@ export class AgentsService {
         openPromises: (asker) => need(assistantFacts).openPromises(asker),
         knowledge: (search) => need(knowledge).search(search),
         mail: (search) => need(knowledge).mail(search),
+        proposeRefund: async (input, asker) => (refunds ? refunds.proposeForAsker(input, asker) : { ok: false, reason: "Refunds are not available here" }),
         waiting: (asker) => need(assistantFacts).waiting(asker),
         // Bound by the learning module; where it is not loaded the tools say so, as an answer, not an error.
         playbookStats: async (id, asker) => (this.playbookTools ? this.playbookTools.playbookStats(id, asker) : NO_PLAYBOOK_TOOLS),

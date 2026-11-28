@@ -13,6 +13,7 @@ import type {
   PersonDay,
   SignInPerson,
   TicketStatus,
+  Hold,
 } from "@stayfix/contracts";
 import { queryOptions } from "@tanstack/react-query";
 
@@ -84,7 +85,7 @@ export const newKey = () => (typeof crypto !== "undefined" && "randomUUID" in cr
 /** The console's commands, and the field app's own report. */
 export const commands = {
   take: (key: string) => api<JobView>(`/jobs/${enc(key)}/take`, send("POST", {})),
-  move: (key: string, to: TicketStatus, reason?: string) => api<JobView>(`/jobs/${enc(key)}/move`, send("POST", { to, ...(reason ? { reason } : {}) })),
+  move: (key: string, to: TicketStatus, reason?: string, hold?: Hold) => api<JobView>(`/jobs/${enc(key)}/move`, send("POST", { to, ...(reason ? { reason } : {}), ...(hold ? { hold } : {}) })),
   eta: (key: string, at: Date) => api<JobView>(`/jobs/${enc(key)}/set-eta`, send("POST", { eta: at.toISOString() })),
   estimate: (key: string, amountEur: number, note?: string) => api<JobView>(`/jobs/${enc(key)}/estimate`, send("POST", { amountEur, ...(note ? { note } : {}) })),
   endVisit: (key: string) => api<JobView>(`/jobs/${enc(key)}/visit-ended`, send("POST", {})),

@@ -86,14 +86,15 @@ const GUEST_ROUTES = [
   "ChatController.turn",
   "FloorPlansController.guestCard",
   "FloorPlansController.guestCardPhoto",
+  "GuestController.handoff",
   "GuestController.session",
   "StreamController.conversation",
   "StreamController.guestSnapshot",
 ];
 /** The owner portal's routes (the signed-in owner's own; each handler checks the owner). */
 const OWNER_ROUTES = ["DecisionsController.decide", "DecisionsController.list", "FloorPlansController.owner", "OwnersController.overview"];
-/** Anyone: the health check, the owner portal's and the field app's sign-in lists, and what answers only behind `x-demo-reset`. */
-const PUBLIC_ROUTES = ["DemoController.reset", "HealthController.check", "OwnersController.list", "PeopleController.signIn"];
+/** Anyone: the health check, the owner portal's and the field app's sign-in lists, the guest app's start page, and what answers only behind `x-demo-reset`. */
+const PUBLIC_ROUTES = ["DemoController.reset", "GuestController.newStay", "GuestController.redeem", "GuestController.situations", "HealthController.check", "OwnersController.list", "PeopleController.signIn"];
 
 describe("the walk: every route of the app", () => {
   const routes = routesOf();

@@ -105,8 +105,9 @@ Sign-in is mocked: the console sends `x-staff-id` / `x-staff-name`, the owner po
 - Tool traffic never reaches the guest: `tool-*` chunks are dropped, a `data-activity` label is sent.
 - Agents never touch the database: tools call `AgentDeps`, which the api implements with its services.
 - What to do lives in `packages/playbook`, not in prompts. Prompts say how to talk.
-- Without a model (no `ANTHROPIC_API_KEY`, or `STAYFIX_CONCIERGE=rules`) the concierge runs on rules
-  (`scriptedTurn`); the whole demo works offline.
+- There is no rules concierge. Without a model, or when the model fails before a word, the guest gets
+  one fixed line ("a colleague will reply here, in an emergency call 112") and a colleague is called in.
+  The danger check's playbook safety text is still sent as written.
 - Default model `anthropic/claude-opus-5-5` (`STAYFIX_MODEL`); translation `STAYFIX_TRANSLATE_MODEL`
   (default `anthropic/claude-haiku-5-5`).
 - Tests drive the real Mastra loop with `apps/api/test/mock-model.ts`.

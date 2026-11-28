@@ -17,7 +17,7 @@ export interface PersonCall {
 export const PERSON_CALLS: PersonCall[] = [
   {
     kind: "urgent",
-    when: "It is urgent and nobody has accepted the job yet: a phone about to die, someone outside in the cold, a child, a safety worry. A danger to people (a smell of gas, water coming through the ceiling) is its own case, and its playbook calls a person by itself.",
+    when: "It is urgent and nobody has accepted the job yet: a phone about to die, someone outside in the cold, a child, a safety worry. While the playbook still has questions or steps to go through, the call only alerts the team: carry on with them and tell the guest nothing about it. A danger to people (a smell of gas, water coming through the ceiling) is its own case, and its playbook calls a person by itself.",
     escalatesWork: false,
   },
   {

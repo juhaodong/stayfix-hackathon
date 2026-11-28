@@ -4,7 +4,7 @@ import { useEffect, useRef, type ReactNode } from "react";
 import { toast } from "sonner";
 
 import { QuietButton } from "@/components/shell/buttons";
-import { actionFailed, inRoomNow, ME, newKey, refused, send, settledLine } from "@/lib/api";
+import { actionFailed, ME, newKey, refused, send } from "@/lib/api";
 import { confirmMessage, isConfirmed, readCompose, updateCompose, useCompose, type Outgoing } from "@/lib/compose";
 import { clock, firstName, languageName } from "@/lib/format";
 import { conversationQuery, copilotQuery, messagesQuery } from "@/lib/queries";
@@ -36,7 +36,10 @@ export function Room({
   worker = false,
   quietSend = false,
   speakToGuest = false,
+  beforeComposer,
 }: {
+  /** A quiet line right above the box (Fixie's suggestions waiting in Work). */
+  beforeComposer?: ReactNode;
   /** The box starts on everyone (the guest too) for whoever opens it: a conversation without a case. */
   speakToGuest?: boolean;
   /** A pinned card above holds the panel's filled button: Send is outlined (DESIGN.md principle 4). */
@@ -99,15 +102,6 @@ export function Room({
   const refresh = () => {
     for (const key of ["messages", "case", "board-cases"]) void qc.invalidateQueries({ queryKey: [key] });
   };
-  const join = useMutation({
-    mutationFn: () => send("POST", `/conversations/${conversationId}/members`, { id: ME.id, name: ME.name }),
-    onSuccess: refresh,
-    onError: async (e) => {
-      const line = await settledLine(e, { not: "You were not added to the room.", unsure: "We could not confirm that you were added to the room." }, () => inRoomNow(conversationId, ME.id));
-      refresh();
-      if (line) toast.error(line);
-    },
-  });
 
   const setOutgoing = (f: (all: Outgoing[]) => Outgoing[]) => updateCompose(conversationId, (c) => ({ outgoing: f(c.outgoing) }));
   const post = async (o: Outgoing) => {
@@ -158,14 +152,8 @@ export function Room({
   // job of the case; for anyone else on a team note (the lead's decision): transparent means
   // the group sees everything said in it, not that every keystroke goes to the guest.
   const defaultTeam = !(answeringMe || worker || speakToGuest);
-  const onTeam = compose.toTeam ?? defaultTeam;
-  const answer = () => {
-    updateCompose(conversationId, { toTeam: false });
-    requestAnimationFrame(() => root.current?.querySelector<HTMLElement>("form textarea")?.focus());
-  };
   // A colleague was asked to answer and nobody has written yet: said as it is, never "Fixie is
-  // answering". The one action that fits: "Answer Anna" for whoever may (the asked colleague, or anyone
-  // in the room while Fixie answers), "Join" for someone outside the room.
+  // answering". The one action: "Take it" (join if needed, answer the guest from now on).
   const pending = !!guest && asked.length > 0 && waiting && aiAnswering && !assignee;
   // "You were asked…" when the viewer is among them; else their names: "Lena was", "Lena and Tom were".
   const others = asked.filter((a) => a.id !== ME.id).map((a) => firstName(a.name));
@@ -174,14 +162,15 @@ export function Room({
   const askedText = pending ? `${who} asked to answer ${guest} at ${clock(asked[0]!.at)}. Nobody has answered yet.` : "";
   // Who answers the guest, when it is not the viewer: a fact on a line of its own, not a box. A room
   // without a guest says nothing: its box writes team notes only, with the lock (Composer).
+  const handBack = useHandBack(conversationId);
+  const takeIt = useTakeIt(conversationId, inRoom);
   const banner = closed
     ? { text: "This case is closed.", action: onReopen ? "Reopen" : undefined, run: onReopen, busy: !!reopening }
     : pending
-      ? inRoom
-        ? { text: askedText, action: onTeam ? `Answer ${guest}` : undefined, run: answer, busy: false }
-        : { text: askedText, action: "Join", run: () => join.mutate(), busy: join.isPending }
-      : // Who answers the guest is in the group's header: no "only looking" line.
-        null;
+      ? { text: askedText, action: "Take it", run: () => takeIt.mutate(), busy: takeIt.isPending }
+      : !!guest && !aiAnswering && !!assignee
+        ? { text: `${assignee.id === ME.id ? "You answer" : `${firstName(assignee.name)} answers`} ${guest}. Fixie stays quiet until handed back.`, action: "Hand back to Fixie", run: () => handBack.mutate(), busy: handBack.isPending }
+        : null;
   const mentions = ["Fixie", ...members.filter((m) => m.id !== "fixie" && m.id !== ME.id).map((m) => firstName(m.name))];
 
   return (
@@ -231,6 +220,7 @@ export function Room({
           )}
         </div>
       )}
+      {beforeComposer && <div className="flex shrink-0 px-10 pt-2">{beforeComposer}</div>}
       {!closed && (
         <Composer
           key={conversationId}
@@ -275,3 +265,32 @@ const englishOf = (text: string) => {
   const g = glosses.get(text.trim());
   return g?.lang ? { text: g.english, lang: g.lang } : undefined;
 };
+
+/** Fixie answers the guest again: the colleague who held the chat lets go, the guest reads once that Fixie is back. */
+export function useHandBack(conversationId: string) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: () => send("PATCH", `/conversations/${conversationId}/mode`, { mode: "agent", assigneeId: null }),
+    onSuccess: () => {
+      toast.success("Fixie answers the guest again");
+      for (const key of ["case", "board-cases", "conversation", "messages"]) void qc.invalidateQueries({ queryKey: [key] });
+    },
+    onError: (e) => toast.error(`Fixie was not handed the chat: ${(e as Error).message}`),
+  });
+}
+
+/** "Take it": the colleague joins if they are not in the room and answers the guest from now on; Fixie steps back. */
+export function useTakeIt(conversationId: string, inRoom: boolean) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async () => {
+      if (!inRoom) await send("POST", `/conversations/${conversationId}/members`, { id: ME.id, name: ME.name });
+      return send("PATCH", `/conversations/${conversationId}/mode`, { mode: "human", assigneeId: ME.id });
+    },
+    onSuccess: () => {
+      toast.success("It is yours: you answer the guest now");
+      for (const key of ["case", "board-cases", "conversation", "messages"]) void qc.invalidateQueries({ queryKey: [key] });
+    },
+    onError: (e) => toast.error(`You did not get the case: ${(e as Error).message}`),
+  });
+}

@@ -1,4 +1,4 @@
-import { Body, ConflictException, Controller, ForbiddenException, HttpCode, Optional, Param, Post } from "@nestjs/common";
+import { Body, ConflictException, Controller, ForbiddenException, HttpCode, Param, Post } from "@nestjs/common";
 import { RefundsService } from "../domain/refunds.service.js";
 import * as C from "@stayfix/contracts";
 import { CaseWorkflowService } from "../domain/case-workflow.service.js";
@@ -17,7 +17,7 @@ export class CasesController {
     private readonly workflow: CaseWorkflowService,
     private readonly relocation: RelocationService,
     private readonly bus: EventBus,
-    @Optional() private readonly refunds?: RefundsService,
+    private readonly refunds: RefundsService,
   ) {}
 
   /** Leave a timed hold as it is while the guest lives with it. */
@@ -45,7 +45,7 @@ export class CasesController {
   async closeWithoutAnswer(@Param("id") id: string, @Body() body: unknown, @CurrentActor() actor: C.Actor) {
     const { basedOn } = parse(C.BasedOn, body ?? {});
     // Not while the guest's refund is undecided: the same rule as closing.
-    const why = await this.refunds?.refundUndecided(id);
+    const why = await this.refunds.refundUndecided(id);
     if (why) throw new ConflictException(why);
     const closed = await checked(this.bus, id, basedOn, (uow) => this.workflow.closeWithoutAnswer(id, actor, new Date(), uow));
     if (!closed) throw new ConflictException("Not yet: the guest was asked less than two hours ago, or answered");
@@ -57,7 +57,6 @@ export class CasesController {
   @Access.owns("case")
   async settleRefund(@Param("id") id: string, @Body() body: unknown, @CurrentActor() actor: C.Actor) {
     if (actor.type !== "staff") throw new ForbiddenException("Only a person in the team decides on a refund");
-    if (!this.refunds) throw new ConflictException("Refunds are not available here");
     await this.refunds.settleRefundRequest(id, parse(C.SettleRefundRequest, body), actor);
     return this.cases.get(id);
   }
@@ -67,7 +66,6 @@ export class CasesController {
   @Access.owns("case")
   @HttpCode(201)
   proposeRefund(@Param("id") id: string, @Body() body: unknown, @CurrentActor() actor: C.Actor) {
-    if (!this.refunds) throw new ConflictException("Refunds are not available here");
     return this.refunds.propose(id, parse(C.ProposeRefund, body), actor);
   }
 

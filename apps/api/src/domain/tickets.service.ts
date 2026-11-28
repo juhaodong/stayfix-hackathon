@@ -412,6 +412,12 @@ export class TicketsService {
       t.dueAt = input.dueAt ?? (input.slaMinutes ? new Date(Date.now() + input.slaMinutes * 60_000) : null);
       emit(makeEvent("ticket.status_changed", actor, { ...keys(t), from, to: "todo", ...(input.cause ? { cause: input.cause } : {}) }));
       emit(makeEvent("ticket.comment", actor, { ...keys(t), text: `Reopened: ${input.reason}`, internal: true }));
+      // Still waiting for the owner's OK: it comes back on hold, never straight to work.
+      if (approvalOf(t)?.status === "pending") {
+        t.status = "blocked";
+        t.heldFrom = "todo";
+        emit(makeEvent("ticket.status_changed", { type: "system" }, { ...keys(t), from: "todo", to: "blocked" }));
+      }
     });
   }
 
@@ -449,6 +455,18 @@ export class TicketsService {
       t.dueAt = input.dueAt;
       if (input.dueAt.getTime() > Date.now()) t.slaBreachedAt = null;
       emit(makeEvent("ticket.due_set", actor, { ...keys(t), dueAt: input.dueAt.toISOString(), reason: input.reason }));
+    });
+  }
+
+  /** Moves a planned job to another local date and time (a departure cleaning after a changed check-out). */
+  async reschedule(id: string, to: C.LocalSlot, reason: string, actor: C.Actor, uow?: Uow): Promise<C.Ticket> {
+    return this.mutate(id, uow, (t, emit) => {
+      if (!OPEN_TICKET_STATUSES.includes(t.status) || !t.scheduledDate) return;
+      if (t.scheduledDate === to.date && t.scheduledTime === to.time) return;
+      const from = { date: t.scheduledDate, time: t.scheduledTime ?? "" };
+      t.scheduledDate = to.date;
+      t.scheduledTime = to.time;
+      emit(makeEvent("ticket.rescheduled", actor, { ...keys(t), from, to, reason }));
     });
   }
 

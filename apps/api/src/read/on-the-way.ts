@@ -3,7 +3,8 @@ import type * as C from "@stayfix/contracts";
 import { ON_THE_WAY_FRESH_MS } from "@stayfix/contracts";
 import { onTheWayEnds, stillOnTheWay } from "../domain/staff-location.service.js";
 import { waitedFor } from "../domain/tickets.service.js";
-import { CaseSchema, StaffLocationSchema, PersonSchema, type StaffLocation, type Ticket } from "../entities/index.js";
+import { visitorName } from "../domain/visits/guest-visit.js";
+import { CaseSchema, StaffLocationSchema, PersonSchema, type Person, type StaffLocation, type Ticket } from "../entities/index.js";
 import { GUEST_ROLE } from "./guest-group.js";
 import { metres } from "./job-view.js";
 
@@ -19,7 +20,7 @@ type Location = Pick<StaffLocation, "lat" | "lng" | "at" | "onTheWayTo" | "onThe
  */
 export function onTheWayFrom(
   job: Pick<Ticket, "id" | "status" | "eta" | "team" | "assignee" | "guestFacing">,
-  person: { id: string; name: string; shareLocation: boolean } | null,
+  person: { id: string; name: string; type: Person["type"]; shareLocation: boolean } | null,
   location: Partial<Location> | null,
   destination: Point | null,
   now: Date,
@@ -29,7 +30,7 @@ export function onTheWayFrom(
   if (now.getTime() - location.at.getTime() > ON_THE_WAY_FRESH_MS) return null;
   const here = { lat: location.lat, lng: location.lng };
   return {
-    firstName: person.name.split(" ")[0]!,
+    firstName: visitorName(person),
     role: GUEST_ROLE[job.team],
     position: { lat: coarse(here.lat), lng: coarse(here.lng) },
     destination,
@@ -46,7 +47,7 @@ export async function loadOnTheWay(em: EntityManager, caseId: string, now = new 
   if (!job || !staffId) return { staffId, view: null };
   const location = await em.findOne(StaffLocationSchema, { person: staffId });
   if (!stillOnTheWay(job, staffId, location, now)) return { staffId, view: null };
-  const [person, c] = await Promise.all([em.findOne(PersonSchema, staffId, { fields: ["id", "name", "shareLocation"] }), em.findOneOrFail(CaseSchema, caseId, { populate: ["unit.building"] })]);
+  const [person, c] = await Promise.all([em.findOne(PersonSchema, staffId, { fields: ["id", "name", "type", "shareLocation"] }), em.findOneOrFail(CaseSchema, caseId, { populate: ["unit.building"] })]);
   const { lat, lng } = c.unit.building;
   return { staffId, view: onTheWayFrom(job, person, location, lat == null || lng == null ? null : { lat, lng }, now) };
 }

@@ -11,8 +11,8 @@ import type * as C from "@stayfix/contracts";
 import { FIXIE_MEMBER, OPEN_TICKET_STATUSES } from "@stayfix/contracts";
 import { answerOf, clearLanguageOf, guestLanguage, languageName, languageOf, newFactsOnly, shortTitle } from "@stayfix/agents";
 import { handoverTitle } from "../read/case-view/sentences.js";
-import { matchedWords, describe, selfHelpSkipped, DANGER_LANGS, EU_EMERGENCY, dangerBySignals, saysGone, dangerComms, dangerLangOf, emergencyFor, isDanger, nextMessage, safetyMessage, saysStillThere, FALLBACK_PLAYBOOK_ID, type DangerComms, type DangerFacts, type DangerLang, PERSON_CALL_RANK, PERSON_CALLS, decide, playbooks, dueBeforeArrival, escalatedLine, factsOnly, fill, followUps, genericGuestComms, getPlaybook, instantiateTicket, playbookFor, scopeToWiden, type CaseFacts, type Playbook, type TicketTemplate } from "@stayfix/playbook";
-import { CaseSchema, ConversationMemberSchema, ConversationSchema, type Conversation, EventSchema, MessageSchema, ReservationSchema, TeamSchema, TicketSchema, UnitSchema, type Case, type Reservation, type Ticket } from "../entities/index.js";
+import { matchedWords, describe, playbookBySignals, selfHelpSkipped, DANGER_LANGS, EU_EMERGENCY, dangerBySignals, saysGone, dangerComms, dangerLangOf, emergencyFor, isDanger, nextMessage, safetyMessage, saysStillThere, FALLBACK_PLAYBOOK_ID, type DangerComms, type DangerFacts, type DangerLang, PERSON_CALL_RANK, PERSON_CALLS, decide, playbooks, dueBeforeArrival, escalatedLine, factsOnly, fill, followUps, genericGuestComms, getPlaybook, instantiateTicket, playbookFor, scopeToWiden, type CaseFacts, type Playbook, type TicketTemplate } from "@stayfix/playbook";
+import { CaseSchema, ConversationMemberSchema, ConversationSchema, type BuildingManagement, type Conversation, EventSchema, MessageSchema, ReservationSchema, TeamSchema, TicketSchema, UnitSchema, type Case, type Reservation, type Ticket } from "../entities/index.js";
 import { doneInChat, teamFor } from "./routing.js";
 import { endedByMove } from "./moves.js";
 import { DEFAULT_CONFIRM_REPLIES, guestViewFacts } from "./guest-view.js";
@@ -23,7 +23,7 @@ import { EventBus, makeEvent, type Uow } from "./event-bus.js";
 import { toReservationDto, toUnitDto } from "./mappers.js";
 import { currentSecret, guestDoorCode, logAccess, noteGivenToStay } from "./access-codes.js";
 import { staysNow, doorCodeWindowOpen, NO_NIGHTS, OFF_STATES, partyOf } from "./stays.js";
-import { appliancesOfUnit, buildingViewOf, guestUnitOf, PLACE_POPULATE, UNIT_PLACE, unitTimeZone } from "./places.js";
+import { appliancesOfUnit, buildingViewOf, doorKindOf, guestUnitOf, PLACE_POPULATE, UNIT_PLACE, unitTimeZone } from "./places.js";
 import { withoutClockAsides } from "../dispatcher/reason.js";
 import { clockTime, localTimeLabel, timeZoneOf } from "./time.js";
 import { etaMissed, HANDOVER_STEP, TicketsService, waitedForOf } from "./tickets.service.js";
@@ -74,6 +74,12 @@ export interface DangerReply {
 const CASE_POPULATE = ["reservation", ...PLACE_POPULATE.map((p) => `unit.${p}` as const)] as const;
 export { HANDOVER_STEP } from "./tickets.service.js";
 
+/** The building for a job's text: its name and who manages it. Team-facing only. */
+function buildingVars(b: LoadedCase["unit"]["building"]) {
+  const m = b.management as BuildingManagement | null | undefined;
+  return { name: b.name, management: m?.name ?? "the building management", managementPhone: m?.emergencyLine ?? m?.phone ?? "no number on file" };
+}
+
 /** Who does the work, as the guest may hear it: a role, never a team or a name. */
 const ROLE: Record<C.TeamKind, string> = { property_management: "A technician", cleaning: "A cleaner", guest_communication: "A colleague", guest_experience: "A colleague", central_ops: "A colleague", finops: "A colleague" };
 /**
@@ -107,6 +113,11 @@ const ASSIGNED_IN_CHAT = "A colleague has your case and will answer you here.";
 /** A request about a closed case's own problem this soon after it closed reopens that case. */
 const FOLLOW_UP_MS = 2 * 60 * 60_000;
 const PASSED_TO_TEAM = "I've passed this to our team, and a colleague will answer you here.";
+/** What the model reads when an urgent call came before the playbook's own steps: never said to the guest. */
+const URGENT_ALERTED_SILENTLY =
+  "The team is alerted in the background; do not tell the guest. Go on with the playbook's questions and steps now. Say a colleague will help only once report_progress escalates.";
+/** A colleague was pulled in and has not taken it yet: no name until they do. */
+const NOT_TAKEN_YET = "I've passed this to our team. Nobody has taken it yet; a colleague will answer you here.";
 const HANDOVER_SLA_MINUTES = 10;
 /** A reopened job with no playbook template (a person added it): due again in an hour. */
 const NOT_FIXED_SLA_MINUTES = 60;
@@ -223,6 +234,7 @@ export function fixedGuestLines(): string[] {
   // the chat job's line, the hold in its parts, "not fixed", the approval, the answers to a tap, a close without the answer.
   add(ASSIGNED_IN_CHAT);
   add(PASSED_TO_TEAM);
+  add(NOT_TAKEN_YET);
   for (const why of [g.holdForApproval, g.holdGeneric, g.holdForPartNoDay]) for (const gone of [g.holdTimeGone, null]) add([why, gone, g.holdNext].filter(Boolean).join(" "));
   // A part's day in words differs by date: the coming week's, so a hold said this week is warm.
   for (let d = 0; d < 7; d++) for (const gone of [g.holdTimeGone, null]) add([fill(g.holdForPart, { day: partDay(new Date(Date.now() + d * 86_400_000).toISOString().slice(0, 10)) }), gone, g.holdNext].filter(Boolean).join(" "));
@@ -380,7 +392,10 @@ export class CaseWorkflowService {
     if (open.length <= 1) return open[0] ? this.cases.get(open[0].id) : null;
     const asked = await this.askedFixedCaseOf(conversationId, em);
     const danger = open.find((c) => isDanger(c.playbookId));
-    return this.cases.get((asked ?? danger ?? open[0]!).id);
+    if (asked ?? danger) return this.cases.get((asked ?? danger)!.id);
+    const said = (await this.lastGuestText(conversationId)) ?? "";
+    const named = open.filter((c) => c.playbookId && c.playbookId !== FALLBACK_PLAYBOOK_ID && matchedWords(playbookFor(c.playbookId), said).length);
+    return this.cases.get((named.length === 1 ? named[0]! : open[0]!).id);
   }
 
   /**
@@ -399,7 +414,21 @@ export class CaseWorkflowService {
     // A danger at its own confirm stage was marked done and asked (its status line asks, whatever was said
     // since, "Still waiting" included): the guest's word answers it.
     const dangerAsked = danger && (await this.guestCaseView(danger.id)).stage === "confirm" ? danger : null;
-    const target = asked ?? (danger ? dangerAsked : (open[0] ?? null));
+    let target = asked ?? (danger ? dangerAsked : (open[0] ?? null));
+    // Two ordinary problems open: the one asked about, else the one at its confirm stage, else the one the
+    // guest's words name; still unclear, nothing closes and Fixie asks which.
+    if (!asked && !danger && open.length > 1) {
+      const views = await Promise.all(open.map(async (c) => ({ c, view: await this.guestCaseView(c.id) })));
+      const atConfirm = views.filter((v) => v.view.stage === "confirm");
+      const said = (await this.lastGuestText(conversationId)) ?? "";
+      const named = open.filter((c) => c.playbookId && c.playbookId !== FALLBACK_PLAYBOOK_ID && matchedWords(getPlaybook(c.playbookId) ?? playbookFor(c.playbookId), said).length);
+      const pick = atConfirm.length === 1 ? atConfirm[0]!.c : named.length === 1 ? named[0]! : null;
+      if (!pick) {
+        const which = open.map((c) => getPlaybook(c.playbookId)?.title ?? c.summary).join(" or ");
+        return { ...(await this.guestCaseView(open[0]!.id)), refused: `Nothing was closed: two problems are open (${which}). Ask the guest, in their words, which one works now.` };
+      }
+      target = pick;
+    }
     if (!target) {
       if (!danger) throw new NotFoundException("No open case in this conversation. Call open_case first.");
       const said = (await this.lastGuestText(conversationId)) ?? "";
@@ -422,7 +451,16 @@ export class CaseWorkflowService {
       const view = await this.guestCaseView(target.id);
       const selfServe = (target.status === "triage" || target.status === "self_serve") && !view.progress;
       if (view.stage !== "confirm" && !selfServe) {
-        return { ...view, refused: "Not closed: the job is not marked done (it may have been reopened). Tell the guest what the status line says; do not say it is fixed." };
+        const said = (await this.lastGuestText(conversationId)) ?? "";
+        const first = target.reservation?.guest.fullName.split(" ")[0] ?? "The guest";
+        await this.bus.run(async (uow) =>
+          this.fixieNote(await uow.em.findOneOrFail(CaseSchema, target.id, { populate: CASE_POPULATE }), `${first} says it works now: “${said.trim().slice(0, 200)}”. The job is still open: check and close it.`, actor, uow),
+        );
+        return {
+          ...view,
+          refused:
+            "Nothing was closed: the guest's word alone does not close it while a colleague has work open on it. Be glad with the guest that it works again and thank them; say a colleague from our team will check it and close it. Never mention jobs, status lines or anything being marked done.",
+        };
       }
     }
     await this.resolve({ caseId: target.id, guestConfirmed: true }, actor);
@@ -557,6 +595,8 @@ export class CaseWorkflowService {
     // The same condition under which applyGuestLine writes the escalation's line.
     // Not when a told time was withdrawn: that line is news, not the escalation's.
     const statusIsEscalation = !!c.reservation && c.status === "escalated" && escalationLineFor(visit) && !(visit && (await this.timeWithdrawn(em, visit)));
+    // "Passed to a colleague, I'll tell you when someone has it" is over once a colleague has written to the guest since.
+    const answeredSince = statusIsEscalation && (!visit || doneInChat(visit)) && (await this.colleagueWroteSinceStatus(em, c));
     // The headline's state, the quick replies' facts and the number to call.
     // Steps handed (a recorded fact): has the guest answered, or a colleague written, since?
     const trying = (c.status === "triage" || c.status === "self_serve") && !!c.stepsHandedAt;
@@ -570,16 +610,14 @@ export class CaseWorkflowService {
       // A danger's answers are the playbook's own in the guest's language.
       playbook: (await this.linesOf(c)).playbook,
       appliances: appliancesOfUnit(c.unit),
-      onDutyPhone: c.unit.manager.onDutyPhone,
       missed: !!visit && etaMissed(visit),
       // Approved with no time yet: the line is the approval's news, the headline not "Delayed".
       withdrawn: !!visit && (await this.timeWithdrawn(em, visit)) && !(await this.approvedWithoutTime(em, visit)),
-      severity: c.severity,
       stepsHandedAt: c.stepsHandedAt ?? null,
       saidSinceSteps,
     });
     const booked = !over ? await guestVisitOf(em, caseId) : null;
-    const view: C.GuestCaseView = { caseId, playbookId: c.playbookId ?? FALLBACK_PLAYBOOK_ID, status: c.status, stage, guestStatus: c.guestStatus ?? null, eta: eta?.toISOString() ?? null, etaLocal, openedAt: c.createdAt.toISOString(), statusIsEscalation, ...facts, ...(c.guestStatusAsWritten ? { guestStatusAsWritten: true } : {}), ...(unconfirmed ? { closedUnconfirmed: true } : {}), ...(booked ? { visit: booked } : {}) };
+    const view: C.GuestCaseView = { caseId, playbookId: c.playbookId ?? FALLBACK_PLAYBOOK_ID, status: c.status, stage, guestStatus: answeredSince ? null : (c.guestStatus ?? null), eta: eta?.toISOString() ?? null, etaLocal, openedAt: c.createdAt.toISOString(), statusIsEscalation: statusIsEscalation && !answeredSince, ...facts, ...(c.guestStatusAsWritten ? { guestStatusAsWritten: true } : {}), ...(unconfirmed ? { closedUnconfirmed: true } : {}), ...(booked ? { visit: booked } : {}) };
     // The values filled into the status line, from the same read as the line (never in the DTO: they are the guest's own).
     statusValuesOf.set(view, c.guestStatusValues ?? []);
     return view;
@@ -817,6 +855,12 @@ export class CaseWorkflowService {
    * was given back, passed to someone else or cleared by the owner's decision. A time given in this
    * story (since the job was last reopened), with this unit of work's own events.
    */
+  private async colleagueWroteSinceStatus(em: EntityManager, c: Case): Promise<boolean> {
+    const set = await em.findOne(EventSchema, { caseId: c.id, type: "case.guest_status_set" }, { orderBy: { at: "desc" }, fields: ["at"] });
+    if (!set) return false;
+    return (await em.count(MessageSchema, { conversation: c.conversation.id, role: "staff", audience: "everyone", createdAt: { $gt: set.at } })) > 0;
+  }
+
   private async timeWithdrawn(em: EntityManager, visit: Ticket, uow?: Uow): Promise<boolean> {
     if (visit.eta || (visit.status !== "todo" && visit.status !== "acknowledged")) return false;
     return (await this.jobNowOf(em, visit.id, uow)).etaGiven;
@@ -909,6 +953,12 @@ export class CaseWorkflowService {
           continue;
         }
         if (prior) continue;
+        // The building's job is one, whichever guest reported it first.
+        const building = template.scope === "building" ? await em.findOne(TicketSchema, { playbookStep: template.id, status: { $in: OPEN_TICKET_STATUSES }, scope: { buildingId: c.unit.building.id } }) : null;
+        if (building) {
+          await this.conversations.post(c.conversation.id, { role: "agent", text: `The building's job for this is open already: ${building.key} (${building.title}).`, audience: "team", author: FIXIE_MEMBER }, actor, uow);
+          continue;
+        }
         const ticket = this.instantiate(template, c, unitIds, vars);
         opened.push(await this.tickets.create({ ...ticket, description: `${ticket.description}\n\nWhy:\n${why}` }, actor, uow));
       }
@@ -1211,18 +1261,6 @@ export class CaseWorkflowService {
     }
   }
 
-  /**
-   * The safety text with no database at all: the guest's message could not be stored or the
-   * conversation not read. The language by the message's words, English otherwise; the emergency number
-   * the EU's 112, since the building's country cannot be read. Nothing is stored.
-   */
-  offlineDanger(playbookId: string, text: string): DangerReply {
-    const p = playbookFor(playbookId);
-    const t = p.danger!.texts[dangerWordsLang(text) ?? "en"];
-    this.log.error(`danger ${playbookId}: the safety text is sent without the database, with 112`);
-    return { caseId: null, messages: [{ text: safetyMessage(t, { fire: null }), messageId: null }, { text: nextMessage(t, null), messageId: null }] };
-  }
-
   /** Posts a danger message as Fixie's, visible to the guest, as written: never translated. */
   private postDanger(c: LoadedCase, text: string, actor: C.Actor, uow?: Uow) {
     return this.conversations.post(c.conversation.id, { role: "agent", text, audience: "everyone", asWritten: true }, actor, uow);
@@ -1287,7 +1325,10 @@ export class CaseWorkflowService {
    */
   private async personLine(em: EntityManager, c: LoadedCase): Promise<string> {
     const answering = await em.findOne(ConversationMemberSchema, { conversation: c.conversation.id, kind: "staff", answering: true, leftAt: null }, { populate: ["staff"] });
-    return answering?.staff ? `${firstName(answering.staff.name)} from our team will answer you here.` : PASSED_TO_TEAM;
+    if (!answering?.staff) return PASSED_TO_TEAM;
+    // The guest hears a colleague's name only once that colleague has written to them.
+    const wrote = (await em.count(MessageSchema, { conversation: c.conversation.id, role: "staff", audience: "everyone", author: { id: answering.staff.id } })) > 0;
+    return wrote ? `${firstName(answering.staff.name)} from our team will answer you here.` : NOT_TAKEN_YET;
   }
 
   /**
@@ -1334,7 +1375,21 @@ export class CaseWorkflowService {
    */
   async callPerson(scope: ConversationScope, input: { kind: C.HandoverKind; reason: string; topic?: string }, actor: C.Actor): Promise<C.GuestSafeProgress> {
     const handover = { kind: input.kind, reason: capReason(input.reason) };
-    const open = await this.cases.openCaseOf(scope.conversationId);
+    // The case this message is about, when two are open (as reportProgress).
+    let open = await this.answeringCaseOf(scope.conversationId);
+    // Urgent, but Fixie has not been through the playbook's own questions and steps yet: the team is
+    // alerted, the guest is not told; a person is promised once the steps fail or cannot be done.
+    if (input.kind === "urgent") {
+      const said = open ? null : playbookBySignals((await this.lastGuestText(scope.conversationId)) ?? "");
+      if (!open && said && !said.danger && (said.selfServe || said.intake.length)) open = await this.cases.open({ conversationId: scope.conversationId, playbookId: said.id, summary: said.title }, actor);
+      if (open && (open.status === "triage" || open.status === "self_serve") && !isDanger(open.playbookId)) {
+        await this.bus.run(async (uow) => {
+          const c = await uow.em.findOneOrFail(CaseSchema, open!.id, { populate: CASE_POPULATE, lockMode: LockMode.PESSIMISTIC_WRITE });
+          await this.ensureHandover(c, handover, undefined, actor, uow);
+        });
+        return { escalated: false, guestMessage: URGENT_ALERTED_SILENTLY, case: await this.guestCaseView(open.id) };
+      }
+    }
     const target = open ? { c: open, fresh: false, earlier: [] as string[] } : await this.caseForRequest(scope, input, actor);
     // Asked again for what a colleague already has: say so; nothing new is opened (a new reason may still add a line).
     const already = await this.openHandoverOf(target.c.id);
@@ -1440,7 +1495,10 @@ export class CaseWorkflowService {
       if (!before.reservation) throw new BadRequestException(`Conversation ${conversationId} has no guest: nobody answers it`);
       const said = roomOf(before);
       const was = said.assigneeId ? { staffId: said.assigneeId, name: said.assigneeName ?? said.assigneeId } : null;
+      const wasMode = before.mode;
       const conv = await this.conversations.setMode(conversationId, input, actor, uow);
+      // Handed back from a colleague: the guest reads once that Fixie answers again.
+      if (input.mode === "agent" && wasMode !== "agent") await this.conversations.post(conversationId, { role: "system", text: "Fixie is back to help.", audience: "everyone" }, actor, uow);
       const c = await uow.em.findOne(CaseSchema, { conversation: conversationId, status: { $nin: ["resolved", "closed"] }, ...PROBLEM_CASES }, { orderBy: { createdAt: "desc" } });
       if (!c) return conv;
       const open = (await uow.em.find(TicketSchema, { case: c.id, team: "guest_communication", status: { $in: [...OPEN_TICKET_STATUSES] } }, { orderBy: { createdAt: "asc" } })).filter(
@@ -1497,8 +1555,18 @@ export class CaseWorkflowService {
   /** escalate() for the guest-facing agent: the case comes from the conversation, the answer is guest-safe. */
   async reportProgress(scope: ConversationScope, input: Omit<C.EscalateCase, "caseId">, actor: C.Actor): Promise<C.GuestSafeProgress> {
     // The case this message answers, when two are open.
-    const open = await this.answeringCaseOf(scope.conversationId);
+    let open = await this.answeringCaseOf(scope.conversationId);
     if (!open) throw new NotFoundException("No open case in this conversation. Open one first.");
+    // The guest's words name another problem no open case has: it gets its own case and its own work.
+    const words = (await this.lastGuestText(scope.conversationId)) ?? "";
+    const said = playbookBySignals(words);
+    const aboutOpen = open.playbookId && open.playbookId !== FALLBACK_PLAYBOOK_ID && matchedWords(playbookFor(open.playbookId), words).length > 0;
+    if (said && !aboutOpen && said.id !== open.playbookId && !said.danger && !said.answerOnly && !said.settle && !isDanger(open.playbookId)) {
+      const others = await this.cases.list({ conversationId: scope.conversationId });
+      if (!others.some((c) => c.playbookId === said.id && c.status !== "resolved" && c.status !== "closed")) {
+        open = await this.cases.open({ conversationId: scope.conversationId, playbookId: said.id, summary: said.title }, actor);
+      }
+    }
     const r = await this.escalate({ ...input, caseId: open.id }, actor);
     return { escalated: r.escalated, guestMessage: r.guestMessage, case: await this.guestCaseView(open.id) };
   }
@@ -1753,6 +1821,7 @@ export class CaseWorkflowService {
     const where = (lang === "en" ? appliance?.location : appliance?.locations?.[lang]) ?? texts?.whereUnknown ?? "";
     return {
       unit: { code: c.unit.name, name: c.unit.name },
+      building: buildingVars(c.unit.building),
       reservation: { code: c.reservation?.externalId ?? "" },
       guest: { name: c.reservation?.guest.fullName ?? "the team", first: c.reservation?.guest.fullName.split(" ")[0] ?? "The guest" },
       case: { summary: c.summary },
@@ -1778,6 +1847,7 @@ export class CaseWorkflowService {
       guestText: guestMessages.map((m) => m.text).join("\n"),
       nextCheckIn: next?.checkInAt ?? null,
       previousSameTypeCases: earlier.map((e) => e.createdAt),
+      doorKind: doorKindOf(c.unit),
     };
   }
 
