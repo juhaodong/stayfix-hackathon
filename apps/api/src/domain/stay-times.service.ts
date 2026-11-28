@@ -4,7 +4,7 @@ import { Injectable, NotFoundException } from "@nestjs/common";
 import type * as C from "@stayfix/contracts";
 import { FIXIE_MEMBER, OPEN_TICKET_STATUSES } from "@stayfix/contracts";
 import { fill, settlingPlaybook, type Playbook } from "@stayfix/playbook";
-import { ConversationSchema, ReservationSchema, type Reservation } from "../entities/index.js";
+import { ConversationSchema, MessageSchema, ReservationSchema, type Reservation } from "../entities/index.js";
 import { moveGuestCodes } from "./access-codes.js";
 import { CasesService } from "./cases.service.js";
 import { ConversationsService } from "./conversations.service.js";
@@ -30,6 +30,9 @@ const TOPIC: Record<C.StayTimeChange, string> = { early_check_out: "Early check-
  */
 @Injectable()
 export class StayTimesService {
+  /** The early check-out each conversation was last asked to confirm; a yes counts only for it, and only from a later guest message. */
+  private readonly asked = new Map<string, C.LocalSlot & { at: Date }>();
+
   constructor(
     private readonly em: EntityManager,
     private readonly bus: EventBus,
@@ -73,9 +76,11 @@ export class StayTimesService {
         if (leaveAt.getTime() >= r.checkOutAt.getTime()) return no(`that is not earlier than the booked check-out (${r.departureDate} ${r.checkOutTime}).`);
         if (leaveAt.getTime() < at.getTime() - NOW_SLACK_MS || date < r.arrivalDate) return no("that time has already passed.");
         // The stay ends with no way back for Fixie: another day, or within the hour, only on the guest's yes to this exact time.
-        if ((date !== r.departureDate || leaveAt.getTime() - at.getTime() < CONFIRM_WITHIN_MS) && !input.confirmed) {
+        if ((date !== r.departureDate || leaveAt.getTime() - at.getTime() < CONFIRM_WITHIN_MS) && !(input.confirmed && (await this.guestAnswered(em, conversationId, { date, time: input.time })))) {
+          this.asked.set(conversationId, { date, time: input.time, at });
           return { changed: false, reason: "The guest has not confirmed this date and time yet.", confirm: true, guestMessage: fill(lines.confirm ?? lines.confirmed, { date: dayLabel(date), time: input.time }) };
         }
+        this.asked.delete(conversationId);
         cleaning = await this.moveCleaning(em, r, { date, time: input.time }, "Moved with the guest's earlier check-out", actor, uow);
         r.departureDate = date;
         r.checkOutTime = input.time;
@@ -156,6 +161,12 @@ export class StayTimesService {
     const confirmed = fill(lines.confirmed, { date: dayLabel(slot.date), time: slot.time, what: which === "checkIn" ? "check-in" : "check-out" });
     const leaving = lines.leaving?.[doorKindOf(r.unit)];
     return leaving && which === "checkOut" ? `${confirmed} ${fill(leaving, { time: slot.time, codeUntil })}` : confirmed;
+  }
+
+  private async guestAnswered(em: EntityManager, conversationId: string, slot: C.LocalSlot): Promise<boolean> {
+    const asked = this.asked.get(conversationId);
+    if (!asked || asked.date !== slot.date || asked.time !== slot.time) return false;
+    return (await em.count(MessageSchema, { conversation: conversationId, role: "guest", createdAt: { $gt: asked.at } })) > 0;
   }
 
   private async reservationOf(em: EntityManager, conversationId: string, lock = false): Promise<Reservation> {
