@@ -1,5 +1,5 @@
 import { EntityManager } from "@mikro-orm/postgresql";
-import { Injectable, Logger, NotFoundException } from "@nestjs/common";
+import { ConflictException, Injectable, Logger, NotFoundException } from "@nestjs/common";
 import type * as C from "@stayfix/contracts";
 import { toDecisionDto } from "../domain/decisions.js";
 import { OwnersService } from "../domain/owners.service.js";
@@ -58,7 +58,8 @@ export class DecisionsService {
     if (d.kind === "owner_cost") {
       // Only the owner it waits for decides it; to anyone else it is not there.
       if (actor.type !== "owner" || actor.ownerId !== d.deciderId || !d.ticketId) throw new NotFoundException(`No decision ${id}`);
-      const ticket = await this.owners.decide(d.ticketId, actor.ownerId, { approved: input.outcome === "approve", ...(input.note ? { note: input.note } : {}) }, actor);
+      if (d.status !== "open") throw new ConflictException(`Decision ${id} is ${d.status}`);
+      const ticket = await this.owners.decide(d.ticketId, actor.ownerId, { approved: input.outcome === "approve", ...(input.note ? { note: input.note } : {}) }, actor, d.id);
       const outcome = await this.portal.outcomeAfterDecision(actor.ownerId, ticket.id).catch(() => null);
       const [decided] = await this.rows([await this.em.fork().findOneOrFail(DecisionSchema, id)], { forOwner: true });
       return { decision: decided!, outcome };
