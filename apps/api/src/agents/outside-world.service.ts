@@ -6,7 +6,7 @@ import { FIXIE_MEMBER } from "@stayfix/contracts";
 import { currentSecret, guestDoorCode } from "../domain/access-codes.js";
 import { ConversationsService } from "../domain/conversations.service.js";
 import { resolvedOf, UNIT_PLACE } from "../domain/places.js";
-import { ReservationSchema } from "../entities/index.js";
+import { PersonSchema, ReservationSchema } from "../entities/index.js";
 import { env } from "../env.js";
 
 const PURPOSE_WORDS: Record<OutsideWorldPurpose, string> = {
@@ -42,13 +42,16 @@ export class OutsideWorldService {
     if (!city) return null;
     const [door, wifi] = await Promise.all([guestDoorCode(em, { id: r.id, unitId: r.unit.id }, now), currentSecret(em, r.unit.id, "wifi", now)]);
     const owner = (r.unit.owner as { name?: string } | null | undefined)?.name;
+    const people = await em.find(PersonSchema, { type: { $in: ["Employee", "Technician", "Cleaner", "Owner"] } }, { fields: ["name"] });
     const guestNames = r.guest.fullName ? [r.guest.fullName, ...r.guest.fullName.split(/\s+/)] : [];
-    const privateTerms = [...guestNames, owner, r.externalId, r.id, r.guest.email, r.guest.phone, door, wifi].filter((t): t is string => !!t && t.trim().length >= 3);
+    const privateTerms = [...guestNames, owner, ...people.map((p) => p.name), r.externalId, r.id, r.guest.email, r.guest.phone].filter((t): t is string => !!t && t.trim().length >= 3);
+    const secrets = [door, wifi].filter((t): t is string => !!t);
     return {
       ...(address?.zipCode ? { postcode: address.zipCode } : {}),
       city,
       ...((address?.country ?? unit.country) ? { country: (address?.country ?? unit.country)! } : {}),
       privateTerms,
+      secrets,
     };
   }
 

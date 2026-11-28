@@ -15,8 +15,10 @@ export interface OutsideWorldPlace {
   district?: string;
   city: string;
   country?: string;
-  /** Words that must never leave in a query: the guest's names, the reservation's codes. */
+  /** Words that must never leave in a query: people's names, the reservation's codes, contacts. */
   privateTerms?: readonly string[];
+  /** Codes and passwords: matched whatever their case and separators. */
+  secrets?: readonly string[];
 }
 
 export interface OutsideWorldSource {
@@ -115,12 +117,19 @@ const PERSONAL_PATTERNS: RegExp[] = [
   /\+?\d[\d\s/().-]{7,}\d/,
   /\b[A-Z]{2}\d{2}[A-Z0-9]{10,30}\b/,
   /\b(rsv|res|R)-[A-Za-z0-9]{4,}\b/,
+  /\b[\p{L}-]*(stra(ß|ss)e|str\.|gasse|weg|allee|platz|damm|ufer|ring|street|st\.|road|rd\.|avenue|ave\.|lane)\s*\d+/iu,
+  /\b\d+[a-z]?\s*,?\s*\d{4,5}\s+\p{L}/iu,
+  /\b\d{4,}\b/,
 ];
 
-export function containsPersonalData(query: string, privateTerms: readonly string[] = []): boolean {
+const bare = (text: string) => text.normalize("NFKC").toLocaleLowerCase().replace(/[^\p{L}\p{N}]+/gu, "");
+
+export function containsPersonalData(query: string, privateTerms: readonly string[] = [], secrets: readonly string[] = []): boolean {
   if (PERSONAL_PATTERNS.some((p) => p.test(query))) return true;
   const lower = query.toLocaleLowerCase();
-  return privateTerms.some((term) => term.trim().length >= 3 && lower.includes(term.trim().toLocaleLowerCase()));
+  if (privateTerms.some((term) => term.trim().length >= 3 && lower.includes(term.trim().toLocaleLowerCase()))) return true;
+  const flat = bare(query);
+  return secrets.some((secret) => bare(secret).length > 0 && flat.includes(bare(secret)));
 }
 
 export function buildSearch(purpose: OutsideWorldPurpose, query: string, place: OutsideWorldPlace): TavilySearchRequest {
@@ -150,9 +159,9 @@ export function lookUpOutsideWorld(deps: LookUpOutsideWorldDeps) {
 
     if (!takeSearch(context, maxPerRun)) return { ok: false, code: "limit", reason: `${maxPerRun} searches in this turn already. Answer now from what they found; if it is not enough, say you will ask the team.` };
 
-    if (containsPersonalData(input.query, place.privateTerms)) {
+    if (containsPersonalData(input.query, place.privateTerms, place.secrets)) {
       await record({ query: "[withheld: personal data]", ok: false, sources: [], answer: null, flagged: false, error: "private_data" });
-      return { ok: false, code: "private_data", reason: "The query holds personal data (a name, contact or booking code). Search only for places, services and outages." };
+      return { ok: false, code: "private_data", reason: "The query holds an address, a long number or personal data (a name, contact, code). Write only the kind of place, service or outage, in plain words; the area is added for you." };
     }
 
     const request = buildSearch(input.purpose, input.query, place);
