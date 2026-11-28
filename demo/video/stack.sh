@@ -2,6 +2,7 @@
 # A local stack of its own for recording: own database and ports, keys from the repo's .env.
 #   demo/video/stack.sh up      build packages, migrate, seed, start api + four front ends
 #   demo/video/stack.sh down    stop them
+#   demo/video/stack.sh snapshot <name> | restore <name>   save or bring back the database (the api restarts)
 set -euo pipefail
 cd "$(dirname "$0")/../.."
 ROOT=$PWD
@@ -42,17 +43,53 @@ wait_for() {
   echo "not up: $1" >&2; return 1
 }
 
+# The Postgres container that publishes DATABASE_URL's port (other checkouts run containers of their own).
+db_container() {
+  local port c
+  port=$(echo "$DATABASE_URL" | sed -E 's#^.*:([0-9]+)/[^/]*$#\1#')
+  c=$(docker ps -q --filter "publish=$port" | head -1)
+  [ -n "$c" ] || { echo "no running database container publishes port $port (pnpm db:up)" >&2; exit 1; }
+  echo "$c"
+}
+
+start_api() {
+  (cd apps/api && nohup pnpm exec nest start >> "$WORK/logs/api.log" 2>&1 & echo $! >> "$WORK/pids")
+}
+
+stop_api() {
+  for pid in $(lsof -tiTCP:"$V_API" -sTCP:LISTEN || true); do
+    case "$(lsof -a -p "$pid" -d cwd -Fn | sed -n 's/^n//p')" in "$ROOT"/*) kill "$pid" 2>/dev/null || true ;; esac
+  done
+  for _ in $(seq 1 30); do lsof -tiTCP:"$V_API" -sTCP:LISTEN >/dev/null || return 0; sleep 0.5; done
+}
+
+snapshot() {
+  [[ "$1" =~ ^[a-z0-9-]+$ ]] || { echo "snapshot name: lower-case letters, digits, dashes" >&2; exit 1; }
+  mkdir -p "$WORK/states"
+  docker exec "$(db_container)" pg_dump -U stayfix -Fc "$VIDEO_DB" > "$WORK/states/$1.dump"
+  echo "saved $WORK/states/$1.dump"
+}
+
+restore() {
+  [[ "$1" =~ ^[a-z0-9-]+$ ]] && [ -f "$WORK/states/$1.dump" ] || { echo "no snapshot $1" >&2; exit 1; }
+  local c
+  c=$(db_container)
+  stop_api
+  docker exec "$c" sh -c "dropdb -U stayfix --if-exists --force $VIDEO_DB && createdb -U stayfix $VIDEO_DB"
+  docker exec -i "$c" pg_restore -U stayfix -d "$VIDEO_DB" --no-owner < "$WORK/states/$1.dump"
+  start_api
+  wait_for "http://localhost:$V_API/health"
+  echo "restored $1"
+}
+
 up() {
   load_env
   down
-  local container
-  container=$(docker compose ps -q db 2>/dev/null || true)
-  [ -n "$container" ] || { pnpm db:up; container=$(docker compose ps -q db); }
-  docker exec "$container" sh -c "psql -U stayfix -tc \"select 1 from pg_database where datname='$VIDEO_DB'\" | grep -q 1 || createdb -U stayfix $VIDEO_DB"
+  docker exec "$(db_container)" sh -c "psql -U stayfix -tc \"select 1 from pg_database where datname='$VIDEO_DB'\" | grep -q 1 || createdb -U stayfix $VIDEO_DB"
   pnpm turbo run build --filter="./packages/*" > "$WORK/logs/build.log" 2>&1
   pnpm db:migrate > "$WORK/logs/migrate.log" 2>&1
   pnpm db:seed > "$WORK/logs/seed.log" 2>&1
-  (cd apps/api && nohup pnpm exec nest start > "$WORK/logs/api.log" 2>&1 & echo $! >> "$WORK/pids")
+  start_api
   for app in guest:$V_GUEST ops:$V_OPS owner:$V_OWNER field:$V_FIELD; do
     name=${app%%:*} port=${app##*:}
     (cd "apps/$name" && nohup pnpm exec vite --port "$port" --strictPort > "$WORK/logs/$name.log" 2>&1 & echo $! >> "$WORK/pids")
@@ -65,5 +102,7 @@ up() {
 case "${1:-up}" in
   up) up ;;
   down) load_env; down ;;
-  *) echo "usage: $0 up|down" >&2; exit 1 ;;
+  snapshot) load_env; snapshot "${2:-}" ;;
+  restore) load_env; restore "${2:-}" ;;
+  *) echo "usage: $0 up|down|snapshot <name>|restore <name>" >&2; exit 1 ;;
 esac

@@ -83,7 +83,7 @@ const steps = {
     const length = Number(execFileSync("ffprobe", ["-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", grid]).toString());
     const runSeconds = 9;
     const speed = Math.max(1, Math.round(length / runSeconds));
-    execFileSync("ffmpeg", ["-loglevel", "error", "-y", "-i", grid, "-vf", `setpts=PTS/${speed},fps=30,scale=-2:1080,pad=1920:1080:(ow-iw)/2:0:color=0x181818`, "-an", "-c:v", "libx264", "-crf", "16", "-pix_fmt", "yuv420p", path.join(PUBLIC, "tests.mp4")]);
+    execFileSync("ffmpeg", ["-loglevel", "error", "-y", "-i", grid, "-vf", `setpts=PTS/${speed},fps=30,scale=1920:1080:force_original_aspect_ratio=decrease,pad=1920:1080:(ow-iw)/2:(oh-ih)/2:color=0x181818`, "-an", "-c:v", "libx264", "-crf", "16", "-pix_fmt", "yuv420p", path.join(PUBLIC, "tests.mp4")]);
     const props = { file: "tests.mp4", situations: list.length, speed, tally, tallyFrom: runSeconds, seconds: runSeconds + 4 };
     video("ParallelTests", "parallel-tests", props);
     still("ParallelTests", "parallel-tests-tally", props, (runSeconds + 3) * 30);

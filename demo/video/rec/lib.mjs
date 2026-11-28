@@ -77,7 +77,7 @@ export async function startTake(name, { headless = true, micFile } = {}) {
     args: micFile ? ["--use-fake-ui-for-media-stream", "--use-fake-device-for-media-stream", `--use-file-for-fake-audio-capture=${micFile}`, "--autoplay-policy=no-user-gesture-required"] : [],
   });
   const screens = new Map();
-  const t0 = Date.now();
+  let t0 = Date.now();
   const marks = [];
   let finished = false;
   const log = (s) => fs.appendFileSync(path.join(dir, "events.log"), `[${((Date.now() - t0) / 1000).toFixed(2)}] ${s}\n`);
@@ -98,12 +98,13 @@ export async function startTake(name, { headless = true, micFile } = {}) {
     }, css);
     if (storage) await context.addInitScript((entries) => { for (const [k, v] of Object.entries(entries)) localStorage.setItem(k, v); }, storage);
     const page = await context.newPage();
-    const started = Date.now();
+    let started = Date.now();
     page.on("pageerror", (e) => log(`${id} pageerror: ${String(e).slice(0, 300)}`));
     page.on("console", (m) => { if (m.type() === "error") log(`${id} console.error: ${m.text().slice(0, 300)}`); });
     const s = {
       id, page, context, viewport, mouse: { x: viewport.width / 2, y: viewport.height * 0.6 },
       t: () => +((Date.now() - started) / 1000).toFixed(2),
+      restart: () => { started = Date.now(); },
       frames: null,
     };
     if (screencast) {
@@ -221,14 +222,22 @@ export async function startTake(name, { headless = true, micFile } = {}) {
     saveMarks();
   }
 
-  return { dir, browser, screen, mark, moveTo, box, click, type, shot, finish, run, log, screens };
+  /** Starts the clips here: what came before (getting the screens in place) is cut. */
+  function begin() {
+    t0 = Date.now();
+    for (const s of screens.values()) { s.restart(); mark(s, "#start"); }
+  }
+
+  return { dir, browser, screen, begin, mark, moveTo, box, click, type, shot, finish, run, log, screens };
 }
 
 /**
  * Screencast frames → a constant 30 fps MP4 on the take's clock (from the take's start to its end), so
  * screens recorded together stay in sync frame for frame. Before a screen's first frame it is white.
  */
-function encodeFrames(frames, start, end, out) {
+function encodeFrames(all, start, end, out) {
+  const before = all.filter((f) => f.at <= start);
+  const frames = [...(before.length ? [{ ...before.at(-1), at: start }] : []), ...all.filter((f) => f.at > start)];
   const list = [];
   const first = frames[0];
   const lead = Math.max(0, (first.at - start) / 1000);
