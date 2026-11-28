@@ -35,7 +35,11 @@ jobs:
               - 'data/**'
               - 'deploy/**'
               - 'pnpm-lock.yaml'
+              - 'pnpm-workspace.yaml'
               - 'package.json'
+              - 'turbo.json'
+              - 'tsconfig*.json'
+              - '.dockerignore'
               - '.nvmrc'
               - '.github/workflows/ci.yml'
 
@@ -67,10 +71,12 @@ jobs:
         env:
           BASE: ${{ github.base_ref }}
         run: |
-          if git merge-base "origin/$BASE" HEAD > /dev/null 2>&1; then
-            echo "filter=--filter=...[origin/$BASE]" >> "$GITHUB_OUTPUT"
-          else
+          if ! git merge-base "origin/$BASE" HEAD > /dev/null 2>&1; then
             echo "No merge base with origin/$BASE: checking every package."
+          elif git diff --name-only "origin/$BASE...HEAD" | grep -qE '^(package\.json|pnpm-lock\.yaml|pnpm-workspace\.yaml|turbo\.json|tsconfig[^/]*\.json|\.nvmrc)$'; then
+            echo "The root build files changed: checking every package."
+          else
+            echo "filter=--filter=...[origin/$BASE]" >> "$GITHUB_OUTPUT"
           fi
       - run: pnpm typecheck --cache-dir=.turbo $SCOPE
         env:
