@@ -172,6 +172,8 @@ export function useGuestConversation(conversationId: string) {
       } else if (e.type === "on_the_way") {
         caseSeq.current += 1;
         setCaseView((v) => (v && v.caseId === e.caseId ? { ...v, onTheWay: e.onTheWay } : v));
+        // A snapshot in flight is now stale and is dropped: read the case again.
+        snapshot.later();
       } else if (e.type === "language") {
         setLanguage(e.language);
       } else if (e.type === "reset" || e.type === "stay") {

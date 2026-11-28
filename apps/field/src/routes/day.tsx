@@ -14,6 +14,7 @@ export const Route = createFileRoute("/day")({ component: Day });
 
 /** Today in `timeZone` (the person's shifts), else on the phone's clock: "2026-11-28". */
 const todayIn = (timeZone: string | undefined) => (timeZone ? new Intl.DateTimeFormat("en-CA", { timeZone }).format(new Date()) : isoDate(new Date()));
+const PHONE_ZONE = Intl.DateTimeFormat().resolvedOptions().timeZone;
 /** Calendar arithmetic on "YYYY-MM-DD", free of any time zone. */
 const addDays = (date: string, days: number) => new Date(Date.parse(`${date}T00:00:00Z`) + days * 86_400_000).toISOString().slice(0, 10);
 
@@ -21,11 +22,13 @@ function Day() {
   const [offset, setOffset] = useState(0);
   const [zone, setZone] = useState<string>();
   const date = addDays(todayIn(zone), offset);
-  const { data, error } = useQuery(dayQuery(date));
+  const { data: read, error } = useQuery(dayQuery(date));
+  // Until the person's time zone is known, a day read on the phone's calendar is shown only if the two agree.
+  const data = read && read.date === date && (zone !== undefined || read.timeZone === PHONE_ZONE) ? read : undefined;
   const { data: jobs } = useQuery(jobsQuery());
   useEffect(() => {
-    if (data?.timeZone && data.timeZone !== zone) setZone(data.timeZone);
-  }, [data?.timeZone, zone]);
+    if (read?.timeZone && read.timeZone !== zone) setZone(read.timeZone);
+  }, [read?.timeZone, zone]);
   const title = new Intl.DateTimeFormat("en-GB", { weekday: "long", day: "numeric", month: "long", timeZone: "UTC" }).format(new Date(`${date}T00:00:00Z`));
   const move = (days: number) => setOffset((o) => o + days);
   const range = (b: DayBlock) => {
