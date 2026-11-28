@@ -23,7 +23,7 @@ import { getPlaybook } from "@stayfix/playbook";
 import { ApartmentFileSchema } from "../src/entities/index.js";
 import { ApartmentFilesService } from "../src/domain/apartment-files.service.js";
 import { DomainModule } from "../src/domain/domain.module.js";
-import { CaseSchema, EventSchema, FileChunkSchema, MessageSchema, ReservationSchema } from "../src/entities/index.js";
+import { CaseSchema, EventSchema, FileChunkSchema, ManagerSchema, MessageSchema, ReservationSchema } from "../src/entities/index.js";
 import { AccessModule, AccessService } from "../src/http/access.js";
 import { FilesController } from "../src/http/files.controller.js";
 import config from "../src/mikro-orm.config.js";
@@ -33,13 +33,18 @@ import { seedBase } from "../src/seed/base.js";
 import { fakePdf } from "../src/seed/fake-pdf.js";
 import { GuestDelivery } from "../src/translate/guest-delivery.js";
 import { toMessageDto } from "../src/domain/mappers.js";
-import { createTestOrm, services } from "./db.js";
+import { createTeam, createTestOrm, services } from "./db.js";
 import { scriptedModel } from "./mock-model.js";
 
-const KATRIN = { "x-staff-id": "katrin", "x-staff-name": "Katrin Huber" };
-const LENA = { "x-staff-id": "lena", "x-staff-name": "Lena Meyer" };
-const KRZ = "u_ber_krz_101";
-const VAILLANT = "file_krz_vaillant";
+const PETRA = { "x-staff-id": "petra", "x-staff-name": "Petra Brandl" };
+const LENA_ID = "80204b2637f39f058f9823c3";
+const LENA = { "x-staff-id": LENA_ID, "x-staff-name": "Lena Hartmann" };
+const LOFT = "unt-a80ad179fd0b";
+const LOFT_CODE = "LST-7304";
+const VAILLANT = "afl-a80ad1790001";
+const VAILLANT_TITLE = "Vaillant ecoTEC · user manual";
+const CONTRACT = "afl-a80ad1790006";
+const BOSCH = "afl-01c572fe0001";
 
 let orm: MikroORM;
 let app: INestApplication;
@@ -60,6 +65,11 @@ const call = async (method: string, path: string, who: Record<string, string>, b
 beforeAll(async () => {
   orm = await createTestOrm();
   await seedBase(orm);
+  const em = orm.em.fork();
+  em.create(ManagerSchema, { id: "m_partner", name: "Partner Homes", kind: "third_party" });
+  await em.flush();
+  await createTeam(em, { manager: "m_partner", id: "t_partner_wien", kind: "property_management", name: "Partner Homes Wien", city: "Wien", people: [{ id: "petra", name: "Petra Brandl" }], leadId: "petra" });
+  await em.flush();
   class TestApp {}
   Module({
     imports: [MikroOrmModule.forRoot({ ...config, clientUrl: orm.config.get("clientUrl") }), EventEmitterModule.forRoot({ wildcard: true, delimiter: "." }), DomainModule, AccessModule, ReadModule],
@@ -93,9 +103,9 @@ describe("door codes never reach a chunk", () => {
 
   it("the seeded check-in sheet keeps its words but none of the apartment's codes, old or current", async () => {
     const em = orm.em.fork();
-    const chunks = await em.find(FileChunkSchema, { file: { unit: KRZ } });
+    const chunks = await em.find(FileChunkSchema, { file: { unit: LOFT } });
     const all = chunks.map((c) => c.text).join("\n");
-    expect(all).toContain("Your door code and the keybox code are sent to you in the chat");
+    expect(all).toContain("Your personal code is sent to you in the chat two days before you arrive.");
     expect(all).toContain("[number removed]");
     expect(all).not.toContain("482915");
     for (const secret of await allSecrets(em)) expect(all.toLowerCase()).not.toContain(secret.toLowerCase());
@@ -110,20 +120,20 @@ describe("Fixie's search", () => {
 
   it("asking about the boiler pressure finds the manual's page 12 first; the contract never", async () => {
     const files = new ApartmentFilesService(orm.em, services(orm).bus);
-    const hits = await files.search(KRZ, "The boiler pressure is too low, what do I do?", { guestSafe: true });
-    expect(hits[0]).toMatchObject({ fileId: VAILLANT, fileTitle: "Vaillant ecoTEC plus · user manual", page: 12 });
+    const hits = await files.search(LOFT, "The boiler pressure is too low, what do I do?", { guestSafe: true });
+    expect(hits[0]).toMatchObject({ fileId: VAILLANT, fileTitle: VAILLANT_TITLE, page: 12 });
     expect(hits[0]!.text).toContain("between 1 and 2 bar");
-    expect(await files.search(KRZ, "management contract approval limit fees", { guestSafe: false })).toEqual([]);
-    expect(await files.search("u_ber_mit_101", "boiler pressure", { guestSafe: true })).toEqual([]);
+    expect(await files.search(LOFT, "management contract approval limit fees", { guestSafe: false })).toEqual([]);
+    expect(await files.search("unt-467bd4d4d64f", "boiler pressure", { guestSafe: true })).toEqual([]);
   });
 });
 
 describe("the Files tab over http", () => {
   it("lists the apartment's files in the design's order, the contract's switch disabled", async () => {
-    const r = await call("GET", "/apartments/BER-KRZ-101/files", LENA);
+    const r = await call("GET", `/apartments/${LOFT_CODE}/files`, LENA);
     expect(r.status).toBe(200);
     const rows = r.body.files as { id: string; kind: string; fixieMayUse: boolean | null; note: string | null; badge: string; subtitle: string }[];
-    expect(rows.map((f) => f.kind)).toEqual(["manual", "manual", "house_rules", "check_in", "floor_plan", "photos", "contract"]);
+    expect(rows.map((f) => f.kind)).toEqual(["manual", "house_rules", "check_in", "floor_plan", "photos", "contract"]);
     expect(rows[0]).toMatchObject({ id: VAILLANT, badge: "PDF", subtitle: "16 pages · boiler", fixieMayUse: true });
     expect(rows.find((f) => f.kind === "contract")).toMatchObject({ fixieMayUse: null, note: "Never: not for guests" });
     expect(rows.find((f) => f.kind === "check_in")).toMatchObject({ note: "No codes: they come from the stay", fixieMayUse: false });
@@ -131,19 +141,19 @@ describe("the Files tab over http", () => {
   });
 
   it("a partner's person gets 404 on every route of an Arbio apartment's files", async () => {
-    expect((await call("GET", "/apartments/BER-KRZ-101/files", KATRIN)).status).toBe(404);
-    expect((await call("POST", "/apartments/BER-KRZ-101/files", KATRIN, { name: "x.pdf", mediaType: "application/pdf", data: fakePdf("x", [["x"]]).toString("base64") })).status).toBe(404);
-    expect((await call("GET", `/files/${VAILLANT}/content`, KATRIN)).status).toBe(404);
-    expect((await call("PATCH", `/files/${VAILLANT}`, KATRIN, { fixieMayUse: false })).status).toBe(404);
-    expect((await call("DELETE", `/files/${VAILLANT}`, KATRIN)).status).toBe(404);
-    expect((await call("PUT", `/files/${VAILLANT}`, KATRIN, { name: "x.pdf", mediaType: "application/pdf", data: fakePdf("x", [["x"]]).toString("base64") })).status).toBe(404);
+    expect((await call("GET", `/apartments/${LOFT_CODE}/files`, PETRA)).status).toBe(404);
+    expect((await call("POST", `/apartments/${LOFT_CODE}/files`, PETRA, { name: "x.pdf", mediaType: "application/pdf", data: fakePdf("x", [["x"]]).toString("base64") })).status).toBe(404);
+    expect((await call("GET", `/files/${VAILLANT}/content`, PETRA)).status).toBe(404);
+    expect((await call("PATCH", `/files/${VAILLANT}`, PETRA, { fixieMayUse: false })).status).toBe(404);
+    expect((await call("DELETE", `/files/${VAILLANT}`, PETRA)).status).toBe(404);
+    expect((await call("PUT", `/files/${VAILLANT}`, PETRA, { name: "x.pdf", mediaType: "application/pdf", data: fakePdf("x", [["x"]]).toString("base64") })).status).toBe(404);
   });
 
   it("an apartment file's attachment belongs to its apartment's manager (the shared attachment scope)", async () => {
     const access = new AccessService(orm.em);
-    const unitManager = (await access.managersOf("unit", [KRZ])).get(KRZ);
-    expect(unitManager).toBe("m_arbio");
-    expect((await access.managersOf("attachment", [`att_${VAILLANT}`])).get(`att_${VAILLANT}`)).toBe(unitManager);
+    const unitManager = (await access.managersOf("unit", [LOFT])).get(LOFT);
+    expect(unitManager).toBe("7f3c2a10-5b8e-4c61-9d2f-0a1b2c3d4e5f");
+    expect((await access.managersOf("attachment", [`att-${VAILLANT.slice(4)}`])).get(`att-${VAILLANT.slice(4)}`)).toBe(unitManager);
     expect((await access.managersOf("file", [VAILLANT])).get(VAILLANT)).toBe(unitManager);
   });
 
@@ -157,18 +167,18 @@ describe("the Files tab over http", () => {
 
   it("adds, replaces, switches and removes a file; each change says so on the event log, never with a code", async () => {
     const pdf = fakePdf("Dishwasher", [["Siemens dishwasher", "Programme Eco 50 degrees."], ["Salt", "Refill the salt when the light is on."]]);
-    const added = await call("POST", "/apartments/BER-KRZ-101/files", LENA, { name: "siemens_dishwasher_manual.pdf", mediaType: "application/pdf", data: pdf.toString("base64"), applianceKind: "dishwasher" });
+    const added = await call("POST", `/apartments/${LOFT_CODE}/files`, LENA, { name: "siemens_dishwasher_manual.pdf", mediaType: "application/pdf", data: pdf.toString("base64"), applianceKind: "dishwasher" });
     expect(added.status).toBe(201);
     const id = added.body.id as string;
-    let list = (await call("GET", "/apartments/BER-KRZ-101/files", LENA)).body.files as { id: string; title: string; version: number; subtitle: string; fixieMayUse: boolean }[];
+    let list = (await call("GET", `/apartments/${LOFT_CODE}/files`, LENA)).body.files as { id: string; title: string; version: number; subtitle: string; fixieMayUse: boolean }[];
     expect(list.find((f) => f.id === id)).toMatchObject({ title: "Siemens dishwasher manual", version: 1, subtitle: "2 pages · dishwasher", fixieMayUse: true });
 
     const files = new ApartmentFilesService(orm.em, services(orm).bus);
-    expect((await files.search(KRZ, "dishwasher salt", { guestSafe: true }))[0]).toMatchObject({ fileId: id, page: 2 });
+    expect((await files.search(LOFT, "dishwasher salt", { guestSafe: true }))[0]).toMatchObject({ fileId: id, page: 2 });
 
     const v2 = await call("PUT", `/files/${id}`, LENA, { name: "siemens_v2.pdf", mediaType: "application/pdf", data: fakePdf("Dishwasher", [["Siemens dishwasher", "Rinse aid goes in the second lid."]]).toString("base64") });
     expect(v2.status).toBe(200);
-    list = (await call("GET", "/apartments/BER-KRZ-101/files", LENA)).body.files;
+    list = (await call("GET", `/apartments/${LOFT_CODE}/files`, LENA)).body.files;
     expect(list.some((f) => f.id === id)).toBe(false);
     expect(list.find((f) => f.id === v2.body.id)).toMatchObject({ title: "Siemens dishwasher manual", version: 2, subtitle: "1 page · dishwasher" });
     // The replaced version is still served (a citation may point at it), but not changed.
@@ -176,13 +186,13 @@ describe("the Files tab over http", () => {
     expect((await call("PATCH", `/files/${id}`, LENA, { fixieMayUse: false })).status).toBe(404);
 
     expect((await call("PATCH", `/files/${v2.body.id}`, LENA, { fixieMayUse: false })).status).toBe(204);
-    expect(await files.search(KRZ, "rinse aid lid", { guestSafe: true })).toEqual([]);
-    expect((await files.search(KRZ, "rinse aid lid", { guestSafe: false }))[0]?.fileId).toBe(v2.body.id);
+    expect(await files.search(LOFT, "rinse aid lid", { guestSafe: true })).toEqual([]);
+    expect((await files.search(LOFT, "rinse aid lid", { guestSafe: false }))[0]?.fileId).toBe(v2.body.id);
 
     expect((await call("DELETE", `/files/${v2.body.id}`, LENA)).status).toBe(204);
-    list = (await call("GET", "/apartments/BER-KRZ-101/files", LENA)).body.files;
+    list = (await call("GET", `/apartments/${LOFT_CODE}/files`, LENA)).body.files;
     expect(list.some((f) => f.id === v2.body.id)).toBe(false);
-    expect(await files.search(KRZ, "rinse aid lid", { guestSafe: false })).toEqual([]);
+    expect(await files.search(LOFT, "rinse aid lid", { guestSafe: false })).toEqual([]);
 
     const events = await orm.em.fork().find(EventSchema, { type: "unit.changed" });
     const fileEvents = events.filter((e) => (e.payload as { change?: string }).change === "file");
@@ -193,37 +203,37 @@ describe("the Files tab over http", () => {
 
   it("a new check-in file is not Fixie's until a person switches it on (it may hold codes nobody registered)", async () => {
     const sheet = "Arrival notes. Walk through the archway to the green door, ring twice for the caretaker.";
-    const added = await call("POST", "/apartments/BER-KRZ-101/files", LENA, { name: "check-in notes.txt", mediaType: "text/plain", data: Buffer.from(sheet).toString("base64") });
+    const added = await call("POST", `/apartments/${LOFT_CODE}/files`, LENA, { name: "check-in notes.txt", mediaType: "text/plain", data: Buffer.from(sheet).toString("base64") });
     expect(added.status).toBe(201);
     const id = added.body.id as string;
-    const row = ((await call("GET", "/apartments/BER-KRZ-101/files", LENA)).body.files as { id: string; kind: string; fixieMayUse: boolean }[]).find((f) => f.id === id);
+    const row = ((await call("GET", `/apartments/${LOFT_CODE}/files`, LENA)).body.files as { id: string; kind: string; fixieMayUse: boolean }[]).find((f) => f.id === id);
     expect(row).toMatchObject({ kind: "check_in", fixieMayUse: false });
     const files = new ApartmentFilesService(orm.em, services(orm).bus);
-    expect((await files.search(KRZ, "caretaker green door archway", { guestSafe: true })).map((h) => h.fileId)).not.toContain(id);
+    expect((await files.search(LOFT, "caretaker green door archway", { guestSafe: true })).map((h) => h.fileId)).not.toContain(id);
     expect((await call("PATCH", `/files/${id}`, LENA, { fixieMayUse: true })).status).toBe(204);
-    expect((await files.search(KRZ, "caretaker green door archway", { guestSafe: true })).map((h) => h.fileId)).toContain(id);
+    expect((await files.search(LOFT, "caretaker green door archway", { guestSafe: true })).map((h) => h.fileId)).toContain(id);
     expect((await call("DELETE", `/files/${id}`, LENA)).status).toBe(204);
   });
 
   it("a contract is never for Fixie: switching it on is refused (422)", async () => {
-    const r = await call("PATCH", "/files/file_krz_contract", LENA, { fixieMayUse: true });
+    const r = await call("PATCH", `/files/${CONTRACT}`, LENA, { fixieMayUse: true });
     expect(r.status).toBe(422);
     expect(r.body.error.code).toBe("refused");
     // A patch must say what to change.
-    expect((await call("PATCH", "/files/file_krz_contract", LENA, {})).status).toBe(400);
+    expect((await call("PATCH", `/files/${CONTRACT}`, LENA, {})).status).toBe(400);
   });
 
   it("refuses what is not a file it can show or read", async () => {
-    const r = await call("POST", "/apartments/BER-KRZ-101/files", LENA, { name: "run.exe", mediaType: "application/x-msdownload", data: Buffer.from("MZ").toString("base64") });
+    const r = await call("POST", `/apartments/${LOFT_CODE}/files`, LENA, { name: "run.exe", mediaType: "application/x-msdownload", data: Buffer.from("MZ").toString("base64") });
     expect(r.status).toBe(400);
-    const fake = await call("POST", "/apartments/BER-KRZ-101/files", LENA, { name: "x.pdf", mediaType: "application/pdf", data: Buffer.from("<html>").toString("base64") });
+    const fake = await call("POST", `/apartments/${LOFT_CODE}/files`, LENA, { name: "x.pdf", mediaType: "application/pdf", data: Buffer.from("<html>").toString("base64") });
     expect(fake.status).toBe(400);
   });
 });
 
 describe("a reply that used the manual", () => {
-  async function stayInKrz() {
-    const r = await orm.em.fork().findOneOrFail(ReservationSchema, { unit: KRZ, status: { $ne: "cancelled" } }, { orderBy: { checkIn: "desc" } });
+  async function stayInLoft() {
+    const r = await orm.em.fork().findOneOrFail(ReservationSchema, { unit: LOFT, lifecycleState: { $ne: "cancelled" } }, { orderBy: { checkInAt: "desc" } });
     return r.id;
   }
   async function drain(stream: ReadableStream<UIMessageChunk>) {
@@ -246,14 +256,14 @@ describe("a reply that used the manual", () => {
     ]);
     const agents = new AgentsService(s.cases, s.tickets, s.workflow, model, undefined, undefined, undefined, undefined, undefined, files);
     const chat = new ChatService(agents, s.conversations);
-    const conv = await s.conversations.findOrStart({ reservationId: await stayInKrz(), channel: "app_chat" });
+    const conv = await s.conversations.findOrStart({ reservationId: await stayInLoft(), channel: "app_chat" });
 
     const chunks = await drain(chat.turn(conv.id, "What should the boiler pressure be? It shows 0.6"));
     // The model read the passages' words, never which file or page: it cannot tell the guest.
     const toModel = JSON.stringify(prompts[1]);
     expect(toModel).toContain("between 1 and 2 bar");
     expect(toModel).not.toContain(VAILLANT);
-    expect(toModel).not.toContain("Vaillant ecoTEC plus · user manual");
+    expect(toModel).not.toContain(VAILLANT_TITLE);
     expect(toModel).not.toMatch(/"page"\s*:/);
     const said = JSON.stringify(chunks);
     expect(said).not.toContain(VAILLANT);
@@ -271,7 +281,7 @@ describe("a reply that used the manual", () => {
     const files = new ApartmentFilesService(orm.em, s.bus);
     const agents = new AgentsService(s.cases, s.tickets, s.workflow, undefined, undefined, undefined, undefined, undefined, undefined, files);
     const chat = new ChatService(agents, s.conversations);
-    const conv = await s.conversations.findOrStart({ reservationId: await stayInKrz(), channel: "app_chat" });
+    const conv = await s.conversations.findOrStart({ reservationId: await stayInLoft(), channel: "app_chat" });
     await drain(chat.turn(conv.id, "The heating is cold and the boiler pressure shows 0.5 bar"));
 
     const reply = await orm.em.fork().findOneOrFail(MessageSchema, { conversation: conv.id, role: "agent" }, { orderBy: { createdAt: "desc" } });
@@ -281,8 +291,8 @@ describe("a reply that used the manual", () => {
 
     const c = await orm.em.fork().findOneOrFail(CaseSchema, { conversation: conv.id });
     const cb = new CaseViewService(orm.em, noDocuments);
-    const messages = await cb.messages(c.id, { staffId: "lena", name: "Lena Meyer" });
-    expect(messages.find((m) => m.id === reply.id)?.sources).toEqual([{ fileId: VAILLANT, title: "Vaillant ecoTEC plus · user manual", page: 12 }]);
+    const messages = await cb.messages(c.id, { staffId: LENA_ID, name: "Lena Hartmann" });
+    expect(messages.find((m) => m.id === reply.id)?.sources).toEqual([{ fileId: VAILLANT, title: VAILLANT_TITLE, page: 12 }]);
 
     // The case's Documents tab lists the apartment's manuals, the case's appliance first; never the contract or photos.
     const manuals = (await call("GET", `/cases/${c.id}/manuals`, LENA)).body as unknown as { fileId: string; kind: string; forThisCase: boolean; pages: number | null }[];
@@ -290,12 +300,12 @@ describe("a reply that used the manual", () => {
     expect(manuals.slice(1).every((m) => !m.forThisCase)).toBe(true);
     expect(manuals.map((m) => m.kind)).not.toContain("contract");
     expect(manuals.map((m) => m.kind)).not.toContain("photos");
-    expect((await call("GET", `/cases/${c.id}/manuals`, KATRIN)).status).toBe(404);
+    expect((await call("GET", `/cases/${c.id}/manuals`, PETRA)).status).toBe(404);
 
     // The Files tab counts the citation and shows it under "How Fixie uses a file".
-    const tab = (await call("GET", "/apartments/BER-KRZ-101/files", LENA)).body;
+    const tab = (await call("GET", `/apartments/${LOFT_CODE}/files`, LENA)).body;
     expect(tab.files[0]).toMatchObject({ id: VAILLANT, note: expect.stringMatching(/^Cited \d+ times? this month$/) });
-    expect(tab.lastCitation).toMatchObject({ fileId: VAILLANT, page: 12, fileTitle: "Vaillant ecoTEC plus · user manual", group: expect.stringMatching(/^BER-KRZ-101 · C-\d+$/) });
+    expect(tab.lastCitation).toMatchObject({ fileId: VAILLANT, page: 12, fileTitle: VAILLANT_TITLE, group: expect.stringMatching(/^LST-7304 · C-\d+$/) });
   });
 });
 
@@ -304,7 +314,7 @@ describe("a reply that used the manual", () => {
  * mark ever stands in what the guest gets, on the rules path or the model path.
  */
 describe("only the case's subject, and never a title or a page in a guest's text", () => {
-  const krzStays = async () => (await orm.em.fork().find(ReservationSchema, { unit: KRZ, status: { $ne: "cancelled" } }, { orderBy: { checkIn: "asc" } })).map((r) => r.id);
+  const loftStays = async () => (await orm.em.fork().find(ReservationSchema, { unit: LOFT, lifecycleState: { $ne: "cancelled" } }, { orderBy: { checkInAt: "asc" } })).map((r) => r.id);
   async function drainAll(stream: ReadableStream<UIMessageChunk>) {
     const chunks: UIMessageChunk[] = [];
     const reader = stream.getReader();
@@ -323,11 +333,11 @@ describe("only the case's subject, and never a title or a page in a guest's text
     return JSON.stringify({ messages, chunks });
   }
   async function expectNoFileMarks(text: string) {
-    const titles = (await orm.em.fork().find(ApartmentFileSchema, { unit: KRZ })).map((f) => f.title);
+    const titles = (await orm.em.fork().find(ApartmentFileSchema, { unit: LOFT })).map((f) => f.title);
     for (const t of [...titles, "Bosch Serie 6", "instructions for use", "user manual", "Vaillant"]) expect(text.toLowerCase()).not.toContain(t.toLowerCase());
     expect(hasPageMark(text)).toBe(false);
     expect(text).not.toMatch(/\bpages?\b|\bseite\b/i);
-    expect(text).not.toContain("file_krz_");
+    expect(text).not.toContain("afl-");
   }
 
   it("a PDF's running header (its title and page) is off every page; a passage for a guest loses the title and page marks", () => {
@@ -389,7 +399,7 @@ describe("only the case's subject, and never a title or a page in a guest's text
   });
 
   it("the stored chunks carry no running header: the manuals' titles and page numbers are gone from the text", async () => {
-    const chunks = await orm.em.fork().find(FileChunkSchema, { file: { $in: ["file_krz_bosch", "file_krz_vaillant"] } });
+    const chunks = await orm.em.fork().find(FileChunkSchema, { file: { $in: [BOSCH, VAILLANT] } });
     expect(chunks.length).toBeGreaterThan(10);
     for (const c of chunks) {
       expect(c.text).not.toMatch(/\bpages?\s*\d/i);
@@ -402,7 +412,7 @@ describe("only the case's subject, and never a title or a page in a guest's text
     const files = new ApartmentFilesService(orm.em, s.bus);
     const agents = new AgentsService(s.cases, s.tickets, s.workflow, undefined, undefined, undefined, undefined, undefined, undefined, files);
     const chat = new ChatService(agents, s.conversations);
-    const conv = await s.conversations.findOrStart({ reservationId: (await krzStays())[0]!, channel: "app_chat" });
+    const conv = await s.conversations.findOrStart({ reservationId: (await loftStays())[0]!, channel: "app_chat" });
     const chunks = await drainAll(chat.turn(conv.id, "I'm locked out, the door code doesn't work and the door does not open"));
     const reply = await orm.em.fork().findOneOrFail(MessageSchema, { conversation: conv.id, role: "agent" }, { orderBy: { createdAt: "desc" } });
     expect((await orm.em.fork().findOneOrFail(CaseSchema, { conversation: conv.id })).playbookId).toBe("locked_out");
@@ -417,7 +427,7 @@ describe("only the case's subject, and never a title or a page in a guest's text
     const files = new ApartmentFilesService(orm.em, s.bus);
     const agents = new AgentsService(s.cases, s.tickets, s.workflow, undefined, undefined, undefined, undefined, undefined, undefined, files);
     const chat = new ChatService(agents, s.conversations);
-    const conv = await s.conversations.findOrStart({ reservationId: (await krzStays())[1]!, channel: "app_chat" });
+    const conv = await s.conversations.findOrStart({ reservationId: (await loftStays())[1]!, channel: "app_chat" });
     const chunks = await drainAll(chat.turn(conv.id, "No hot water and the boiler pressure shows 0.5 bar"));
     const reply = await orm.em.fork().findOneOrFail(MessageSchema, { conversation: conv.id, role: "agent" }, { orderBy: { createdAt: "desc" } });
     expect(reply.text).toContain("between 1 and 2 bar");
@@ -428,7 +438,7 @@ describe("only the case's subject, and never a title or a page in a guest's text
   it("model: in a lockout the look-up finds nothing; in a boiler case the model reads the words only; the guest never gets a title or a page", async () => {
     const s = services(orm);
     const files = new ApartmentFilesService(orm.em, s.bus);
-    const stays = await krzStays();
+    const stays = await loftStays();
     // Lockout: the case is open, the model looks something up anyway.
     const lock = scriptedModel([
       { tools: [{ name: "open_case", input: { playbookId: "locked_out", summary: "Guest cannot get in" } }] },

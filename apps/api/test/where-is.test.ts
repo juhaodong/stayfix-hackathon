@@ -34,8 +34,13 @@ let view: FloorPlanViewService;
 let agents: AgentsService;
 let s: ReturnType<typeof services>;
 
-const IN_HOUSE = "r_240120"; // James Haddad, BER-KRZ-101, in house now
-const COMING = "r_240121"; // Anna Patel, BER-KRZ-101, arrives in a few days
+const IN_HOUSE = "rsv-3eeb36b503f1"; // Anna Zielińska, Lindenhof Loft 31, in house now
+const COMING = "rsv-ab1caa1e96cf"; // Hannah Fischer, Lindenhof Loft 31, arrives in a few days
+const ELSEWHERE = "rsv-c3c3c18f9dec"; // Henrik Lund, Kanalblick Work and Stay (no plan), in house now
+const FUSE = "pmk-a80ad1790000";
+const ROUTER = "pmk-a80ad1790001";
+const BOILER = "pmk-a80ad1790004";
+const WATER = "pmk-a80ad1790006";
 const get = async (path: string) => {
   const r = await fetch(`${base}${path}`);
   const text = await r.text();
@@ -66,14 +71,14 @@ afterAll(async () => {
 });
 
 describe("where_is", () => {
-  it("finds the fuse box: the hallway, above the shoe cabinet, left of the front door, with its card", async () => {
+  it("finds the fuse box: the hallway, above the shoe cabinet, right of the front door, with its card", async () => {
     const r = await view.whereIs(IN_HOUSE, { kind: "fuse_box", words: "Wo ist der Sicherungskasten?" });
-    expect(r).toMatchObject({ status: "found", name: "Fuse box", sentence: "In the hallway, above the shoe cabinet, right of the front door.", card: { type: "plan", markerId: "mk_101_fuse" } });
+    expect(r).toMatchObject({ status: "found", name: "Fuse box", sentence: "In the hallway, above the shoe cabinet, right of the front door.", card: { type: "plan", markerId: FUSE } });
   });
 
   it("finds by the guest's words when no kind is given, and the building's bins for an apartment in it", async () => {
-    expect(await view.whereIs(IN_HOUSE, { words: "where are the bins?" })).toMatchObject({ status: "found", name: "Bins", place: { floor: "Courtyard · building", room: "Courtyard" } });
-    expect(await view.whereIs("r_240120", { words: "the fritz box" })).toMatchObject({ status: "found", name: "Wi-Fi router" });
+    expect(await view.whereIs(IN_HOUSE, { words: "where are the bins?" })).toMatchObject({ status: "found", name: "Bins", place: { floor: "Courtyard · Lindenhof", room: "Courtyard" } });
+    expect(await view.whereIs(IN_HOUSE, { words: "the fritz box" })).toMatchObject({ status: "found", name: "Wi-Fi router" });
   });
 
   it("never locates a team-only marker: the building's main valve says only that it exists, with the apartment's valve instead", async () => {
@@ -82,22 +87,20 @@ describe("where_is", () => {
     const t = r as Extract<C.WhereIsResult, { status: "team_only" }>;
     expect(t.kind).toBe("water_main");
     expect(t.alternative).toMatchObject({ name: "Water valve", sentence: "In the bathroom, under the washbasin, left of the WC." });
-    expect(JSON.stringify(t)).not.toMatch(/Cellar|caretaker|\(building\)|mk_kreuz_main/);
+    expect(JSON.stringify(t)).not.toMatch(/Cellar|building management|\(building\)|pmk-650cdd7b0002/);
     // Keys and keyboxes: neither confirmed nor denied, by kind or by the team's own name, even with none on the plan.
     expect(await view.whereIs(IN_HOUSE, { kind: "spare_key", words: "spare key" })).toEqual({ status: "access" });
     expect(await view.whereIs(IN_HOUSE, { words: "Wo ist der Ersatzschlüssel?" })).toEqual({ status: "access" });
     expect(await view.whereIs(IN_HOUSE, { kind: "keybox", words: "keybox" })).toEqual({ status: "access" });
-    const elsewhere = await orm.em.fork().findOneOrFail(ReservationSchema, { unit: { code: "BER-MIT-101" }, status: "in_house" }, { fields: ["id"] });
-    expect(await view.whereIs(elsewhere.id, { kind: "spare_key", words: "spare key" })).toEqual({ status: "access" });
+    expect(await view.whereIs(ELSEWHERE, { kind: "spare_key", words: "spare key" })).toEqual({ status: "access" });
   });
 
   it("says what is not on the plan, has no plan, or is outside the door code's window", async () => {
     expect(await view.whereIs(IN_HOUSE, { kind: "iron", words: "an iron" })).toEqual({ status: "not_marked", kind: "iron" });
-    const elsewhere = await orm.em.fork().findOneOrFail(ReservationSchema, { unit: { code: "BER-MIT-101" }, status: "in_house" }, { fields: ["id"] });
-    expect(await view.whereIs(elsewhere.id, { kind: "fuse_box", words: "fuse box" })).toEqual({ status: "no_plan" });
+    expect(await view.whereIs(ELSEWHERE, { kind: "fuse_box", words: "fuse box" })).toEqual({ status: "no_plan" });
     expect((await view.whereIs(COMING, { kind: "fuse_box", words: "fuse box" })).status).toBe("not_now");
     const r = await orm.em.fork().findOneOrFail(ReservationSchema, IN_HOUSE);
-    expect((await view.whereIs(IN_HOUSE, { kind: "fuse_box", words: "x" }, new Date(r.checkOut.getTime() + 60_000))).status).toBe("not_now");
+    expect((await view.whereIs(IN_HOUSE, { kind: "fuse_box", words: "x" }, new Date(r.checkOutAt.getTime() + 60_000))).status).toBe("not_now");
   });
 
   it("the card a reply carries: the found marker, or the alternative to a team-only one; none otherwise", () => {
@@ -113,8 +116,8 @@ describe("where_is", () => {
 describe("the rules concierge", () => {
   it("answers 'wo ist der Sicherungskasten?' in one sentence and sends the card", async () => {
     const turn = await scriptedTurn(agents.deps.concierge, await scopeOf(IN_HOUSE), "Wo ist der Sicherungskasten?");
-    expect(turn.reply).toBe("The fuse box is in the hallway, above the shoe cabinet, right of the front door. White cover at head height. Switches up = on.");
-    expect(turn.parts).toEqual([{ type: "plan", markerId: "mk_101_fuse" }]);
+    expect(turn.reply).toBe("The fuse box is in the hallway, above the shoe cabinet, right of the front door. Next to the entrance, white cover. Switches up = on.");
+    expect(turn.parts).toEqual([{ type: "plan", markerId: FUSE }]);
   });
 
   it("says honestly what is not on the plan, and never where a team-only thing is", async () => {
@@ -124,8 +127,8 @@ describe("the rules concierge", () => {
     expect(iron.parts).toBeUndefined();
     const valve = await scriptedTurn(agents.deps.concierge, scope, "Where is the main water valve?");
     expect(valve.reply).toMatch(/^The main water valve is somewhere only our team can open\. The water valve is in the bathroom, under the washbasin/);
-    expect(valve.reply).not.toMatch(/cellar|caretaker/i);
-    expect(valve.parts).toEqual([{ type: "plan", markerId: "mk_101_water" }]);
+    expect(valve.reply).not.toMatch(/cellar|building management/i);
+    expect(valve.parts).toEqual([{ type: "plan", markerId: WATER }]);
   });
 
   it("says a plural as one ('The bins are in the courtyard.'), never 'next to the bins'", async () => {
@@ -137,7 +140,7 @@ describe("the rules concierge", () => {
     const team = (await orm.em.fork().find(PlanMarkerSchema, { visibility: "team" })).flatMap((m) => [m.name, m.note, m.id]);
     expect(team.length).toBeGreaterThan(0);
     const scope = await scopeOf(IN_HOUSE);
-    for (const q of ["Where is the spare key?", "Wo ist der Ersatzschlüssel?", "where's the keybox", "Where is the radiator bleed key?", "Where is the main water valve (building)?", "where is the spare key in the hall"]) {
+    for (const q of ["Where is the spare key?", "Wo ist der Ersatzschlüssel?", "where's the keybox", "Where is the backup key box?", "Where is the main water valve (building)?", "where is the spare key in the hall"]) {
       const turn = await scriptedTurn(agents.deps.concierge, scope, q);
       const tool = await agents.deps.concierge.whereIs(scope, { words: q });
       for (const said of [turn.reply, JSON.stringify(tool)]) {
@@ -158,7 +161,7 @@ describe("the rules concierge", () => {
       const turn = await scriptedTurn(agents.deps.concierge, scope, q);
       expect([q, /isn't on this apartment's plan|not_marked/.test(turn.reply)]).toEqual([q, false]);
       // Either the access line, or (a lock-out in the words) the lock-out playbook's own answer; never a place.
-      expect([q, turn.reply.startsWith("I can't help with keys from here.") || !/\b(is|are) (in|under|on|above|next to) the\b/.test(turn.reply)]).toEqual([q, true]);
+      expect([q, turn.reply.startsWith("I can't help with keys from here.") || !/\b(is|are) (in|under|on|above|next to) the\b(?! way\b)/.test(turn.reply)]).toEqual([q, true]);
       expect(turn.parts).toBeUndefined();
     }
     expect(C.asksForKey("Where is the keyboard?")).toBe(false);
@@ -182,33 +185,32 @@ describe("the guest's plan card", () => {
   };
 
   it("serves the one marker Fixie sent, with its floor: no other marker, no underlay", async () => {
-    const conv = await sendCard(IN_HOUSE, "mk_101_fuse");
-    const r = await get(`/conversations/${conv}/plan-cards/mk_101_fuse`);
+    const conv = await sendCard(IN_HOUSE, FUSE);
+    const r = await get(`/conversations/${conv}/plan-cards/${FUSE}`);
     expect(r.status).toBe(200);
     const card = r.body as C.PlanCard;
-    expect(card.marker).toEqual({ id: "mk_101_fuse", kind: "fuse_box", name: "Fuse box", x: 5.12, y: 5.3, note: "White cover at head height. Switches up = on.", photoId: null });
+    expect(card.marker).toEqual({ id: FUSE, kind: "fuse_box", name: "Fuse box", x: 5.12, y: 5.3, note: "Next to the entrance, white cover. Switches up = on.", photoId: null });
     expect(card.place.room).toBe("Hallway");
     expect(JSON.stringify(card)).not.toMatch(/Spare key|underlay|visibility|markers/);
   });
 
   it("a marker not sent in this conversation is missing; one made team only since is gone", async () => {
-    const conv = await sendCard(IN_HOUSE, "mk_101_boiler");
-    expect((await get(`/conversations/${conv}/plan-cards/mk_101_router`)).status).toBe(404);
-    await orm.em.fork().nativeUpdate(PlanMarkerSchema, { id: "mk_101_boiler" }, { visibility: "team" });
-    const gone = await get(`/conversations/${conv}/plan-cards/mk_101_boiler`);
+    const conv = await sendCard(IN_HOUSE, BOILER);
+    expect((await get(`/conversations/${conv}/plan-cards/${ROUTER}`)).status).toBe(404);
+    await orm.em.fork().nativeUpdate(PlanMarkerSchema, { id: BOILER }, { visibility: "team" });
+    const gone = await get(`/conversations/${conv}/plan-cards/${BOILER}`);
     expect(gone.status).toBe(410);
     expect(gone.body.error.message).toBe("This plan is no longer available.");
-    await orm.em.fork().nativeUpdate(PlanMarkerSchema, { id: "mk_101_boiler" }, { visibility: "everyone" });
+    await orm.em.fork().nativeUpdate(PlanMarkerSchema, { id: BOILER }, { visibility: "everyone" });
   });
 
   it("outside the door code's window the card is gone, even when it was sent", async () => {
-    const conv = await sendCard(COMING, "mk_101_fuse");
-    expect((await get(`/conversations/${conv}/plan-cards/mk_101_fuse`)).status).toBe(410);
+    const conv = await sendCard(COMING, FUSE);
+    expect((await get(`/conversations/${conv}/plan-cards/${FUSE}`)).status).toBe(410);
   });
 
   it("a card of another apartment's marker, sent by mistake, is gone for this stay", async () => {
-    const elsewhere = await orm.em.fork().findOneOrFail(ReservationSchema, { unit: { code: "BER-MIT-101" }, status: "in_house" }, { fields: ["id"] });
-    const conv = await sendCard(elsewhere.id, "mk_101_fuse");
-    expect((await get(`/conversations/${conv}/plan-cards/mk_101_fuse`)).status).toBe(410);
+    const conv = await sendCard(ELSEWHERE, FUSE);
+    expect((await get(`/conversations/${conv}/plan-cards/${FUSE}`)).status).toBe(410);
   });
 });

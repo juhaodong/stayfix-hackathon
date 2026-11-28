@@ -47,7 +47,7 @@ async function hotWater() {
 /** A job about the whole building, with no case and so no reservation (no guest to mask). */
 async function buildingJob() {
   const s = services(orm);
-  const job = await s.tickets.create({ caseId: null, title: "Water off in the building", description: "", team: "maintenance", scope: { kind: "building", buildingId: "b1", unitIds: ["u1", "u2"] }, priority: "p2", slaMinutes: null, playbookStep: null, guestFacing: false }, tom);
+  const job = await s.tickets.create({ caseId: null, title: "Water off in the building", description: "", team: "property_management", scope: { kind: "building", buildingId: "b1", unitIds: ["u1", "u2"] }, priority: "p2", slaMinutes: null, playbookStep: null, guestFacing: false }, tom);
   return { s, job };
 }
 

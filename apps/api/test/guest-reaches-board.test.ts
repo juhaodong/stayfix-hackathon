@@ -17,7 +17,7 @@ import { shortWhen } from "./day-word.js";
 const concierge: Actor = { type: "agent", agentId: "concierge" };
 const lena = { type: "staff", staffId: "lena", name: "Lena Meyer" } as const;
 const tom: Actor = { type: "staff", staffId: "tom", name: "Tom Weber" };
-const viewer = { staffId: "lena", name: "Lena Meyer", team: "guest_comms" as const };
+const viewer = { staffId: "lena", name: "Lena Meyer", team: "guest_communication" as const };
 const jonas = { staffId: "jonas", name: "Jonas Becker" };
 const guest: Actor = { type: "guest" };
 const MIN = 60_000;
@@ -32,9 +32,9 @@ afterAll(async () => {
 beforeEach(async () => {
   await resetDb(orm);
   const em = orm.em.fork();
-  await createTeam(em, { manager: "m_arbio", id: "t_c", kind: "guest_comms", name: "Guest Communication", city: null, people: [{ id: "lena", name: "Lena Meyer" }], onDutyId: "lena" });
-  await createTeam(em, { manager: "m_arbio", id: "t_m", kind: "maintenance", name: "Maintenance Berlin", city: "Berlin" });
-  await createTeam(em, { manager: "m_arbio", id: "t_l", kind: "local_ops", name: "Local team Berlin", city: "Berlin" });
+  await createTeam(em, { manager: "7f3c2a10-5b8e-4c61-9d2f-0a1b2c3d4e5f", id: "t_c", kind: "guest_communication", name: "Guest Communication", city: null, people: [{ id: "lena", name: "Lena Meyer" }], onDutyId: "lena" });
+  await createTeam(em, { manager: "7f3c2a10-5b8e-4c61-9d2f-0a1b2c3d4e5f", id: "t_m", kind: "property_management", name: "Maintenance Berlin", city: "Berlin" });
+  await createTeam(em, { manager: "7f3c2a10-5b8e-4c61-9d2f-0a1b2c3d4e5f", id: "t_l", kind: "property_management", name: "Local team Berlin", city: "Berlin" });
   await em.flush();
 });
 
@@ -79,7 +79,7 @@ describe("a guest a person has to answer always reaches the board", () => {
     expect((await cb.board({ scope: "mine" }, viewer, later)).needsYou[0]?.caseId).toBe(c.id);
     expect((await cb.detail(c.id, viewer, {}, later)).status).toBe("Waiting for you");
     // "My team" for guest communication too, although the case has only repair tickets.
-    expect((await cb.board({ scope: "team", team: "guest_comms" }, viewer, later)).needsYou.map((x) => x.caseId)).toContain(c.id);
+    expect((await cb.board({ scope: "team", team: "guest_communication" }, viewer, later)).needsYou.map((x) => x.caseId)).toContain(c.id);
     // Answered: it leaves "needs you".
     await s.conversations.post(conv.id, { role: "staff", text: "Here it is.", audience: "everyone" }, lena);
     expect((await cb.board({ scope: "all" }, viewer, later)).needsYou.some((x) => x.needsYou?.reason === "guest_waiting")).toBe(false);
@@ -234,7 +234,7 @@ describe("order, untaken work, one word", () => {
     // A team case blocked on the owner (the lift), older than the guest's case.
     const lift = await s.cases.openTeam({ playbookId: "other", summary: "Lift out of order", unitId: "u2", wholeBuilding: false }, lena);
     const job = await s.tickets.create(
-      { caseId: lift.id, title: "Repair the lift", description: "", team: "maintenance", scope: { kind: "unit", unitId: "u2" }, priority: "p3", slaMinutes: null, playbookStep: null, guestFacing: false },
+      { caseId: lift.id, title: "Repair the lift", description: "", team: "property_management", scope: { kind: "unit", unitId: "u2" }, priority: "p3", slaMinutes: null, playbookStep: null, guestFacing: false },
       lena,
     );
     await s.tickets.changeStatus(job.id, { to: "blocked", reason: "Waits for the owner" }, lena);
@@ -249,16 +249,16 @@ describe("order, untaken work, one word", () => {
     await s.tickets.assign(fix.id, { assignee: "Tom Weber" }, tom);
     await s.tickets.changeStatus(fix.id, { to: "acknowledged" }, tom);
     const check = await s.tickets.create(
-      { caseId: c.id, title: "Check hot water before next arrival", description: "", team: "local_ops", scope: { kind: "unit", unitId: "u1" }, priority: "p3", slaMinutes: null, playbookStep: null, guestFacing: false },
+      { caseId: c.id, title: "Check hot water before next arrival", description: "", team: "property_management", scope: { kind: "unit", unitId: "u1" }, priority: "p3", slaMinutes: null, playbookStep: null, guestFacing: false },
       lena,
     );
     // Lena does not assign work: nothing needs her, but a job has nobody.
     const board = await cb.board({ scope: "all" }, viewer);
     expect(board.needsYou).toEqual([]);
     expect(board.untaken).toBe(1);
-    const team = await cb.board({ scope: "all", teamId: "t_l" }, viewer);
-    expect(team).toMatchObject({ team: { id: "t_l", name: "Local team Berlin" }, untaken: 1 });
-    expect((await cb.board({ scope: "all", teamId: "t_m" }, viewer)).untaken).toBe(0);
+    const team = await cb.board({ scope: "all", teamId: "t_m" }, viewer);
+    expect(team).toMatchObject({ team: { id: "t_m", name: "Maintenance Berlin" }, untaken: 1 });
+    expect((await cb.board({ scope: "all", teamId: "t_l" }, viewer)).untaken).toBe(0);
     await s.tickets.assign(check.id, { assignee: "Mia Fischer" }, lena);
     expect((await cb.board({ scope: "all" }, viewer)).untaken).toBe(0);
   });
@@ -285,7 +285,7 @@ describe("work done in the chat is not a visit", () => {
     await s.conversations.post(conv.id, { role: "guest", text: "The Wi-Fi is down.", audience: "everyone" }, guest);
     const c = await s.cases.open({ conversationId: conv.id, playbookId: "wifi_down", summary: "Wi-Fi down" }, concierge);
     await s.workflow.escalate({ caseId: c.id, selfServeFailed: true, selfServeRounds: 1, guestRequestedHuman: false }, concierge);
-    const chat = (await s.tickets.list({ caseId: c.id })).find((t) => t.team === "guest_comms")!;
+    const chat = (await s.tickets.list({ caseId: c.id })).find((t) => t.team === "guest_communication")!;
     await orm.em.fork().nativeUpdate("Ticket", { id: chat.id }, { guestFacing: true });
     await s.tickets.assign(chat.id, { assignee: "Lena Meyer" }, lena);
     const eta = new Date(Date.now() + 40 * MIN);
@@ -311,7 +311,7 @@ describe("the Fix tab after the guest was moved", () => {
     await pause();
     await s.tickets.changeStatus(fix.id, { to: "blocked", reason: "Part arrives tomorrow at 10:00" }, tom);
     const check = await s.tickets.create(
-      { caseId: c.id, title: "Check hot water before next arrival", description: "", team: "local_ops", scope: { kind: "unit", unitId: "u1" }, priority: "p3", slaMinutes: null, playbookStep: null, guestFacing: false },
+      { caseId: c.id, title: "Check hot water before next arrival", description: "", team: "property_management", scope: { kind: "unit", unitId: "u1" }, priority: "p3", slaMinutes: null, playbookStep: null, guestFacing: false },
       lena,
     );
     await colleagueAnswers(s, conv.id);
@@ -349,7 +349,7 @@ describe("the Fix tab after the guest was moved", () => {
     ]);
     expect(d.fix.steps[4]!.ticketId).toBe(fix.id);
     expect(d.fix.steps[4]!.detail).toMatch(/^Tom Weber fixed it at \d{1,2}:\d\d\.$/);
-    expect(d.fix.next).toMatchObject([{ ticketId: check.id, line: "Local team Berlin. Nobody has taken it yet." }]);
+    expect(d.fix.next).toMatchObject([{ ticketId: check.id, line: "Maintenance Berlin. Nobody has taken it yet." }]);
     expect(d.fix.callouts).toMatchObject([{ kind: "unassigned", ticketId: check.id }]);
     // Lena does not assign work: the header says nobody has taken it, not "Waiting for you".
     expect((await cb.detail(c.id, viewer)).status).toBe("Nobody has taken it");
@@ -457,7 +457,7 @@ describe("a unit of work that lost a deadlock runs again", () => {
     let calls = 0;
     const out = await bus.run(async ({ em, emit }) => {
       calls++;
-      await createTeam(em, { manager: "m_arbio", id: `t_x${calls}`, kind: "cleaning", name: `Try ${calls}`, city: "Berlin" });
+      await createTeam(em, { manager: "7f3c2a10-5b8e-4c61-9d2f-0a1b2c3d4e5f", id: `t_x${calls}`, kind: "cleaning", name: `Try ${calls}`, city: "Berlin" });
       await em.flush();
       emit(makeEvent("playbook.proposal_changed", { type: "system" }, { proposalId: "prop_x", status: "pending" }));
       if (calls === 1) throw deadlock();
@@ -477,11 +477,11 @@ describe("a unit of work that lost a deadlock runs again", () => {
     let inner = 0;
     await bus.run(async (uow) => {
       outer++;
-      await createTeam(uow.em, { manager: "m_arbio", id: `t_outer${outer}`, kind: "cleaning", name: `Outer ${outer}`, city: "Berlin" });
+      await createTeam(uow.em, { manager: "7f3c2a10-5b8e-4c61-9d2f-0a1b2c3d4e5f", id: `t_outer${outer}`, kind: "cleaning", name: `Outer ${outer}`, city: "Berlin" });
       await uow.em.flush();
       await bus.within(uow, async ({ em, emit }) => {
         inner++;
-        await createTeam(em, { manager: "m_arbio", id: `t_inner${inner}`, kind: "cleaning", name: `Inner ${inner}`, city: "Berlin" });
+        await createTeam(em, { manager: "7f3c2a10-5b8e-4c61-9d2f-0a1b2c3d4e5f", id: `t_inner${inner}`, kind: "cleaning", name: `Inner ${inner}`, city: "Berlin" });
         await em.flush();
         emit(makeEvent("playbook.proposal_changed", { type: "system" }, { proposalId: "prop_y", status: "pending" }));
         if (inner === 1) throw deadlock();

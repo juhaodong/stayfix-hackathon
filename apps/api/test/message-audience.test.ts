@@ -59,7 +59,7 @@ it("stores who reads each message, and keeps the derived `internal` beside it", 
   const said = (id: string) => s.published.find((e): e is Extract<DomainEvent, { type: "message.received" }> => e.type === "message.received" && e.messageId === id)!;
   expect([said(team.id).audience, said(mine.id).audience, said(reply.id).audience]).toEqual(["team", "private", "everyone"]);
   // A room without a guest has nobody for `everyone` but the team: its lines are the team's.
-  const teamCase = await s.tickets.create({ caseId: null, title: "Dishwasher leaks", description: "", team: "maintenance", scope: { kind: "unit", unitId: "u2" }, priority: "p3", slaMinutes: null, playbookStep: null, guestFacing: false }, lena);
+  const teamCase = await s.tickets.create({ caseId: null, title: "Dishwasher leaks", description: "", team: "property_management", scope: { kind: "unit", unitId: "u2" }, priority: "p3", slaMinutes: null, playbookStep: null, guestFacing: false }, lena);
   const teamRoom = (await s.cases.get(teamCase.caseId!)).conversationId;
   expect(await s.conversations.post(teamRoom, { role: "staff", text: "On it", audience: "everyone" }, lena)).toMatchObject({ audience: "team" });
   expect(conv.id).toBeTruthy();
@@ -189,7 +189,7 @@ it("ties a private message to its reader's staff row: it goes with them, and nev
   const { conv, mine } = await room(s);
   const em = orm.em.fork();
   expect(await em.count(MessageSchema, { id: mine.id }, { filters: { notPrivate: false } })).toBe(1);
-  await em.getConnection().execute(`delete from "staff" where "id" = 'lena'`);
+  await em.getConnection().execute(`delete from "person" where "id" = 'lena'`);
   // The exchange is gone, not turned into a line without a reader that every reader would then see.
   expect(await em.count(MessageSchema, { id: mine.id }, { filters: { notPrivate: false } })).toBe(0);
   expect(JSON.stringify(await s.conversations.messages(conv.id, { includeInternal: true }))).not.toContain(MINE);

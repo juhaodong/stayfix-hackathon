@@ -6,7 +6,7 @@
 import type { MikroORM } from "@mikro-orm/postgresql";
 import { FIXIE_MEMBER, type Actor } from "@stayfix/contracts";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
-import { ConversationMemberSchema, StaffSchema } from "../src/entities/index.js";
+import { ConversationMemberSchema, PersonSchema } from "../src/entities/index.js";
 import { createTestOrm, resetDb, services } from "./db.js";
 
 let orm: MikroORM;
@@ -62,9 +62,9 @@ describe("the room's people", () => {
     const s = services(orm);
     const conv = await s.conversations.findOrStart({ reservationId: "r1", channel: "app_chat" });
     await s.conversations.setMember(conv.id, FIXIE_MEMBER, true, lena);
-    const before = await orm.em.fork().count(StaffSchema, {});
+    const before = await orm.em.fork().count(PersonSchema, {});
     await s.conversations.setMember(conv.id, { id: "nobody", name: "No Body" }, true, lena);
-    expect(await orm.em.fork().count(StaffSchema, {})).toBe(before);
+    expect(await orm.em.fork().count(PersonSchema, {})).toBe(before);
     expect((await s.conversations.get(conv.id)).members).toEqual([FIXIE_MEMBER]);
     expect((await rows(conv.id)).map((m) => [m.kind, m.agentId])).toEqual([["guest", null], ["agent", "fixie"]]);
   });

@@ -15,7 +15,7 @@ import { CopilotService } from "../src/copilot/copilot.service.js";
 import { CaseSchema, EventSchema, TicketSchema, UnitSchema } from "../src/entities/index.js";
 import { JobViewService } from "../src/read/job-view.js";
 import { RoomFactsService } from "../src/read/room-facts.service.js";
-import { createTestOrm, resetDb, services } from "./db.js";
+import { createTestOrm, resetDb, services, equipmentOf } from "./db.js";
 import { scriptedModel } from "./mock-model.js";
 
 const agent: Actor = { type: "agent", agentId: "concierge" };
@@ -32,9 +32,9 @@ afterAll(async () => {
 async function fresh() {
   await resetDb(orm);
   const em = orm.em.fork();
-  (await em.findOneOrFail(UnitSchema, "u1")).appliances = [{ kind: "boiler", model: "Junkers Cerapur", selfHelpSteps: ["Press reset once."] }];
+  (await em.findOneOrFail(UnitSchema, "u1")).equipmentAndAmenities = equipmentOf([{ kind: "boiler", model: "Junkers Cerapur", selfHelpSteps: ["Press reset once."] }]);
   // The new apartment has its own boiler and its own steps.
-  (await em.findOneOrFail(UnitSchema, "u2")).appliances = [{ kind: "boiler", model: "Vaillant ecoTEC", selfHelpSteps: ["Turn the red knob to 60."] }];
+  (await em.findOneOrFail(UnitSchema, "u2")).equipmentAndAmenities = equipmentOf([{ kind: "boiler", model: "Vaillant ecoTEC", selfHelpSteps: ["Turn the red knob to 60."] }]);
   await em.flush();
 }
 beforeEach(fresh);
@@ -294,7 +294,7 @@ it("the context note says where the guest was moved from, when (local time) and 
   expect(note).toContain('\\"likelyPlaybook\\":null');
   // Guest-safe: no ticket keys, no teams, no colleagues.
   for (const t of tickets) expect(note).not.toContain(t.key);
-  expect(note).not.toMatch(/maintenance|guest_comms|Lena/);
+  expect(note).not.toMatch(/maintenance|guest_communication|Lena/);
   // Our own words never go into the history as a message.
   expect(JSON.stringify(prompt.filter((m) => m.role !== "system"))).not.toContain("System note");
 });

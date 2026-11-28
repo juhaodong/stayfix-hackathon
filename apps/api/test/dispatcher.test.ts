@@ -5,7 +5,7 @@ import { DOMAIN_EVENT } from "../src/domain/event-bus.js";
 import { ReservationSchema } from "../src/entities/index.js";
 import { DispatcherReaction } from "../src/reactions/dispatcher.reaction.js";
 import { GuestStatusReaction } from "../src/reactions/guest-status.reaction.js";
-import { createTestOrm, resetDb, services } from "./db.js";
+import { createTestOrm, resetDb, services, legacyReservation } from "./db.js";
 
 const agent: Actor = { type: "agent", agentId: "concierge" };
 let orm: MikroORM;
@@ -21,10 +21,10 @@ beforeEach(async () => {
 
 async function nextArrivalIn(hours: number) {
   const em = orm.em.fork();
-  em.create(ReservationSchema, {
+  em.create(ReservationSchema, legacyReservation({
     id: "r_next", code: "R-NEXT", unit: "u1", guest: { name: "Next Guest", email: "n@example.com", language: "de" },
     checkIn: new Date(Date.now() + hours * 3_600_000), checkOut: new Date(Date.now() + (hours + 48) * 3_600_000), guests: 2, channel: "airbnb", status: "upcoming", purpose: "leisure",
-  });
+  }));
   await em.flush();
 }
 
@@ -64,7 +64,7 @@ it("widens the repair to the apartment and adds the pre-arrival check when the n
   const fix = tickets.find((t) => t.playbookStep === "fix_boiler")!;
   const pre = tickets.find((t) => t.playbookStep === "precheck_next_arrival")!;
   expect(fix.scope).toEqual({ kind: "unit", unitId: "u1" });
-  expect(pre).toMatchObject({ team: "local_ops", guestFacing: false, createdBy: { type: "agent", agentId: "dispatcher" } });
+  expect(pre).toMatchObject({ team: "property_management", guestFacing: false, createdBy: { type: "agent", agentId: "dispatcher" } });
   expect(pre.description).toContain("next guest arrives within 48h");
 
   const widen = (await s.tickets.timeline(fix.id)).find((e) => e.type === "ticket.scope_changed");
@@ -87,7 +87,7 @@ it("makes the pre-arrival check due 2 h before the next guest, not a day later",
   const tickets = await s.tickets.list({ caseId: c.id });
   const pre = tickets.find((t) => t.playbookStep === "precheck_next_arrival")!;
   const next = await orm.em.fork().findOneOrFail(ReservationSchema, "r_next");
-  expect(Date.parse(pre.dueAt!)).toBe(next.checkIn.getTime() - 2 * 3_600_000);
+  expect(Date.parse(pre.dueAt!)).toBe(next.checkInAt.getTime() - 2 * 3_600_000);
   // The repair keeps its own SLA.
   const fix = tickets.find((t) => t.playbookStep === "fix_boiler")!;
   expect(Date.parse(fix.dueAt!) - Date.parse(fix.createdAt)).toBeGreaterThan(119 * 60_000);

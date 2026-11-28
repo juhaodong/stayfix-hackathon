@@ -24,7 +24,7 @@ import { JobViewService } from "../src/read/job-view.js";
 import { ApartmentsService } from "../src/read/apartments.service.js";
 import { time } from "@stayfix/documents";
 import { scriptedModel } from "./mock-model.js";
-import { createTestOrm, resetDb, services, settle } from "./db.js";
+import { createTestOrm, resetDb, services, settle, equipmentOf, legacyReservation, withManagement } from "./db.js";
 
 const agent: Actor = { type: "agent", agentId: "concierge" };
 const tom: Actor = { type: "staff", staffId: "tom_b", name: "Tom Becker" };
@@ -35,7 +35,7 @@ const DAY = 86_400_000;
 /** What a guest might write: a name and a phone number that must never leave the team. */
 const NAME = "Zora Quist";
 const PHONE = "+49 170 5550101";
-const CHATTY = `Hi, ${NAME} here in U1, call me on ${PHONE}: the hot water is gone`;
+const CHATTY = `Hi, ${NAME} here in Unit u1, call me on ${PHONE}: the hot water is gone`;
 
 let orm: MikroORM;
 beforeAll(async () => {
@@ -49,7 +49,7 @@ beforeEach(async () => {
   const em = orm.em.fork();
   // u1's boiler was serviced 20 days ago: a repair now is a warranty claim.
   const u1 = await em.findOneOrFail(UnitSchema, "u1");
-  u1.appliances = [
+  u1.equipmentAndAmenities = equipmentOf([
     {
       kind: "boiler",
       model: "Junkers Cerapur",
@@ -58,12 +58,12 @@ beforeEach(async () => {
       lastServicedAt: new Date(Date.now() - 20 * DAY).toISOString(),
       servicedBy: "Heizungsservice Krüger",
     },
-  ];
+  ]);
   // u2 has another owner, with another limit (one building, two owners).
   em.create(OwnerSchema, { id: "o2", name: "Otto Zweit", email: "otto@example.com", language: "de", approvalLimitEur: 500 });
   (await em.findOneOrFail(UnitSchema, "u2")).owner = em.getReference(OwnerSchema, "o2");
   // The next guest in u1 arrives in 30 hours.
-  em.create(ReservationSchema, {
+  em.create(ReservationSchema, legacyReservation({
     id: "r_next",
     code: "R-NEXT",
     unit: "u1",
@@ -74,7 +74,7 @@ beforeEach(async () => {
     channel: "airbnb",
     status: "upcoming",
     purpose: "leisure",
-  });
+  }));
   await em.flush();
 });
 
@@ -115,14 +115,14 @@ async function ownerDecides(decisions: DecisionsService, ownerId: string, ticket
 }
 
 /** The boiler's last service is old: no warranty claim, so an order to its service company is the paper for them. */
-const noClaim = () => orm.em.getConnection().execute(`update unit set appliances = jsonb_set(appliances, '{0,lastServicedAt}', to_jsonb(?::text)) where id = 'u1'`, [new Date(Date.now() - 300 * 86_400_000).toISOString()]);
+const noClaim = () => orm.em.getConnection().execute(`update unit set equipment_and_amenities = jsonb_set(equipment_and_amenities, '{0,fields,lastServicedAt}', to_jsonb(?::text)) where id = 'u1'`, [new Date(Date.now() - 300 * 86_400_000).toISOString()]);
 
 describe("rules", () => {
   it("writes a draft repair order when the work opens and sends it when the team takes it", async () => {
     const s = wired();
     const { c, fix } = await guestCase(s);
     let docs = await latest(s, c.id);
-    expect(docs.repair_order).toMatchObject({ status: "draft", line: "Maintenance has the job. Nobody has taken it yet.", audience: "team", unitId: "u1" });
+    expect(docs.repair_order).toMatchObject({ status: "draft", line: "Property Management has the job. Nobody has taken it yet.", audience: "team", unitId: "u1" });
     expect(docs.incident_report).toMatchObject({ status: "planned" });
     expect(docs.case_file).toMatchObject({ status: "planned" });
     expect(docs.warranty_claim).toMatchObject({ status: "needs_ok", title: "Warranty claim to Heizungsservice Krüger" });
@@ -131,7 +131,7 @@ describe("rules", () => {
     await s.tickets.changeStatus(fix.id, { to: "acknowledged" }, tom);
     await s.idle();
     docs = await latest(s, c.id);
-    expect(docs.repair_order).toMatchObject({ status: "sent", line: "Maintenance has the job (Tom Becker)." });
+    expect(docs.repair_order).toMatchObject({ status: "sent", line: "Property Management has the job (Tom Becker)." });
     const order = await s.documents.get(docs.repair_order!.id);
     expect(order.body).toMatchObject({ number: `${fix.key} · RO-1`, to: { line: "Accepted by Tom Becker" } });
 
@@ -204,7 +204,7 @@ describe("rules", () => {
     const s = wired();
     const { c } = await guestCase(s);
     const shared = await s.tickets.create(
-      { caseId: c.id, title: "Riser pipe", description: "The shared riser leaks.", team: "maintenance", scope: { kind: "building", buildingId: "b1", unitIds: ["u2", "u1"] }, priority: "p2", slaMinutes: 60, playbookStep: null, guestFacing: false },
+      { caseId: c.id, title: "Riser pipe", description: "The shared riser leaks.", team: "property_management", scope: { kind: "building", buildingId: "b1", unitIds: ["u2", "u1"] }, priority: "p2", slaMinutes: 60, playbookStep: null, guestFacing: false },
       lena,
     );
     await s.owners.estimate(shared.id, { amountEur: 450 }, tom); // above Helga's 300, so asked of …
@@ -322,7 +322,7 @@ describe("privacy", () => {
     await s.tickets.changeStatus(fix.id, { to: "acknowledged" }, tom);
     // A second job with a cost: the order is for it (the boiler repair itself is the warranty claim's).
     const job = await s.tickets.create(
-      { caseId: c.id, title: "New pressure valve", description: "Fit a new pressure valve.", team: "maintenance", scope: { kind: "unit", unitId: "u1" }, priority: "p3", slaMinutes: 600, playbookStep: null, guestFacing: false },
+      { caseId: c.id, title: "New pressure valve", description: "Fit a new pressure valve.", team: "property_management", scope: { kind: "unit", unitId: "u1" }, priority: "p3", slaMinutes: 600, playbookStep: null, guestFacing: false },
       lena,
     );
     await s.owners.estimate(job.id, { amountEur: 480 }, tom);
@@ -330,7 +330,7 @@ describe("privacy", () => {
     await ownerDecides(decisionsOf(s), "o1", job.id, { approved: true }, helga);
     for (const kind of ["insurance_notice", "compensation", "stay_confirmation", "landlord_confirmation"] as const) await s.documents.request(c.id, { kind }, lena);
     const lift = await s.tickets.create(
-      { caseId: c.id, title: "Lift", description: "The lift is stuck.", team: "maintenance", scope: { kind: "building", buildingId: "b1", unitIds: ["u1", "u2"] }, priority: "p2", slaMinutes: 60, playbookStep: null, guestFacing: false },
+      { caseId: c.id, title: "Lift", description: "The lift is stuck.", team: "property_management", scope: { kind: "building", buildingId: "b1", unitIds: ["u1", "u2"] }, priority: "p2", slaMinutes: 60, playbookStep: null, guestFacing: false },
       lena,
     );
     expect(lift).toBeTruthy();
@@ -528,7 +528,7 @@ describe("team cases", () => {
     s.emitter.on(DOMAIN_EVENT, (e: DomainEvent) => running.push(dispatcher.handle(e)));
     const c = await s.cases.openTeam({ playbookId: "lift_out_of_order", summary: "Lift stuck between floors, found by Marta", unitId: "u1", wholeBuilding: true }, lena);
     const lift = await s.tickets.create(
-      { caseId: c.id, title: "Lift out of order", description: "The door sensor is broken.", team: "maintenance", scope: { kind: "building", buildingId: "b1", unitIds: ["u1", "u2"] }, priority: "p2", slaMinutes: 480, playbookStep: null, guestFacing: false },
+      { caseId: c.id, title: "Lift out of order", description: "The door sensor is broken.", team: "property_management", scope: { kind: "building", buildingId: "b1", unitIds: ["u1", "u2"] }, priority: "p2", slaMinutes: 480, playbookStep: null, guestFacing: false },
       lena,
     );
     await s.owners.estimate(lift.id, { amountEur: 640, note: "The door sensor has to be replaced" }, tom);
@@ -766,7 +766,7 @@ describe("papers: request cases, privacy and withdrawal", () => {
     const s = wired();
     const { c } = await guestCase(s);
     const job = await s.tickets.create(
-      { caseId: c.id, title: "Heat exchanger: call Anna Test on +49 170 5550199", description: "Ring twice.", team: "maintenance", scope: { kind: "unit", unitId: "u1" }, priority: "p2", slaMinutes: 60, playbookStep: null, guestFacing: false },
+      { caseId: c.id, title: "Heat exchanger: call Anna Test on +49 170 5550199", description: "Ring twice.", team: "property_management", scope: { kind: "unit", unitId: "u1" }, priority: "p2", slaMinutes: 60, playbookStep: null, guestFacing: false },
       lena,
     );
     await s.owners.estimate(job.id, { amountEur: 480, note: "Anna Test wants it done by Friday, ring +49 170 5550199" }, tom);
@@ -788,11 +788,11 @@ describe("papers: request cases, privacy and withdrawal", () => {
   it("the privacy check reads whole words, timestamps aside, and a team case's guests in house", async () => {
     const s = wired();
     const em = orm.em.fork();
-    em.create(ReservationSchema, { id: "r_berlin", code: "R-B", unit: "u2", guest: { name: "Klara Berliner", email: "k@example.com", language: "de" }, checkIn: new Date(Date.now() - DAY), checkOut: new Date(Date.now() + DAY), guests: 1, channel: "direct", status: "in_house", purpose: "leisure" });
+    em.create(ReservationSchema, legacyReservation({ id: "r_berlin", code: "R-B", unit: "u2", guest: { name: "Klara Berliner", email: "k@example.com", language: "de" }, checkIn: new Date(Date.now() - DAY), checkOut: new Date(Date.now() + DAY), guests: 1, channel: "direct", status: "in_house", purpose: "leisure" }));
     await em.flush();
     const c = await s.cases.openTeam({ playbookId: "lift_out_of_order", summary: "Lift", unitId: "u1", wholeBuilding: true }, lena);
     await s.tickets.create(
-      { caseId: c.id, title: "Lift: Klara Berliner on the 2nd floor needs help", description: "x", team: "maintenance", scope: { kind: "building", buildingId: "b1", unitIds: ["u1", "u2"] }, priority: "p2", slaMinutes: 480, playbookStep: null, guestFacing: false },
+      { caseId: c.id, title: "Lift: Klara Berliner on the 2nd floor needs help", description: "x", team: "property_management", scope: { kind: "building", buildingId: "b1", unitIds: ["u1", "u2"] }, priority: "p2", slaMinutes: 480, playbookStep: null, guestFacing: false },
       lena,
     );
     await s.idle();
@@ -802,7 +802,7 @@ describe("papers: request cases, privacy and withdrawal", () => {
     await s.owners.estimate(lift.id, { amountEur: 640, note: "2026-11-26T10:00 Klara Berliner asked" }, tom);
     await s.idle();
     await ownerDecides(decisionsOf(s), "o1", lift.id, { approved: true }, helga);
-    await em.getConnection().execute(`update building set service_companies = ? where id = 'b1'`, [JSON.stringify([{ playbook: "lift_out_of_order", name: "Lift Co", line: "Lifts" }])]);
+    await withManagement(orm, "Lift Co");
     await s.documents.syncCase(c.id);
     // the in-house guest's name in the note is masked (a team case's guests in house count);
     // the timestamp is not taken for a phone number.
@@ -854,7 +854,7 @@ describe("papers: request cases, privacy and withdrawal", () => {
     const s = wired();
     const { c, fix } = await guestCase(s);
     const shared = await s.tickets.create(
-      { caseId: c.id, title: "Riser pipe", description: "The shared riser leaks.", team: "maintenance", scope: { kind: "building", buildingId: "b1", unitIds: ["u2", "u1"] }, priority: "p2", slaMinutes: 60, playbookStep: null, guestFacing: false },
+      { caseId: c.id, title: "Riser pipe", description: "The shared riser leaks.", team: "property_management", scope: { kind: "building", buildingId: "b1", unitIds: ["u2", "u1"] }, priority: "p2", slaMinutes: 60, playbookStep: null, guestFacing: false },
       lena,
     );
     await s.owners.estimate(shared.id, { amountEur: 650 }, tom);
@@ -874,10 +874,10 @@ describe("papers: request cases, privacy and withdrawal", () => {
   it("a building's own lift company gets the order when the owner signs, after the privacy check", async () => {
     const s = wired();
     const em = orm.em.fork();
-    await em.getConnection().execute(`update building set service_companies = ? where id = 'b1'`, [JSON.stringify([{ playbook: "lift_out_of_order", name: "Aufzugtechnik Berger GmbH", line: "Service partner for the lift" }])]);
+    await withManagement(orm, "Aufzugtechnik Berger GmbH");
     const c = await s.cases.openTeam({ playbookId: "lift_out_of_order", summary: "Lift stuck", unitId: "u1", wholeBuilding: true }, lena);
     const lift = await s.tickets.create(
-      { caseId: c.id, title: "Lift out of order", description: "Door sensor.", team: "maintenance", scope: { kind: "building", buildingId: "b1", unitIds: ["u1", "u2"] }, priority: "p2", slaMinutes: 480, playbookStep: null, guestFacing: false },
+      { caseId: c.id, title: "Lift out of order", description: "Door sensor.", team: "property_management", scope: { kind: "building", buildingId: "b1", unitIds: ["u1", "u2"] }, priority: "p2", slaMinutes: 480, playbookStep: null, guestFacing: false },
       lena,
     );
     await s.owners.estimate(lift.id, { amountEur: 640, note: "The door sensor has to be replaced" }, tom);
@@ -895,7 +895,7 @@ describe("papers: request cases, privacy and withdrawal", () => {
   it("a building notice is a broadcast: a visible system line, not an answer to a waiting guest", async () => {
     const s = wired();
     const em = orm.em.fork();
-    em.create(ReservationSchema, { id: "r2", code: "R-2", unit: "u2", guest: { name: "Bob Other", email: "bob@example.com", language: "en" }, checkIn: new Date(Date.now() - DAY), checkOut: new Date(Date.now() + 2 * DAY), guests: 1, channel: "direct", status: "in_house", purpose: "leisure" });
+    em.create(ReservationSchema, legacyReservation({ id: "r2", code: "R-2", unit: "u2", guest: { name: "Bob Other", email: "bob@example.com", language: "en" }, checkIn: new Date(Date.now() - DAY), checkOut: new Date(Date.now() + 2 * DAY), guests: 1, channel: "direct", status: "in_house", purpose: "leisure" }));
     await em.flush();
     const conv2 = await s.conversations.findOrStart({ reservationId: "r2", channel: "app_chat" });
     const c2 = await s.cases.open({ conversationId: conv2.id, playbookId: "no_heating", summary: "Heating is off" }, agent);
@@ -1033,7 +1033,7 @@ describe("papers: each belongs to its own ticket", () => {
     const s = wired();
     const { c, fix } = await guestCase(s);
     const extra = await s.tickets.create(
-      { caseId: c.id, title: "New thermostat", description: "x", team: "maintenance", scope: { kind: "unit", unitId: "u1" }, priority: "p3", slaMinutes: 600, playbookStep: null, guestFacing: false },
+      { caseId: c.id, title: "New thermostat", description: "x", team: "property_management", scope: { kind: "unit", unitId: "u1" }, priority: "p3", slaMinutes: 600, playbookStep: null, guestFacing: false },
       lena,
     );
     await s.owners.estimate(fix.id, { amountEur: 120 }, tom);
@@ -1063,7 +1063,7 @@ describe("papers: each belongs to its own ticket", () => {
     const s = wired();
     const first = await guestCase(s, "lift_out_of_order", "The lift is not working");
     const em = orm.em.fork();
-    em.create(ReservationSchema, { id: "r2", code: "R-2", unit: "u2", guest: { name: "Bob Other", email: "bob@example.com", language: "en" }, checkIn: new Date(Date.now() - DAY), checkOut: new Date(Date.now() + 2 * DAY), guests: 1, channel: "direct", status: "in_house", purpose: "leisure" });
+    em.create(ReservationSchema, legacyReservation({ id: "r2", code: "R-2", unit: "u2", guest: { name: "Bob Other", email: "bob@example.com", language: "en" }, checkIn: new Date(Date.now() - DAY), checkOut: new Date(Date.now() + 2 * DAY), guests: 1, channel: "direct", status: "in_house", purpose: "leisure" }));
     await em.flush();
     const conv2 = await s.conversations.findOrStart({ reservationId: "r2", channel: "app_chat" });
     const c2 = await s.cases.open({ conversationId: conv2.id, playbookId: "lift_out_of_order", summary: "Lift broken" }, agent);
@@ -1072,7 +1072,7 @@ describe("papers: each belongs to its own ticket", () => {
     expect((await latest(s, first.c.id)).building_notice?.status).toBe("needs_ok");
     expect((await latest(s, c2.id)).building_notice?.status ?? "none").not.toBe("needs_ok");
     // Nobody in house any more: it cannot be sent.
-    await orm.em.getConnection().execute(`update reservation set status = 'checked_out'`);
+    await orm.em.getConnection().execute(`update reservation set lifecycle_state = 'completed'`);
     await expect(s.documents.decide((await latest(s, first.c.id)).building_notice!.id, { decision: "send" }, lena)).rejects.toMatchObject({ status: 409, message: expect.stringContaining("Nobody is staying") });
   });
 
@@ -1263,7 +1263,7 @@ describe("who repairs and who pays, the same facts everywhere", () => {
     await s.idle();
     await ownerDecides(decisionsOf(s), "o1", fix.id, { approved: true }, helga);
     const docs = await latest(s, c.id);
-    expect(docs.repair_order?.line).toBe("Maintenance has the job (Tom Becker, not accepted yet).");
+    expect(docs.repair_order?.line).toBe("Property Management has the job (Tom Becker, not accepted yet).");
     expect(docs.cost_approval?.line).toMatch(/^Helga Test approved €380 at \d\d:\d\d: the owner pays, unless Heizungsservice Krüger pays for the repair under the warranty\.$/);
     expect(docs.warranty_claim?.line).toMatch(/^Asks Heizungsservice Krüger to pay for the repair \(€380\): they serviced the boiler on \d+ \w+\.$/);
     expect(docs.supplier_order).toBeUndefined();
@@ -1325,9 +1325,9 @@ describe("who repairs and who pays, the same facts everywhere", () => {
   it("the cost approval says who is affected now; a waiting paper waits since it became sendable", async () => {
     const s = wired();
     const c = await s.cases.openTeam({ playbookId: "lift_out_of_order", summary: "Lift", unitId: "u1", wholeBuilding: true }, lena);
-    await orm.em.getConnection().execute(`update building set service_companies = ? where id = 'b1'`, [JSON.stringify([{ playbook: "lift_out_of_order", name: "Lift Co", line: "Lifts" }])]);
+    await withManagement(orm, "Lift Co");
     const lift = await s.tickets.create(
-      { caseId: c.id, title: "Lift out of order", description: "x", team: "maintenance", scope: { kind: "building", buildingId: "b1", unitIds: ["u1", "u2"] }, priority: "p2", slaMinutes: 480, playbookStep: null, guestFacing: false },
+      { caseId: c.id, title: "Lift out of order", description: "x", team: "property_management", scope: { kind: "building", buildingId: "b1", unitIds: ["u1", "u2"] }, priority: "p2", slaMinutes: 480, playbookStep: null, guestFacing: false },
       lena,
     );
     await s.owners.estimate(lift.id, { amountEur: 640, note: "A new door sensor, with fitting" }, tom);
@@ -1374,7 +1374,7 @@ describe("papers: edge cases", () => {
     await resetDb(orm);
     const em = orm.em.fork();
     const u1 = await em.findOneOrFail(UnitSchema, "u1");
-    u1.appliances = [{ kind: "boiler", model: "Junkers Cerapur", selfHelpSteps: ["Reset."], lastServicedAt: new Date(Date.now() - 20 * DAY).toISOString(), servicedBy: "Heizungsservice Krüger" }];
+    u1.equipmentAndAmenities = equipmentOf([{ kind: "boiler", model: "Junkers Cerapur", selfHelpSteps: ["Reset."], lastServicedAt: new Date(Date.now() - 20 * DAY).toISOString(), servicedBy: "Heizungsservice Krüger" }]);
     await em.flush();
     const other = await guestCase(s2);
     await s2.documents.decide((await latest(s2, other.c.id)).warranty_claim!.id, { decision: "send" }, lena);
@@ -1452,7 +1452,7 @@ describe("papers: more edge cases", () => {
   it("an undelivered building notice keeps its failure note, in the answer and after a sync", async () => {
     const s = wired();
     const em = orm.em.fork();
-    em.create(ReservationSchema, { id: "r2", code: "R-2", unit: "u2", guest: { name: "Bob Other", email: "bob@example.com", language: "en" }, checkIn: new Date(Date.now() - DAY), checkOut: new Date(Date.now() + 2 * DAY), guests: 1, channel: "direct", status: "in_house", purpose: "leisure" });
+    em.create(ReservationSchema, legacyReservation({ id: "r2", code: "R-2", unit: "u2", guest: { name: "Bob Other", email: "bob@example.com", language: "en" }, checkIn: new Date(Date.now() - DAY), checkOut: new Date(Date.now() + 2 * DAY), guests: 1, channel: "direct", status: "in_house", purpose: "leisure" }));
     await em.flush();
     const bob = await s.conversations.findOrStart({ reservationId: "r2", channel: "app_chat" });
     const { c } = await guestCase(s, "lift_out_of_order", "The lift is not working");
@@ -1525,10 +1525,10 @@ describe("papers: more edge cases", () => {
 describe("papers on the board", () => {
   it("a waiting order's card waits since the owner's signature, not since the order was first written", async () => {
     const s = wired();
-    await orm.em.getConnection().execute(`update building set service_companies = ? where id = 'b1'`, [JSON.stringify([{ playbook: "lift_out_of_order", name: "Lift Co", line: "Lifts" }])]);
+    await withManagement(orm, "Lift Co");
     const c = await s.cases.openTeam({ playbookId: "lift_out_of_order", summary: "Lift", unitId: "u1", wholeBuilding: true }, lena);
     const lift = await s.tickets.create(
-      { caseId: c.id, title: "Lift out of order", description: "x", team: "maintenance", scope: { kind: "unit", unitId: "u1" }, priority: "p2", slaMinutes: 480, playbookStep: null, guestFacing: false },
+      { caseId: c.id, title: "Lift out of order", description: "x", team: "property_management", scope: { kind: "unit", unitId: "u1" }, priority: "p2", slaMinutes: 480, playbookStep: null, guestFacing: false },
       lena,
     );
     await s.tickets.assign(lift.id, { assignee: "Erik Lange" }, tom);
@@ -1572,7 +1572,7 @@ describe("a case's closing papers wait until its work is over", () => {
     await s.relocation.relocate(g.c.id, { unitId: "u2" }, lena);
     await s.idle();
     const tickets = await s.tickets.list({ caseId: g.c.id });
-    const check = tickets.find((t) => t.id !== g.fix.id && t.team !== "guest_comms" && ["todo", "acknowledged", "in_progress", "blocked"].includes(t.status));
+    const check = tickets.find((t) => t.id !== g.fix.id && t.team !== "guest_communication" && ["todo", "acknowledged", "in_progress", "blocked"].includes(t.status));
     expect(check, "the pre-arrival check is open").toBeTruthy();
     return { ...g, check: check! };
   }
@@ -1622,7 +1622,7 @@ describe("a case's closing papers wait until its work is over", () => {
     const { c, fix } = await guestCase(s);
     await s.tickets.changeStatus(fix.id, { to: "cancelled" }, lena);
     await s.tickets.create(
-      { caseId: c.id, title: "Replace the boiler", description: "x", team: "maintenance", scope: { kind: "reservation", reservationId: "r1", unitId: "u1" }, priority: "p2", slaMinutes: 240, playbookStep: null, guestFacing: true },
+      { caseId: c.id, title: "Replace the boiler", description: "x", team: "property_management", scope: { kind: "reservation", reservationId: "r1", unitId: "u1" }, priority: "p2", slaMinutes: 240, playbookStep: null, guestFacing: true },
       lena,
     );
     await s.idle();
@@ -1657,7 +1657,7 @@ describe("a case's closing papers wait until its work is over", () => {
     await s.tickets.changeStatus(fix.id, { to: "done" }, tom);
     await s.workflow.resolve({ caseId: c.id, guestConfirmed: true }, agent);
     await s.idle();
-    expect((await s.tickets.list({ caseId: c.id })).some((t) => t.id !== fix.id && t.team !== "guest_comms" && t.status === "todo")).toBe(true);
+    expect((await s.tickets.list({ caseId: c.id })).some((t) => t.id !== fix.id && t.team !== "guest_communication" && t.status === "todo")).toBe(true);
     const docs = await latest(s, c.id);
     expect(docs.incident_report).toMatchObject({ status: "draft", line: "Ready for Helga Test. Send it when you want." });
     const report = (await s.documents.get(docs.incident_report!.id)).body;
@@ -1747,7 +1747,7 @@ describe("a case's closing papers wait until its work is over", () => {
     const s = wired();
     const { c, fix } = await guestCase(s);
     await s.workflow.dispatch(c.id, dispatcher);
-    const check = (await s.tickets.list({ caseId: c.id })).find((t) => t.id !== fix.id && t.team !== "guest_comms" && t.status === "todo")!;
+    const check = (await s.tickets.list({ caseId: c.id })).find((t) => t.id !== fix.id && t.team !== "guest_communication" && t.status === "todo")!;
     await s.tickets.changeStatus(fix.id, { to: "done" }, tom);
     await s.tickets.changeStatus(fix.id, { to: "todo" }, lena);
     await s.tickets.changeStatus(fix.id, { to: "cancelled" }, lena);
@@ -1769,9 +1769,9 @@ describe("a case's closing papers wait until its work is over", () => {
   it("wifi_down closed by the guest's confirmation while the router job is open: both wait; the router done: draft, filed then", async () => {
     const s = wired();
     const { c, tickets } = await guestCase(s, "wifi_down", "The wifi is down and I have a call");
-    const comms = tickets.find((t) => t.team === "guest_comms" && t.guestFacing)!;
+    const comms = tickets.find((t) => t.team === "guest_communication" && t.guestFacing)!;
     const router = await s.tickets.create(
-      { caseId: c.id, title: "Check router at U1", description: "x", team: "maintenance", scope: { kind: "unit", unitId: "u1" }, priority: "p3", slaMinutes: 24 * 60, playbookStep: "replace_router", guestFacing: false },
+      { caseId: c.id, title: "Check router at Unit u1", description: "x", team: "property_management", scope: { kind: "unit", unitId: "u1" }, priority: "p3", slaMinutes: 24 * 60, playbookStep: "replace_router", guestFacing: false },
       lena,
     );
     await s.tickets.changeStatus(comms.id, { to: "done" }, lena);
@@ -1798,7 +1798,7 @@ describe("a case's closing papers wait until its work is over", () => {
     expect(filed.status).toBe("filed");
     // New work on the closed case, then done: the file stays exactly as it was filed.
     const extra = await s.tickets.create(
-      { caseId: c.id, title: "Replace the shower head", description: "x", team: "maintenance", scope: { kind: "unit", unitId: "u1" }, priority: "p3", slaMinutes: 480, playbookStep: null, guestFacing: false },
+      { caseId: c.id, title: "Replace the shower head", description: "x", team: "property_management", scope: { kind: "unit", unitId: "u1" }, priority: "p3", slaMinutes: 480, playbookStep: null, guestFacing: false },
       lena,
     );
     await s.idle();

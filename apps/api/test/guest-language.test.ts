@@ -22,7 +22,7 @@ import { StreamService } from "../src/stream/stream.service.js";
 import { GuestDelivery } from "../src/translate/guest-delivery.js";
 import { TranslationReaction } from "../src/translate/translation.reaction.js";
 import { plausible, TranslationService } from "../src/translate/translation.service.js";
-import { createTeam, createTestOrm, resetDb, services } from "./db.js";
+import { createTeam, createTestOrm, resetDb, services, equipmentOf } from "./db.js";
 import { askedToTranslate, scriptedModel, translatesBy } from "./mock-model.js";
 
 const agent: Actor = { type: "agent", agentId: "concierge" };
@@ -40,10 +40,10 @@ afterAll(async () => {
 beforeEach(async () => {
   await resetDb(orm);
   const em = orm.em.fork();
-  await createTeam(em, { manager: "m_arbio", id: "t_m", kind: "maintenance", name: "Maintenance Berlin", city: "Berlin" });
-  await createTeam(em, { manager: "m_arbio", id: "t_c", kind: "guest_comms", name: "Guest Communication", city: null, people: [{ id: "lena", name: "Lena Meyer" }], onDutyId: "lena" });
+  await createTeam(em, { manager: "7f3c2a10-5b8e-4c61-9d2f-0a1b2c3d4e5f", id: "t_m", kind: "property_management", name: "Maintenance Berlin", city: "Berlin" });
+  await createTeam(em, { manager: "7f3c2a10-5b8e-4c61-9d2f-0a1b2c3d4e5f", id: "t_c", kind: "guest_communication", name: "Guest Communication", city: null, people: [{ id: "lena", name: "Lena Meyer" }], onDutyId: "lena" });
   const u1 = await em.findOneOrFail(UnitSchema, "u1");
-  u1.appliances = [{ kind: "boiler", model: "Vaillant ecoTEC plus", selfHelpSteps: ["Open the cupboard left of the sink.", "Press the flame button for 3 seconds."] }];
+  u1.equipmentAndAmenities = equipmentOf([{ kind: "boiler", model: "Vaillant ecoTEC plus", selfHelpSteps: ["Open the cupboard left of the sink.", "Press the flame button for 3 seconds."] }]);
   await em.flush();
 });
 
@@ -75,7 +75,7 @@ describe("the conversation's language", () => {
     const { s, streams } = setup(null);
     const em = orm.em.fork();
     const r = await em.findOneOrFail(ReservationSchema, "r1");
-    r.guest = { ...r.guest, language: "fr" };
+    r.guest = { ...r.guest, preferredLanguage: "fr" };
     await em.flush();
     const conv = await s.conversations.findOrStart({ reservationId: "r1", channel: "app_chat" });
     expect(await s.conversations.languageOf(conv.id)).toBe("fr");
@@ -184,7 +184,7 @@ describe("the board quotes the guest", () => {
     expect(chat.line).toContain("(translated from German)");
     expect(chat.quote).toEqual({ original: "Hallo, kann ich um 14:00 statt um 11:00 auschecken?", lang: "de" });
 
-    const t = { id: "t", key: "SF-1", assignee: "Tom Weber", team: "maintenance", teamName: "Maintenance", status: "todo", notFixed: { at: new Date(), doneAt: new Date(), doneBy: "Tom Weber" }, guestAnswer: { text: "No, still cold", original: "Nein, immer noch kalt", from: "de" } };
+    const t = { id: "t", key: "SF-1", assignee: "Tom Weber", team: "property_management", teamName: "Maintenance", status: "todo", notFixed: { at: new Date(), doneAt: new Date(), doneBy: "Tom Weber" }, guestAnswer: { text: "No, still cold", original: "Nein, immer noch kalt", from: "de" } };
     const text = S.notFixedText({ guest: { name: "Anna Weber" }, tickets: [t], timeZone: "Europe/Berlin" } as never, t as never)!;
     expect(text.body).toContain("Anna answered (translated from German): “No, still cold”.");
     expect(text.quote).toEqual({ original: "Nein, immer noch kalt", lang: "de" });
@@ -475,7 +475,7 @@ describe("the copilot's draft", () => {
     const s = services(orm);
     const em = orm.em.fork();
     const r = await em.findOneOrFail(ReservationSchema, "r1");
-    r.guest = { ...r.guest, language: "fr" };
+    r.guest = { ...r.guest, preferredLanguage: "fr" };
     await em.flush();
     const { model, prompts } = scriptedModel([{ text: JSON.stringify({ suggestedReply: "Hi Anna, I'm Lena and I'm on it.", watchOuts: [] }) }]);
     const agents = new AgentsService(s.cases, s.tickets, s.workflow, model);

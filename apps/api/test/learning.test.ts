@@ -13,12 +13,13 @@ import { GuestStatusReaction } from "../src/reactions/guest-status.reaction.js";
 import { HandoverReaction } from "../src/reactions/handover.reaction.js";
 import { CaseViewService, noDocuments } from "../src/read/case-view/service.js";
 import { seedBase } from "../src/seed/base.js";
+import { CAST } from "../src/seed/cast.js";
 import { seedDemo } from "../src/seed/demo.js";
 import { seedLearning, LEARNING_STORIES } from "../src/seed/learning.js";
-import { createTestOrm, resetDb, services } from "./db.js";
+import { createTestOrm, resetDb, services, legacyReservation } from "./db.js";
 import { scriptedModel } from "./mock-model.js";
 
-const lena: Actor = { type: "staff", staffId: "lena", name: "Lena Meyer" };
+const lena: Actor = CAST.lena;
 const concierge: Actor = { type: "agent", agentId: "concierge" };
 const DAY = 86_400_000;
 const F28_RULE = "The boiler shows F28. Send a technician straight away.";
@@ -41,24 +42,17 @@ function wire(model?: ReturnType<typeof scriptedModel>["model"]) {
   playbooksService = new PlaybooksService(orm.em, svc.bus, learner);
 }
 
+/** A past stay in u2 (Berlin) without a conversation: the learning seed writes its closed cases on such stays. */
+async function pastStay(id: string, guest = { name: "Mila Jovanovic", email: "mila@example.com", language: "en" }) {
+  const em = orm.em.fork();
+  em.create(ReservationSchema, legacyReservation({ id, code: id.toUpperCase(), unit: "u2", guest, checkIn: new Date(Date.now() - 9 * DAY), checkOut: new Date(Date.now() - 4 * DAY), guests: 2, channel: "direct", status: "checked_out", purpose: "leisure" }));
+  await em.flush();
+}
+
 beforeEach(async () => {
   resetLearnedPlaybooks();
   await resetDb(orm);
-  // A past stay in u2 (Berlin): the closed cases sit on it.
-  const em = orm.em.fork();
-  em.create(ReservationSchema, {
-    id: "r_past",
-    code: "R-PAST",
-    unit: "u2",
-    guest: { name: "Mila Jovanovic", email: "mila@example.com", language: "en" },
-    checkIn: new Date(Date.now() - 9 * DAY),
-    checkOut: new Date(Date.now() - 4 * DAY),
-    guests: 2,
-    channel: "direct",
-    status: "checked_out",
-    purpose: "leisure",
-  });
-  await em.flush();
+  await pastStay("r_past");
   svc = services(orm);
   wire();
   await playbooksService.reload();
@@ -71,16 +65,17 @@ const learnFromSeed = async () => {
   return { created, hob: byKind("new"), f28: byKind("change") };
 };
 
-/** Closed "other" cases with these summaries, on the past stay (as the rules concierge files them). */
+/** Closed "other" cases with these summaries, on a past stay of their own (as the rules concierge files them). */
 async function closedOther(summaries: string[], staff = "Thanks, a colleague will look at it.") {
+  await pastStay("r_other");
   const em = orm.em.fork();
   const t0 = Date.now() - 6 * DAY;
   for (const [i, summary] of summaries.entries()) {
     const at = (m: number) => new Date(t0 + i * 3_600_000 + m * 60_000);
-    const conv = em.create(ConversationSchema, { id: `conv_x${i}`, reservation: "r_past", channel: "app_chat", mode: "agent", createdAt: at(0) });
+    const conv = em.create(ConversationSchema, { id: `conv_x${i}`, reservation: "r_other", channel: "app_chat", mode: "agent", createdAt: at(0) });
     em.create(MessageSchema, { id: `msg_x${i}g`, conversation: conv, role: "guest", text: summary, audience: "everyone", attachments: null, author: null, createdAt: at(0) });
     em.create(MessageSchema, { id: `msg_x${i}s`, conversation: conv, role: "staff", text: staff, audience: "everyone", attachments: null, author: null, createdAt: at(5) });
-    em.create(CaseSchema, { id: `case_x${i}`, key: `C-9${i}`, conversation: conv, reservation: "r_past", unit: "u2", playbookId: "other", severity: "medium", status: "resolved", summary, guestStatus: null, createdAt: at(0), updatedAt: at(10) });
+    em.create(CaseSchema, { id: `case_x${i}`, key: `C-9${i}`, conversation: conv, reservation: "r_other", unit: "u2", playbookId: "other", severity: "medium", status: "resolved", summary, guestStatus: null, createdAt: at(0), updatedAt: at(10) });
   }
   await em.flush();
 }
@@ -95,9 +90,9 @@ describe("learning seed", () => {
     const events = await orm.em.fork().find(EventSchema, { caseId: rows[0]!.id });
     expect(events.length).toBeGreaterThan(3);
     expect(events.every((e) => e.at.getTime() < Date.now() - 3 * DAY)).toBe(true);
-    // Berlin's maintenance person from the cast (Maintenance Berlin), never an invented name.
-    const repairs = await orm.em.fork().find(TicketSchema, { team: "maintenance" });
-    expect([...new Set(repairs.map((t) => t.assignee?.name))]).toEqual(["Tom Weber"]);
+    // Berlin's technician company from the cast (Property Management Berlin), never an invented name.
+    const repairs = await orm.em.fork().find(TicketSchema, { team: "property_management" });
+    expect([...new Set(repairs.map((t) => t.assignee?.name))]).toEqual([CAST.kowalczyk.name]);
     // Nothing reacted: written directly, never published.
     expect(svc.published).toEqual([]);
   });
@@ -109,7 +104,7 @@ describe("learning seed", () => {
     const learned = await orm.em.fork().find(CaseSchema, { summary: { $in: LEARNING_STORIES.map((x) => x.summary) }, updatedAt: { $lt: new Date(Date.now() - DAY) } });
     expect(learned).toHaveLength(15);
     const ids = new Set(learned.map((c) => c.id));
-    const board = await new CaseViewService(orm.em, noDocuments).board({ scope: "all" }, { staffId: "lena", name: "Lena Meyer" });
+    const board = await new CaseViewService(orm.em, noDocuments).board({ scope: "all" }, { staffId: CAST.lena.staffId, name: CAST.lena.name });
     const shown = [...board.needsYou, ...board.onTrack, ...board.closedToday].map((c) => c.caseId);
     expect(shown.length).toBeGreaterThan(0);
     expect(shown.filter((id) => ids.has(id))).toEqual([]);
@@ -169,7 +164,8 @@ describe("the learner, without a model", () => {
     const { hob } = await learnFromSeed();
     await playbooksService.decide(hob.id, { decision: "dismiss" }, lena);
     expect(await learner.learn()).toEqual([]);
-    await seedLearning(orm); // nine more hob cases (and six more F28 ones, still pending)
+    await pastStay("r_past_2", { name: "Jonah Weiss", email: "jonah@example.com", language: "en" });
+    await seedLearning(orm); // nine more hob cases (and six more F28 ones, still pending), on the new stay
     const again = await learner.learn();
     expect(again.map((p) => [p.kind, p.caseIds.length])).toEqual([["new", 18]]);
   });
@@ -266,7 +262,7 @@ describe("publishing", () => {
     // The thirteen in code and the published one.
     expect(list).toHaveLength(14);
     expect(list.find((s) => s.id === "hob_wont_turn_on")).toMatchObject({ source: "learned", cases: 9, pendingProposals: 0 });
-    expect(list.find((s) => s.id === "no_hot_water")).toMatchObject({ source: "code", line: "Maintenance. Local team follows up when next guest arrives within 48h." });
+    expect(list.find((s) => s.id === "no_hot_water")).toMatchObject({ source: "code", line: "Property Management. Property Management follows up when next guest arrives within 48h." });
     expect(list.find((s) => s.id === "no_hot_water")!.changedAt).not.toBeNull();
 
     // A restart loads the published versions again.

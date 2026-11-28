@@ -22,7 +22,7 @@ import { offeredChips } from "../src/stream/guest-chips.js";
 import { StreamService } from "../src/stream/stream.service.js";
 import { GuestDelivery } from "../src/translate/guest-delivery.js";
 import { plausible } from "../src/translate/translation.service.js";
-import { createTeam, createTestOrm, resetDb, services } from "./db.js";
+import { createTeam, createTestOrm, resetDb, services, equipmentOf, legacyReservation } from "./db.js";
 import { scriptedModel } from "./mock-model.js";
 import { dayWord } from "./day-word.js";
 
@@ -55,11 +55,11 @@ beforeEach(async () => {
 });
 async function seed() {
   const em = orm.em.fork();
-  await createTeam(em, { manager: "m_arbio", id: "t_c", kind: "guest_comms", name: "Guest Communication", city: null, people: [{ id: "lena", name: "Lena Meyer" }], onDutyId: "lena" });
-  await createTeam(em, { manager: "m_arbio", id: "t_m", kind: "maintenance", name: "Maintenance Berlin", city: "Berlin", people: [{ id: "jonas", name: "Jonas Becker" }, { id: "tom", name: "Tom Weber" }], leadId: "jonas" });
-  await createTeam(em, { manager: "m_arbio", id: "t_l", kind: "local_ops", name: "Local Ops Berlin", city: "Berlin", people: [] });
+  await createTeam(em, { manager: "7f3c2a10-5b8e-4c61-9d2f-0a1b2c3d4e5f", id: "t_c", kind: "guest_communication", name: "Guest Communication", city: null, people: [{ id: "lena", name: "Lena Meyer" }], onDutyId: "lena" });
+  await createTeam(em, { manager: "7f3c2a10-5b8e-4c61-9d2f-0a1b2c3d4e5f", id: "t_m", kind: "property_management", name: "Maintenance Berlin", city: "Berlin", people: [{ id: "jonas", name: "Jonas Becker" }, { id: "tom", name: "Tom Weber" }], leadId: "jonas" });
+  await createTeam(em, { manager: "7f3c2a10-5b8e-4c61-9d2f-0a1b2c3d4e5f", id: "t_l", kind: "property_management", name: "Local Ops Berlin", city: "Berlin", people: [] });
   const u1 = await em.findOneOrFail(UnitSchema, "u1");
-  u1.appliances = [{ kind: "boiler", model: "Junkers Cerapur", selfHelpSteps: ["Press reset."] }];
+  u1.equipmentAndAmenities = equipmentOf([{ kind: "boiler", model: "Junkers Cerapur", selfHelpSteps: ["Press reset."] }]);
   await em.flush();
 }
 const fresh = async () => {
@@ -150,7 +150,7 @@ describe("the guest's answer counts by rule, on the job the question was about",
     const row = (await r.cb.board({ scope: "all" }, JONAS)).needsYou.find((x) => x.caseId === r.c.id);
     expect(row).toMatchObject({ needsYou: { reason: "not_fixed" } });
     expect(row!.line).toMatch(/^Anna says it is not fixed\. Tom marked it done at \d\d:\d\d\.$/);
-    const d = await r.cb.detail(r.c.id, LENA, { team: "guest_comms" });
+    const d = await r.cb.detail(r.c.id, LENA, { team: "guest_communication" });
     expect(d.fix.callouts.find((x) => x.kind === "not_fixed")).toBeTruthy();
     expect(JSON.stringify(d)).not.toMatch(/Close the case once/);
   });
@@ -167,7 +167,7 @@ describe("the guest's answer counts by rule, on the job the question was about",
     // The reply answers the tap: three minutes later nobody says the guest waits.
     await orm.em.fork().nativeUpdate(MessageSchema, { conversation: r.conv.id }, { createdAt: new Date(Date.now() - 10 * 60_000) });
     expect((await r.cb.waitingGuests()).some((w) => w.conversationId === r.conv.id)).toBe(false);
-    const row = (await r.cb.board({ scope: "all", team: "guest_comms" }, LENA)).needsYou.find((x) => x.caseId === r.c.id);
+    const row = (await r.cb.board({ scope: "all", team: "guest_communication" }, LENA)).needsYou.find((x) => x.caseId === r.c.id);
     expect(row?.needsYou?.reason).not.toBe("guest_waiting");
   });
 
@@ -206,7 +206,7 @@ describe("the guest's answer counts by rule, on the job the question was about",
   it("a job a person added (no playbook step), in the 'other' playbook: 'No' reopens that job, not the finished review", async () => {
     const r = await room({ playbookId: "other", text: "The oven does not heat" });
     const review = r.tickets.find((t) => t.playbookStep === "human_review")!;
-    const oven = await r.s.tickets.create({ caseId: r.c.id, title: "Oven not heating", description: "The oven stays cold.", priority: "p2", team: "maintenance", scope: { kind: "unit", unitId: "u1" }, guestFacing: true }, lena);
+    const oven = await r.s.tickets.create({ caseId: r.c.id, title: "Oven not heating", description: "The oven stays cold.", priority: "p2", team: "property_management", scope: { kind: "unit", unitId: "u1" }, guestFacing: true }, lena);
     // Adding real work closes the review (the catch-all's rule); finished either way.
     if ((await r.s.tickets.get(review.id)).status !== "done") await r.finish(review.id, lena);
     expect((await r.s.tickets.get(review.id)).status).toBe("done");
@@ -234,14 +234,13 @@ describe("the guest's answer counts by rule, on the job the question was about",
     await r.tap("No, still not working", "confirm_no");
     expect((await r.s.tickets.get(luggage.id)).status).toBe("todo");
     expect((await r.s.tickets.get(vendor.id)).status).toBe("done");
-    // The local team's work (possibly from the office): no "on the way".
-    expect((await r.view()).guestStatus).toBe("It is back with the colleague who worked on it. I'll tell you here when there is news.");
+    expect((await r.view()).guestStatus).toBe("It is back with the technician who worked on it. I'll tell you here when they are on the way.");
   });
 
   it("work done in the chat (Wi-Fi's check): 'It is back with the colleague who looked at it.'", async () => {
     const r = await room({ playbookId: "wifi_down", text: "The wifi is down" });
     const check = (await r.s.tickets.list({ caseId: r.c.id })).find((t) => t.guestFacing)!;
-    expect(check.team).toBe("guest_comms");
+    expect(check.team).toBe("guest_communication");
     await r.finish(check.id, lena);
     await r.tap("No, still not working", "confirm_no");
     expect((await r.view()).guestStatus).toBe("It is back with the colleague who looked at it. They will answer you here.");
@@ -255,7 +254,7 @@ describe("what the guest typed after the question (the colleague decides)", () =
     await r.finish(r.fix!.id);
     await r.chat.turn(r.conv.id, "still not working").pipeTo(new WritableStream());
     await r.settle();
-    const d = await r.cb.detail(r.c.id, LENA, { team: "guest_comms" });
+    const d = await r.cb.detail(r.c.id, LENA, { team: "guest_communication" });
     expect(d.fix.callouts[0]).toMatchObject({ kind: "guest_answered", title: "Anna wrote: “still not working”" });
     expect((d.fix.callouts[0] as { body: string }).body).toMatch(/^After Fixie asked at \d\d:\d\d whether the water is hot\. What it means is your call\.$/);
     expect(await r.s.workflow.answerFromWords(r.c.id, "no", lena)).toBe("reopened");
@@ -266,7 +265,7 @@ describe("what the guest typed after the question (the colleague decides)", () =
     expect((await r.s.tickets.get(r.fix!.id)).status).toBe("todo");
     const notes = (await r.s.conversations.messages(r.conv.id, { includeInternal: true })).filter((m) => m.internal);
     expect(notes.some((m) => m.text === "Anna says it is not fixed. Anna wrote: “still not working”.")).toBe(true);
-    expect((await r.cb.detail(r.c.id, LENA, { team: "guest_comms" })).fix.callouts.some((x) => x.kind === "guest_answered")).toBe(false);
+    expect((await r.cb.detail(r.c.id, LENA, { team: "guest_communication" })).fix.callouts.some((x) => x.kind === "guest_answered")).toBe(false);
   });
 
   it("'It is fixed' closes the case; refused while the guest has not written since the question", async () => {
@@ -291,7 +290,7 @@ describe("a rule's question does not answer the guest", () => {
     await orm.em.fork().nativeUpdate(MessageSchema, { id: asked.id }, { createdAt: new Date(Date.now() - 5 * 60_000) });
     await r.finish(r.fix!.id);
     expect((await r.visible()).at(-1)).toMatchObject({ text: QUESTION });
-    const lenaBoard = await r.cb.board({ scope: "all", team: "guest_comms" }, LENA);
+    const lenaBoard = await r.cb.board({ scope: "all", team: "guest_communication" }, LENA);
     expect(lenaBoard.needsYou.find((x) => x.caseId === r.c.id)).toMatchObject({ needsYou: { reason: "guest_waiting" } });
     expect((await r.cb.waitingGuests()).some((w) => w.conversationId === r.conv.id)).toBe(true);
   });
@@ -331,7 +330,7 @@ describe("the copilot reads what holds now for the job", () => {
     await r.finish(r.fix!.id);
     await r.tap("No, still not working", "confirm_no");
     expect((await r.copilot.suggest(r.conv.id)).suggestedReply).toBe("They told us it was done, and it is still not right for you. It is back with the technician who worked on it.");
-    const ask = (await r.cb.detail(r.c.id, LENA, { team: "guest_comms" })).fix.callouts.find((x) => x.kind === "not_fixed") as { question: string };
+    const ask = (await r.cb.detail(r.c.id, LENA, { team: "guest_communication" })).fix.callouts.find((x) => x.kind === "not_fixed") as { question: string };
     await r.s.conversations.post(r.conv.id, { role: "staff", text: ask.question, audience: "team", author: { id: "lena", name: "Lena Meyer" } }, lena);
     expect((await r.copilot.suggest(r.conv.id)).suggestedReply).toBe("They told us it was done, and it is still not right for you. I've asked the technician who worked on it to look at it again.");
     await r.s.tickets.assign(r.fix!.id, { assignee: "Erik Lange" }, lena);
@@ -519,7 +518,7 @@ describe("is it fixed: more cases", () => {
     const res = await r.s.workflow.escalate({ caseId: r.c.id, selfServeFailed: true, selfServeRounds: 1, guestRequestedHuman: true, note: "Still cold, wants a person." }, concierge);
     await r.settle();
     expect((await r.s.tickets.get(r.fix!.id)).status).toBe("todo");
-    expect(res.tickets.some((t) => t.team === "guest_comms")).toBe(true);
+    expect(res.tickets.some((t) => t.team === "guest_communication")).toBe(true);
     expect(res.guestMessage).toBe(`${BACK} Lena from our team will answer you here.`);
     expect((await r.s.conversations.get(r.conv.id)).members.some((m) => m.id === "lena")).toBe(true);
   });
@@ -532,7 +531,7 @@ describe("is it fixed: more cases", () => {
     await r.settle();
     // Another guest's case, its job not done: its question is not open; nothing happens to Anna's.
     const em = orm.em.fork();
-    em.create(ReservationSchema, { id: "r2", code: "R-2", unit: "u2", guest: { name: "Ben Test", email: "ben@example.com", language: "en" }, checkIn: new Date(Date.now() - 86_400_000), checkOut: new Date(Date.now() + 2 * 86_400_000), guests: 2, channel: "direct", status: "in_house", purpose: "leisure" });
+    em.create(ReservationSchema, legacyReservation({ id: "r2", code: "R-2", unit: "u2", guest: { name: "Ben Test", email: "ben@example.com", language: "en" }, checkIn: new Date(Date.now() - 86_400_000), checkOut: new Date(Date.now() + 2 * 86_400_000), guests: 2, channel: "direct", status: "in_house", purpose: "leisure" }));
     await em.flush();
     const conv2 = await r.s.conversations.findOrStart({ reservationId: "r2", channel: "app_chat" });
     await r.s.conversations.post(conv2.id, { role: "guest", text: "The wifi is down", audience: "everyone" }, { type: "guest" });
@@ -547,7 +546,7 @@ describe("is it fixed: more cases", () => {
     const r = await room();
     await r.takeOver();
     await r.finish(r.fix!.id);
-    expect((await r.cb.detail(r.c.id, LENA, { team: "guest_comms" })).fix.closeWithoutAnswer).toBeUndefined();
+    expect((await r.cb.detail(r.c.id, LENA, { team: "guest_communication" })).fix.closeWithoutAnswer).toBeUndefined();
     expect(await r.s.workflow.closeWithoutAnswer(r.c.id, lena)).toBeNull();
     const later = new Date(Date.now() + 2 * 60 * 60_000 + 60_000);
     expect(await r.s.workflow.closeWithoutAnswer(r.c.id, lena, later)).toMatchObject({ status: "resolved", guestStatus: "We have closed this. Write here if it is not right." });

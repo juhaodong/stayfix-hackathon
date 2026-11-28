@@ -18,7 +18,7 @@ import { JobViewService } from "../src/read/job-view.js";
 import { CaseViewService, noDocuments } from "../src/read/case-view/service.js";
 import { RoomFactsService } from "../src/read/room-facts.service.js";
 import { wireDemoListeners } from "../src/seed/listeners.js";
-import { createTeam, createTestOrm, resetDb, services } from "./db.js";
+import { createTeam, createTestOrm, resetDb, services, equipmentOf } from "./db.js";
 import { scriptedModel } from "./mock-model.js";
 
 const concierge: Actor = { type: "agent", agentId: "concierge" };
@@ -36,11 +36,11 @@ afterAll(async () => {
 beforeEach(async () => {
   await resetDb(orm);
   const em = orm.em.fork();
-  await createTeam(em, { manager: "m_arbio", id: "t_c", kind: "guest_comms", name: "Guest Communication", city: null, people: [{ id: "lena", name: "Lena Meyer" }], onDutyId: "lena" });
-  await createTeam(em, { manager: "m_arbio", id: "t_m", kind: "maintenance", name: "Maintenance Berlin", city: "Berlin", people: [{ id: "tom", name: "Tom Weber" }] });
-  await createTeam(em, { manager: "m_arbio", id: "t_b", kind: "maintenance", name: "Building services", city: "Berlin", buildingWide: true });
+  await createTeam(em, { manager: "7f3c2a10-5b8e-4c61-9d2f-0a1b2c3d4e5f", id: "t_c", kind: "guest_communication", name: "Guest Communication", city: null, people: [{ id: "lena", name: "Lena Meyer" }], onDutyId: "lena" });
+  await createTeam(em, { manager: "7f3c2a10-5b8e-4c61-9d2f-0a1b2c3d4e5f", id: "t_m", kind: "property_management", name: "Maintenance Berlin", city: "Berlin", people: [{ id: "tom", name: "Tom Weber" }] });
+  await createTeam(em, { manager: "7f3c2a10-5b8e-4c61-9d2f-0a1b2c3d4e5f", id: "t_b", kind: "cleaning", name: "Cleaning Berlin", city: "Berlin" });
   const u1 = await em.findOneOrFail(UnitSchema, "u1");
-  u1.appliances = [{ kind: "boiler", model: "Junkers Cerapur", selfHelpSteps: ["Press reset."] }];
+  u1.equipmentAndAmenities = equipmentOf([{ kind: "boiler", model: "Junkers Cerapur", selfHelpSteps: ["Press reset."] }]);
   await em.flush();
 });
 
@@ -74,7 +74,7 @@ it("1. names the case and where on the card; the need, with the job's title, in 
 it("1. a fixed problem with open work names the job that nobody has taken", async () => {
   const { s, settle, c, fix, cb } = await hotWater();
   await s.tickets.changeStatus(fix.id, { to: "done" }, tom);
-  const check = await s.tickets.create({ caseId: c.id, title: "Inspect the boiler", description: "", team: "maintenance", scope: { kind: "unit", unitId: "u1" }, priority: "p3", slaMinutes: null, playbookStep: null, guestFacing: false }, concierge);
+  const check = await s.tickets.create({ caseId: c.id, title: "Inspect the boiler", description: "", team: "property_management", scope: { kind: "unit", unitId: "u1" }, priority: "p3", slaMinutes: null, playbookStep: null, guestFacing: false }, concierge);
   await s.workflow.resolve({ caseId: c.id, guestConfirmed: true }, concierge);
   await settle();
   const card = (await cb.board({ scope: "all" }, { staffId: "jonas", name: "Jonas Becker" })).needsYou.find((x) => x.caseId === c.id)!;
@@ -86,7 +86,7 @@ it("2. puts under mine what needs the viewer on the whole board, and nothing tha
   const { s, settle, c, fix, cb } = await hotWater();
   // A case that needs nobody and that Jonas is not in: Tom accepted it, the guest is answered.
   const quiet = await s.cases.openTeam({ playbookId: "other", summary: "Squeaky door", unitId: "u2", wholeBuilding: false }, lena);
-  const door = await s.tickets.create({ caseId: quiet.id, title: "Oil the door", description: "", team: "maintenance", scope: { kind: "unit", unitId: "u2" }, priority: "p3", slaMinutes: null, playbookStep: null, guestFacing: false }, lena);
+  const door = await s.tickets.create({ caseId: quiet.id, title: "Oil the door", description: "", team: "property_management", scope: { kind: "unit", unitId: "u2" }, priority: "p3", slaMinutes: null, playbookStep: null, guestFacing: false }, lena);
   await s.tickets.assign(door.id, { assignee: "Tom Weber" }, tom);
   await s.tickets.changeStatus(door.id, { to: "acknowledged" }, tom);
   await settle();
@@ -161,7 +161,7 @@ it("5. promises no visit for work done in the chat", async () => {
   await s.conversations.post(conv.id, { role: "guest", text: "The Wi-Fi is down.", audience: "everyone" }, { type: "guest" });
   const c = await s.cases.open({ conversationId: conv.id, playbookId: "wifi_down", summary: "Wi-Fi down" }, concierge);
   await s.workflow.escalate({ caseId: c.id, selfServeFailed: true, selfServeRounds: 1, guestRequestedHuman: false }, concierge);
-  const check = (await s.tickets.list({ caseId: c.id })).find((t) => t.team === "guest_comms")!;
+  const check = (await s.tickets.list({ caseId: c.id })).find((t) => t.team === "guest_communication")!;
   await orm.em.fork().nativeUpdate("Ticket", { id: check.id }, { guestFacing: true });
   const copilot = new CopilotService(new RoomFactsService(orm.em, s.conversations, new JobViewService(orm.em, s.conversations)), s.workflow, new AgentsService(s.cases, s.tickets, s.workflow), s.relocation);
   const draft = (await copilot.suggest(conv.id, { rulesOnly: true, reader: { name: "Lena Meyer" } })).suggestedReply;
@@ -206,27 +206,27 @@ it("7. lists an apartment's repair work only", async () => {
   await s.workflow.escalate({ caseId: c.id, selfServeFailed: true, selfServeRounds: 1, guestRequestedHuman: true }, concierge);
   const d = await new ApartmentsService(orm.em, new JobViewService(orm.em, s.conversations), new CaseViewService(orm.em, noDocuments)).detail("U1");
   expect(d.tickets.length).toBeGreaterThan(0);
-  expect(d.tickets.every((t) => t.team !== "guest_comms")).toBe(true);
+  expect(d.tickets.every((t) => t.team !== "guest_communication")).toBe(true);
   expect(d.tickets.some((t) => /asked for a person/.test(t.title))).toBe(false);
 });
 
 it("8. cuts the board to one team by its id, not by its kind", async () => {
   const { s, settle, c, cb } = await hotWater();
-  const lift = await s.cases.openTeam({ playbookId: "lift_out_of_order", summary: "Lift", unitId: "u1", wholeBuilding: true }, lena);
-  await s.tickets.create({ caseId: lift.id, title: "Repair the lift", description: "", team: "maintenance", scope: { kind: "building", buildingId: "b1", unitIds: ["u1", "u2"] }, priority: "p2", slaMinutes: null, playbookStep: null, guestFacing: false }, lena);
+  const lift = await s.cases.openTeam({ playbookId: "other", summary: "Staircase", unitId: "u1", wholeBuilding: true }, lena);
+  await s.tickets.create({ caseId: lift.id, title: "Clean the staircase", description: "", team: "cleaning", scope: { kind: "building", buildingId: "b1", unitIds: ["u1", "u2"] }, priority: "p2", slaMinutes: null, playbookStep: null, guestFacing: false }, lena);
   await settle();
   const asLena = { staffId: "lena", name: "Lena Meyer" };
   const ids = (b: { needsYou: { caseId: string }[]; onTrack: { caseId: string }[]; closedToday: { caseId: string }[] }) => [...b.needsYou, ...b.onTrack, ...b.closedToday].map((x) => x.caseId).sort();
   const building = await cb.board({ scope: "mine", teamId: "t_b" }, asLena);
   const maintenance = await cb.board({ scope: "mine", teamId: "t_m" }, asLena);
-  expect(building.team).toEqual({ id: "t_b", name: "Building services" });
+  expect(building.team).toEqual({ id: "t_b", name: "Cleaning Berlin" });
   expect(maintenance.team).toEqual({ id: "t_m", name: "Maintenance Berlin" });
   expect(ids(building)).toEqual([lift.id]);
   expect(ids(maintenance)).toEqual([c.id]);
   expect(building.chatting).toEqual([]);
   // The viewer stays who they are, with their own team as the console sends it: each case's need
   // under teamId is the one on her own board (the untaken boiler and lift are not hers to assign).
-  const lenaQ = { team: "guest_comms" as const };
+  const lenaQ = { team: "guest_communication" as const };
   const own = await cb.board({ scope: "all", ...lenaQ }, asLena);
   const needOf = (b: typeof own, id: string) => [...b.needsYou, ...b.onTrack, ...b.closedToday].find((x) => x.caseId === id)?.needsYou ?? null;
   for (const [teamId, id] of [["t_b", lift.id], ["t_m", c.id]] as const) {
@@ -276,13 +276,13 @@ it("1/8. a team's board has only the cases where its own work is open; a row wit
 
 it("8. a team the viewer's manager does not work with has no name and an empty board", async () => {
   const em = orm.em.fork();
-  await createTeam(em, { manager: "m_partner", id: "t_pm", kind: "maintenance", name: "Partner Maintenance", city: "Berlin" });
+  await createTeam(em, { manager: "m_partner", id: "t_pm", kind: "property_management", name: "Partner Maintenance", city: "Berlin" });
   await em.flush();
   const { cb } = await hotWater();
-  const b = await cb.board({ scope: "all", teamId: "t_pm", manager: "m_arbio" }, { staffId: "lena", name: "Lena Meyer" });
+  const b = await cb.board({ scope: "all", teamId: "t_pm", manager: "7f3c2a10-5b8e-4c61-9d2f-0a1b2c3d4e5f" }, { staffId: "lena", name: "Lena Meyer" });
   expect(b.team).toBeNull();
   expect(b.needsYou.length + b.onTrack.length).toBe(0);
-  expect((await cb.board({ scope: "all", teamId: "t_m", manager: "m_arbio" }, { staffId: "lena", name: "Lena Meyer" })).team).toEqual({ id: "t_m", name: "Maintenance Berlin" });
+  expect((await cb.board({ scope: "all", teamId: "t_m", manager: "7f3c2a10-5b8e-4c61-9d2f-0a1b2c3d4e5f" }, { staffId: "lena", name: "Lena Meyer" })).team).toEqual({ id: "t_m", name: "Maintenance Berlin" });
 });
 
 it("3. counts only this case's questions, and says once that the team has what it needs", async () => {
@@ -315,7 +315,7 @@ it("3. tells the model concierge which listed questions were answered", async ()
 
 it("4. lists jobs the guest does not see apart, never to be mentioned", async () => {
   const { s, settle, conv, c } = await hotWater();
-  await s.tickets.create({ caseId: c.id, title: "Check the gas meter", description: "", team: "maintenance", scope: { kind: "unit", unitId: "u1" }, priority: "p3", slaMinutes: null, playbookStep: null, guestFacing: false }, lena);
+  await s.tickets.create({ caseId: c.id, title: "Check the gas meter", description: "", team: "property_management", scope: { kind: "unit", unitId: "u1" }, priority: "p3", slaMinutes: null, playbookStep: null, guestFacing: false }, lena);
   await settle();
   const { copilotFacts } = await import("../src/copilot/copilot.service.js");
   const detail = await new RoomFactsService(orm.em, s.conversations, new JobViewService(orm.em, s.conversations)).of(conv.id);
@@ -331,7 +331,7 @@ it("5. promises no visit for guest-communication work, whoever has it", async ()
   await s.conversations.post(conv.id, { role: "guest", text: "The Wi-Fi is down.", audience: "everyone" }, { type: "guest" });
   const c = await s.cases.open({ conversationId: conv.id, playbookId: "wifi_down", summary: "Wi-Fi down" }, concierge);
   await s.workflow.escalate({ caseId: c.id, selfServeFailed: true, selfServeRounds: 1, guestRequestedHuman: false }, concierge);
-  const check = (await s.tickets.list({ caseId: c.id })).find((t) => t.team === "guest_comms")!;
+  const check = (await s.tickets.list({ caseId: c.id })).find((t) => t.team === "guest_communication")!;
   await orm.em.fork().nativeUpdate("Ticket", { id: check.id }, { guestFacing: true });
   await s.tickets.assign(check.id, { assignee: "Mia Schulz" }, lena);
   const copilot = new CopilotService(new RoomFactsService(orm.em, s.conversations, new JobViewService(orm.em, s.conversations)), s.workflow, new AgentsService(s.cases, s.tickets, s.workflow), s.relocation);
@@ -405,7 +405,7 @@ it("8. leaves Fixie's room lines out of the dispatcher's brief", async () => {
     new ApartmentsService(orm.em, new JobViewService(orm.em, s.conversations), new CaseViewService(orm.em, noDocuments)),
   );
   const team = await s.cases.openTeam({ playbookId: "other", summary: "Squeak", unitId: "u2", wholeBuilding: false }, lena);
-  const t = await s.tickets.create({ caseId: team.id, title: "Oil the door", description: "", team: "maintenance", scope: { kind: "unit", unitId: "u2" }, priority: "p3", slaMinutes: null, playbookStep: null, guestFacing: false }, lena);
+  const t = await s.tickets.create({ caseId: team.id, title: "Oil the door", description: "", team: "property_management", scope: { kind: "unit", unitId: "u2" }, priority: "p3", slaMinutes: null, playbookStep: null, guestFacing: false }, lena);
   await s.tickets.assign(t.id, { assignee: "Tom Weber" }, tom);
   await settle();
   void c;

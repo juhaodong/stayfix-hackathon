@@ -16,7 +16,7 @@ import { CaseViewService, noDocuments } from "../src/read/case-view/service.js";
 import { RoomFactsService } from "../src/read/room-facts.service.js";
 import { StreamController } from "../src/stream/stream.controller.js";
 import { StreamService } from "../src/stream/stream.service.js";
-import { createTeam, createTestOrm, resetDb, services, settle } from "./db.js";
+import { createTeam, createTestOrm, resetDb, services, settle, legacyReservation } from "./db.js";
 import { scriptedModel } from "./mock-model.js";
 import { StreamRefsService } from "../src/stream/stream-refs.js";
 
@@ -135,8 +135,8 @@ it("the console's stream carries it as the event `fixie`; a partner's person hea
   em.assign(await em.findOneOrFail(ManagerSchema, "m_partner"), { name: "Partner Homes" });
   const u2 = await em.findOneOrFail(UnitSchema, "u2");
   u2.manager = em.getReference(ManagerSchema, "m_partner");
-  await createTeam(em, { manager: "m_partner", id: "t_partner", kind: "maintenance", name: "Partner maintenance", city: "Berlin", people: [{ id: "pat", name: "Pat Partner" }] });
-  em.create(ReservationSchema, {
+  await createTeam(em, { manager: "m_partner", id: "t_partner", kind: "property_management", name: "Partner maintenance", city: "Berlin", people: [{ id: "pat", name: "Pat Partner" }] });
+  em.create(ReservationSchema, legacyReservation({
     id: "r2",
     code: "R-2",
     unit: "u2",
@@ -147,7 +147,7 @@ it("the console's stream carries it as the event `fixie`; a partner's person hea
     channel: "direct",
     status: "in_house",
     purpose: "leisure",
-  });
+  }));
   await em.flush();
 
   const t = setup(undefined);
@@ -207,5 +207,5 @@ it("a playbook says who takes the work and who follows up as two facts, the same
     expect(followUps.length).toBe((sentence.match(/ follows up when /g) ?? []).length);
   }
   const hotWater = playbooks.find((p) => p.id === "no_hot_water")!;
-  expect(whoHandles(hotWater)).toEqual({ handledBy: "Maintenance", followUps: ["Local team, when next guest arrives within 48h"] });
+  expect(whoHandles(hotWater)).toEqual({ handledBy: "Property Management", followUps: ["Property Management, when next guest arrives within 48h"] });
 });

@@ -23,7 +23,7 @@ beforeEach(async () => {
 
 it("answers in the side panel, knowing which ticket is on screen", async () => {
   const s = services(orm);
-  const t = await s.tickets.create({ caseId: null, title: "Leak under the sink", description: "", team: "maintenance", scope: { kind: "unit", unitId: "u1" }, priority: "p2", slaMinutes: null, playbookStep: null, guestFacing: false }, { type: "system" });
+  const t = await s.tickets.create({ caseId: null, title: "Leak under the sink", description: "", team: "property_management", scope: { kind: "unit", unitId: "u1" }, priority: "p2", slaMinutes: null, playbookStep: null, guestFacing: false }, { type: "system" });
   const { model, prompts } = scriptedModel([{ tools: [{ name: "get_ticket", input: { key: t.key } }] }, { text: `${t.key} is waiting for maintenance.` }]);
   const board = new JobViewService(orm.em, s.conversations);
   const agents = new AgentsService(s.cases, s.tickets, s.workflow, model, board, new ApartmentsService(orm.em, board, new CaseViewService(orm.em, noDocuments)));

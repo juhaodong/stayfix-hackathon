@@ -71,7 +71,7 @@ it("creates a new ticket on the case, refuses changes that no longer apply, and 
   const { s, suggestions, c, fix } = await escalated();
   const hotel = await suggestions.propose(
     c.id,
-    { kind: "create", title: "Offer a hotel shower", description: "Book the gym next door", team: "guest_comms", priority: "p2", scope: "reservation" },
+    { kind: "create", title: "Offer a hotel shower", description: "Book the gym next door", team: "guest_communication", priority: "p2", scope: "reservation" },
     "Fix only tomorrow afternoon",
     dispatcher,
   );
@@ -80,7 +80,7 @@ it("creates a new ticket on the case, refuses changes that no longer apply, and 
 
   const created = await suggestions.resolve(hotel!.id, { decision: "accept" }, lena);
   const ticket = await s.tickets.get(created.resultTicketId!);
-  expect(ticket).toMatchObject({ caseId: c.id, team: "guest_comms", title: "Offer a hotel shower", scope: { kind: "reservation", reservationId: "r1" }, createdBy: lena });
+  expect(ticket).toMatchObject({ caseId: c.id, team: "guest_communication", title: "Offer a hotel shower", scope: { kind: "reservation", reservationId: "r1" }, createdBy: lena });
 
   // The technician finished in the meantime: cancelling no longer applies.
   await s.tickets.changeStatus(fix.id, { to: "done" }, tech);
@@ -97,7 +97,7 @@ it("runs the dispatcher agent on a brief of the case and keeps only valid propos
   const proposals = (fixKey: string) => ({
     suggestions: [
       { kind: "status", ticketKey: fixKey, priority: null, status: "blocked", widenTo: null, title: null, description: null, team: null, scope: null, unitCode: null, reason: `${fixKey} waits for a part until tomorrow 14:00, next guest at 15:00` },
-      { kind: "create", ticketKey: null, priority: "p2", status: null, widenTo: null, title: "Hotel shower for tonight", description: "Offer the gym day pass", team: "guest_comms", scope: "reservation", unitCode: null, reason: "Guest without hot water overnight" },
+      { kind: "create", ticketKey: null, priority: "p2", status: null, widenTo: null, title: "Hotel shower for tonight", description: "Offer the gym day pass", team: "guest_communication", scope: "reservation", unitCode: null, reason: "Guest without hot water overnight" },
       { kind: "widen", ticketKey: fixKey, priority: null, status: null, widenTo: null, title: null, description: null, team: null, scope: null, unitCode: null, reason: "incomplete" },
     ],
   });

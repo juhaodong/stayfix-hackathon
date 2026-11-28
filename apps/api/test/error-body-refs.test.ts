@@ -138,7 +138,7 @@ describe("refs on /stream/ops", () => {
     const conv = await s.conversations.findOrStart({ reservationId: "r1", channel: "app_chat" });
     const c = await s.cases.open({ conversationId: conv.id, playbookId: "no_hot_water", summary: "No hot water" }, { type: "agent", agentId: "concierge" });
     const lena = { type: "staff" as const, staffId: "lena", name: "Lena Meyer" };
-    const t = await s.tickets.create({ caseId: c.id, title: "Fix the boiler", description: "", priority: "p2", slaMinutes: null, playbookStep: null, team: "maintenance", scope: { kind: "unit", unitId: "u1" }, guestFacing: true }, lena);
+    const t = await s.tickets.create({ caseId: c.id, title: "Fix the boiler", description: "", priority: "p2", slaMinutes: null, playbookStep: null, team: "property_management", scope: { kind: "unit", unitId: "u1" }, guestFacing: true }, lena);
     const refs = new StreamRefsService(orm.em);
     const event = { type: "ticket.assigned", ticketId: t.id, caseId: c.id, assignee: "Tom", actor: lena, at: new Date().toISOString(), id: "evt_1" } as unknown as DomainEvent;
     expect(await refs.refsOf(event)).toEqual({ caseId: c.id, jobKey: t.key, unitCode: "U1", staffId: "lena" });

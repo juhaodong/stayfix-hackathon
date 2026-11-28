@@ -16,7 +16,7 @@ const kase = (c: Partial<ClosedCase>): ClosedCase => ({
   guestText: "",
   staffText: "",
   guestNames: [],
-  teams: ["guest_comms"],
+  teams: ["guest_communication"],
   selfServeFailed: false,
   escalatedAt: null,
   ...c,
@@ -73,7 +73,7 @@ describe("finder 2: changes", () => {
     const wifi = codePlaybook("wifi_down")!;
     const d = draftChange(wifi, pattern);
     const role = wifi.tickets.find((t) => !t.when && t.guestFacing) ?? wifi.tickets.find((t) => !t.when)!;
-    expect(d.finding).toMatch(role.team === "maintenance" ? /for a technician\.$/ : /for (a colleague|someone from the local team|a cleaner)\.$/);
+    expect(d.finding).toMatch(role.team === "property_management" ? /for a technician\.$/ : /for (a colleague|someone from the local team|a cleaner)\.$/);
     const thing = wifi.selfServe?.appliance ? `the ${wifi.selfServe.appliance.replace(/_/g, " ")}` : "the display";
     expect(d.summary).toContain(`when ${thing} shows E3`);
     expect(d.draft.escalateWhen.at(-1)).toMatchObject({ kind: "guest_says", anyOf: ["E3"] });

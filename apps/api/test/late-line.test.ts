@@ -23,7 +23,7 @@ import { blockedHistory } from "../src/read/case-view/sentences.js";
 import { wireDemoListeners } from "../src/seed/listeners.js";
 import { SlaSweeper } from "../src/sla/sla.sweeper.js";
 import { StreamService } from "../src/stream/stream.service.js";
-import { createTeam, createTestOrm, resetDb, services } from "./db.js";
+import { createTeam, createTestOrm, resetDb, services, equipmentOf } from "./db.js";
 
 const concierge: Actor = { type: "agent", agentId: "concierge" };
 const tom: Actor = { type: "staff", staffId: "tom", name: "Tom Weber" };
@@ -44,11 +44,11 @@ afterAll(async () => {
 beforeEach(async () => {
   await resetDb(orm);
   const em = orm.em.fork();
-  await createTeam(em, { manager: "m_arbio", id: "t_c", kind: "guest_comms", name: "Guest Communication", city: null, people: [{ id: "lena", name: "Lena Meyer" }], onDutyId: "lena" });
-  await createTeam(em, { manager: "m_arbio", id: "t_m", kind: "maintenance", name: "Maintenance Berlin", city: "Berlin", people: [{ id: "tom", name: "Tom Weber" }] });
-  await createTeam(em, { manager: "m_arbio", id: "t_l", kind: "local_ops", name: "Local Ops Berlin", city: "Berlin", people: [] });
+  await createTeam(em, { manager: "7f3c2a10-5b8e-4c61-9d2f-0a1b2c3d4e5f", id: "t_c", kind: "guest_communication", name: "Guest Communication", city: null, people: [{ id: "lena", name: "Lena Meyer" }], onDutyId: "lena" });
+  await createTeam(em, { manager: "7f3c2a10-5b8e-4c61-9d2f-0a1b2c3d4e5f", id: "t_m", kind: "property_management", name: "Maintenance Berlin", city: "Berlin", people: [{ id: "tom", name: "Tom Weber" }] });
+  await createTeam(em, { manager: "7f3c2a10-5b8e-4c61-9d2f-0a1b2c3d4e5f", id: "t_l", kind: "property_management", name: "Local Ops Berlin", city: "Berlin", people: [] });
   const u1 = await em.findOneOrFail(UnitSchema, "u1");
-  u1.appliances = [{ kind: "boiler", model: "Junkers Cerapur", selfHelpSteps: ["Press reset."] }];
+  u1.equipmentAndAmenities = equipmentOf([{ kind: "boiler", model: "Junkers Cerapur", selfHelpSteps: ["Press reset."] }]);
   await em.flush();
 });
 afterEach(() => {
@@ -135,7 +135,7 @@ describe("the guest's line after the time given has passed", () => {
     expect(lines).toContain(LATE);
     const serialized = JSON.stringify(guestSeen);
     // the guest's group names the technician by first name and role ("Tom · technician"); never the surname.
-    for (const secret of ["Maintenance Berlin", "maintenance", "Weber", "0.4 bar", "not started", "eta_missed"]) expect(serialized, secret).not.toContain(secret);
+    for (const secret of ["Maintenance Berlin", "property_management", "Weber", "0.4 bar", "not started", "eta_missed"]) expect(serialized, secret).not.toContain(secret);
   });
 
   it("work nobody took, with a time set: the line without a role (there is no “them”), and the copilot says the same", async () => {
@@ -194,8 +194,8 @@ describe("the guest's line after the time given has passed", () => {
     const past = new Date(Date.now() - MIN).toISOString();
     // One job the guest waits for per case: a second one is refused.
     await expect(
-      s.tickets.create({ caseId: c.id, title: "Bring a heater", description: "", team: "local_ops", scope: { kind: "unit", unitId: "u1" }, priority: "p2", slaMinutes: 60, playbookStep: null, guestFacing: true }, lena),
-    ).rejects.toThrow(/Anna already waits for “No hot water at U1”\./);
+      s.tickets.create({ caseId: c.id, title: "Bring a heater", description: "", team: "property_management", scope: { kind: "unit", unitId: "u1" }, priority: "p2", slaMinutes: 60, playbookStep: null, guestFacing: true }, lena),
+    ).rejects.toThrow(/Anna already waits for “No hot water at Unit u1”\./);
     await s.tickets.setEta(fix.id, { eta: past }, lena);
     expect(await s.tickets.etaMissedDue()).toEqual([fix.id]);
     // Resolved: the guest reads nothing more about this case; nothing is marked.
@@ -267,7 +267,7 @@ describe("a blocked job's time, and the history after the owner's yes", () => {
 });
 
 describe("the copilot promises no time it does not have", () => {
-  const view = (over: Partial<JobView>): JobView => ({ id: "t", key: "SF-1", team: "maintenance", status: "acknowledged", assignee: "Tom Weber", eta: null, guestFacing: true, ...over }) as unknown as JobView;
+  const view = (over: Partial<JobView>): JobView => ({ id: "t", key: "SF-1", team: "property_management", status: "acknowledged", assignee: "Tom Weber", eta: null, guestFacing: true, ...over }) as unknown as JobView;
   const d = { messages: [] } as never;
   const local = (iso: string) => clockTime(new Date(iso), TZ);
 

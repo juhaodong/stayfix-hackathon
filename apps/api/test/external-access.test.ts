@@ -1,0 +1,212 @@
+/**
+ * External partners: a cleaner (Olena, CleanCrew Berlin) and a technician (Haustechnik Kowalczyk) sign in
+ * and see only their own work. Only routes marked `Access.external` answer them, and only for their own
+ * jobs, those jobs' cases and apartments; the door code only while their job there is on. Over http, on the
+ * demo seed; an employee (Lena) reads everything as before.
+ */
+import { MikroOrmModule } from "@mikro-orm/nestjs";
+import type { MikroORM } from "@mikro-orm/postgresql";
+import { Module, type INestApplication } from "@nestjs/common";
+import { EventEmitterModule } from "@nestjs/event-emitter";
+import { Test } from "@nestjs/testing";
+import { JobsView } from "@stayfix/contracts";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { HTTP_GLOBALS } from "../src/app.module.js";
+import { CopilotModule } from "../src/copilot/copilot.module.js";
+import { DecisionsModule } from "../src/decisions/decisions.module.js";
+import { DispatcherModule } from "../src/dispatcher/dispatcher.module.js";
+import { DocumentsModule } from "../src/documents/documents.module.js";
+import { DomainModule } from "../src/domain/domain.module.js";
+import { CaseSchema, PersonSchema, TicketSchema, UnitSchema } from "../src/entities/index.js";
+import { AccessModule } from "../src/http/access.js";
+import { ApartmentsController } from "../src/http/apartments.controller.js";
+import { BoardController } from "../src/http/board.controller.js";
+import { CaseViewController } from "../src/http/case-view.controller.js";
+import { JobsController } from "../src/http/jobs.controller.js";
+import { KnowledgeController } from "../src/http/knowledge.controller.js";
+import { OwnersController } from "../src/http/owners.controller.js";
+import { LearningModule } from "../src/learning/learning.module.js";
+import config from "../src/mikro-orm.config.js";
+import { ReadModule } from "../src/read/read.module.js";
+import { seedBase } from "../src/seed/base.js";
+import { DEMO, seedDemo } from "../src/seed/demo.js";
+import { wireDemoListeners } from "../src/seed/listeners.js";
+import { StreamModule } from "../src/stream/stream.module.js";
+import { createTestOrm, services } from "./db.js";
+
+const LENA = { "x-staff-id": "80204b2637f39f058f9823c3", "x-staff-name": "Lena Hartmann" };
+const OLENA_ID = "85ff793cc76fd28735c18e50";
+const KOWALCZYK_ID = "b70fe5232d0d2703da973a5d";
+const OLENA = { "x-staff-id": OLENA_ID, "x-staff-name": "Olena Shevchenko" };
+const KOWALCZYK = { "x-staff-id": KOWALCZYK_ID, "x-staff-name": "Haustechnik Kowalczyk" };
+const OWNER_ID = "7744564f62565b04b93a2314";
+const HOUR = 3_600_000;
+
+let orm: MikroORM;
+let app: INestApplication;
+let base: string;
+
+/** One partner's job and what hangs off it, and something of someone else's. */
+type Theirs = { who: Record<string, string>; id: string; jobId: string; jobKey: string; caseId: string; unitCode: string };
+let olena: Theirs;
+let kowalczyk: Theirs;
+let other: { jobKey: string; caseId: string; unitCode: string };
+
+const call = async (method: string, path: string, who: Record<string, string>, body?: unknown) => {
+  const r = await fetch(`${base}${path}`, { method, headers: { "content-type": "application/json", ...who }, body: body === undefined ? undefined : JSON.stringify(body) });
+  const text = await r.text();
+  let json: unknown = null;
+  try {
+    json = JSON.parse(text);
+  } catch {
+    json = text;
+  }
+  return { status: r.status, body: json as Record<string, any> };
+};
+const get = (path: string, who: Record<string, string>) => call("GET", path, who);
+const showDoor = (code: string, who: Record<string, string>) => call("POST", `/apartments/${code}/access/codes/door/show`, who);
+/** The job's time, set as the plan would: the door code's window follows it. */
+const setTime = (jobId: string, at: Date) => orm.em.fork().nativeUpdate(TicketSchema, { id: jobId }, { eta: at, dueAt: at });
+
+beforeAll(async () => {
+  orm = await createTestOrm();
+  await seedBase(orm);
+  const s = services(orm);
+  const done = wireDemoListeners({ orm, emitter: s.emitter, conversations: s.conversations, tickets: s.tickets, workflow: s.workflow });
+  await seedDemo({ orm, conversations: s.conversations, cases: s.cases, tickets: s.tickets, workflow: s.workflow, owners: s.owners, settle: done });
+
+  const em = orm.em.fork();
+  // Each partner has one job here: the plan's other jobs of theirs go to nobody.
+  await em.nativeUpdate(TicketSchema, { assignee: { $in: [OLENA_ID, KOWALCZYK_ID] } }, { assignee: null });
+  const lena = { type: "staff", staffId: LENA["x-staff-id"], name: LENA["x-staff-name"] } as const;
+  const caseOf = async (reservationId: string) => (await em.findOneOrFail(CaseSchema, { reservation: reservationId }, { orderBy: { createdAt: "desc" }, populate: ["unit"] }));
+
+  // Olena cleans the Kanalblick Loft before Carlos arrives (S05's case).
+  const carlos = await caseOf(DEMO.carlos.reservationId);
+  const clean = await s.tickets.create(
+    { caseId: carlos.id, title: "Clean the Kanalblick Loft before Carlos arrives", description: "A full clean before the arrival.", team: "cleaning", scope: { kind: "reservation", reservationId: DEMO.carlos.reservationId, unitId: DEMO.carlos.unitId }, priority: "p3", slaMinutes: 240, playbookStep: null, guestFacing: false },
+    lena,
+  );
+  await s.tickets.assign(clean.id, { assigneeId: OLENA_ID }, lena);
+  olena = { who: OLENA, id: OLENA_ID, jobId: clean.id, jobKey: clean.key, caseId: carlos.id, unitCode: carlos.unit.idReference };
+
+  // Kowalczyk takes Anna's boiler (S01's job for Property Management Berlin, nobody's yet).
+  const anna = await caseOf(DEMO.anna.reservationId);
+  const boiler = await em.findOneOrFail(TicketSchema, { case: anna.id, team: "property_management" });
+  boiler.assignee = em.getReference(PersonSchema, KOWALCZYK_ID);
+  await em.flush();
+  kowalczyk = { who: KOWALCZYK, id: KOWALCZYK_ID, jobId: boiler.id, jobKey: boiler.key, caseId: anna.id, unitCode: anna.unit.idReference };
+
+  // Someone else's: S02's lock job (Sophie's) on its team case at Studio 11, and an apartment none of theirs.
+  const lock = await em.findOneOrFail(TicketSchema, { scope: { reservationId: DEMO.daniel.reservationId } } as never, { populate: ["case"] });
+  const elsewhere = await em.findOneOrFail(UnitSchema, { idReference: "LST-7310" });
+  other = { jobKey: lock.key, caseId: lock.case!.id, unitCode: elsewhere.idReference };
+
+  class TestApp {}
+  Module({
+    imports: [
+      MikroOrmModule.forRoot({ ...config, clientUrl: orm.config.get("clientUrl") }),
+      EventEmitterModule.forRoot({ wildcard: true, delimiter: "." }),
+      DomainModule,
+      AccessModule,
+      ReadModule,
+      StreamModule,
+      DocumentsModule,
+      CopilotModule,
+      DispatcherModule,
+      DecisionsModule,
+      LearningModule,
+    ],
+    controllers: [JobsController, BoardController, CaseViewController, ApartmentsController, OwnersController, KnowledgeController],
+    providers: [...HTTP_GLOBALS],
+  })(TestApp);
+  const moduleRef = await Test.createTestingModule({ imports: [TestApp] }).compile();
+  app = moduleRef.createNestApplication({ logger: false });
+  await app.listen(0, "127.0.0.1");
+  base = (await app.getUrl()).replace("[::1]", "127.0.0.1");
+}, 120_000);
+
+afterAll(async () => {
+  await app?.close();
+  await orm?.close();
+});
+
+/** The team's routes a partner never reaches: 404, the body of a route that is not there. */
+const teamOnly = (x: Theirs) => [
+  `/cases/${x.caseId}/stay`,
+  `/cases/${x.caseId}/apartment`,
+  "/decisions",
+  "/emails",
+  "/knowledge",
+  `/owners/${OWNER_ID}`,
+  "/apartments",
+  `/apartments/${x.unitCode}`,
+  "/playbooks",
+  "/teams",
+];
+
+describe.each([
+  ["a cleaner", () => olena],
+  ["a technician", () => kowalczyk],
+])("%s", (_, theirs) => {
+  it("the Board lists only their own jobs and no technicians", async () => {
+    const x = theirs();
+    const r = await get("/jobs?scope=all", x.who);
+    expect(r.status).toBe(200);
+    const view = JobsView.parse(r.body);
+    expect(view.jobs.map((j) => j.key)).toEqual([x.jobKey]);
+    expect([...view.jobs, ...view.doneToday].every((j) => j.person?.id === x.id)).toBe(true);
+    expect(view.technicians).toEqual([]);
+  });
+
+  it("their job and its case by address; anyone else's job and case are not found", async () => {
+    const x = theirs();
+    expect((await get(`/jobs/${x.jobKey}`, x.who)).status).toBe(200);
+    expect((await get(`/jobs/${x.jobId}`, x.who)).status).toBe(200);
+    expect(await get(`/jobs/${other.jobKey}`, x.who)).toEqual({ status: 404, body: { error: { code: "not_found", message: `No job ${other.jobKey}` } } });
+    for (const path of [`/cases/${x.caseId}`, `/cases/${x.caseId}/messages`, `/cases/${x.caseId}/work`]) expect([path, (await get(path, x.who)).status]).toEqual([path, 200]);
+    for (const path of [`/cases/${other.caseId}`, `/cases/${other.caseId}/messages`, `/cases/${other.caseId}/work`]) expect([path, (await get(path, x.who)).status]).toEqual([path, 404]);
+  });
+
+  it("the team's routes are not there for them", async () => {
+    const x = theirs();
+    for (const path of teamOnly(x)) {
+      const r = await get(path, x.who);
+      expect([path, r.status]).toEqual([path, 404]);
+      expect(JSON.stringify(r.body)).not.toMatch(/LST-7310|Anna|Daniel/);
+    }
+  });
+
+  it("the door code of their job's apartment only from 2 hours before its time until 4 hours after; another apartment's never", async () => {
+    const x = theirs();
+    const now = Date.now();
+    await setTime(x.jobId, new Date(now + HOUR));
+    const shown = await showDoor(x.unitCode, x.who);
+    expect(shown.status, JSON.stringify(shown.body)).toBe(201);
+    expect(shown.body).toMatchObject({ which: "door", value: expect.any(String) });
+    await setTime(x.jobId, new Date(now - 3 * HOUR));
+    expect((await showDoor(x.unitCode, x.who)).status).toBe(201);
+    for (const at of [now + 3 * HOUR, now - 5 * HOUR]) {
+      await setTime(x.jobId, new Date(at));
+      const r = await showDoor(x.unitCode, x.who);
+      expect(r).toMatchObject({ status: 422, body: { error: { code: "refused", message: expect.stringMatching(/only while your job there is on/) } } });
+    }
+    await setTime(x.jobId, new Date(now + HOUR));
+    expect((await showDoor(other.unitCode, x.who)).status).toBe(404);
+  });
+});
+
+describe("an employee", () => {
+  it("still reads every route the partners are refused, and anyone's job, case and code", async () => {
+    for (const x of [olena, kowalczyk]) {
+      for (const path of [...teamOnly(x).filter((p) => !p.startsWith("/owners/")), `/jobs/${other.jobKey}`, `/cases/${other.caseId}`, `/cases/${other.caseId}/work`]) expect([path, (await get(path, LENA)).status]).toEqual([path, 200]);
+      // The owner portal is the owner's own: the handler refuses a colleague, the guard does not hide it.
+      expect((await get(`/owners/${OWNER_ID}`, LENA)).status).toBe(403);
+      await setTime(x.jobId, new Date(Date.now() + 10 * HOUR));
+      expect((await showDoor(x.unitCode, LENA)).status).toBe(201);
+    }
+    // Another apartment: past the guard for her; without a stay or a code of its own there is nothing to show.
+    expect(await showDoor(other.unitCode, LENA)).toMatchObject({ body: { error: { message: `No door code is set for ${other.unitCode}` } } });
+    expect((await get("/jobs?scope=all", LENA)).body.jobs.length).toBeGreaterThan(2);
+  });
+});

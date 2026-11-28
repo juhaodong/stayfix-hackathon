@@ -14,10 +14,10 @@ import { OwnersController } from "../src/http/owners.controller.js";
 import { DecisionsService } from "../src/decisions/decisions.service.js";
 import { AccessService } from "../src/http/access.js";
 import { DecidersService } from "../src/http/deciders.js";
-import { createTeam, createTestOrm, resetDb, services } from "./db.js";
+import { createTeam, createTestOrm, resetDb, services, equipmentOf, legacyReservation } from "./db.js";
 
 const agent: Actor = { type: "agent", agentId: "concierge" };
-const tom: Actor = { type: "staff", staffId: "tom0", name: "Tom Weber" };
+const tom: Actor = { type: "staff", staffId: "tom", name: "Tom Weber" };
 const lena: Actor = { type: "staff", staffId: "lena", name: "Lena Meyer" };
 const helga: Actor = { type: "owner", ownerId: "o1", name: "Helga Test" };
 const DAY = 86_400_000;
@@ -40,11 +40,11 @@ beforeEach(async () => {
   // u2 has another owner (one building, two owners); the boiler in u1 was serviced 20 days ago.
   em.create(OwnerSchema, { id: "o2", name: "Otto Zweit", email: "otto@example.com", language: "de", approvalLimitEur: 300 });
   (await em.findOneOrFail(UnitSchema, "u2")).owner = em.getReference(OwnerSchema, "o2");
-  (await em.findOneOrFail(UnitSchema, "u1")).appliances = [
+  (await em.findOneOrFail(UnitSchema, "u1")).equipmentAndAmenities = equipmentOf([
     { kind: "boiler", model: "Junkers Cerapur", selfHelpSteps: ["Press reset once."], lastServicedAt: new Date(Date.now() - 20 * DAY).toISOString(), servicedBy: "Heizungsservice Krüger" },
-  ];
+  ]);
   // Tom is on a maintenance team: his trade is said, not the team's name.
-  await createTeam(em, { id: "t_maint", kind: "maintenance", name: "Maintenance Test", city: "Berlin", manager: "m_arbio", people: [{ id: "tom", name: "Tom Weber" }], leadId: null, onDutyId: null, about: null });
+  await createTeam(em, { id: "t_maint", kind: "property_management", name: "Maintenance Test", city: "Berlin", manager: "7f3c2a10-5b8e-4c61-9d2f-0a1b2c3d4e5f", people: [{ id: "tom", name: "Tom Weber" }], leadId: null, onDutyId: null, about: null });
   await em.flush();
 });
 
@@ -82,7 +82,7 @@ it("the approval card says who is affected, the next arrival within 7 days, what
   const soon = new Date(Date.now() + 2 * DAY);
   soon.setUTCMinutes(0, 0, 0);
   for (const [id, checkIn] of [["r2", soon], ["r3", new Date(Date.now() + 10 * DAY)]] as const) {
-    em.create(ReservationSchema, { id, code: id.toUpperCase(), unit: "u1", guest: { name: "Bea Later", email: "bea@example.com", language: "en" }, checkIn, checkOut: new Date(checkIn.getTime() + 3 * DAY), guests: 2, channel: "direct", status: "upcoming", purpose: "leisure" });
+    em.create(ReservationSchema, legacyReservation({ id, code: id.toUpperCase(), unit: "u1", guest: { name: "Bea Later", email: "bea@example.com", language: "en" }, checkIn, checkOut: new Date(checkIn.getTime() + 3 * DAY), guests: 2, channel: "direct", status: "upcoming", purpose: "leisure" }));
   }
   await em.flush();
   const { portal, fix } = await hotWater();
@@ -93,14 +93,14 @@ it("the approval card says who is affected, the next arrival within 7 days, what
   expect(t.warranty).toBe(`The boiler was serviced on ${served}. We are checking whether the warranty covers this.`);
   expect(t.timeZone).toBe(TZ);
   // To an owner: the company and what the team does, never a person's name.
-  expect(t.askedByTeam).toBe("Arbio maintenance");
+  expect(t.askedByTeam).toBe("Arbio repair");
   expect(all).not.toMatch(PRIVATE);
   expect(all).not.toContain("Bea");
 });
 
 it("the warranty belongs to its job: a second job of the case asking the owner says nothing about it; a dismissed claim says nothing", async () => {
   const { s, settle, documents, portal, c, fix } = await hotWater();
-  const other = await s.tickets.create({ caseId: c.id, title: "Replace the shower mixer at U1", description: "", team: "maintenance", scope: { kind: "unit", unitId: "u1" }, priority: "p3", slaMinutes: null, playbookStep: null, guestFacing: false }, lena);
+  const other = await s.tickets.create({ caseId: c.id, title: "Replace the shower mixer at Unit u1", description: "", team: "property_management", scope: { kind: "unit", unitId: "u1" }, priority: "p3", slaMinutes: null, playbookStep: null, guestFacing: false }, lena);
   await s.owners.estimate(other.id, { amountEur: 400, note: "A new mixer" }, tom);
   await settle();
   const claim = (await documents.listForCase(c.id)).find((d) => d.kind === "warranty_claim")!;
@@ -121,7 +121,7 @@ it("a dismissed warranty claim is not mentioned", async () => {
 it("nobody staying: the card says so; the other owner of the building gets no situation of a request that is not theirs", async () => {
   const { s, portal, fix } = await hotWater();
   const em = orm.em.fork();
-  (await em.findOneOrFail(ReservationSchema, "r1")).status = "checked_out";
+  (await em.findOneOrFail(ReservationSchema, "r1")).lifecycleState = "completed";
   await em.flush();
   expect((await view(portal, "o1", fix.key)).t.situation).toEqual(["Nobody is staying there right now."]);
   await s.tickets.changeScope(fix.id, { scope: { kind: "building", buildingId: "b1", unitIds: ["u1", "u2"] }, reason: "the whole building" }, lena);

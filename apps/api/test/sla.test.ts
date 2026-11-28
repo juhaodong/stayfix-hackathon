@@ -17,7 +17,7 @@ beforeEach(async () => {
 });
 
 const make = (s: ReturnType<typeof services>, slaMinutes: number | null, priority: "p1" | "p2" | "p3" = "p3") =>
-  s.tickets.create({ caseId: null, title: "Leak", description: "", team: "maintenance", scope: { kind: "unit", unitId: "u1" }, priority, slaMinutes, playbookStep: null, guestFacing: false }, lena);
+  s.tickets.create({ caseId: null, title: "Leak", description: "", team: "property_management", scope: { kind: "unit", unitId: "u1" }, priority, slaMinutes, playbookStep: null, guestFacing: false }, lena);
 
 it("marks a missed SLA once, raises priority one step, and leaves on-time and closed tickets alone", async () => {
   const s = services(orm);

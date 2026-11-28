@@ -20,7 +20,7 @@ import { urgentDetailOf } from "../src/read/facts/guest.js";
 import { JobViewService } from "../src/read/job-view.js";
 import { JobRoomLinesReaction } from "../src/reactions/job-room-lines.reaction.js";
 import { GuestStatusReaction } from "../src/reactions/guest-status.reaction.js";
-import { createTeam, createTestOrm, resetDb, services } from "./db.js";
+import { createTeam, createTestOrm, resetDb, services, equipmentOf } from "./db.js";
 import { scriptedModel } from "./mock-model.js";
 
 const agent: Actor = { type: "agent", agentId: "concierge" };
@@ -39,7 +39,7 @@ afterAll(async () => {
 beforeEach(async () => {
   await resetDb(orm);
   const em = orm.em.fork();
-  (await em.findOneOrFail(UnitSchema, "u1")).appliances = [{ kind: "boiler", model: "Junkers Cerapur", selfHelpSteps: [RESET], lastServicedAt: null, servicedBy: null } as never];
+  (await em.findOneOrFail(UnitSchema, "u1")).equipmentAndAmenities = equipmentOf([{ kind: "boiler", model: "Junkers Cerapur", selfHelpSteps: [RESET], lastServicedAt: null, servicedBy: null } as never]);
   await em.flush();
 });
 afterEach(() => resetLearnedPlaybooks());
@@ -101,7 +101,7 @@ it("the rules concierge: before publishing it offers the reset; after, the same 
 
   await resetDb(orm);
   const em = orm.em.fork();
-  (await em.findOneOrFail(UnitSchema, "u1")).appliances = [{ kind: "boiler", model: "Junkers Cerapur", selfHelpSteps: [RESET], lastServicedAt: null, servicedBy: null } as never];
+  (await em.findOneOrFail(UnitSchema, "u1")).equipmentAndAmenities = equipmentOf([{ kind: "boiler", model: "Junkers Cerapur", selfHelpSteps: [RESET], lastServicedAt: null, servicedBy: null } as never]);
   await em.flush();
   publishF28();
   const s2 = services(orm);
@@ -168,7 +168,7 @@ it("a colleague who changes the time in the console is not the one coming: 'The 
 it("one team note per guest turn; the hand-over line stands on its own with its reason, and the urgency stays on the board", async () => {
   const s = services(orm);
   const em = orm.em.fork();
-  await createTeam(em, { manager: "m_arbio", id: "t_c", kind: "guest_comms", name: "Guest Communication", city: null, people: [{ id: "lena", name: "Lena Meyer" }], onDutyId: "lena" });
+  await createTeam(em, { manager: "7f3c2a10-5b8e-4c61-9d2f-0a1b2c3d4e5f", id: "t_c", kind: "guest_communication", name: "Guest Communication", city: null, people: [{ id: "lena", name: "Lena Meyer" }], onDutyId: "lena" });
   await em.flush();
   const { model } = scriptedModel([
     { tools: [{ name: "open_case", input: { playbookId: "locked_out", summary: "Locked out at the door" } }] },
@@ -366,10 +366,10 @@ it("only the appliance the rule is about loses its steps", async () => {
   publishF28();
   const s = services(orm);
   const em = orm.em.fork();
-  (await em.findOneOrFail(UnitSchema, "u1")).appliances = [
+  (await em.findOneOrFail(UnitSchema, "u1")).equipmentAndAmenities = equipmentOf([
     { kind: "boiler", model: "Junkers Cerapur", selfHelpSteps: [RESET], lastServicedAt: null, servicedBy: null },
     { kind: "washing_machine", model: "Bosch", selfHelpSteps: ["Close the door until it clicks."], lastServicedAt: null, servicedBy: null },
-  ] as never;
+  ]) as never;
   await em.flush();
   const conv = await s.conversations.findOrStart({ reservationId: "r1", channel: "app_chat" });
   await s.conversations.post(conv.id, { role: "guest", text: F28, audience: "everyone" }, { type: "guest" });
@@ -435,7 +435,7 @@ it("a message stored after a round read what waited is not seen by that round, a
 it("tried or not is one fact: steps handed, 'just send someone' — no thanks in the reply, the status line or the next update", async () => {
   const s = services(orm);
   const em = orm.em.fork();
-  await createTeam(em, { manager: "m_arbio", id: "t_m", kind: "maintenance", name: "Maintenance Berlin", city: "Berlin" });
+  await createTeam(em, { manager: "7f3c2a10-5b8e-4c61-9d2f-0a1b2c3d4e5f", id: "t_m", kind: "property_management", name: "Maintenance Berlin", city: "Berlin" });
   await em.flush();
   const reaction = new GuestStatusReaction(s.workflow);
   const running: Promise<void>[] = [];
@@ -486,7 +486,7 @@ it("a paper beside the case does not cut the problem's words: F28 still skips th
 it("a second escalation reads the same stored fact as the status line", async () => {
   const s = services(orm);
   const em = orm.em.fork();
-  await createTeam(em, { manager: "m_arbio", id: "t_m", kind: "maintenance", name: "Maintenance Berlin", city: "Berlin" });
+  await createTeam(em, { manager: "7f3c2a10-5b8e-4c61-9d2f-0a1b2c3d4e5f", id: "t_m", kind: "property_management", name: "Maintenance Berlin", city: "Berlin" });
   await em.flush();
   const conv = await s.conversations.findOrStart({ reservationId: "r1", channel: "app_chat" });
   await s.conversations.post(conv.id, { role: "guest", text: "No hot water", audience: "everyone" }, { type: "guest" });

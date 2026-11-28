@@ -10,12 +10,13 @@ import { PlaybookProposalSchema, PlaybookRevisionSchema } from "../src/learning/
 import { checkDraft, PlaybookLearner } from "../src/learning/learner.js";
 import { PlaybooksService } from "../src/learning/playbooks.service.js";
 import { seedBase } from "../src/seed/base.js";
+import { CAST } from "../src/seed/cast.js";
 import { seedSuggestions } from "../src/seed/suggestions.js";
 import { createTestOrm, resetDb, services } from "./db.js";
 
 let orm: MikroORM;
 let pb: PlaybooksService;
-const jonas = { type: "staff", staffId: "jonas", name: "Jonas Becker" } as const;
+const jonas = CAST.jonas;
 
 beforeAll(async () => {
   orm = await createTestOrm();

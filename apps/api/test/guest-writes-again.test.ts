@@ -18,7 +18,7 @@ import { CaseViewService, noDocuments } from "../src/read/case-view/service.js";
 import { RoomFactsService } from "../src/read/room-facts.service.js";
 import { OwnerPortalService } from "../src/read/owner-portal.service.js";
 import { wireDemoListeners } from "../src/seed/listeners.js";
-import { createTeam, createTestOrm, resetDb, services } from "./db.js";
+import { createTeam, createTestOrm, resetDb, services, equipmentOf, legacyReservation, setParty } from "./db.js";
 
 const concierge: Actor = { type: "agent", agentId: "concierge" };
 const lena = { type: "staff", staffId: "lena", name: "Lena Meyer" } as const;
@@ -36,12 +36,12 @@ afterAll(async () => {
 beforeEach(async () => {
   await resetDb(orm);
   const em = orm.em.fork();
-  await createTeam(em, { manager: "m_arbio", id: "t_c", kind: "guest_comms", name: "Guest Communication", city: null, people: [{ id: "lena", name: "Lena Meyer" }], onDutyId: "lena" });
-  await createTeam(em, { manager: "m_arbio", id: "t_m", kind: "maintenance", name: "Maintenance Berlin", city: "Berlin", people: [{ id: "tom", name: "Tom Weber" }] });
+  await createTeam(em, { manager: "7f3c2a10-5b8e-4c61-9d2f-0a1b2c3d4e5f", id: "t_c", kind: "guest_communication", name: "Guest Communication", city: null, people: [{ id: "lena", name: "Lena Meyer" }], onDutyId: "lena" });
+  await createTeam(em, { manager: "7f3c2a10-5b8e-4c61-9d2f-0a1b2c3d4e5f", id: "t_m", kind: "property_management", name: "Maintenance Berlin", city: "Berlin", people: [{ id: "tom", name: "Tom Weber" }] });
   const u1 = await em.findOneOrFail(UnitSchema, "u1");
-  u1.appliances = [{ kind: "boiler", model: "Junkers Cerapur", selfHelpSteps: ["Press reset."] }];
+  u1.equipmentAndAmenities = equipmentOf([{ kind: "boiler", model: "Junkers Cerapur", selfHelpSteps: ["Press reset."] }]);
   const r1 = await em.findOneOrFail(ReservationSchema, "r1");
-  r1.guests = 6;
+  r1.guest = { ...r1.guest, composition: { numberOfGuests: 6, adults: 6, children: 0, infants: 0, pets: 0 } };
   await em.flush();
 });
 
@@ -62,7 +62,7 @@ async function hotWater() {
 it("1. shows a guest who writes again after a person answered, at once, above a suggestion", async () => {
   const { s, settle, conv, c, cb } = await hotWater();
   const suggestions = new SuggestionsService(orm.em, s.bus, s.tickets, s.relocation);
-  await suggestions.propose(c.id, { kind: "create", title: "Bring a kettle", description: "", team: "local_ops", priority: "p3", scope: "unit" }, "The repair takes hours.", { type: "agent", agentId: "dispatcher" });
+  await suggestions.propose(c.id, { kind: "create", title: "Bring a kettle", description: "", team: "cleaning", priority: "p3", scope: "unit" }, "The repair takes hours.", { type: "agent", agentId: "dispatcher" });
   await new ConversationsController(s.conversations, s.workflow).post(conv.id, { text: "Hi, I'm Lena. Tom has the boiler.", audience: "everyone" }, lena);
   await settle();
   // Answered: nobody has taken the boiler the guest waits for, which comes before the suggestion.
@@ -192,8 +192,8 @@ it("offers no draft when nothing changed since the colleague last wrote, and the
 
 it("6. keeps the owner's lists to repair work, without guests' names, and names the building for building work", async () => {
   const { s, c, fix } = await hotWater();
-  await s.tickets.create({ caseId: c.id, title: "Ask Anna Test when the plumber may come", description: "Anna prefers mornings.", team: "maintenance", scope: { kind: "unit", unitId: "u1" }, priority: "p3", slaMinutes: null, playbookStep: null, guestFacing: false }, lena);
-  const lift = await s.tickets.create({ caseId: null, title: "Lift out of order", description: "", team: "maintenance", scope: { kind: "building", buildingId: "b1", unitIds: ["u1", "u2"] }, priority: "p2", slaMinutes: null, playbookStep: null, guestFacing: false }, lena);
+  await s.tickets.create({ caseId: c.id, title: "Ask Anna Test when the plumber may come", description: "Anna prefers mornings.", team: "property_management", scope: { kind: "unit", unitId: "u1" }, priority: "p3", slaMinutes: null, playbookStep: null, guestFacing: false }, lena);
+  const lift = await s.tickets.create({ caseId: null, title: "Lift out of order", description: "", team: "property_management", scope: { kind: "building", buildingId: "b1", unitIds: ["u1", "u2"] }, priority: "p2", slaMinutes: null, playbookStep: null, guestFacing: false }, lena);
   const portal = await new OwnerPortalService(orm.em).overview("o1");
   const all = [...portal.awaitingApproval, ...portal.recent];
   // No guest communication: not the "asked for a person" ticket.
@@ -279,16 +279,16 @@ it("10. with nobody on duty, says that the team was told and someone will answer
 it("3. masks the guest's name in every field the owner sees, only that guest's, at Unicode word boundaries", async () => {
   const em = orm.em.fork();
   const r1 = await em.findOneOrFail(ReservationSchema, "r1");
-  r1.guest = { ...r1.guest, name: "Chloé Tanaka" };
-  em.create(ReservationSchema, {
+  r1.guest = { ...r1.guest, fullName: "Chloé Tanaka", firstName: "Chloé", lastName: "Tanaka" };
+  em.create(ReservationSchema, legacyReservation({
     id: "r_jonas", code: "R-J", unit: "u2", guest: { name: "Jonas García", email: "j@example.com", language: "es" },
     checkIn: new Date(Date.now() - 86_400_000), checkOut: new Date(Date.now() + 86_400_000), guests: 1, channel: "direct", status: "in_house", purpose: "leisure",
-  });
+  }));
   await em.flush();
   const s = services(orm);
   const conv = await s.conversations.findOrStart({ reservationId: "r1", channel: "app_chat" });
   const c = await s.cases.open({ conversationId: conv.id, playbookId: "no_hot_water", summary: "No hot water" }, concierge);
-  const t = await s.tickets.create({ caseId: c.id, title: "Call chloé about the boiler", description: "Ms Tanaka prefers mornings. Chloé's kids sleep until 9.", team: "maintenance", scope: { kind: "unit", unitId: "u1" }, priority: "p3", slaMinutes: null, playbookStep: null, guestFacing: false }, lena);
+  const t = await s.tickets.create({ caseId: c.id, title: "Call chloé about the boiler", description: "Ms Tanaka prefers mornings. Chloé's kids sleep until 9.", team: "property_management", scope: { kind: "unit", unitId: "u1" }, priority: "p3", slaMinutes: null, playbookStep: null, guestFacing: false }, lena);
   await s.tickets.comment(t.id, { text: "Jonas Becker asked Tom to go. TANAKA is home after 18:00.", internal: true }, { type: "staff", staffId: "jonas", name: "Jonas Becker" });
   // a team note (internal) never reaches the owner; a comment that is not internal does, redacted.
   await s.tickets.comment(t.id, { text: "TANAKA is home after 18:00, on +49 170 5550101.", internal: false }, { type: "staff", staffId: "jonas", name: "Jonas Becker" });
@@ -320,7 +320,7 @@ it("4. lists a guest-communication job that waits for this owner's OK", async ()
   const conv = await s.conversations.findOrStart({ reservationId: "r1", channel: "app_chat" });
   const c = await s.cases.open({ conversationId: conv.id, playbookId: "other", summary: "Hob will not turn on" }, concierge);
   const { tickets } = await s.workflow.escalate({ caseId: c.id, selfServeFailed: true, selfServeRounds: 1, guestRequestedHuman: false }, concierge);
-  const review = tickets.find((t) => t.team === "guest_comms")!;
+  const review = tickets.find((t) => t.team === "guest_communication")!;
   await s.owners.estimate(review.id, { amountEur: 450, note: "New hob" }, lena);
   const portal = await new OwnerPortalService(orm.em).overview("o1");
   expect(portal.awaitingApproval.map((x) => x.id)).toEqual([review.id]);
@@ -334,10 +334,10 @@ it("5. withdraws every suggestion written before the change, and the brief says 
   const dispatching: Promise<void>[] = [];
   s.emitter.on(DOMAIN_EVENT, (e: DomainEvent) => void dispatching.push(runner.handle(e)));
   const dispatcher: Actor = { type: "agent", agentId: "dispatcher" };
-  const other = await s.tickets.create({ caseId: c.id, title: "Check the boiler before the next arrival", description: "", team: "local_ops", scope: { kind: "unit", unitId: "u1" }, priority: "p3", slaMinutes: null, playbookStep: null, guestFacing: false }, concierge);
+  const other = await s.tickets.create({ caseId: c.id, title: "Check the boiler before the next arrival", description: "", team: "property_management", scope: { kind: "unit", unitId: "u1" }, priority: "p3", slaMinutes: null, playbookStep: null, guestFacing: false }, concierge);
   const aboutFix = await suggestions.propose(c.id, { kind: "widen", ticketKey: fix.key, to: "building" }, "The guest has small children.", dispatcher);
   const aboutOther = await suggestions.propose(c.id, { kind: "widen", ticketKey: other.key, to: "building" }, "The next guest is close.", dispatcher);
-  await orm.em.fork().nativeUpdate(ReservationSchema, { id: "r1" }, { guests: 2 }); // so U2 fits the party
+  await setParty(orm, "r1", 2); // so U2 fits the party
   const move = await suggestions.propose(c.id, { kind: "relocate", unitCode: "U2" }, "U2 is free.", dispatcher);
   expect([aboutFix, aboutOther, move].every(Boolean)).toBe(true);
   await s.tickets.changeStatus(fix.id, { to: "blocked", reason: "Part on order" }, tom);
@@ -359,7 +359,7 @@ it("5. withdraws every suggestion written before the change, and the brief says 
 it("8. drafts no arrival time while the work is blocked, in words a guest uses", async () => {
   const em = orm.em.fork();
   const u1 = await em.findOneOrFail(UnitSchema, "u1");
-  u1.appliances = [{ kind: "smart_lock", model: "Nuki", selfHelpSteps: ["Hold the button."] }];
+  u1.equipmentAndAmenities = equipmentOf([{ kind: "smart_lock", model: "Nuki", selfHelpSteps: ["Hold the button."] }]);
   await em.flush();
   const s = services(orm);
   const conv = await s.conversations.findOrStart({ reservationId: "r1", channel: "app_chat" });

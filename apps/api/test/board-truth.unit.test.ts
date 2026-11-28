@@ -26,7 +26,7 @@ function ticket(over: Partial<TicketFacts> = {}): TicketFacts {
     key: "SF-1",
     title: "Fix the boiler",
     description: "",
-    team: "maintenance",
+    team: "property_management",
     teamName: "Maintenance Berlin",
     teamId: "t_maint_berlin",
     assignee: null,
@@ -79,7 +79,7 @@ function facts(over: Partial<CaseFacts> = {}): CaseFacts {
     unitCode: "BER-MIT-101",
     city: "Berlin",
     timeZone: TZ,
-    managerId: "m_arbio",
+    managerId: "7f3c2a10-5b8e-4c61-9d2f-0a1b2c3d4e5f",
     partnerName: null,
     guest: { name: "Mei Rossi", checkOut: at("11:00", 2), checkIn: at("15:00", -3), guests: 2 },
     conversation: AI,
@@ -98,7 +98,7 @@ function facts(over: Partial<CaseFacts> = {}): CaseFacts {
   };
 }
 
-const LENA: Viewer = { staffId: "lena", name: "Lena Meyer", team: "guest_comms" };
+const LENA: Viewer = { staffId: "lena", name: "Lena Meyer", team: "guest_communication" };
 const JONAS: Viewer = { staffId: "jonas", name: "Jonas Becker" };
 const KATRIN: Viewer = { staffId: "katrin", name: "Katrin Huber" };
 const MARTA: Viewer = { staffId: "marta", name: "Marta Nowak", team: "cleaning" };
@@ -126,7 +126,7 @@ const lockedOut = facts({
   place: "BER-KRZ-203",
   guest: { name: "James Schmidt", checkOut: at("11:00", 3), checkIn: at("15:00", -3) },
   tickets: [
-    ticket({ id: "letin", key: "SF-10", title: "Let guest into BER-KRZ-203", description: "Guest is outside and cannot get in. Bring a physical key or reset the lock on site.", team: "local_ops", teamName: "Local team Berlin", guestFacing: true, urgent: true, dueAt: at("09:55"), openedAt: at("09:25"), createdAt: at("09:25") }),
+    ticket({ id: "letin", key: "SF-10", title: "Let guest into BER-KRZ-203", description: "Guest is outside and cannot get in. Bring a physical key or reset the lock on site.", team: "property_management", teamName: "Local team Berlin", guestFacing: true, urgent: true, dueAt: at("09:55"), openedAt: at("09:25"), createdAt: at("09:25") }),
   ],
   // Fixie suggests raising the job nobody has taken: never ahead of the fact that nobody has.
   suggestions: [suggestion({ ticketId: "letin", change: { kind: "priority", ticketKey: "SF-10", to: "p1" } })],
@@ -142,7 +142,7 @@ const askedHoursAgo = facts({
   conversation: { ...AI, members: [{ id: "fixie", name: "Fixie" }, { id: "lena", name: "Lena Meyer" }] },
   pulledIn: [{ id: "lena", name: "Lena Meyer", at: at("04:24") }],
   guestMessageTimes: [at("04:24")],
-  tickets: [ticket({ id: "h", playbookStep: HANDOVER_STEP, team: "guest_comms", teamName: "Guest communication", openedAt: at("04:24"), createdAt: at("04:24") })],
+  tickets: [ticket({ id: "h", playbookStep: HANDOVER_STEP, team: "guest_communication", teamName: "Guest communication", openedAt: at("04:24"), createdAt: at("04:24") })],
 });
 const lateCleaning = facts({
   id: "clean",
@@ -253,7 +253,7 @@ describe("'you' is true, per persona", () => {
   });
 
   it("a lead sees a pulled-in colleague's guest only after 20 minutes; before that it waits for her", () => {
-    const fresh = facts({ ...askedHoursAgo, id: "fresh", pulledIn: [{ id: "lena", name: "Lena Meyer", at: at("09:10") }], guestMessageTimes: [at("09:10")], tickets: [ticket({ id: "h", playbookStep: HANDOVER_STEP, team: "guest_comms", openedAt: at("09:10") })] });
+    const fresh = facts({ ...askedHoursAgo, id: "fresh", pulledIn: [{ id: "lena", name: "Lena Meyer", at: at("09:10") }], guestMessageTimes: [at("09:10")], tickets: [ticket({ id: "h", playbookStep: HANDOVER_STEP, team: "guest_communication", openedAt: at("09:10") })] });
     const j = cardOf(fresh, JONAS, NOW);
     expect(j.next).toMatchObject({ group: "other", name: "Lena", overdue: false });
     expect(j.card.waitingFor).toEqual({ name: "Lena", since: at("09:10").toISOString(), text: "Lena, for 15 min" });
@@ -274,7 +274,7 @@ describe("'you' is true, per persona", () => {
   });
 
   it("Katrin (partner manager) is a lead in her scope: Sofia's wait reaches her after 20 minutes", () => {
-    const sofia = facts({ ...askedHoursAgo, id: "sofia", place: "MUC-SCH-204", managerId: "m_isar", pulledIn: [{ id: "lena", name: "Lena Meyer", at: at("08:50") }], guestMessageTimes: [at("08:50")], tickets: [ticket({ id: "h", playbookStep: HANDOVER_STEP, team: "guest_comms", openedAt: at("08:50") })] });
+    const sofia = facts({ ...askedHoursAgo, id: "sofia", place: "MUC-SCH-204", managerId: "m_isar", pulledIn: [{ id: "lena", name: "Lena Meyer", at: at("08:50") }], guestMessageTimes: [at("08:50")], tickets: [ticket({ id: "h", playbookStep: HANDOVER_STEP, team: "guest_communication", openedAt: at("08:50") })] });
     const k = cardOf(sofia, KATRIN, NOW);
     expect(k.next).toMatchObject({ group: "you", overdue: true });
     expect(k.card.line).toBe("Lena has not answered for 35 min.");
@@ -350,8 +350,8 @@ describe("the guest says it is not fixed", () => {
 
   it("needs the worker, the worker's team and the ops lead; for others it waits for the worker", () => {
     expect(cardOf(notFixed, JONAS, NOW).next?.group).toBe("you");
-    expect(cardOf(notFixed, { staffId: "tom", name: "Tom Weber", team: "maintenance" }, NOW).next?.group).toBe("you");
-    expect(cardOf(notFixed, { staffId: "hannes", name: "Hannes Haas", team: "maintenance" }, NOW).next?.group).toBe("you");
+    expect(cardOf(notFixed, { staffId: "tom", name: "Tom Weber", team: "property_management" }, NOW).next?.group).toBe("you");
+    expect(cardOf(notFixed, { staffId: "hannes", name: "Hannes Haas", team: "property_management" }, NOW).next?.group).toBe("you");
     const lena = cardOf(notFixed, LENA, NOW);
     expect(lena.next).toMatchObject({ group: "other", name: "Tom" });
     expect(lena.card.waitingFor).toEqual({ name: "Tom", since: at("09:10").toISOString(), text: "Tom, for 15 min" });
@@ -389,7 +389,7 @@ describe("'not fixed' from the job's events", () => {
 });
 
 describe("each viewer sees a case by the first reason that is theirs", () => {
-  const handover = (hhmm: string) => ticket({ id: "h", key: "SF-H", playbookStep: HANDOVER_STEP, team: "guest_comms", teamName: "Guest communication", openedAt: at(hhmm), createdAt: at(hhmm) });
+  const handover = (hhmm: string) => ticket({ id: "h", key: "SF-H", playbookStep: HANDOVER_STEP, team: "guest_communication", teamName: "Guest communication", openedAt: at(hhmm), createdAt: at(hhmm) });
 
   it("(A) locked out and asked for a person: Lena was called, so it is hers; Jonas sees the untaken job", () => {
     const f = facts({ ...lockedOut, id: "a", suggestions: [], conversation: { ...AI, members: [{ id: "lena", name: "Lena Meyer" }] }, pulledIn: [{ id: "lena", name: "Lena Meyer", at: at("09:25") }], guestMessageTimes: [at("09:25")], tickets: [...lockedOut.tickets, handover("09:25")] });
@@ -406,7 +406,7 @@ describe("each viewer sees a case by the first reason that is theirs", () => {
 
   it("(B) a guest waits for Lena and the maintenance job is untaken: the maintenance person sees their own job", () => {
     const f = facts({ ...askedHoursAgo, id: "b", tickets: [...askedHoursAgo.tickets, ticket({ id: "fix", guestFacing: true, dueAt: at("11:00") })] });
-    const tom: Viewer = { staffId: "tom", name: "Tom Weber", team: "maintenance" };
+    const tom: Viewer = { staffId: "tom", name: "Tom Weber", team: "property_management" };
     expect(cardOf(f, tom, NOW)).toMatchObject({ need: { reason: "unassigned", rank: 3 }, next: { group: "you" } });
     expect(cardOf(f, LENA, NOW)).toMatchObject({ need: { reason: "guest_waiting" }, next: { group: "you" } });
   });
@@ -420,7 +420,7 @@ describe("each viewer sees a case by the first reason that is theirs", () => {
     const lena = cardOf(f, LENA, NOW);
     expect(lena.need?.reason).toBe("guest_waiting");
     expect(statusOf(f, "assigned", lena.need, lena.next).status).toBe("Waiting for you");
-    expect(cardOf(f, { staffId: "tom", name: "Tom Weber", team: "maintenance" }, NOW).need?.reason).toBe("not_fixed");
+    expect(cardOf(f, { staffId: "tom", name: "Tom Weber", team: "property_management" }, NOW).need?.reason).toBe("not_fixed");
   });
 
   it("a viewer who is not among the deciders reads 'a yes or no', 'an OK'", () => {
@@ -442,7 +442,7 @@ describe("each viewer sees a case by the first reason that is theirs", () => {
     expect(cardOf(facts({ ...munich, tickets: [{ ...munich.tickets[0]!, assignee: "Piotr" }] }), isarLead, NOW).next?.group).toBe("you");
     // Jonas works for Arbio: Isar Homes' untaken work waits for Isar Homes, not for him.
     const untaken = facts({ ...munich, tickets: [{ ...munich.tickets[0]!, assignee: null, status: "todo", dueAt: at("10:30") }] });
-    const jonas = cardOf(untaken, { ...JONAS, org: "m_arbio" }, NOW);
+    const jonas = cardOf(untaken, { ...JONAS, org: "7f3c2a10-5b8e-4c61-9d2f-0a1b2c3d4e5f" }, NOW);
     expect(jonas.next).toMatchObject({ group: "other", name: "Isar Homes GmbH" });
     expect(jonas.card.waitingFor?.text).toBe("Isar Homes GmbH, nobody yet");
     expect(cardOf(untaken, { ...KATRIN, org: "m_isar" }, NOW).next?.group).toBe("you");
@@ -454,7 +454,7 @@ describe("each viewer sees a case by the first reason that is theirs", () => {
     expect(cardOf(late, LENA, NOW).next?.group).toBe("you");
     expect(cardOf(ownerWait, JONAS, NOW).next).toMatchObject({ group: "other", name: "Helga Weber" });
     const hold = (eta: string) => facts({ id: "hold", tickets: [ticket({ id: "p", status: "blocked", blockedFrom: "acknowledged", blockedAt: at("08:00"), assignee: "Tom Weber", eta: at(eta), blockReason: "Part arrives at 09:00" })] });
-    const hannes: Viewer = { staffId: "hannes", name: "Hannes Haas", team: "maintenance" };
+    const hannes: Viewer = { staffId: "hannes", name: "Hannes Haas", team: "property_management" };
     expect(cardOf(hold("09:00"), hannes, NOW).next?.group).toBe("you");
     expect(cardOf(hold("11:00"), hannes, NOW).next).toMatchObject({ group: "other", name: "Tom" });
   });
@@ -468,11 +468,11 @@ describe("each viewer sees a case by the first reason that is theirs", () => {
   it("everyone asked is asked; after 20 minutes it is the whole guest communication team's", () => {
     const two = facts({ ...askedHoursAgo, id: "two", pulledIn: [{ id: "lena", name: "Lena Meyer", at: at("04:24") }, { id: "tom", name: "Tom Brandt", at: at("04:30") }] });
     expect(cardOf(two, LENA, NOW).next).toMatchObject({ group: "you", overdue: false });
-    expect(cardOf(two, { staffId: "tom", name: "Tom Brandt", team: "guest_comms" }, NOW).next?.group).toBe("you");
-    const mia = cardOf(two, { staffId: "mia", name: "Mia Fischer", team: "guest_comms" }, NOW);
+    expect(cardOf(two, { staffId: "tom", name: "Tom Brandt", team: "guest_communication" }, NOW).next?.group).toBe("you");
+    const mia = cardOf(two, { staffId: "mia", name: "Mia Fischer", team: "guest_communication" }, NOW);
     expect(mia).toMatchObject({ next: { group: "you", overdue: true }, card: { line: "Lena and Tom have not answered for 5 h." } });
     // Before 20 minutes, a teammate who was not asked sees who was.
     const fresh = facts({ ...two, guestMessageTimes: [at("09:15")], tickets: [handover("09:15")] });
-    expect(cardOf(fresh, { staffId: "mia", name: "Mia Fischer", team: "guest_comms" }, NOW).next).toMatchObject({ group: "other", name: "Lena and Tom" });
+    expect(cardOf(fresh, { staffId: "mia", name: "Mia Fischer", team: "guest_communication" }, NOW).next).toMatchObject({ group: "other", name: "Lena and Tom" });
   });
 });

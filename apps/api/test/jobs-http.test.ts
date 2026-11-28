@@ -17,13 +17,14 @@ import { JobsController } from "../src/http/jobs.controller.js";
 import config from "../src/mikro-orm.config.js";
 import { ReadModule } from "../src/read/read.module.js";
 import { seedBase } from "../src/seed/base.js";
+import { CAST } from "../src/seed/cast.js";
 import { seedDemo } from "../src/seed/demo.js";
 import { wireDemoListeners } from "../src/seed/listeners.js";
 import { ConversationSchema } from "../src/entities/index.js";
 import { createTestOrm, services } from "./db.js";
 
-const JONAS = { "x-staff-id": "jonas", "x-staff-name": "Jonas Becker" };
-const LENA = { "x-staff-id": "lena", "x-staff-name": "Lena Meyer" };
+const JONAS = { "x-staff-id": CAST.jonas.staffId, "x-staff-name": CAST.jonas.name };
+const LENA = { "x-staff-id": CAST.lena.staffId, "x-staff-name": CAST.lena.name };
 
 let orm: MikroORM;
 let app: INestApplication;
@@ -74,8 +75,9 @@ describe("jobs", () => {
     const ofCase = CaseJobs.parse((await call("GET", `/cases/${card.case!.id}/jobs`, JONAS)).body);
     expect(ofCase.items.map((j) => j.id)).toContain(card.id);
     // One city on the map at a time: the cards of that city, the buildings all the viewer's.
-    const vienna = JobsView.parse((await call("GET", "/jobs?scope=all&city=Vienna", JONAS)).body);
-    expect(vienna.jobs.every((j) => j.place.city === "Vienna")).toBe(true);
+    const vienna = JobsView.parse((await call("GET", "/jobs?scope=all&city=Wien", JONAS)).body);
+    expect(vienna.jobs.length).toBeGreaterThan(0);
+    expect(vienna.jobs.every((j) => j.place.city === "Wien")).toBe(true);
     expect(vienna.buildings.length).toBe(view.buildings.length);
   });
 
@@ -83,7 +85,7 @@ describe("jobs", () => {
     const todo = JobsView.parse((await call("GET", "/jobs?scope=all", JONAS)).body).jobs.find((j) => j.status === "todo" && !j.assignee)!;
     const took = await call("POST", `/jobs/${todo.key}/take`, LENA);
     expect(took.status).toBe(200);
-    expect(JobView.parse(took.body)).toMatchObject({ id: todo.id, assigneeId: "lena", person: { id: "lena", name: "Lena Meyer" }, facts: { untaken: false } });
+    expect(JobView.parse(took.body)).toMatchObject({ id: todo.id, assigneeId: CAST.lena.staffId, person: { id: CAST.lena.staffId, name: CAST.lena.name }, facts: { untaken: false } });
     const moved = await call("POST", `/jobs/${todo.key}/move`, LENA, { to: "acknowledged" });
     expect([moved.status, moved.body.status]).toEqual([200, "acknowledged"]);
     const eta = new Date(Date.now() + 3_600_000).toISOString();
@@ -113,8 +115,7 @@ describe("jobs", () => {
     const job = view.jobs.find((j) => j.case && j.status !== "blocked" && withGuest.has(j.case.conversationId))!;
     // A colleague answers the guest (the AI steps back), then the guest writes again: they wait at once.
     const s = services(orm);
-    const lena = { type: "staff", staffId: "lena", name: "Lena Meyer" } as const;
-    await s.conversations.setMode(job.case!.conversationId, { mode: "human", assigneeId: "lena" }, lena);
+    await s.conversations.setMode(job.case!.conversationId, { mode: "human", assigneeId: CAST.lena.staffId }, CAST.lena);
     await s.conversations.post(job.case!.conversationId, { role: "guest", text: "Any news?", audience: "everyone" }, { type: "guest" });
     const open = JobsView.parse((await call("GET", "/jobs?scope=all", JONAS)).body).jobs.find((j) => j.id === job.id)!;
     expect(open.facts.guestWaitingSince).not.toBeNull();

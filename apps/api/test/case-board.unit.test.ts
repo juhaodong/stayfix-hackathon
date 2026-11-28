@@ -36,7 +36,7 @@ function ticket(over: Partial<TicketFacts> = {}): TicketFacts {
     key: "SF-1",
     title: "Fix the boiler",
     description: "",
-    team: "maintenance",
+    team: "property_management",
     teamName: "Maintenance Berlin",
     teamId: "t_maint_berlin",
     assignee: null,
@@ -87,7 +87,7 @@ function facts(over: Partial<CaseFacts> = {}): CaseFacts {
     unitCode: "BER-MIT-101",
     city: "Berlin",
     timeZone: TZ,
-    managerId: "m_arbio",
+    managerId: "7f3c2a10-5b8e-4c61-9d2f-0a1b2c3d4e5f",
     partnerName: null,
     guest: { name: "Mei Rossi", checkOut: at("11:00", 1) },
     conversation: { id: "conv_1", mode: "assisted", assigneeId: "lena", assigneeName: "Lena Meyer", members: [{ id: "lena", name: "Lena Meyer" }] },
@@ -151,8 +151,8 @@ describe("time, local to the apartment and relative to now", () => {
 
 describe("the main ticket and the stage", () => {
   it("follows the guest-facing ticket, else the oldest open one, never the handover", () => {
-    const handover = ticket({ id: "h", playbookStep: HANDOVER_STEP, team: "guest_comms", createdAt: at("22:10") });
-    const check = ticket({ id: "check", team: "local_ops", createdAt: at("22:20") });
+    const handover = ticket({ id: "h", playbookStep: HANDOVER_STEP, team: "guest_communication", createdAt: at("22:10") });
+    const check = ticket({ id: "check", team: "property_management", createdAt: at("22:20") });
     const fix = ticket({ id: "fix", guestFacing: true, createdAt: at("22:33") });
     expect(mainTicket([handover, check, fix])!.id).toBe("fix");
     expect(mainTicket([handover, check])!.id).toBe("check");
@@ -187,7 +187,7 @@ describe("why a case needs you", () => {
   const late = ticket({ id: "l", status: "in_progress", dueAt: at("22:44") });
 
   it("takes the most urgent reason for the guest: a guest waiting, late work, then a hold or a suggestion", () => {
-    const handover = ticket({ id: "h", playbookStep: HANDOVER_STEP, team: "guest_comms", openedAt: at("22:14") });
+    const handover = ticket({ id: "h", playbookStep: HANDOVER_STEP, team: "guest_communication", openedAt: at("22:14") });
     const all = facts({ tickets: [handover, blocked, late], suggestions: [suggestion()] });
     expect(needsYouOf(all, lena, NOW)).toMatchObject({ reason: "guest_waiting", askedForPerson: true, since: at("22:14") });
     // Late work comes before a hold that is not the owner's answer.
@@ -218,10 +218,10 @@ describe("why a case needs you", () => {
     expect(needsYouOf(dish, { staffId: "jonas", name: "Jonas" }, NOW)?.reason).toBe("unassigned");
     expect(group({ staffId: "jonas", name: "Jonas" })).toBe("you");
     expect(group({ ...lena, team: "cleaning" })).toBe("none");
-    expect(group({ staffId: "jonas", name: "Jonas", team: "maintenance" })).toBe("you");
+    expect(group({ staffId: "jonas", name: "Jonas", team: "property_management" })).toBe("you");
     // Nobody identified: never.
     expect(needsYouOf(dish, { staffId: null, name: null }, NOW)).toBeNull();
-    expect(needsYouOf(dish, { staffId: null, name: null, team: "maintenance" }, NOW)).toBeNull();
+    expect(needsYouOf(dish, { staffId: null, name: null, team: "property_management" }, NOW)).toBeNull();
     expect(needsYouOf(facts({ origin: "team", guest: null, tickets: [ticket({ dueAt: at("12:00", 1) })] }), { staffId: "jonas", name: "Jonas" }, NOW)).toBeNull();
   });
 
@@ -229,7 +229,7 @@ describe("why a case needs you", () => {
     expect(needsYouOf(facts({ status: "resolved", tickets: [ticket({ status: "done" })] }), lena, NOW)).toBeNull();
     // The guest confirmed, the lock still needs a look: work reasons only.
     expect(needsYouOf(facts({ status: "resolved", tickets: [blocked] }), lena, NOW)?.reason).toBe("blocked");
-    const handover = ticket({ id: "h", playbookStep: HANDOVER_STEP, team: "guest_comms", openedAt: at("22:14") });
+    const handover = ticket({ id: "h", playbookStep: HANDOVER_STEP, team: "guest_communication", openedAt: at("22:14") });
     expect(needsYouOf(facts({ status: "resolved", tickets: [handover], unansweredSince: at("22:00") }), lena, NOW)).toBeNull();
     expect(needsYouOf(facts({ status: "resolved", tickets: [ticket({ id: "lock" })], suggestions: [suggestion()] }), lena, NOW)?.reason).toBe("unassigned");
   });
@@ -257,7 +257,7 @@ describe("solved by Fixie, and whose board", () => {
     expect(inScope(f, "mine", lena)).toBe(true);
     expect(inScope(f, "mine", { staffId: "jonas", name: "Jonas Becker" })).toBe(false);
     expect(inScope(f, "mine", { staffId: "hannes", name: "Hannes Haas" })).toBe(true);
-    expect(inScope(f, "team", { ...lena, team: "maintenance" })).toBe(true);
+    expect(inScope(f, "team", { ...lena, team: "property_management" })).toBe(true);
     expect(inScope(f, "team", { ...lena, team: "cleaning" })).toBe(false);
   });
 });
@@ -284,7 +284,7 @@ describe("sentences, from the design's sample data", () => {
   });
 
   it("wifi: the guest asked for a person", () => {
-    const handover = ticket({ playbookStep: HANDOVER_STEP, team: "guest_comms", openedAt: at("22:14") });
+    const handover = ticket({ playbookStep: HANDOVER_STEP, team: "guest_communication", openedAt: at("22:14") });
     const f = facts({
       title: "Wi-Fi down",
       place: "VIE-NEU-101",
@@ -347,7 +347,7 @@ describe("sentences, from the design's sample data", () => {
     // Due tomorrow at noon: not "now" for anyone.
     expect(cardOf(f, lena, NOW).card).toMatchObject({ line: "Nobody has taken it yet. Due tomorrow at 12:00.", needsYou: null });
     const soon = facts({ ...f, tickets: [{ ...dish, dueAt: at("01:00", 1) }] });
-    const lead = cardOf(soon, { staffId: "jonas", name: "Jonas", team: "maintenance" }, NOW).card;
+    const lead = cardOf(soon, { staffId: "jonas", name: "Jonas", team: "property_management" }, NOW).card;
     expect(lead.needsYou).toMatchObject({ reason: "unassigned", headline: "Dishwasher leaks, BER-MIT-205", body: "Nobody has taken it yet. Due tomorrow at 01:00. BER-MIT-205 is empty until Saturday." });
     expect(subtitle(f, NOW)).toBe("BER-MIT-205 · empty until Saturday");
     const steps = stepsOf(f, "reported", dish, NOW);
@@ -420,12 +420,12 @@ describe("facts from events", () => {
 
 describe("follow-up work nobody has taken", () => {
   const clean = ticket({ id: "clean", status: "acknowledged", assignee: "Marta", eta: at("23:39"), guestFacing: true });
-  const check = (dueAt: Date) => ticket({ id: "check", title: "Quality check on the last clean", team: "local_ops", teamName: "Local team Berlin", createdAt: at("22:40"), dueAt });
+  const check = (dueAt: Date) => ticket({ id: "check", title: "Quality check on the last clean", team: "property_management", teamName: "Local team Berlin", createdAt: at("22:40"), dueAt });
   const jonas = { staffId: "jonas", name: "Jonas" };
 
   it("is not urgent while it is due later and the main work is on its way", () => {
     expect(cardOf(facts({ tickets: [clean, check(at("12:00", 2))] }), jonas, NOW).card.needsYou).toBeNull();
-    expect(cardOf(facts({ tickets: [clean, check(at("12:00", 2))] }), { ...jonas, team: "local_ops" }, NOW).card.needsYou).toBeNull();
+    expect(cardOf(facts({ tickets: [clean, check(at("12:00", 2))] }), { ...jonas, team: "property_management" }, NOW).card.needsYou).toBeNull();
   });
 
   it("counts once it is due within four hours, and names the ticket", () => {
@@ -433,8 +433,8 @@ describe("follow-up work nobody has taken", () => {
     const { card } = cardOf(f, jonas, NOW);
     expect(card.needsYou).toMatchObject({ reason: "unassigned", headline: "No hot water, BER-MIT-101", body: "“Quality check on the last clean” still needs someone: nobody has taken it yet. Due tomorrow at 00:30. BER-MIT-101 is empty." });
     expect(card.line).toBe("Nobody has taken “Quality check on the last clean” yet. Due tomorrow at 00:30.");
-    expect(cardOf(f, { ...jonas, team: "local_ops" }, NOW).card.needsYou?.reason).toBe("unassigned");
-    expect(cardOf(f, { ...jonas, team: "maintenance" }, NOW).card.needsYou).toBeNull();
+    expect(cardOf(f, { ...jonas, team: "property_management" }, NOW).card.needsYou?.reason).toBe("unassigned");
+    expect(cardOf(f, { ...jonas, team: "guest_communication" }, NOW).card.needsYou).toBeNull();
   });
 
   it("counts the main ticket once it is due within four hours, not while it is days away", () => {
@@ -501,7 +501,7 @@ describe("the last step and a moved guest", () => {
 
 describe("nothing needed, when the work is the conversation", () => {
   it("does not say a guest-communication colleague arrives", () => {
-    const t = ticket({ team: "guest_comms", teamName: "Guest Communication", assignee: "Lena Meyer", assignedAt: at("22:40") });
+    const t = ticket({ team: "guest_communication", teamName: "Guest Communication", assignee: "Lena Meyer", assignedAt: at("22:40") });
     expect(calloutsOf(facts({ tickets: [t] }), "assigned", t, [], NOW)).toEqual([{ kind: "nothing_needed", body: "Lena is talking to Mei. Close the case once Mei confirms." }]);
     const ai = facts({ tickets: [t], conversation: { id: "c", mode: "agent", assigneeId: null, assigneeName: null, members: [] } });
     expect(calloutsOf(ai, "assigned", t, [], NOW)[0]).toMatchObject({ body: "Fixie keeps Mei posted while Lena works on it, and asks Mei to confirm once it is fixed." });
@@ -598,7 +598,7 @@ describe("the most important thing is said once", () => {
 describe("the callout acts on the ticket that needs someone", () => {
   it("targets an untaken follow-up due soon, not the main ticket", () => {
     const clean = ticket({ id: "clean", status: "acknowledged", assignee: "Marta", eta: at("23:39"), guestFacing: true });
-    const check = ticket({ id: "check", title: "Quality check", team: "local_ops", teamName: "Local team Berlin", createdAt: at("22:40"), dueAt: at("00:30", 1) });
+    const check = ticket({ id: "check", title: "Quality check", team: "property_management", teamName: "Local team Berlin", createdAt: at("22:40"), dueAt: at("00:30", 1) });
     const f = facts({ tickets: [clean, check] });
     const { need, stage, main } = cardOf(f, { staffId: "jonas", name: "Jonas" }, NOW);
     expect(calloutsOf(f, stage, main, [], NOW, need)).toMatchObject([{ kind: "unassigned", ticketId: "check" }]);
@@ -607,7 +607,7 @@ describe("the callout acts on the ticket that needs someone", () => {
 
 describe("what the board says about the guest and the work", () => {
   it("dates a guest's ask by their message", () => {
-    const handover = ticket({ id: "h", playbookStep: HANDOVER_STEP, team: "guest_comms", openedAt: at("22:15") });
+    const handover = ticket({ id: "h", playbookStep: HANDOVER_STEP, team: "guest_communication", openedAt: at("22:15") });
     const f = facts({ tickets: [handover], guestMessageTimes: [at("22:05"), at("22:14")] });
     expect(needsYouOf(f, lena, NOW)?.since).toEqual(at("22:14"));
     expect(cardOf(f, lena, NOW).card.line).toBe("Mei asked for a person at 22:14, 36 minutes ago.");
@@ -639,7 +639,7 @@ describe("what the board says about the guest and the work", () => {
   });
 
   it("tells the viewer the work is theirs, with no 'nothing needed'", () => {
-    const mine = ticket({ team: "guest_comms", teamName: "Guest Communication", assignee: "Lena Meyer", assignedAt: at("22:40"), dueAt: at("23:10") });
+    const mine = ticket({ team: "guest_communication", teamName: "Guest Communication", assignee: "Lena Meyer", assignedAt: at("22:40"), dueAt: at("23:10") });
     const f = facts({ tickets: [mine] });
     const { card, need, stage, main } = cardOf(f, lena, NOW);
     expect(card.line).toBe("You have it. Due at 23:10.");
@@ -651,7 +651,7 @@ describe("what the board says about the guest and the work", () => {
 
   it("says 'done by', never 'be there', for work done in the chat", () => {
     const tz = TZ;
-    const chat = ticket({ team: "guest_comms", teamName: "Guest Communication", status: "in_progress", assignee: "Lena Meyer", acceptedAt: at("22:40"), eta: at("23:30") });
+    const chat = ticket({ team: "guest_communication", teamName: "Guest Communication", status: "in_progress", assignee: "Lena Meyer", acceptedAt: at("22:40"), eta: at("23:30") });
     expect(yoursLine(facts({ tickets: [chat] }), chat, NOW)).toBe("You have it. You expect to be done by 23:30.");
     expect(stepDetail(facts({ tickets: [chat] }), "in_progress", chat, false, NOW)).toBe(`Lena expects to be done by ${clock(chat.eta!, tz)}.`);
     // Tomorrow says so, like the viewer's own line.
@@ -666,7 +666,7 @@ describe("what the board says about the guest and the work", () => {
 
 describe("what the board says to the viewer", () => {
   it("6. does not tell the viewer they have finished work", () => {
-    const done = ticket({ team: "guest_comms", teamName: "Guest Communication", status: "done", assignee: "Lena Meyer", doneAt: at("22:45"), doneBy: "Lena Meyer", dueAt: at("23:10") });
+    const done = ticket({ team: "guest_communication", teamName: "Guest Communication", status: "done", assignee: "Lena Meyer", doneAt: at("22:45"), doneBy: "Lena Meyer", dueAt: at("23:10") });
     const f = facts({ tickets: [done] });
     const steps = stepsOf(f, "fixed", done, NOW, lena);
     expect(steps[3]).toMatchObject({ state: "now", detail: "Lena Meyer marked it fixed." });
@@ -714,7 +714,7 @@ describe("clock times and stays that are over", () => {
       movedTo: null,
       suggestions: [
         s("old_other", "2026-11-26T21:00:00Z", { kind: "widen", ticketKey: "SF-2", to: "building" }, "tkt_other"),
-        s("new_other", "2026-11-26T21:10:00Z", { kind: "create", title: "Prepare the next guests", description: "", team: "guest_comms", priority: "p2", scope: "unit" }),
+        s("new_other", "2026-11-26T21:10:00Z", { kind: "create", title: "Prepare the next guests", description: "", team: "guest_communication", priority: "p2", scope: "unit" }),
         s("fix", "2026-11-26T21:05:00Z", { kind: "widen", ticketKey: "SF-1", to: "unit" }, "tkt_fix"),
         s("move", "2026-11-26T20:00:00Z", { kind: "relocate", unitCode: "BER-KRZ-204" }),
         // A priority change is no suggestion any more: one written before is never listed.
@@ -885,7 +885,7 @@ describe("blocked stretches and free text", () => {
 
 describe("the Fix tab's decision that matters first", () => {
   const jonas = { staffId: "jonas", name: "Jonas Becker" };
-  const lenaGc = { staffId: "lena", name: "Lena Meyer", team: "guest_comms" as const };
+  const lenaGc = { staffId: "lena", name: "Lena Meyer", team: "guest_communication" as const };
   const fix = (over: Partial<TicketFacts> = {}) => ticket({ id: "tkt_fix", key: "SF-1", title: "No hot water at BER-MIT-101", guestFacing: true, ...over });
   const approval = (over: Partial<C.OwnerApproval>): C.OwnerApproval => ({ ownerId: "o_weber", status: "pending", amountEur: 980, reason: "Heat exchanger", requestedAt: at("22:49").toISOString(), decidedAt: null, note: null, ...over });
   const owned = (a: C.OwnerApproval, over: Partial<TicketFacts> = {}) =>
@@ -915,7 +915,7 @@ describe("the Fix tab's decision that matters first", () => {
   });
 
   it("(a) a second job nobody has taken gets its own line: “Nobody has taken “…” either”", () => {
-    const lock = ticket({ id: "tkt_lock", key: "SF-2", title: "Let guest in", team: "local_ops", teamName: "Local team Berlin", guestFacing: true, createdAt: at("22:30") });
+    const lock = ticket({ id: "tkt_lock", key: "SF-2", title: "Let guest in", team: "property_management", teamName: "Local team Berlin", guestFacing: true, createdAt: at("22:30") });
     const later = ticket({ id: "tkt_later", key: "SF-3", title: "Check before the next arrival", dueAt: at("14:00", 2) });
     const f = facts({ tickets: [fix(), lock, later] });
     const cs = callouts(f);
@@ -957,7 +957,7 @@ describe("the Fix tab's decision that matters first", () => {
   });
 
   it("(b) a mention that cannot reach only this ticket: the team kind when it is unique, else none", () => {
-    // Nobody has it now, Tom marked it done: Tom is not a name that means this ticket's people; "maintenance" is, and only here.
+    // Nobody has it now, Tom marked it done: Tom is not a name that means this ticket's people; "property_management" is, and only here.
     const lone = reopened({ assignee: null, status: "todo" });
     const f1 = facts({ tickets: [{ ...lone, assignee: "Tom Weber" }] });
     expect(callouts(f1)[0]).toMatchObject({ mention: "Tom" });
@@ -968,8 +968,8 @@ describe("the Fix tab's decision that matters first", () => {
   });
 
   it("(b) a hand-over the concierge reopened is not “not fixed”; neither is a job that is not guest work", () => {
-    const handover = ticket({ id: "tkt_h", key: "SF-9", title: "Guest asked for a person", team: "guest_comms", playbookStep: HANDOVER_STEP, guestFacing: false, assignee: null, lastReopen: { doneAt: at("22:40"), doneBy: "Lena Meyer", at: at("22:41"), byGuest: true } });
-    const chat = ticket({ id: "tkt_c", key: "SF-8", title: "Check the internet", team: "guest_comms", guestFacing: true, assignee: "Lena Meyer", lastReopen: { doneAt: at("22:40"), doneBy: "Lena Meyer", at: at("22:41"), byGuest: true } });
+    const handover = ticket({ id: "tkt_h", key: "SF-9", title: "Guest asked for a person", team: "guest_communication", playbookStep: HANDOVER_STEP, guestFacing: false, assignee: null, lastReopen: { doneAt: at("22:40"), doneBy: "Lena Meyer", at: at("22:41"), byGuest: true } });
+    const chat = ticket({ id: "tkt_c", key: "SF-8", title: "Check the internet", team: "guest_communication", guestFacing: true, assignee: "Lena Meyer", lastReopen: { doneAt: at("22:40"), doneBy: "Lena Meyer", at: at("22:41"), byGuest: true } });
     const cs = callouts(facts({ tickets: [fix({ assignee: "Tom Weber", status: "acknowledged" }), handover, chat] }));
     expect(order(cs)).not.toContain("not_fixed");
     expect(JSON.stringify(cs)).not.toContain("Ask Lena");
@@ -1028,7 +1028,7 @@ describe("the Fix tab's decision that matters first", () => {
 
   it("the whole order (a)–(f), and the lines: suggestions that do not touch the guest share one, papers last", () => {
     const untaken = fix();
-    const reopen = ticket({ id: "tkt_lock", key: "SF-2", title: "Inspect lock", guestFacing: true, createdAt: at("22:30"), team: "local_ops", teamName: "Local team Berlin", assignee: "Debug Tech", notFixed: { at: at("22:41"), doneAt: at("22:40"), doneBy: "Debug Tech" }, lastReopen: { doneAt: at("22:40"), doneBy: "Debug Tech", at: at("22:41"), byGuest: true }, guestAnswer: { text: "Still broken" } });
+    const reopen = ticket({ id: "tkt_lock", key: "SF-2", title: "Inspect lock", guestFacing: true, createdAt: at("22:30"), team: "property_management", teamName: "Local team Berlin", assignee: "Debug Tech", notFixed: { at: at("22:41"), doneAt: at("22:40"), doneBy: "Debug Tech" }, lastReopen: { doneAt: at("22:40"), doneBy: "Debug Tech", at: at("22:41"), byGuest: true }, guestAnswer: { text: "Still broken" } });
     const declined = ticket({ id: "tkt_ex", key: "SF-3", title: "Heat exchanger", status: "blocked", assignee: "Tom Weber", blockedAt: at("22:45"), ownerApproval: approval({ status: "declined", decidedAt: at("22:48").toISOString() }), ownerName: "Helga Weber", ownerLimitEur: 300 });
     const pending = ticket({ id: "tkt_pump", key: "SF-4", title: "Pump", status: "blocked", assignee: "Tom Weber", blockedAt: at("22:45"), ownerApproval: approval({ requestedAt: at("22:00").toISOString() }), ownerName: "Helga Weber", ownerLimitEur: 300 });
     const widen2 = suggestion({ id: "sug_w2", ticketId: "tkt_ex", change: { kind: "widen", ticketKey: "SF-3", to: "building" }, reason: "x" });
@@ -1052,13 +1052,13 @@ describe("the Fix tab's decision that matters first", () => {
 
   it("the board's row and the Fix tab's first callout agree, for Lena, Jonas and Katrin, across the scenario cases", () => {
     const katrin = { staffId: "katrin", name: "Katrin Huber" };
-    const lock = ticket({ id: "tkt_lock", key: "SF-2", title: "Let guest in", team: "local_ops", teamName: "Local team Berlin", guestFacing: true, urgent: true });
+    const lock = ticket({ id: "tkt_lock", key: "SF-2", title: "Let guest in", team: "property_management", teamName: "Local team Berlin", guestFacing: true, urgent: true });
     const later = ticket({ id: "tkt_later", key: "SF-3", title: "Inspect lock", dueAt: at("14:00", 3) });
     const old = owned(approval({ requestedAt: at("22:20").toISOString() }));
     const declined = owned(approval({ status: "declined", decidedAt: at("22:48").toISOString(), note: "Is this not under warranty?" }));
     const stay = paper({ id: "doc_stay", kind: "stay_confirmation", title: "Stay confirmation", ref: null });
     const cases: [string, CaseFacts][] = [
-      ["locked out, nobody has the job, a new job suggested", facts({ playbookId: "locked_out", tickets: [lock, later], suggestions: [suggestion({ id: "sug_k", change: { kind: "create", title: "Call a locksmith", description: "", team: "local_ops", priority: "p1", scope: "reservation" } })] })],
+      ["locked out, nobody has the job, a new job suggested", facts({ playbookId: "locked_out", tickets: [lock, later], suggestions: [suggestion({ id: "sug_k", change: { kind: "create", title: "Call a locksmith", description: "", team: "property_management", priority: "p1", scope: "reservation" } })] })],
       ["done, then the guest says it is not fixed", facts({ tickets: [reopened()] })],
       ["not fixed and an urgent job nobody has taken", facts({ tickets: [reopened(), lock] })],
       ["the owner asked a minute ago, a move suggested", facts({ tickets: [owned(approval({}))], suggestions: [move] })],
@@ -1088,8 +1088,8 @@ describe("the Fix tab's decision that matters first", () => {
 
 describe("after the guest is moved", () => {
   const jonas = { staffId: "jonas", name: "Jonas Becker" };
-  const lenaGc = { staffId: "lena", name: "Lena Meyer", team: "guest_comms" as const };
-  const tom = { staffId: "tom", name: "Tom Weber", team: "maintenance" as const };
+  const lenaGc = { staffId: "lena", name: "Lena Meyer", team: "guest_communication" as const };
+  const tom = { staffId: "tom", name: "Tom Weber", team: "property_management" as const };
   const approval = (over: Partial<C.OwnerApproval>): C.OwnerApproval => ({ ownerId: "o_weber", status: "pending", amountEur: 980, reason: "Heat exchanger", requestedAt: at("22:20").toISOString(), decidedAt: null, note: null, ...over });
   // On hold since 22:30, the time given at 22:35 (during the hold).
   const repair = (over: Partial<TicketFacts> = {}) =>
@@ -1107,9 +1107,9 @@ describe("after the guest is moved", () => {
     expect(withdrawalScope({ type: "reservation.relocated", caseId: "case_1", actor: { type: "staff", staffId: "lena", name: "Lena Meyer" } } as C.DomainEvent)).toMatchObject({ caseId: "case_1", moveOnly: true });
     const create = (title: string, team: C.TeamKind, scope: "reservation" | "unit") => ({ kind: "create" as const, title, description: "", team, priority: "p2" as const, scope });
     expect(moveScoped({ kind: "relocate", unitCode: "X" })).toBe(true);
-    expect(moveScoped(create("Bring Mei a fan heater", "local_ops", "reservation"))).toBe(true);
-    expect(moveScoped(create("Prepare BER-KRZ-204 and hand over keys around 13:00", "local_ops", "reservation"))).toBe(true);
-    for (const ch of [create("Ask the owner for a second quote", "maintenance", "unit"), create("Plan for the next guests", "guest_comms", "unit"), create("Offer Mei a refund", "guest_comms", "reservation"), create("Check with Mei whether…", "guest_comms", "reservation")])
+    expect(moveScoped(create("Bring Mei a fan heater", "property_management", "reservation"))).toBe(true);
+    expect(moveScoped(create("Prepare BER-KRZ-204 and hand over keys around 13:00", "property_management", "reservation"))).toBe(true);
+    for (const ch of [create("Ask the owner for a second quote", "property_management", "unit"), create("Plan for the next guests", "guest_communication", "unit"), create("Offer Mei a refund", "guest_communication", "reservation"), create("Check with Mei whether…", "guest_communication", "reservation")])
       expect(moveScoped(ch), ch.title).toBe(false);
   });
 
@@ -1155,7 +1155,7 @@ describe("after the guest is moved", () => {
     expect(tomCard.next).toMatchObject({ group: "you", name: "Tom" });
     expect(tomCard.card.needsYou?.reason).toBe("blocked");
     expect(fixCalloutsOf(f, tom, NOW, []).some((c) => c.kind === "hold_with_guest")).toBe(false);
-    expect(cardOf(f, { staffId: "hannes", name: "Hannes Haas", team: "maintenance" }, NOW).card.needsYou?.body).toBe("Waits for Lena to decide: move, refund or leave it.");
+    expect(cardOf(f, { staffId: "hannes", name: "Hannes Haas", team: "property_management" }, NOW).card.needsYou?.body).toBe("Waits for Lena to decide: move, refund or leave it.");
     // Nobody answers Mei: guest communication on duty decides.
     const agentRoom = facts({ ...f, conversation: { id: "conv_1", mode: "agent", assigneeId: null, assigneeName: null, members: [] }, guestCommsOnDuty: { id: "nora", name: "Nora Klein" } });
     expect(cardOf(agentRoom, jonas, NOW).card.needsYou?.body).toBe("Waits for Nora to decide: move, refund or leave it.");
@@ -1186,7 +1186,7 @@ describe("after the guest is moved", () => {
     const f = facts({ arrivals, tickets: [hold], conversation: { id: "conv_1", mode: "assisted", assigneeId: "jonas", assigneeName: "Jonas Becker", members: [{ id: "jonas", name: "Jonas Becker" }] }, guestCommsOnDuty: { id: "nora", name: "Nora Klein" } });
     expect(guestDeciderFor(f, NOW)).toEqual({ kind: "person", id: "nora", name: "Nora Klein" });
     expect(fixCalloutsOf(f, jonas, NOW, []).some((c) => c.kind === "hold_with_guest")).toBe(false);
-    expect(fixCalloutsOf(f, { staffId: "nora", name: "Nora Klein", team: "guest_comms" }, NOW, []).some((c) => c.kind === "hold_with_guest")).toBe(true);
+    expect(fixCalloutsOf(f, { staffId: "nora", name: "Nora Klein", team: "guest_communication" }, NOW, []).some((c) => c.kind === "hold_with_guest")).toBe(true);
     expect(mayDecideForGuest({ assignee: { id: "jonas", name: "Jonas Becker" }, roomGuest: true, team: { people: [{ id: "lena", name: "Lena Meyer" }, { id: "nora", name: "Nora Klein" }], onDutyId: "nora" } }, "jonas")).toBe(false);
     expect(mayDecideForGuest({ assignee: { id: "jonas", name: "Jonas Becker" }, roomGuest: true, team: { people: [{ id: "lena", name: "Lena Meyer" }, { id: "nora", name: "Nora Klein" }], onDutyId: "nora" } }, "nora")).toBe(true);
     // After a move the next guests are not the room's guest: the colleague on duty, not Lena who holds Mei's room.
@@ -1205,15 +1205,15 @@ describe("after the guest is moved", () => {
     expect(fixCalloutsOf(f, jonas, NOW, []).some((c) => c.kind === "hold_with_guest")).toBe(false);
     // Mei also waits for Lena's answer: that comes first for everyone else (only the plain hold of the job is replaced).
     const waiting = facts({ arrivals, unansweredSince: at("22:30"), tickets: [repair({ eta: at("10:00", 1), etaSetAt: at("22:45") })] });
-    expect(cardOf(waiting, { staffId: "erik", name: "Erik Maintenance", team: "maintenance" }, NOW).card.needsYou?.reason).toBe("guest_waiting");
+    expect(cardOf(waiting, { staffId: "erik", name: "Erik Maintenance", team: "property_management" }, NOW).card.needsYou?.reason).toBe("guest_waiting");
   });
 
   it("who is staying is a matter of time: a guest who left early or cancelled is not in the apartment, whatever the dates say", () => {
     const blocked = ticket({ status: "blocked", blockedAt: at("22:30"), blockReason: "No part.", assignee: "Tom Weber", guestFacing: true });
-    const inHouse = facts({ guest: { name: "Mei Rossi", checkIn: at("15:00", -1), checkOut: at("11:00", 1), guests: 2, status: "upcoming" }, tickets: [blocked] });
+    const inHouse = facts({ guest: { name: "Mei Rossi", checkIn: at("15:00", -1), checkOut: at("11:00", 1), guests: 2, status: "confirmed" }, tickets: [blocked] });
     expect(guestAffected(inHouse, null, NOW)).toBe(true);
     expect(JSON.stringify(cardOf(inHouse, jonas, NOW).card)).toContain("Mei Rossi and 1 other are staying there tonight.");
-    for (const status of ["checked_out", "cancelled"] as const) {
+    for (const status of ["completed", "cancelled"] as const) {
       const gone = facts({ ...inHouse, guest: { ...inHouse.guest!, status } });
       expect(guestAffected(gone, null, NOW), status).toBe(false);
       expect(JSON.stringify(cardOf(gone, jonas, NOW).card), status).not.toContain("staying there");
@@ -1222,8 +1222,8 @@ describe("after the guest is moved", () => {
 
   it("the repair expected after the check before the next guests is the lead's to know", () => {
     // Next guests tomorrow 16:00; the check is due 14:00 (it cannot go past arrival minus 2 h); the repair is expected 15:00.
-    const fix = ticket({ id: "tkt_fix", key: "SF-1", title: "No hot water", status: "in_progress", assignee: "Tom Weber", eta: at("15:00", 1), etaSetAt: at("22:40"), guestFacing: true, playbookStep: "fix_boiler", team: "maintenance" });
-    const check = ticket({ id: "tkt_check", key: "SF-2", title: "Check hot water before next arrival", status: "todo", dueAt: at("14:00", 1), playbookStep: "precheck_next_arrival", team: "local_ops", teamName: "Local team Berlin" });
+    const fix = ticket({ id: "tkt_fix", key: "SF-1", title: "No hot water", status: "in_progress", assignee: "Tom Weber", eta: at("15:00", 1), etaSetAt: at("22:40"), guestFacing: true, playbookStep: "fix_boiler", team: "property_management" });
+    const check = ticket({ id: "tkt_check", key: "SF-2", title: "Check hot water before next arrival", status: "todo", dueAt: at("14:00", 1), playbookStep: "precheck_next_arrival", team: "property_management", teamName: "Local team Berlin" });
     const f = facts({ arrivals, tickets: [fix, check] });
     expect(repairAfterCheck(f, NOW)).toMatchObject({ check: { id: "tkt_check" }, repair: { id: "tkt_fix" } });
     const jon = cardOf(f, jonas, NOW);
@@ -1253,7 +1253,7 @@ describe("after the guest is moved", () => {
     expect(calloutKey(fixCalloutsOf(f, lenaGc, NOW, [])[0]!)).toBe("sug_move");
     expect(needFor(f, jonas, NOW)?.need.reason).toBe("blocked");
     expect(calloutKey(fixCalloutsOf(f, jonas, NOW, [])[0]!)).toBe("owner_approval:tkt_fix");
-    const refund = suggestion({ id: "sug_refund", createdAt: at("22:41").toISOString(), change: { kind: "create", title: "Offer Mei a refund", description: "", team: "guest_comms", priority: "p3", scope: "reservation" } });
+    const refund = suggestion({ id: "sug_refund", createdAt: at("22:41").toISOString(), change: { kind: "create", title: "Offer Mei a refund", description: "", team: "guest_communication", priority: "p3", scope: "reservation" } });
     const titles = fixCalloutsOf(facts({ tickets: [declined], suggestions: [move, refund] }), lenaGc, NOW, []).flatMap((c) => (c.kind === "suggestion" ? [c.title] : []));
     expect(titles).toEqual(["Mei has no hot water tonight", "Fixie suggests a new job: Offer Mei a refund"]);
   });

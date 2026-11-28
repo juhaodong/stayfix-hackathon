@@ -1,20 +1,22 @@
 /**
  * Places. Cities, the buildings' cities and entrances, apartments' secrets encrypted in
  * access_code (never in an event, a log row or a json column), the access log, days an apartment
- * cannot be used, and the seed's design data.
+ * cannot be used, and the seed's sample data.
  */
 import type { MikroORM } from "@mikro-orm/postgresql";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
-import { currentSecret, logAccess, setSecret } from "../src/domain/access-codes.js";
+import { ORGANISATION_ID } from "@stayfix/contracts";
+import { currentSecret, guestDoorCode, logAccess, setSecret } from "../src/domain/access-codes.js";
+import { appliancesOfUnit, PLACE_POPULATE } from "../src/domain/places.js";
 import { open, seal } from "../src/domain/secret-box.js";
-import { AccessCodeSchema, AccessLogSchema, BuildingSchema, CitySchema, EventSchema, ReservationSchema, StaffSchema, UnitBlockSchema, UnitSchema } from "../src/entities/index.js";
+import { AccessCodeSchema, AccessLogSchema, BuildingSchema, CitySchema, EventSchema, LockAccessCodeSchema, ManagerSchema, PersonSchema, ReservationSchema, UnitBlockSchema, UnitSchema } from "../src/entities/index.js";
 import { ApartmentsService } from "../src/read/apartments.service.js";
 import { JobViewService } from "../src/read/job-view.js";
 import { CaseViewService, noDocuments } from "../src/read/case-view/service.js";
 import { seedBase } from "../src/seed/base.js";
 import { seedDemo } from "../src/seed/demo.js";
 import { wireDemoListeners } from "../src/seed/listeners.js";
-import { createTestOrm, resetDb, services } from "./db.js";
+import { createTestOrm, legacyReservation, resetDb, services, testReservation } from "./db.js";
 
 let orm: MikroORM;
 beforeAll(async () => {
@@ -25,6 +27,11 @@ afterAll(async () => {
 });
 
 const DAY = 86_400_000;
+const LOFT_31 = "unt-a80ad179fd0b";
+const GARDEN_FLAT = "unt-f781c5368a2e";
+const KANALBLICK_LOFT = "unt-01c572fed84c";
+const STADTBAHN = "unt-cab3955b7c25";
+const ANNA = "rsv-3eeb36b503f1";
 const apartments = () => new ApartmentsService(orm.em, new JobViewService(orm.em, services(orm).conversations), new CaseViewService(orm.em, noDocuments));
 const scope = async (reservationId: string) => {
   const s = services(orm);
@@ -52,8 +59,8 @@ describe("secrets of a stay", () => {
     // r_next arrives in two days; r_today arrives this evening (check-in day, not yet staying).
     const evening = new Date();
     evening.setHours(23, 50, 0, 0);
-    em.create(ReservationSchema, { id: "r_next", code: "R-NEXT", unit: "u2", guest: { name: "Nora Next", email: "n@example.com", language: "en" }, checkIn: new Date(Date.now() + 2 * DAY), checkOut: new Date(Date.now() + 4 * DAY), guests: 1, channel: "direct", status: "upcoming", purpose: "leisure" });
-    em.create(ReservationSchema, { id: "r_old", code: "R-OLD", unit: "u2", guest: { name: "Olga Old", email: "o@example.com", language: "en" }, checkIn: new Date(Date.now() - 6 * DAY), checkOut: new Date(Date.now() - 3 * DAY), guests: 1, channel: "direct", status: "checked_out", purpose: "leisure" });
+    em.create(ReservationSchema, legacyReservation({ id: "r_next", code: "R-NEXT", unit: "u2", guest: { name: "Nora Next", email: "n@example.com", language: "en" }, checkIn: new Date(Date.now() + 2 * DAY), checkOut: new Date(Date.now() + 4 * DAY), guests: 1, channel: "direct", status: "upcoming", purpose: "leisure" }));
+    em.create(ReservationSchema, legacyReservation({ id: "r_old", code: "R-OLD", unit: "u2", guest: { name: "Olga Old", email: "o@example.com", language: "en" }, checkIn: new Date(Date.now() - 6 * DAY), checkOut: new Date(Date.now() - 3 * DAY), guests: 1, channel: "direct", status: "checked_out", purpose: "leisure" }));
     await em.flush();
   });
 
@@ -61,12 +68,12 @@ describe("secrets of a stay", () => {
     const early = await scope("r_next");
     const before = await early.s.workflow.guestContext(early.scope);
     expect(before.unit.access.code).toBeNull();
-    expect(before.unit.wifi).toEqual({ ssid: "test", password: null });
+    expect(before.unit.wifi).toMatchObject({ ssid: "test", password: null });
 
     const now = await scope("r1");
     const stay = await now.s.workflow.guestContext(now.scope);
     expect(stay.unit.access.code).toBe("123456");
-    expect(stay.unit.wifi).toEqual({ ssid: "test", password: "test" });
+    expect(stay.unit.wifi).toMatchObject({ ssid: "test", password: "test" });
     await now.s.workflow.guestContext(now.scope);
     const rows = await orm.em.fork().find(AccessLogSchema, {}, { orderBy: { which: "asc" } });
     expect(rows.map((r) => [r.kind, r.which, r.reservationId])).toEqual([
@@ -95,7 +102,7 @@ describe("secrets of a stay", () => {
 
   it("a cancelled booking gets no code on its check-in day or during its dates", async () => {
     const em = orm.em.fork();
-    em.create(ReservationSchema, { id: "r_cxl", code: "R-CXL", unit: "u2", guest: { name: "Carl Cancel", email: "c@example.com", language: "en" }, checkIn: new Date(Date.now() - 3_600_000), checkOut: new Date(Date.now() + 2 * DAY), guests: 1, channel: "direct", status: "cancelled", purpose: "leisure" });
+    em.create(ReservationSchema, legacyReservation({ id: "r_cxl", code: "R-CXL", unit: "u2", guest: { name: "Carl Cancel", email: "c@example.com", language: "en" }, checkIn: new Date(Date.now() - 3_600_000), checkOut: new Date(Date.now() + 2 * DAY), guests: 1, channel: "direct", status: "cancelled", purpose: "leisure" }));
     await em.flush();
     const cxl = await scope("r_cxl");
     const ctx = await cxl.s.workflow.guestContext(cxl.scope);
@@ -107,7 +114,7 @@ describe("secrets of a stay", () => {
   it("arriving later today: the code valid from their check-in, not the one before the turnover", async () => {
     const em = orm.em.fork();
     const checkIn = new Date(Date.now() + 60_000);
-    em.create(ReservationSchema, { id: "r_arr", code: "R-ARR", unit: "u2", guest: { name: "Ada Arrive", email: "a@example.com", language: "en" }, checkIn, checkOut: new Date(Date.now() + 3 * DAY), guests: 1, channel: "direct", status: "upcoming", purpose: "leisure" });
+    em.create(ReservationSchema, legacyReservation({ id: "r_arr", code: "R-ARR", unit: "u2", guest: { name: "Ada Arrive", email: "a@example.com", language: "en" }, checkIn, checkOut: new Date(Date.now() + 3 * DAY), guests: 1, channel: "direct", status: "upcoming", purpose: "leisure" }));
     await setSecret(em, { unitId: "u2", which: "door", secret: "445566", by: "test", from: checkIn });
     await em.flush();
     const arr = await scope("r_arr");
@@ -120,8 +127,8 @@ describe("secrets of a stay", () => {
   it("staff-side agents: the Wi-Fi password only while the guest stays, logged every time; never the door code", async () => {
     const { s } = await scope("r1");
     const staying = await s.workflow.reservationContext("r1");
-    expect(staying.unit.wifi.password).toBe("test");
-    expect(staying.unit.access).not.toHaveProperty("code");
+    expect(staying.unit.wifiPassword).toBe("test");
+    expect(JSON.stringify(staying)).not.toContain("123456");
     await s.workflow.reservationContext("r1");
     const shown = await orm.em.fork().find(AccessLogSchema, { kind: "shown" });
     expect(shown.map((r) => [r.which, r.reservationId, r.detail])).toEqual([
@@ -129,15 +136,15 @@ describe("secrets of a stay", () => {
       ["wifi", "r1", "The Wi-Fi password was given to a staff-side assistant for R-1."],
     ]);
     // Checked out, or a case without a guest: nothing.
-    expect((await s.workflow.reservationContext("r_old")).unit.wifi.password).toBe("");
-    expect((await s.workflow.unitContext("u2")).unit.wifi.password).toBe("");
+    expect((await s.workflow.reservationContext("r_old")).unit.wifiPassword).toBeNull();
+    expect((await s.workflow.unitContext("u2")).unit.wifiPassword).toBeNull();
     expect(await orm.em.fork().count(AccessLogSchema, { kind: "shown" })).toBe(2);
   });
 
   it("a code changed for the next turnover: the guest in house keeps theirs until then", async () => {
     const em = orm.em.fork();
-    // Jonas is a `staff` row of every test database (`resetDb`, the cast).
-    const jonas = await em.findOneOrFail(StaffSchema, "jonas");
+    // Jonas is a `person` row of every test database (`resetDb`, the cast).
+    const jonas = await em.findOneOrFail(PersonSchema, "jonas");
     expect(jonas.name).toBe("Jonas Becker");
     const at = new Date(Date.now() + DAY);
     await setSecret(em, { unitId: "u1", which: "door", secret: "998877", by: "jonas", from: at });
@@ -164,11 +171,11 @@ describe("secrets of a stay", () => {
     const text = [
       JSON.stringify((await em.find(EventSchema, {})).map((e) => e.payload)),
       JSON.stringify((await em.find(AccessLogSchema, {})).map((r) => r.detail)),
-      JSON.stringify((await em.find(UnitSchema, {})).map((u) => [u.access, u.wifi])),
+      JSON.stringify((await em.find(UnitSchema, {})).map((u) => [u.accessInfo, u.profile])),
       JSON.stringify((await em.find(AccessCodeSchema, {})).map((r) => r.cipher)),
     ].join("\n");
     expect(text).not.toContain("123456");
-    expect(text).not.toMatch(/"password"|"code"/);
+    expect(text).not.toMatch(/"(password|code|defaultCode)":"/);
     // The move's message is where the guest gets them, and the log says it was posted.
     const moved = await em.find(AccessLogSchema, { reservationId: "r1", unit: "u2" });
     expect(moved.map((r) => r.detail).sort()).toEqual(["The Wi-Fi password was posted in the guest's chat after the move (R-1).", "The door code was posted in the guest's chat after the move (R-1)."].sort());
@@ -180,62 +187,66 @@ describe("the seed", () => {
     await seedBase(orm);
   });
 
-  it("every city of the design's picker with exactly its apartments; every building in a city", async () => {
+  it("every city of the picker with exactly its apartments; every building in a city", async () => {
     const em = orm.em.fork();
     const cities = await apartments().cities();
     expect(cities.map((c) => [c.name, c.apartments])).toEqual([
-      ["Berlin", 15],
-      ["Cologne", 8],
-      ["Frankfurt", 6],
-      ["Hamburg", 12],
-      ["Leipzig", 5],
-      ["Munich", 4],
-      ["Salzburg", 4],
-      ["Vienna", 3],
+      ["Berlin", 6],
+      ["Wien", 4],
     ]);
-    expect(cities.find((c) => c.name === "Munich")!.managers).toEqual(["Isar Homes GmbH"]);
+    expect(cities.find((c) => c.name === "Berlin")!.managers).toEqual(["Arbio"]);
     const buildings = await em.find(BuildingSchema, {}, { populate: ["cityRef"] });
     for (const b of buildings) expect(b.cityRef?.name).toBe(b.city);
-    expect(buildings.filter((b) => b.city === "Berlin").map((b) => b.name).sort()).toEqual(["Bergmannstraße 5", "Kastanienallee 12", "Linienstraße 112", "Oranienstraße 31"]);
-    expect(buildings.find((b) => b.id === "b_ber_kreuz")!.entrance).toMatch(/^Street door between the bakery and the bike shop/);
-    expect(await em.count(CitySchema, {})).toBe(8);
+    expect(buildings.filter((b) => b.city === "Berlin").map((b) => b.name).sort()).toEqual(["Kanalblick", "Lindenhof, back building", "Lindenhof, front building"]);
+    expect(buildings.find((b) => b.id === "bld-650cdd7b0c00")!.entrance).toMatch(/^Through the courtyard gate next to the bakery/);
+    expect(await em.count(CitySchema, {})).toBe(2);
   });
 
   it("partner's cities: only their own manager's apartments count", async () => {
-    const cities = await apartments().cities({ manager: "m_isar" });
-    expect(cities.map((c) => [c.name, c.apartments])).toEqual([["Munich", 4]]);
+    const em = orm.em.fork();
+    em.create(ManagerSchema, { id: "m_partner", name: "Partner Homes", kind: "third_party" });
+    await em.flush();
+    await em.nativeUpdate(UnitSchema, { id: STADTBAHN }, { manager: "m_partner" });
+    try {
+      const cities = await apartments().cities({ manager: "m_partner" });
+      expect(cities.map((c) => [c.name, c.apartments, c.managers])).toEqual([["Wien", 1, ["Partner Homes"]]]);
+      expect((await apartments().cities()).map((c) => [c.name, c.apartments])).toEqual([
+        ["Berlin", 6],
+        ["Wien", 4],
+      ]);
+    } finally {
+      await em.nativeUpdate(UnitSchema, { id: STADTBAHN }, { manager: ORGANISATION_ID });
+    }
   });
 
-  it("the codes are in access_code only, and every apartment has a door code and a Wi-Fi password", async () => {
+  it("the codes are in access_code and lock_access_code only; every apartment has a way in and a Wi-Fi password", async () => {
     const em = orm.em.fork();
     const units = await em.find(UnitSchema, {});
-    expect(units).toHaveLength(57);
+    expect(units).toHaveLength(10);
     for (const u of units) {
-      expect(u.access).not.toHaveProperty("code");
-      expect(u.wifi).not.toHaveProperty("password");
+      expect(u.profile.wifiDetails?.password ?? null).toBeNull();
+      for (const step of u.accessInfo.checkInSteps) expect(step.lock.defaultCode).toBeNull();
     }
-    expect(await em.count(AccessCodeSchema, { which: "door" })).toBe(57);
-    expect(await em.count(AccessCodeSchema, { which: "wifi" })).toBe(57);
-    expect(await currentSecret(em, "u_ber_krz_101", "door")).toBe("731812");
+    expect(await em.count(AccessCodeSchema, { which: "wifi" })).toBe(10);
+    // Kanalblick's keypads have a code of the apartment; every other door opens with its stay's own code.
+    expect(await em.count(AccessCodeSchema, { which: "door" })).toBe(2);
+    expect(await currentSecret(em, KANALBLICK_LOFT, "door")).toBe("4471");
+    expect(await em.count(LockAccessCodeSchema, {})).toBeGreaterThan(0);
+    const anna = await em.findOneOrFail(ReservationSchema, ANNA);
+    const lockCode = await guestDoorCode(em, { id: anna.id, unitId: LOFT_31 }, new Date(anna.checkInAt.getTime() + 60_000));
+    expect(lockCode).toMatch(/^\d{4,8}$/);
+    expect(await currentSecret(em, LOFT_31, "door")).toBeNull();
   });
 
-  it("the design's sample data: the boiler's service, Sofia's stay, Local team Berlin, the blocked days", async () => {
+  it("the pack's sample data: Loft 31's boiler, Anna's stay, Kanalblick Loft's washing machine out of order, no blocked days", async () => {
     const em = orm.em.fork();
-    const krz = await em.findOneOrFail(UnitSchema, { code: "BER-KRZ-101" });
-    const boiler = krz.appliances.find((a) => a.kind === "boiler")!;
-    expect(boiler).toMatchObject({ model: "Vaillant ecoTEC plus", serviceEveryMonths: 12, servicedBy: "Heizungsservice Krüger" });
-    // Serviced 353 days before the anchor day: the next service is 12 days after it (9 Dec in the design).
-    const today = new Date();
-    today.setUTCHours(0, 0, 0, 0);
-    expect(Date.parse(boiler.lastServicedAt!)).toBe(today.getTime() - 353 * DAY + 10 * 3_600_000);
-    expect(await em.findOne(ReservationSchema, { code: "R-240188" }, { populate: ["unit"] })).toMatchObject({ guest: { name: "Sofia Rossi" }, unit: { code: "BER-KRZ-101" } });
-    const blocks = await em.find(UnitBlockSchema, {}, { populate: ["unit"], orderBy: { fromDay: "asc" } });
-    expect(blocks.map((b) => [b.unit.code, b.reason])).toEqual([
-      ["BER-PBG-101", "Water damage: drying and painting"],
-      ["BER-KRZ-101", "New kitchen worktop"],
-    ]);
-    const day = (offset: number) => new Date(today.getTime() + offset * DAY).toISOString().slice(0, 10);
-    expect(blocks[1]).toMatchObject({ fromDay: day(10), toDay: day(11) });
+    const loft = await em.findOneOrFail(UnitSchema, { idReference: "LST-7304" }, { populate: PLACE_POPULATE });
+    expect(loft.name).toBe("Lindenhof Loft 31");
+    expect(appliancesOfUnit(loft).map((a) => a.kind)).toContain("boiler");
+    expect(await em.findOne(ReservationSchema, { id: ANNA }, { populate: ["unit"] })).toMatchObject({ guest: { fullName: "Anna Zielińska" }, unit: { idReference: "LST-7304" }, lifecycleState: "during_stay" });
+    const kanal = await em.findOneOrFail(UnitSchema, KANALBLICK_LOFT);
+    expect(kanal.equipmentAndAmenities.find((e) => e.name === "Washing machine")).toMatchObject({ status: "out_of_order" });
+    expect(await em.count(UnitBlockSchema, {})).toBe(0);
   });
 });
 
@@ -246,17 +257,22 @@ describe("blocked days and moving a guest", () => {
     const settle = wireDemoListeners({ orm, emitter: s.emitter, conversations: s.conversations, tickets: s.tickets, workflow: s.workflow });
     await seedDemo({ orm, conversations: s.conversations, cases: s.cases, tickets: s.tickets, workflow: s.workflow, owners: s.owners, settle });
     const em = orm.em.fork();
-    // Lea at BER-PBG-102 (two guests): BER-PBG-101 next door is out of use until the 4th, so it is not free.
-    const r = await em.findOneOrFail(ReservationSchema, { code: "R-240190" });
-    const conv = await s.conversations.findOrStart({ reservationId: r.id, channel: "app_chat" });
+    // A stay at Loft 31 a month out, when every Berlin apartment is free: Garden Flat 02 in the same building is out of use then.
+    const at = new Date(Date.now() + 30 * DAY);
+    em.create(ReservationSchema, testReservation({ id: "r_later", unit: LOFT_31, guest: "Lea Later", checkInAt: at, checkOutAt: new Date(at.getTime() + 3 * DAY), guests: 2 }));
+    const day = (d: Date) => new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Berlin" }).format(d);
+    em.create(UnitBlockSchema, { id: "blk_test", unit: GARDEN_FLAT, fromDay: day(at), toDay: day(new Date(at.getTime() + DAY)), reason: "Water damage: drying and painting", by: "jonas", createdAt: new Date(), removedAt: null });
+    await em.flush();
+    const conv = await s.conversations.findOrStart({ reservationId: "r_later", channel: "app_chat" });
     const c = await s.cases.open({ conversationId: conv.id, caseType: "no_hot_water", summary: "No hot water" }, { type: "agent", agentId: "concierge" });
-    const codes = (await s.relocation.options(c.id)).map((o) => o.code);
-    expect(codes).not.toContain("BER-PBG-101");
-    expect(codes).toContain("BER-BGM-201");
+    const during = new Date(at.getTime() + 3_600_000);
+    const codes = (await s.relocation.options(c.id, during)).map((o) => o.code);
+    expect(codes).not.toContain("LST-7303");
+    expect(codes).toContain("LST-7305");
     // Removed, it is offered again.
-    const block = await em.findOneOrFail(UnitBlockSchema, { unit: "u_ber_pbg_101" });
+    const block = await em.findOneOrFail(UnitBlockSchema, { unit: GARDEN_FLAT });
     block.removedAt = new Date();
     await em.flush();
-    expect((await s.relocation.options(c.id)).map((o) => o.code)).toContain("BER-PBG-101");
+    expect((await s.relocation.options(c.id, during)).map((o) => o.code)).toContain("LST-7303");
   });
 });

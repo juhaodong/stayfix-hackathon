@@ -24,7 +24,7 @@ import { StreamService } from "../src/stream/stream.service.js";
 import { GuestDelivery } from "../src/translate/guest-delivery.js";
 import { TranslationService } from "../src/translate/translation.service.js";
 import { CaseViewService, noDocuments } from "../src/read/case-view/service.js";
-import { createTeam, createTestOrm, resetDb, services } from "./db.js";
+import { createTeam, createTestOrm, resetDb, services, equipmentOf, legacyUnit, legacyReservation, legacyBuilding } from "./db.js";
 import { scriptedModel } from "./mock-model.js";
 
 const PHONE = "+49 30 1234 5678";
@@ -52,24 +52,24 @@ beforeEach(() => resetDbKeepingSetup());
 async function resetDbKeepingSetup() {
   await resetDb(orm);
   const em = orm.em.fork();
-  (await em.findOneOrFail(ManagerSchema, "m_arbio")).onDutyPhone = PHONE;
+  (await em.findOneOrFail(ManagerSchema, "7f3c2a10-5b8e-4c61-9d2f-0a1b2c3d4e5f")).onDutyPhone = PHONE;
   const u1 = await em.findOneOrFail(UnitSchema, "u1");
-  u1.appliances = [
+  u1.equipmentAndAmenities = equipmentOf([
     { kind: "boiler", model: "Vaillant ecoTEC plus", selfHelpSteps: ["Open the cupboard left of the sink.", "Press the flame button for 3 seconds."] },
     { kind: "water_main", location: "The stop valve is under the kitchen sink.", locations: { de: "Der Absperrhahn ist unter der Küchenspüle." }, selfHelpSteps: [] },
-  ];
+  ]);
   // u2 belongs to another owner: a building-wide job from its case asks that owner.
   em.create(OwnerSchema, { id: "o2", name: "Kaiser Immobilien", email: "k@example.com", language: "de", approvalLimitEur: 200 });
   (await em.findOneOrFail(UnitSchema, "u2")).owner = em.getReference(OwnerSchema, "o2");
   // Vienna: Austria's gas emergency line comes from the data.
-  em.create(BuildingSchema, { id: "b_vie", name: "Neubaugasse 44", city: "Vienna", address: "Neubaugasse 44, 1070 Wien", country: "AT", gasEmergencyLine: null, serviceCompanies: null });
-  em.create(UnitSchema, {
+  em.create(BuildingSchema, legacyBuilding({ id: "b_vie", name: "Neubaugasse 44", city: "Vienna", address: "Neubaugasse 44, 1070 Wien", country: "AT", gasEmergencyLine: null, serviceCompanies: null }));
+  em.create(UnitSchema, legacyUnit({
     id: "u_vie",
     code: "VIE-1",
     name: "Unit Vienna",
     building: "b_vie",
     owner: "o1",
-    manager: "m_arbio",
+    manager: "7f3c2a10-5b8e-4c61-9d2f-0a1b2c3d4e5f",
     city: "Vienna",
     floor: 1,
     bedrooms: 1,
@@ -79,16 +79,16 @@ async function resetDbKeepingSetup() {
     appliances: [],
     houseRules: [],
     notes: null,
-  });
+  }));
   // Munich: a German building of its own, with its own maintenance team.
-  em.create(BuildingSchema, { id: "b_muc", name: "Leopoldstraße 9", city: "Munich", address: "Leopoldstraße 9, 80802 München", country: "DE", gasEmergencyLine: null, serviceCompanies: null });
-  em.create(UnitSchema, {
+  em.create(BuildingSchema, legacyBuilding({ id: "b_muc", name: "Leopoldstraße 9", city: "Munich", address: "Leopoldstraße 9, 80802 München", country: "DE", gasEmergencyLine: null, serviceCompanies: null }));
+  em.create(UnitSchema, legacyUnit({
     id: "u_muc",
     code: "MUC-1",
     name: "Unit Munich",
     building: "b_muc",
     owner: "o1",
-    manager: "m_arbio",
+    manager: "7f3c2a10-5b8e-4c61-9d2f-0a1b2c3d4e5f",
     city: "Munich",
     floor: 2,
     bedrooms: 1,
@@ -98,16 +98,16 @@ async function resetDbKeepingSetup() {
     appliances: [],
     houseRules: [],
     notes: null,
-  });
+  }));
   const day = 86_400_000;
   for (const [id, unit, name] of [["r2", "u2", "Ben Test"], ["r_vie", "u_vie", "Clara Gast"], ["r_muc", "u_muc", "Dora Muster"]] as const) {
-    em.create(ReservationSchema, { id, code: id.toUpperCase(), unit, guest: { name, email: `${id}@example.com`, language: "en" }, checkIn: new Date(Date.now() - day), checkOut: new Date(Date.now() + 2 * day), guests: 2, channel: "direct", status: "in_house", purpose: "leisure" });
+    em.create(ReservationSchema, legacyReservation({ id, code: id.toUpperCase(), unit, guest: { name, email: `${id}@example.com`, language: "en" }, checkIn: new Date(Date.now() - day), checkOut: new Date(Date.now() + 2 * day), guests: 2, channel: "direct", status: "in_house", purpose: "leisure" }));
   }
-  await createTeam(em, { manager: "m_arbio", id: "t_c", kind: "guest_comms", name: "Guest Communication", city: null, people: [{ id: "lena", name: "Lena Meyer" }], onDutyId: "lena" });
-  await createTeam(em, { manager: "m_arbio", id: "t_m", kind: "maintenance", name: "Maintenance Berlin", city: "Berlin", people: [{ id: "tom", name: "Tom Weber" }] });
-  await createTeam(em, { manager: "m_arbio", id: "t_b", kind: "maintenance", name: "Building services", city: "Berlin", people: [{ id: "erik", name: "Erik Lange" }], buildingWide: true });
-  await createTeam(em, { manager: "m_arbio", id: "t_mv", kind: "maintenance", name: "Maintenance Vienna", city: "Vienna", people: [{ id: "vera", name: "Vera Wien" }] });
-  await createTeam(em, { manager: "m_arbio", id: "t_mm", kind: "maintenance", name: "Maintenance Munich", city: "Munich", people: [{ id: "max_h", name: "Max Huber" }] });
+  await createTeam(em, { manager: "7f3c2a10-5b8e-4c61-9d2f-0a1b2c3d4e5f", id: "t_c", kind: "guest_communication", name: "Guest Communication", city: null, people: [{ id: "lena", name: "Lena Meyer" }], onDutyId: "lena" });
+  await createTeam(em, { manager: "7f3c2a10-5b8e-4c61-9d2f-0a1b2c3d4e5f", id: "t_m", kind: "property_management", name: "Maintenance Berlin", city: "Berlin", people: [{ id: "tom", name: "Tom Weber" }] });
+  await createTeam(em, { manager: "7f3c2a10-5b8e-4c61-9d2f-0a1b2c3d4e5f", id: "t_b", kind: "property_management", name: "Building services", city: "Berlin", people: [{ id: "erik", name: "Erik Lange" }] });
+  await createTeam(em, { manager: "7f3c2a10-5b8e-4c61-9d2f-0a1b2c3d4e5f", id: "t_mv", kind: "property_management", name: "Maintenance Vienna", city: "Vienna", people: [{ id: "vera", name: "Vera Wien" }] });
+  await createTeam(em, { manager: "7f3c2a10-5b8e-4c61-9d2f-0a1b2c3d4e5f", id: "t_mm", kind: "property_management", name: "Maintenance Munich", city: "Munich", people: [{ id: "max_h", name: "Max Huber" }] });
   await em.flush();
 }
 
@@ -160,7 +160,7 @@ describe("the safety message, then who answers, then the intake", () => {
     expect(c).toMatchObject({ playbookId: "gas_smell", status: "escalated", severity: "critical" });
     expect((await s.workflow.guestCaseView(c.id)).guestStatusAsWritten).toBe(true);
     const gasJob = await job(s, c.id, "gas_check");
-    expect(gasJob).toMatchObject({ priority: "p1", team: "maintenance", guestFacing: true });
+    expect(gasJob).toMatchObject({ priority: "p1", team: "property_management", guestFacing: true });
     expect(new Date(gasJob.dueAt!).getTime() - new Date(gasJob.createdAt).getTime()).toBeLessThanOrEqual(30 * 60_000 + 5_000);
     expect((await job(s, c.id, "guest_asked_for_person")).title).toBe("Anna reports a smell of gas or a gas or CO alarm (U1)");
     expect(await s.workflow.guestCaseView(c.id)).toMatchObject({ callUs: PHONE });
@@ -581,7 +581,7 @@ describe("data and papers", () => {
       const running: Promise<void>[] = [];
       s.emitter.on(DOMAIN_EVENT, (e) => running.push(documents.handle(e)));
       const em = orm.em.fork();
-      if (!otherGuest) (await em.findOneOrFail(ReservationSchema, "r2")).status = "cancelled";
+      if (!otherGuest) (await em.findOneOrFail(ReservationSchema, "r2")).lifecycleState = "cancelled";
       Object.assign(await em.findOneOrFail(OwnerSchema, "o1"), { insurer: "Allianz", policyNumber: "4711 0815 2026" });
       await em.flush();
       const agents = new AgentsService(s.cases, s.tickets, s.workflow);
@@ -759,9 +759,9 @@ describe("closing, streaming and the safety text", () => {
 
   it("a building whose country has no numbers: 'Emergency: 112' in place, never a placeholder, in the message, the status line and the job", async () => {
     const em = orm.em.fork();
-    em.create(BuildingSchema, { id: "b_ch", name: "Bahnhofstrasse 1", city: "Zurich", address: "Bahnhofstrasse 1, Zürich", country: "CH", gasEmergencyLine: null, serviceCompanies: null });
-    em.create(UnitSchema, { id: "u_ch", code: "ZRH-1", name: "Unit Zurich", building: "b_ch", owner: "o1", manager: "m_arbio", city: "Zurich", floor: 1, bedrooms: 1, maxGuests: 2, access: { type: "keypad", instructions: "Type the code." }, wifi: { ssid: "t" }, appliances: [], houseRules: [], notes: null });
-    em.create(ReservationSchema, { id: "r_ch", code: "R-CH", unit: "u_ch", guest: { name: "Eva Test", email: "eva@example.com", language: "en" }, checkIn: new Date(Date.now() - 86_400_000), checkOut: new Date(Date.now() + 86_400_000), guests: 1, channel: "direct", status: "in_house", purpose: "leisure" });
+    em.create(BuildingSchema, legacyBuilding({ id: "b_ch", name: "Bahnhofstrasse 1", city: "Zurich", address: "Bahnhofstrasse 1, Zürich", country: "CH", gasEmergencyLine: null, serviceCompanies: null }));
+    em.create(UnitSchema, legacyUnit({ id: "u_ch", code: "ZRH-1", name: "Unit Zurich", building: "b_ch", owner: "o1", manager: "7f3c2a10-5b8e-4c61-9d2f-0a1b2c3d4e5f", city: "Zurich", floor: 1, bedrooms: 1, maxGuests: 2, access: { type: "keypad", instructions: "Type the code." }, wifi: { ssid: "t" }, appliances: [], houseRules: [], notes: null }));
+    em.create(ReservationSchema, legacyReservation({ id: "r_ch", code: "R-CH", unit: "u_ch", guest: { name: "Eva Test", email: "eva@example.com", language: "en" }, checkIn: new Date(Date.now() - 86_400_000), checkOut: new Date(Date.now() + 86_400_000), guests: 1, channel: "direct", status: "in_house", purpose: "leisure" }));
     await em.flush();
     const { s, chat } = rules();
     const conv = await s.conversations.findOrStart({ reservationId: "r_ch", channel: "app_chat" });
@@ -778,7 +778,7 @@ describe("closing, streaming and the safety text", () => {
   it("the language: the conversation's first; a short Spanish message by the profile, a short French one by its words", async () => {
     const { s, chat } = rules();
     const em = orm.em.fork();
-    (await em.findOneOrFail(ReservationSchema, "r2")).guest = { name: "Ben Test", email: "r2@example.com", language: "es" };
+    (await em.findOneOrFail(ReservationSchema, "r2")).guest = legacyReservation({ id: "r2", unit: "u1", guest: { name: "Ben Test", email: "r2@example.com", language: "es" }, checkIn: new Date(), checkOut: new Date() }).guest;
     await em.flush();
     const es = await s.conversations.findOrStart({ reservationId: "r2", channel: "app_chat" });
     expect(await say(chat, es.id, "Huele a gas")).toBe(gasSafety("es"));
@@ -793,7 +793,7 @@ describe("closing, streaming and the safety text", () => {
     const c = (await s.cases.openCaseOf(conv.id))!;
     expect((await s.workflow.guestCaseView(c.id)).guestStatusAsWritten).toBe(true);
     await s.tickets.changeStatus((await job(s, c.id, "gas_check")).id, { to: "cancelled" }, tom);
-    await s.tickets.create({ caseId: c.id, title: "Check the gas pipe in the cellar", description: "Added by hand.", team: "maintenance", scope: { kind: "unit", unitId: "u_vie" }, priority: "p1", slaMinutes: 30, guestFacing: true }, { type: "staff", staffId: "jonas", name: "Jonas Becker" });
+    await s.tickets.create({ caseId: c.id, title: "Check the gas pipe in the cellar", description: "Added by hand.", team: "property_management", scope: { kind: "unit", unitId: "u_vie" }, priority: "p1", slaMinutes: 30, guestFacing: true }, { type: "staff", staffId: "jonas", name: "Jonas Becker" });
     await s.workflow.syncGuestStatus(c.id, { type: "system" });
     const view = await s.workflow.guestCaseView(c.id);
     expect(view.guestStatusAsWritten).toBeUndefined();

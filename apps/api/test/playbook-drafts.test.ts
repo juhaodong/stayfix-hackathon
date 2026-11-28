@@ -20,14 +20,17 @@ import { AccessModule } from "../src/http/access.js";
 import { LearningModule } from "../src/learning/learning.module.js";
 import config from "../src/mikro-orm.config.js";
 import { ReadModule } from "../src/read/read.module.js";
+import { ManagerSchema } from "../src/entities/index.js";
 import { seedBase } from "../src/seed/base.js";
+import { CAST } from "../src/seed/cast.js";
 import { seedDemo } from "../src/seed/demo.js";
 import { wireDemoListeners } from "../src/seed/listeners.js";
-import { createTestOrm, services } from "./db.js";
+import { createTeam, createTestOrm, services } from "./db.js";
 
-const LENA = { "x-staff-id": "lena", "x-staff-name": "Lena Meyer" };
-const JONAS = { "x-staff-id": "jonas", "x-staff-name": "Jonas Becker" };
-const jonas = { channel: "console" as const, staffId: "jonas", name: "Jonas Becker", playbook: { id: "wifi_down" } };
+const LENA = { "x-staff-id": CAST.lena.staffId, "x-staff-name": CAST.lena.name };
+const JONAS = { "x-staff-id": CAST.jonas.staffId, "x-staff-name": CAST.jonas.name };
+const jonas = { channel: "console" as const, staffId: CAST.jonas.staffId, name: CAST.jonas.name, playbook: { id: "wifi_down" } };
+const PARTNER = "m_partner";
 
 let orm: MikroORM;
 let app: INestApplication;
@@ -52,6 +55,11 @@ beforeAll(async () => {
   const s = services(orm);
   const done = wireDemoListeners({ orm, emitter: s.emitter, conversations: s.conversations, tickets: s.tickets, workflow: s.workflow });
   await seedDemo({ orm, conversations: s.conversations, cases: s.cases, tickets: s.tickets, workflow: s.workflow, owners: s.owners, settle: done });
+  // A partner manager on the platform, whose lead leads only the partner's team.
+  const em = orm.em.fork();
+  em.create(ManagerSchema, { id: PARTNER, name: "Partner Homes", kind: "third_party" });
+  await createTeam(em, { manager: PARTNER, id: "t_partner_pm", kind: "property_management", name: "Partner Maintenance", city: "Berlin", people: [{ id: "katrin", name: "Katrin Huber" }], leadId: "katrin" });
+  await em.flush();
   class TestApp {}
   Module({
     imports: [MikroOrmModule.forRoot({ ...config, clientUrl: orm.config.get("clientUrl") }), EventEmitterModule.forRoot({ wildcard: true, delimiter: "." }), DomainModule, AccessModule, ReadModule, DocumentsModule, LearningModule, AssistantModule],
@@ -72,7 +80,7 @@ describe("a person's draft as the console reads it", () => {
   it("is the playbook's open draft, with who opened it, and never one of the suggestions", async () => {
     const opened = await call("POST", "/playbooks/no_heating/drafts", JONAS, {});
     expect(opened.status).toBe(200);
-    expect(opened.body.author).toMatchObject({ type: "staff", staffId: "jonas" });
+    expect(opened.body.author).toMatchObject({ type: "staff", staffId: CAST.jonas.staffId });
     const detail = await call("GET", "/playbooks/no_heating", LENA);
     expect(detail.body.draft).toMatchObject({ id: opened.body.id, kind: "edit", writtenWith: null });
     expect(detail.body.proposals.some((p: { id: string }) => p.id === opened.body.id)).toBe(false);
@@ -121,7 +129,7 @@ describe("editing a playbook with Fixie", () => {
     const again = await agents.deps.ops.draftPlaybookChange!("wifi_down", { patch: { guestComms: { escalated: "Thanks for trying. A colleague checks the connection." } }, why: "Shorter" }, jonas);
     expect("draftId" in again && again.draftId).toBe(draft.id);
     // A team's name for the guest: refused with the problem, the draft as it was.
-    const bad = await agents.deps.ops.draftPlaybookChange!("wifi_down", { patch: { guestComms: { escalated: "Maintenance Berlin will come." } }, why: "Name the team" }, jonas);
+    const bad = await agents.deps.ops.draftPlaybookChange!("wifi_down", { patch: { guestComms: { escalated: "Guest Communication will call you." } }, why: "Name the team" }, jonas);
     expect(bad.ok).toBe(false);
     expect("problems" in bad && bad.problems.join(" ")).toMatch(/roles, never team names/);
     // Never published: the playbook in force is unchanged.
@@ -130,19 +138,19 @@ describe("editing a playbook with Fixie", () => {
   });
 
   it("only a lead of Arbio: a colleague who leads nothing, or a partner's person, gets the reason, not a draft", async () => {
-    const lena = await agents.deps.ops.draftPlaybookChange!("wifi_down", { patch: { staffTips: ["x"] }, why: "x" }, { channel: "console", staffId: "lena", name: "Lena Meyer", playbook: { id: "wifi_down" } });
+    const lena = await agents.deps.ops.draftPlaybookChange!("wifi_down", { patch: { staffTips: ["x"] }, why: "x" }, { channel: "console", staffId: CAST.lena.staffId, name: CAST.lena.name, playbook: { id: "wifi_down" } });
     expect(lena).toMatchObject({ ok: false });
-    const katrin = await agents.deps.ops.draftPlaybookChange!("wifi_down", { patch: { staffTips: ["x"] }, why: "x" }, { channel: "console", staffId: "katrin", name: "Katrin Huber", managers: ["m_isar"], playbook: { id: "wifi_down" } });
+    const katrin = await agents.deps.ops.draftPlaybookChange!("wifi_down", { patch: { staffTips: ["x"] }, why: "x" }, { channel: "console", staffId: "katrin", name: "Katrin Huber", managers: [PARTNER], playbook: { id: "wifi_down" } });
     expect(katrin).toMatchObject({ ok: false });
     expect((await call("GET", "/playbooks/wifi_down", LENA)).body.draft).toBeNull();
   });
 
   it("Fixie writes only into a draft the asker opened: another lead's open draft stays theirs", async () => {
     const jonasDraft = await call("POST", "/playbooks/lost_key/drafts", JONAS, {});
-    const sven = await agents.deps.ops.draftPlaybookChange!("lost_key", { patch: { staffTips: ["Sven's tip"] }, why: "A tip" }, { channel: "console", staffId: "sven", name: "Sven Hoffmann", playbook: { id: "lost_key" } });
-    expect(sven).toEqual({ ok: false, problems: ["Jonas is editing this playbook right now. Ask them, or wait until they publish or discard it."] });
+    const katharina = await agents.deps.ops.draftPlaybookChange!("lost_key", { patch: { staffTips: ["Katharina's tip"] }, why: "A tip" }, { channel: "console", staffId: CAST.katharina.staffId, name: CAST.katharina.name, playbook: { id: "lost_key" } });
+    expect(katharina).toEqual({ ok: false, problems: ["Jonas is editing this playbook right now. Ask them, or wait until they publish or discard it."] });
     const after = (await call("GET", "/playbooks/lost_key", LENA)).body.draft;
-    expect(after.draft.staffTips).not.toContain("Sven's tip");
+    expect(after.draft.staffTips).not.toContain("Katharina's tip");
     expect(after.writtenWith).toBeNull();
     // Jonas's own Fixie writes in it.
     expect(await agents.deps.ops.draftPlaybookChange!("lost_key", { patch: { staffTips: ["Jonas's tip"] }, why: "A tip" }, { ...jonas, playbook: { id: "lost_key" } })).toMatchObject({ ok: true, draftId: jonasDraft.body.id });

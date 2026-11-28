@@ -6,7 +6,7 @@ import { CopilotService } from "../src/copilot/copilot.service.js";
 import { MessageSchema, ReservationSchema, UnitSchema } from "../src/entities/index.js";
 import { JobViewService } from "../src/read/job-view.js";
 import { RoomFactsService } from "../src/read/room-facts.service.js";
-import { createTestOrm, resetDb, services } from "./db.js";
+import { createTestOrm, resetDb, services, equipmentOf, legacyReservation } from "./db.js";
 import { scriptedModel } from "./mock-model.js";
 import { dayWord } from "./day-word.js";
 
@@ -24,11 +24,11 @@ beforeEach(async () => {
   await resetDb(orm);
   const em = orm.em.fork();
   const u1 = await em.findOneOrFail(UnitSchema, "u1");
-  u1.appliances = [{ kind: "boiler", model: "Vaillant ecoTEC plus", selfHelpSteps: ["Open the cupboard left of the sink.", "Press the flame button for 3 seconds."] }];
-  em.create(ReservationSchema, {
+  u1.equipmentAndAmenities = equipmentOf([{ kind: "boiler", model: "Vaillant ecoTEC plus", selfHelpSteps: ["Open the cupboard left of the sink.", "Press the flame button for 3 seconds."] }]);
+  em.create(ReservationSchema, legacyReservation({
     id: "r_next", code: "R-NEXT", unit: "u1", guest: { name: "Next Guest", email: "n@example.com", language: "de" },
     checkIn: new Date(Date.now() + 20 * 3_600_000), checkOut: new Date(Date.now() + 70 * 3_600_000), guests: 2, channel: "airbnb", status: "upcoming", purpose: "leisure",
-  });
+  }));
   await em.flush();
 });
 
@@ -111,7 +111,7 @@ it("asks the model again when a fact changes under the same draft, and drops rep
   const c = await s.cases.open({ conversationId: conv.id, playbookId: "wifi_down", summary: "Wi-Fi down" }, agent);
   const { tickets } = await s.workflow.escalate({ caseId: c.id, selfServeFailed: true, selfServeRounds: 1, guestRequestedHuman: false }, agent);
   const chat = tickets.find((t) => t.guestFacing)!;
-  expect(chat.team).toBe("guest_comms");
+  expect(chat.team).toBe("guest_communication");
 
   const draft = (await copilot.suggest(conv.id, { rulesOnly: true })).suggestedReply;
   const before = await copilot.suggest(conv.id);

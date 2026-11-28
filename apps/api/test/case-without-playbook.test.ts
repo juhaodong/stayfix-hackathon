@@ -18,7 +18,7 @@ import { wireDemoListeners } from "../src/seed/listeners.js";
 import { KINDS } from "../src/documents/kinds.js";
 import { loadCase, problemNameForGuest } from "../src/documents/record.js";
 import { ReservationSchema } from "../src/entities/index.js";
-import { createTeam, createTestOrm, resetDb, services } from "./db.js";
+import { createTeam, createTestOrm, resetDb, services, equipmentOf } from "./db.js";
 
 const concierge: Actor = { type: "agent", agentId: "concierge" };
 const tom: Actor = { type: "staff", staffId: "tom", name: "Tom Weber" };
@@ -37,8 +37,8 @@ afterAll(async () => {
 beforeEach(async () => {
   await resetDb(orm);
   const em = orm.em.fork();
-  await createTeam(em, { manager: "m_arbio", id: "t_c", kind: "guest_comms", name: "Guest Communication", city: null, people: [{ id: "lena", name: "Lena Meyer" }, { id: "jonas", name: "Jonas Becker" }], onDutyId: "lena" });
-  await createTeam(em, { manager: "m_arbio", id: "t_m", kind: "maintenance", name: "Maintenance Berlin", city: "Berlin", people: [{ id: "tom", name: "Tom Weber" }] });
+  await createTeam(em, { manager: "7f3c2a10-5b8e-4c61-9d2f-0a1b2c3d4e5f", id: "t_c", kind: "guest_communication", name: "Guest Communication", city: null, people: [{ id: "lena", name: "Lena Meyer" }, { id: "jonas", name: "Jonas Becker" }], onDutyId: "lena" });
+  await createTeam(em, { manager: "7f3c2a10-5b8e-4c61-9d2f-0a1b2c3d4e5f", id: "t_m", kind: "property_management", name: "Maintenance Berlin", city: "Berlin", people: [{ id: "tom", name: "Tom Weber" }] });
   await em.flush();
 });
 
@@ -61,7 +61,7 @@ async function oven(opts: { guestWaits?: boolean; summary?: string } = {}) {
   await s.workflow.escalate({ caseId: c.id, selfServeFailed: false, selfServeRounds: 0, guestRequestedHuman: false }, concierge);
   await settle();
   const job = await s.tickets.create(
-    { caseId: c.id, title: JOB, description: "", team: "maintenance", scope: { kind: "unit", unitId: "u1" }, priority: "p3", slaMinutes: null, playbookStep: null, guestFacing: opts.guestWaits ?? true },
+    { caseId: c.id, title: JOB, description: "", team: "property_management", scope: { kind: "unit", unitId: "u1" }, priority: "p3", slaMinutes: null, playbookStep: null, guestFacing: opts.guestWaits ?? true },
     lena,
   );
   await settle();
@@ -180,7 +180,7 @@ describe("the job a person adds is the job the guest waits for", () => {
 describe("two jobs, one Next row with its actions", () => {
   it("a second job added later is a Next job that opens to the same actions", async () => {
     const { s, c, job, settle, board } = await oven();
-    const second = await s.tickets.create({ caseId: c.id, title: "Check the fuse box", description: "", team: "maintenance", scope: { kind: "unit", unitId: "u1" }, priority: "p3", slaMinutes: null, playbookStep: null, guestFacing: false }, lena);
+    const second = await s.tickets.create({ caseId: c.id, title: "Check the fuse box", description: "", team: "property_management", scope: { kind: "unit", unitId: "u1" }, priority: "p3", slaMinutes: null, playbookStep: null, guestFacing: false }, lena);
     await settle();
     const d = await board();
     expect(d.fix.main).toMatchObject({ ticketId: job.id, guestFacing: true });
@@ -190,7 +190,7 @@ describe("two jobs, one Next row with its actions", () => {
 });
 
 const job = (caseId: string, title: string, guestFacing: boolean) =>
-  ({ caseId, title, description: "", team: "maintenance" as const, scope: { kind: "unit" as const, unitId: "u1" }, priority: "p3" as const, slaMinutes: null, playbookStep: null, guestFacing });
+  ({ caseId, title, description: "", team: "property_management" as const, scope: { kind: "unit" as const, unitId: "u1" }, priority: "p3" as const, slaMinutes: null, playbookStep: null, guestFacing });
 
 describe("one job the guest waits for, and what reaches the guest", () => {
   it("the closing review: added for the guest, it closes; a review in someone else's hands stays", async () => {
@@ -221,8 +221,8 @@ describe("one job the guest waits for, and what reaches the guest", () => {
     await expect(s.tickets.create(job(c.id, "Check the fuse box", true), lena)).rejects.toThrow(`Anna already waits for “${JOB}”.`);
     const em = orm.em.fork();
     const r = await em.findOneOrFail(ReservationSchema, "r1");
-    r.status = "checked_out";
-    r.checkOut = new Date(Date.now() - MIN);
+    r.lifecycleState = "completed";
+    r.checkOutAt = new Date(Date.now() - MIN);
     await em.flush();
     const internal = await s.tickets.create(job(c.id, "Check the fuse box", false), lena);
     await expect(s.tickets.setGuestFacing(internal.id, { guestFacing: true }, lena)).rejects.toThrow("Anna is no longer in the apartment: nobody waits for this job");
@@ -233,7 +233,7 @@ describe("one job the guest waits for, and what reaches the guest", () => {
     const settle = wireDemoListeners({ orm, emitter: s.emitter, conversations: s.conversations, tickets: s.tickets, workflow: s.workflow });
     const em = orm.em.fork();
     const u1 = await em.findOneOrFail(UnitSchema, "u1");
-    u1.appliances = [{ kind: "boiler", model: "Junkers", selfHelpSteps: ["Press reset."] }];
+    u1.equipmentAndAmenities = equipmentOf([{ kind: "boiler", model: "Junkers", selfHelpSteps: ["Press reset."] }]);
     await em.flush();
     const conv = await s.conversations.findOrStart({ reservationId: "r1", channel: "app_chat" });
     await s.conversations.post(conv.id, { role: "guest", text: "No hot water", audience: "everyone" }, { type: "guest" });
@@ -247,7 +247,7 @@ describe("one job the guest waits for, and what reaches the guest", () => {
     expect((await s.workflow.guestCaseView(c.id)).guestStatus).toBe(ask);
     const d = await new CaseViewService(orm.em, noDocuments).detail(c.id, { staffId: "lena", name: "Lena Meyer" });
     expect(d.fix.guestWaitsFor).toMatchObject({ ticketId: fix.id });
-    await expect(s.tickets.create(job(c.id, "Replace shower head", true), lena)).rejects.toThrow("Anna already waits for “No hot water at U1”.");
+    await expect(s.tickets.create(job(c.id, "Replace shower head", true), lena)).rejects.toThrow("Anna already waits for “No hot water at Unit u1”.");
     // An internal job added during the confirmation changes nothing the guest reads.
     await s.tickets.create(job(c.id, "Replace shower head", false), lena);
     await settle();

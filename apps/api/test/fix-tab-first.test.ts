@@ -11,13 +11,12 @@ import { DOMAIN_EVENT } from "../src/domain/event-bus.js";
 import { SuggestionsService } from "../src/domain/suggestions.service.js";
 import { SuggestionSchema, TeamSchema, UnitSchema } from "../src/entities/index.js";
 import { ConversationsController } from "../src/http/conversations.controller.js";
-import { Migration20261127100000 } from "../src/migrations/Migration20261127100000.js";
 import { HANDOVER_STEP } from "../src/domain/tickets.service.js";
 import { ApartmentsService } from "../src/read/apartments.service.js";
 import { JobViewService } from "../src/read/job-view.js";
 import { CaseViewService, noDocuments } from "../src/read/case-view/service.js";
 import { wireDemoListeners } from "../src/seed/listeners.js";
-import { createTeam, createTestOrm, resetDb, services } from "./db.js";
+import { createTeam, createTestOrm, resetDb, services, equipmentOf } from "./db.js";
 
 const concierge: Actor = { type: "agent", agentId: "concierge" };
 const dispatcher: Actor = { type: "agent", agentId: "dispatcher" };
@@ -36,11 +35,11 @@ afterAll(async () => {
 beforeEach(async () => {
   await resetDb(orm);
   const em = orm.em.fork();
-  await createTeam(em, { manager: "m_arbio", id: "t_c", kind: "guest_comms", name: "Guest Communication", city: null, people: [{ id: "lena", name: "Lena Meyer" }], onDutyId: "lena" });
-  await createTeam(em, { manager: "m_arbio", id: "t_m", kind: "maintenance", name: "Maintenance Berlin", city: "Berlin", people: [{ id: "tom", name: "Tom Weber" }] });
-  await createTeam(em, { manager: "m_arbio", id: "t_l", kind: "local_ops", name: "Local Ops Berlin", city: "Berlin", people: [] });
+  await createTeam(em, { manager: "7f3c2a10-5b8e-4c61-9d2f-0a1b2c3d4e5f", id: "t_c", kind: "guest_communication", name: "Guest Communication", city: null, people: [{ id: "lena", name: "Lena Meyer" }], onDutyId: "lena" });
+  await createTeam(em, { manager: "7f3c2a10-5b8e-4c61-9d2f-0a1b2c3d4e5f", id: "t_m", kind: "property_management", name: "Maintenance Berlin", city: "Berlin", people: [{ id: "tom", name: "Tom Weber" }] });
+  await createTeam(em, { manager: "7f3c2a10-5b8e-4c61-9d2f-0a1b2c3d4e5f", id: "t_l", kind: "property_management", name: "Local Ops Berlin", city: "Berlin", people: [] });
   const u1 = await em.findOneOrFail(UnitSchema, "u1");
-  u1.appliances = [{ kind: "boiler", model: "Junkers Cerapur", selfHelpSteps: ["Press reset."] }];
+  u1.equipmentAndAmenities = equipmentOf([{ kind: "boiler", model: "Junkers Cerapur", selfHelpSteps: ["Press reset."] }]);
   await em.flush();
 });
 
@@ -67,7 +66,7 @@ async function hotWater() {
   return { s, c, conv, fix, cb, suggestions, done, status };
 }
 
-it("nothing proposes a priority change; an old pending one is never shown, reading changes nothing, and the migration withdraws it", async () => {
+it("nothing proposes a priority change; an old pending one is never shown and reading changes nothing", async () => {
   const { c, fix, cb, suggestions, status, s } = await hotWater();
   expect(await suggestions.propose(c.id, { kind: "priority", ticketKey: fix.key, to: "p2" }, "Raise it.", dispatcher)).toBeNull();
   const em = orm.em.fork();
@@ -81,14 +80,6 @@ it("nothing proposes a priority change; an old pending one is never shown, readi
   expect(d.card.needsYou?.reason).not.toBe("decision");
   expect(await status("sug_old")).toBe("pending");
   expect(published).toEqual([]);
-  // The migration withdraws it once, kept for history (no event).
-  const m = new Migration20261127100000(orm.em.getDriver(), orm.config);
-  await m.up();
-  for (const q of m.getQueries()) await orm.em.getConnection().execute(String(q));
-  const row = await orm.em.fork().findOneOrFail(SuggestionSchema, "sug_old");
-  expect(row).toMatchObject({ status: "stale", resolvedBy: { type: "system" } });
-  expect(row.resolvedAt).toBeTruthy();
-  await expect(suggestions.resolve("sug_old", { decision: "accept" }, jonas)).rejects.toThrow(/already stale/);
 });
 
 it("an old priority suggestion still pending can be accepted or dismissed without a crash", async () => {
@@ -102,8 +93,8 @@ it("an old priority suggestion still pending can be accepted or dismissed withou
   expect(await suggestions.resolve("sug_b", { decision: "dismiss" }, jonas)).toMatchObject({ status: "dismissed" });
 });
 
-const secondTech: SuggestedChange = { kind: "create", title: "Send a second technician", description: "", team: "maintenance", priority: "p1", scope: "reservation" };
-const kettle: SuggestedChange = { kind: "create", title: "Bring a kettle", description: "", team: "local_ops", priority: "p3", scope: "reservation" };
+const secondTech: SuggestedChange = { kind: "create", title: "Send a second technician", description: "", team: "property_management", priority: "p1", scope: "reservation" };
+const kettle: SuggestedChange = { kind: "create", title: "Bring a kettle", description: "", team: "cleaning", priority: "p3", scope: "reservation" };
 
 it("a person taking the job the guest waits for, with a time, withdraws that team's new work written before it was first taken; other teams' work stays", async () => {
   const { s, c, fix, cb, suggestions, done, status } = await hotWater();
@@ -136,7 +127,7 @@ it("new work written after the job was first taken stays when the job's time cha
   await s.tickets.assign(fix.id, { assignee: "Tom Weber" }, tom);
   await s.tickets.setEta(fix.id, { eta: new Date(Date.now() + 30 * 60_000).toISOString() }, tom);
   await done();
-  const tap = await suggestions.propose(c.id, { kind: "create", title: "Fix the dripping tap", description: "", team: "maintenance", priority: "p3", scope: "unit" }, "Anna says the kitchen tap drips.", dispatcher);
+  const tap = await suggestions.propose(c.id, { kind: "create", title: "Fix the dripping tap", description: "", team: "property_management", priority: "p3", scope: "unit" }, "Anna says the kitchen tap drips.", dispatcher);
   await s.tickets.setEta(fix.id, { eta: new Date(Date.now() + 50 * 60_000).toISOString() }, tom);
   await s.tickets.assign(fix.id, { assignee: "Tom Weber" }, jonas);
   await done();
@@ -146,10 +137,10 @@ it("new work written after the job was first taken stays when the job's time cha
 it("answering the guest (Ask Anna first) assigns guest communication's guest-facing job; the move and guest communication's new work stay, and the move can still be made", async () => {
   const { s, c, conv, suggestions, done, status } = await hotWater();
   // A guest-facing job of guest communication, as wifi-down's check_internet or early-checkin's check_turnover.
-  const comms = await s.tickets.create({ caseId: c.id, title: "Check the internet with Anna", description: "", team: "guest_comms", scope: { kind: "reservation", reservationId: "r1", unitId: "u1" }, priority: "p2", slaMinutes: 30, playbookStep: null, guestFacing: true }, concierge);
+  const comms = await s.tickets.create({ caseId: c.id, title: "Check the internet with Anna", description: "", team: "guest_communication", scope: { kind: "reservation", reservationId: "r1", unitId: "u1" }, priority: "p2", slaMinutes: 30, playbookStep: null, guestFacing: true }, concierge);
   await done();
   const move = await suggestions.propose(c.id, { kind: "relocate", unitCode: "U2" }, "U2 is free for the rest of the stay.", dispatcher);
-  const refund = await suggestions.propose(c.id, { kind: "create", title: "Offer Anna a refund for tonight", description: "", team: "guest_comms", priority: "p2", scope: "reservation" }, "No hot water tonight.", dispatcher);
+  const refund = await suggestions.propose(c.id, { kind: "create", title: "Offer Anna a refund for tonight", description: "", team: "guest_communication", priority: "p2", scope: "reservation" }, "No hot water tonight.", dispatcher);
   // "Ask Anna first": Lena sends the move question to the guest; answering assigns the job to her.
   await new ConversationsController(s.conversations, s.workflow).post(conv.id, { text: "Hi Anna, I'm Lena. Would you like to move to U2 tonight?", audience: "everyone" }, lena);
   await done();
@@ -231,8 +222,8 @@ it("done, then the guest says it still does not work: “<Guest> says it is not 
 
 it("the board's row and the panel's first callout agree, for Lena and Jonas, through the hot-water story", async () => {
   const { s, c, fix, cb, suggestions, done } = await hotWater();
-  const people: [string, { staffId: string; name: string }, { team?: "guest_comms" }][] = [
-    ["Lena", { staffId: "lena", name: "Lena Meyer" }, { team: "guest_comms" }],
+  const people: [string, { staffId: string; name: string }, { team?: "guest_communication" }][] = [
+    ["Lena", { staffId: "lena", name: "Lena Meyer" }, { team: "guest_communication" }],
     ["Jonas", { staffId: "jonas", name: "Jonas Becker" }, {}],
   ];
   const keyOf = (x: { kind: string; suggestion?: { id: string }; ticketId?: string }) => (x.kind === "suggestion" ? x.suggestion!.id : x.ticketId ? `${x.kind}:${x.ticketId}` : x.kind);

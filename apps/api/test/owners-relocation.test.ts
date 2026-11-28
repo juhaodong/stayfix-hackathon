@@ -79,7 +79,7 @@ it("moves the guest to a free apartment, tells them how to get in, and keeps the
   const msgs = await s.conversations.messages(conv.id, { includeInternal: false });
   const told = msgs.at(-1)!;
   expect(told).toMatchObject({ role: "staff" });
-  expect(told.text).toContain("Code: **123456**");
+  expect(told.text).toContain("Your code: **123456**");
 
   const after = await s.tickets.get(fix.id);
   expect(after).toMatchObject({ status: "todo", guestFacing: false }); // still to fix, nobody waiting
