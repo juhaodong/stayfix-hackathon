@@ -1,4 +1,5 @@
 import "reflect-metadata";
+import type { NextFunction, Request, Response } from "express";
 import { NestFactory } from "@nestjs/core";
 import type { NestExpressApplication } from "@nestjs/platform-express";
 import { AppModule } from "./app.module.js";
@@ -11,6 +12,13 @@ import { exitWithin } from "./shutdown.js";
 const app = await NestFactory.create<NestExpressApplication>(AppModule, { forceCloseConnections: true });
 // Chat requests can carry a photo or two as data URLs (the guest app resizes them first).
 app.useBodyParser("json", { limit: "15mb" });
+app.use((_req: Request, res: Response, next: NextFunction) => {
+  res.setHeader("X-Content-Type-Options", "nosniff");
+  res.setHeader("Referrer-Policy", "no-referrer");
+  res.setHeader("X-Frame-Options", "DENY");
+  res.setHeader("Content-Security-Policy", "default-src 'none'; frame-ancestors 'none'");
+  next();
+});
 app.enableCors(corsOptions(env.corsOrigins));
 
 // SIGTERM / SIGINT: the hooks run (sweepers and timers stop, connections close, the
