@@ -13,8 +13,12 @@ export type Options = {
   guestUrl: string;
   parallel: number;
   maxTurns: number;
+  driver: "ui" | "api";
   video: boolean;
-  headless: boolean;
+  grid: boolean;
+  headed: boolean;
+  size: { width: number; height: number };
+  scale: number;
   screen: { width: number; height: number } | null;
   replyTimeoutMs: number;
   quietMs: number;
@@ -30,9 +34,12 @@ const HELP = `pnpm simulate [S01 S03 … | all] [options]
   --guest <url>        guest app (default SIM_GUEST_URL, http://localhost:5173)
   --parallel <n>       windows at once (default: all chosen)
   --max-turns <n>      guest messages per run (default 8)
-  --video              record one video per window into the run folder
-  --headless           no windows (judging only)
-  --screen <WxH>       screen to tile on (default: the main display)
+  --driver ui|api      through the guest app in a headless browser (default), or straight to the chat api
+  --size <WxH>         the guest app's viewport (default 800x500), recorded at --scale (default 2)
+  --no-video           do not record (ui driver)
+  --no-grid            do not compose grid.mp4 from the recordings
+  --headed             show the browser windows, tiled on the screen (never by default)
+  --screen <WxH>       screen to tile headed windows on (default: the main display)
   --no-judge           skip the judge pass
   --staff <id>         staff id for reading the case's jobs (default: first that works)
   --fast               type instantly (default types like a person)
@@ -47,8 +54,12 @@ export function parseOptions(argv: string[]): Options {
     guestUrl: process.env.SIM_GUEST_URL || "http://localhost:5173",
     parallel: 0,
     maxTurns: 8,
-    video: false,
-    headless: false,
+    driver: "ui",
+    video: true,
+    grid: true,
+    headed: false,
+    size: { width: 800, height: 500 },
+    scale: 2,
     screen: null,
     replyTimeoutMs: 150_000,
     quietMs: 6_000,
@@ -72,22 +83,32 @@ export function parseOptions(argv: string[]): Options {
     else if (a === "--guest") o.guestUrl = next();
     else if (a === "--parallel") o.parallel = Number(next());
     else if (a === "--max-turns") o.maxTurns = Number(next());
-    else if (a === "--video") o.video = true;
-    else if (a === "--headless") o.headless = true;
+    else if (a === "--driver") {
+      const d = next();
+      if (d !== "ui" && d !== "api") throw new Error("--driver takes ui or api");
+      o.driver = d;
+    } else if (a === "--no-video") o.video = false;
+    else if (a === "--no-grid") o.grid = false;
+    else if (a === "--headed") o.headed = true;
+    else if (a === "--scale") o.scale = Number(next());
+    else if (a === "--size") o.size = dims(next(), a);
     else if (a === "--no-judge") o.judge = false;
     else if (a === "--fast") o.typingDelayMs = 0;
     else if (a === "--reset") o.reset = true;
     else if (a === "--staff") o.staffId = next();
-    else if (a === "--screen") {
-      const [w, h] = next().split("x").map(Number);
-      if (!w || !h) throw new Error("--screen takes WxH, e.g. 2560x1440");
-      o.screen = { width: w, height: h };
-    } else if (a.startsWith("--")) throw new Error(`unknown option ${a}\n\n${HELP}`);
+    else if (a === "--screen") o.screen = dims(next(), a);
+    else if (a.startsWith("--")) throw new Error(`unknown option ${a}\n\n${HELP}`);
     else ids.push(a.toUpperCase());
   }
   o.apiUrl = o.apiUrl.replace(/\/$/, "");
   o.guestUrl = o.guestUrl.replace(/\/$/, "");
   return o;
+}
+
+function dims(v: string, flag: string): { width: number; height: number } {
+  const [width, height] = v.split("x").map(Number);
+  if (!width || !height) throw new Error(`${flag} takes WxH, e.g. 800x500`);
+  return { width, height };
 }
 
 export const PERSONA_MODEL = process.env.SIM_PERSONA_MODEL || bare(process.env.STAYFIX_TRANSLATE_MODEL) || "gemini-3.8-flash";

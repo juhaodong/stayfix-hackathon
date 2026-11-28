@@ -22,6 +22,7 @@ export type Situation = {
 
 export type PackReservation = {
   resourceId: string;
+  externalId?: string;
   unitResourceId: string;
   listingName?: string;
   arrivalDate?: string;
