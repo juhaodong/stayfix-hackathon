@@ -170,3 +170,15 @@ export async function issueGuestCode(em: EntityManager, input: { reservationId: 
   for (const lockId of input.locks) setLockCode(em, { id: newId("slc"), lockId, reservationId: input.reservationId, code, validFrom: input.from, validUntil: input.until, status: "active" });
   return code;
 }
+
+/**
+ * Moves when a reservation's personal codes start or stop working (its check-in or check-out moved).
+ * Only codes still in force or still to come; persists without flushing.
+ */
+export async function moveGuestCodes(em: EntityManager, reservationId: string, input: { from?: Date; until?: Date }, now = new Date()): Promise<void> {
+  const codes = await em.find(LockAccessCodeSchema, { reservationId, validUntil: { $gt: now }, status: { $ne: "revoked" } });
+  for (const c of codes) {
+    if (input.until) c.validUntil = input.until;
+    if (input.from && c.validFrom.getTime() > now.getTime()) c.validFrom = input.from;
+  }
+}

@@ -1,4 +1,4 @@
-import { ApplianceKind, DocumentKind, Priority, Severity, TeamKind } from "@stayfix/contracts";
+import { ApplianceKind, DocumentKind, Priority, Severity, StayTimeChange, TeamKind } from "@stayfix/contracts";
 import { z } from "zod";
 import { DANGER_LANGS, END_KINDS, PLAYBOOK_GROUPS, STAY_FACTS, type EndKind, type Playbook } from "./types.js";
 
@@ -146,6 +146,17 @@ export const PlaybookShape = z.strictObject({
     .optional(),
   papers: z.array(DocumentKind).max(6).optional(),
   stayChange: z.enum(["move", "dates", "extend"]).optional(),
+  settle: z
+    .strictObject({
+      changes: z.array(StayTimeChange).min(1).max(3),
+      toPerson: z.array(z.strictObject({ kind: z.enum(["money", "needs_answer"]), when: text(200) })).max(4),
+      guestLines: z.strictObject({
+        confirmed: text(300),
+        notPossible: text(300),
+        leaving: z.strictObject({ smart_lock: text(300), key_box: text(300), physical_key: text(300) }).optional(),
+      }),
+    })
+    .optional(),
   goesTo: z.array(z.strictObject({ when: Condition, playbookId: snake(64, "playbook ids"), why: text(120), title: text(60).optional() })).max(4).optional(),
   ends: z.array(z.enum(END_KINDS)).min(1).max(8).optional(),
   endsAt: z.array(z.strictObject({ kind: z.enum(END_KINDS), from: z.string().regex(/^[a-z_:0-9]+$/).max(64), label: text(80).optional() })).max(10).optional(),

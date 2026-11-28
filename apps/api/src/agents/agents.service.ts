@@ -1,3 +1,4 @@
+import { StayTimesService } from "../domain/stay-times.service.js";
 import { Inject, Injectable, NotFoundException, Optional } from "@nestjs/common";
 import type { MastraModelConfig } from "@mastra/core/llm";
 import { createStayfixMastra, NOT_OPENED_AFTER_MOVE, NOT_OPENED_ON_THANKS, onlyThanks, refusedAfterMove, shortTitle, truthful, type AgentDeps, type OpsDeps, type StayfixMastra } from "@stayfix/agents";
@@ -76,6 +77,7 @@ export class AgentsService {
     @Optional() outside?: OutsideWorldService,
     @Optional() visits?: VisitsService,
     @Optional() conversations?: ConversationsService,
+    @Optional() stayTimes?: StayTimesService,
   ) {
     const need = <T>(x: T | undefined): T => {
       if (!x) throw new Error("Not available here");
@@ -162,6 +164,12 @@ export class AgentsService {
           return say ? { guestMessage: say.text, ...(say.replies ? { replies: say.replies } : {}) } : null;
         },
         whereIs: (scope, input) => need(floorPlans).whereIs(scope.reservationId, input),
+        ...(stayTimes
+          ? {
+              stayTimes: (scope) => stayTimes.now(scope.conversationId),
+              changeStayTimes: (scope, input) => stayTimes.change(scope.conversationId, input, concierge),
+            }
+          : {}),
         requestDocument: async (scope, input) => {
           const { doc, outcome } = await need(documents).requestForConversation(scope.conversationId, input.kind, concierge);
           const what = input.kind === "stay_confirmation" ? "confirmation of your stay" : "landlord's confirmation for the registration office";
