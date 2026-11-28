@@ -116,6 +116,8 @@ export function groupEventsOf(f: CaseFacts, callouts: C.FixCallout[], lead: stri
   // A pending or decided approval that a decision card shows already is not said again as a line.
   const carded = new Set(callouts.flatMap((c) => (c.kind === "owner_approval" ? [c.ticketId] : [])));
 
+  // Where this case starts in the stay's one conversation: a later case of the same stay begins here.
+  add(f.createdAt, "work", `Case ${f.key}: ${f.title}`);
   for (const t of jobs) {
     const before = out.length;
     workLinesOf(t);
@@ -270,7 +272,12 @@ function pressingJobs(f: CaseFacts, now: Date) {
 export function nowLineOf(f: CaseFacts, now: Date): string {
   const top = pressingJobs(f, now)[0];
   const guest = f.origin === "guest" && f.guest ? firstName(f.guest.name) : null;
-  if (!top) return guest ? `Fixie is helping ${guest}.` : "Nothing is open.";
+  if (!top) {
+    if (f.closedAt) return "The case is closed.";
+    const asked = f.tickets.some((t) => t.playbookStep === HANDOVER_STEP && t.status !== "done" && t.status !== "cancelled");
+    if (guest && asked) return `${guest} waits for a colleague.`;
+    return guest ? `Fixie is helping ${guest}.` : "Nothing is open.";
+  }
   const { t, p } = top;
   const who = t.assignee ?? t.teamName;
   const time = p.when ? phaseTime(p.when, now, f.timeZone) : null;

@@ -11,7 +11,7 @@ import type * as C from "@stayfix/contracts";
 import { FIXIE_MEMBER, OPEN_TICKET_STATUSES } from "@stayfix/contracts";
 import { answerOf, clearLanguageOf, guestLanguage, languageName, languageOf, newFactsOnly, shortTitle } from "@stayfix/agents";
 import { handoverTitle } from "../read/case-view/sentences.js";
-import { describe, selfHelpSkipped, DANGER_LANGS, EU_EMERGENCY, dangerBySignals, saysGone, dangerComms, dangerLangOf, emergencyFor, isDanger, nextMessage, safetyMessage, saysStillThere, FALLBACK_PLAYBOOK_ID, type DangerComms, type DangerFacts, type DangerLang, PERSON_CALL_RANK, PERSON_CALLS, decide, playbooks, dueBeforeArrival, escalatedLine, factsOnly, fill, followUps, genericGuestComms, getPlaybook, instantiateTicket, playbookFor, scopeToWiden, type CaseFacts, type Playbook, type TicketTemplate } from "@stayfix/playbook";
+import { matchedWords, describe, selfHelpSkipped, DANGER_LANGS, EU_EMERGENCY, dangerBySignals, saysGone, dangerComms, dangerLangOf, emergencyFor, isDanger, nextMessage, safetyMessage, saysStillThere, FALLBACK_PLAYBOOK_ID, type DangerComms, type DangerFacts, type DangerLang, PERSON_CALL_RANK, PERSON_CALLS, decide, playbooks, dueBeforeArrival, escalatedLine, factsOnly, fill, followUps, genericGuestComms, getPlaybook, instantiateTicket, playbookFor, scopeToWiden, type CaseFacts, type Playbook, type TicketTemplate } from "@stayfix/playbook";
 import { CaseSchema, ConversationMemberSchema, ConversationSchema, type Conversation, EventSchema, MessageSchema, ReservationSchema, TeamSchema, TicketSchema, UnitSchema, type Case, type Reservation, type Ticket } from "../entities/index.js";
 import { doneInChat, teamFor } from "./routing.js";
 import { endedByMove } from "./moves.js";
@@ -104,6 +104,8 @@ export function closeWithoutAnswerAllowed<T extends { role: string; text: string
 
 /** A guest-communication job a colleague has and has not accepted (work done in the chat; the only way here). */
 const ASSIGNED_IN_CHAT = "A colleague has your case and will answer you here.";
+/** A request about a closed case's own problem this soon after it closed reopens that case. */
+const FOLLOW_UP_MS = 2 * 60 * 60_000;
 const PASSED_TO_TEAM = "I've passed this to our team, and a colleague will answer you here.";
 const HANDOVER_SLA_MINUTES = 10;
 /** A reopened job with no playbook template (a person added it): due again in an hour. */
@@ -1362,8 +1364,9 @@ export class CaseWorkflowService {
 
   /**
    * The case a request without an open case belongs to: the one that ended with the guest's
-   * move in this stay; else the only earlier case of this stay; else (several, or none) a case of its
-   * own, titled by the request, with the earlier cases named for the team.
+   * move in this stay; the one whose money request is still undecided; the same problem closed within
+   * `FOLLOW_UP_MS`, reopened; else a case of its own, titled by the request, with the earlier cases named
+   * for the team. A closed case never takes a new request while it stays closed.
    */
   private async caseForRequest(
     scope: ConversationScope,
@@ -1376,7 +1379,14 @@ export class CaseWorkflowService {
     // Money: the stay's case whose money request is still undecided takes it, as in the console's
     // assisted mode, so one request never makes two needs.
     if (input.kind === "money") for (const c of [...stay].reverse()) if (await moneyUndecided(em, c.id)) return { c: await this.cases.get(c.id), fresh: false, earlier: [] };
-    if (stay.length === 1) return { c: await this.cases.get(stay[0]!.id), fresh: false, earlier: [] };
+    // The same problem soon after it was closed ("the heating is off again"): that case, reopened.
+    const words = `${input.topic ?? ""} ${input.reason}`;
+    for (const c of [...stay].reverse()) {
+      const playbook = getPlaybook(c.playbookId);
+      if (!playbook || c.playbookId === FALLBACK_PLAYBOOK_ID || !matchedWords(playbook, words).length) continue;
+      const closed = await em.findOne(EventSchema, { caseId: c.id, type: "case.status_changed" }, { orderBy: { at: "desc" } });
+      if (closed && Date.now() - closed.at.getTime() <= FOLLOW_UP_MS) return { c: await this.cases.get(c.id), fresh: true, earlier: [] };
+    }
     const fallback: Record<C.HandoverKind, string> = { money: "Refund request", asked_for_person: "Request for a person", needs_answer: "Question for the team", urgent: "Urgent request" };
     const title = input.kind === "money" ? fallback.money : input.topic?.trim() ? shortTitle(input.topic) : fallback[input.kind];
     const c = await this.cases.open({ conversationId: scope.conversationId, playbookId: FALLBACK_PLAYBOOK_ID, summary: title }, actor);
