@@ -71,6 +71,27 @@ run `docker compose -f deploy/compose.yaml up -d` again.
 - There is no real sign-in: the personas are mock sign-ins. Set `DEMO_RESET=off` on anything that
   is not a demo.
 
+### api on Cloud Run
+
+`deploy/gcp-deploy.sh` builds the api image on Cloud Build and runs it on Cloud Run with Cloud SQL:
+one instance with CPU always on (the event channel, SSE and the sweepers live in the process).
+
+```bash
+GCP_PROJECT=<project-id> deploy/gcp-deploy.sh   # GCP_REGION defaults to europe-west3
+```
+
+It expects, in that project and region:
+
+- an Artifact Registry Docker repository `stayfix`;
+- a Cloud SQL Postgres 17 instance `stayfix-db` with a database and user `stayfix`;
+- Secret Manager secrets, readable by the Cloud Run service account:
+  `stayfix-database-url` (`postgres://stayfix:<password>@%2Fcloudsql%2F<project>%3A<region>%3Astayfix-db/stayfix`),
+  `stayfix-secret-key` (`openssl rand -hex 32`), `stayfix-gemini-key` (a Gemini API key) and
+  `stayfix-demo-reset-token` (`openssl rand -hex 24`).
+
+Set `CORS_ORIGINS` on the service once the front ends have their URLs
+(`gcloud run services update stayfix-api --update-env-vars ...`).
+
 ### Front ends
 
 Build each of `apps/guest`, `apps/ops`, `apps/owner` with `VITE_API_URL` set to the api's public

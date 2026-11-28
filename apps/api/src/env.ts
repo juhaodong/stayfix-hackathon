@@ -74,7 +74,7 @@ export const env = {
   concierge: concierge as (typeof CONCIERGE_MODES)[number],
   /**
    * POST /demo/reset wipes the database and loads the demo again. On unless DEMO_RESET=off. A
-   * deployment that is the demo keeps it on (we reset between rehearsals); any other deployment turns it off.
+   * demo deployment keeps it on; any other deployment turns it off.
    */
   demoReset: process.env.DEMO_RESET !== "off",
   /** When set, POST /demo/reset needs `x-demo-reset` equal to it instead of `1`. */
