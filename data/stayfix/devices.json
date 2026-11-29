@@ -1,15 +1,70 @@
 {
-  "unt-a80ad179fd0b": [
-    { "id": "dev-a80ad179fd01", "kind": "heating", "name": "Thermostat in the living room" },
-    { "id": "dev-a80ad179fd02", "kind": "blinds", "name": "Living room blinds" }
+  "unt-04d1cfc2733a": [
+    { "id": "dev-04d1cfc27301", "kind": "heating", "name": "Thermostat" },
+    { "id": "dev-04d1cfc27302", "kind": "lights", "name": "Ceiling lights" }
   ],
   "unt-6afae923ccc8": [
     { "id": "dev-6afae923cc01", "kind": "heating", "name": "Thermostat" },
     { "id": "dev-6afae923cc02", "kind": "blinds", "name": "Bedroom blinds" },
     { "id": "dev-6afae923cc03", "kind": "lights", "name": "Balcony lights" }
   ],
+  "unt-f781c5368a2e": [
+    { "id": "dev-f781c5368a01", "kind": "heating", "name": "Thermostat in the living room" },
+    { "id": "dev-f781c5368a02", "kind": "lights", "name": "Garden lights" },
+    { "id": "dev-f781c5368a03", "kind": "blinds", "name": "Bedroom blinds" }
+  ],
+  "unt-a80ad179fd0b": [
+    { "id": "dev-a80ad179fd01", "kind": "heating", "name": "Thermostat in the living room" },
+    { "id": "dev-a80ad179fd02", "kind": "blinds", "name": "Living room blinds" }
+  ],
+  "unt-01c572fed84c": [
+    { "id": "dev-01c572fed801", "kind": "heating", "name": "Thermostat" },
+    { "id": "dev-01c572fed802", "kind": "lights", "name": "Living room and balcony lights" },
+    { "id": "dev-01c572fed803", "kind": "blinds", "name": "Canal-side blinds" }
+  ],
+  "unt-467bd4d4d64f": [
+    { "id": "dev-467bd4d4d601", "kind": "heating", "name": "Thermostat" },
+    { "id": "dev-467bd4d4d602", "kind": "lights", "name": "Desk and living room lights" }
+  ],
+  "unt-a3bd2dc97b50": [
+    { "id": "dev-a3bd2dc97b01", "kind": "heating", "name": "Thermostat" }
+  ],
   "unt-7c8c5824772c": [
     { "id": "dev-7c8c58247701", "kind": "heating", "name": "Thermostat" },
     { "id": "dev-7c8c58247702", "kind": "blinds", "name": "Kids' room blinds" }
+  ],
+  "unt-f7264edf7620": [
+    { "id": "dev-f7264edf7601", "kind": "heating", "name": "Thermostat" },
+    { "id": "dev-f7264edf7602", "kind": "lights", "name": "Living room and terrace lights" },
+    { "id": "dev-f7264edf7603", "kind": "blinds", "name": "Skylight blinds" }
+  ],
+  "unt-b4439f4289e3": [
+    { "id": "dev-b4439f428901", "kind": "heating", "name": "Thermostat" },
+    { "id": "dev-b4439f428902", "kind": "lights", "name": "Living room lights" }
+  ],
+  "unt-7058642368ab": [
+    { "id": "dev-705864236801", "kind": "heating", "name": "Thermostat in the living room" },
+    { "id": "dev-705864236802", "kind": "lights", "name": "Garden lights" },
+    { "id": "dev-705864236803", "kind": "blinds", "name": "Bedroom blinds" }
+  ],
+  "unt-ecc92db28fab": [
+    { "id": "dev-ecc92db28f01", "kind": "heating", "name": "Thermostat" },
+    { "id": "dev-ecc92db28f02", "kind": "blinds", "name": "Roof window blinds" },
+    { "id": "dev-ecc92db28f03", "kind": "lights", "name": "Ceiling lights" }
+  ],
+  "unt-9213848503cd": [
+    { "id": "dev-921384850301", "kind": "heating", "name": "Thermostat" },
+    { "id": "dev-921384850302", "kind": "blinds", "name": "Living room blinds" },
+    { "id": "dev-921384850303", "kind": "lights", "name": "Balcony lights" }
+  ],
+  "unt-f4d102062d61": [
+    { "id": "dev-f4d102062d01", "kind": "heating", "name": "Thermostat" },
+    { "id": "dev-f4d102062d02", "kind": "lights", "name": "Living room lights" },
+    { "id": "dev-f4d102062d03", "kind": "blinds", "name": "Bedroom and kids' room blinds" }
+  ],
+  "unt-1c0f31e48f8b": [
+    { "id": "dev-1c0f31e48f01", "kind": "heating", "name": "Thermostat" },
+    { "id": "dev-1c0f31e48f02", "kind": "lights", "name": "Living room lights" },
+    { "id": "dev-1c0f31e48f03", "kind": "blinds", "name": "Canal-side blinds" }
   ]
 }
