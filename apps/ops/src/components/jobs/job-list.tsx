@@ -279,6 +279,7 @@ function CaseRow({
     <div
       role="button"
       tabIndex={0}
+      data-row-opens=""
       aria-current={open || undefined}
       onClick={onOpen}
       onKeyDown={(e) => (e.key === "Enter" || e.key === " ") && (e.preventDefault(), onOpen())}
@@ -349,6 +350,7 @@ function Row({
     <div
       role="button"
       tabIndex={0}
+      data-row-opens=""
       aria-current={open || undefined}
       onClick={() => onOpen(j)}
       onKeyDown={(e) => (e.key === "Enter" || e.key === " ") && (e.preventDefault(), onOpen(j))}

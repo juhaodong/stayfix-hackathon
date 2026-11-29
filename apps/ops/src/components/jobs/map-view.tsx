@@ -73,50 +73,55 @@ export function MapView({ view, jobs, city, building, onBuilding, showTechnician
         .map((t) => (
           <Technician key={t.staffId} t={t} now={now} style={pos(t.lat, t.lng)} />
         ))}
-      {buildings.map((b) => {
-        const s = buildingSummary(jobsAt(b));
-        const here = techs.filter((t) => t.atBuildingId === b.id);
-        const selected = chosen?.id === b.id;
-        return (
-          <div key={b.id} style={pos(b.lat, b.lng)} className="absolute flex -translate-x-1/2 -translate-y-full flex-col items-center">
-            <button
-              type="button"
-              aria-pressed={selected}
-              onClick={() => onBuilding(b.id)}
-              className={cn(
-                "pointer-events-auto flex cursor-pointer flex-col gap-1 rounded-2xl border px-3 py-2 text-left text-sm whitespace-nowrap",
-                s.urgent ? "border-foreground bg-foreground text-background hover:bg-foreground/85" : "border-foreground/20 bg-background hover:bg-muted",
-                selected && "ring-2 ring-foreground ring-offset-2 ring-offset-background",
-                FOCUS_RING,
-              )}
-            >
-              <span className="flex items-center gap-2">
-                <span className="font-semibold">{b.name}</span>
-                <span className={s.urgent ? "text-background/80" : "text-muted-foreground"}>
-                  {s.count} {s.count === 1 ? "job" : "jobs"}
-                </span>
-                <PeopleOn jobs={jobsAt(b)} urgent={s.urgent} />
-              </span>
-              {(s.forYou > 0 || s.fact) && (
-                <span className="flex items-center gap-2">
-                  {s.forYou > 0 && <Status tone="attention">{s.forYou} to pick up</Status>}
-                  {s.fact && <span className={s.urgent ? "" : "text-muted-foreground"}>{s.fact}</span>}
-                </span>
-              )}
-              {here.length > 0 && (
-                <span className="flex items-center gap-1">
-                  {here.map((t) => (
-                    <PersonAvatar key={t.staffId} name={t.name} title={`${t.name}, at the building`} className="size-6" />
-                  ))}
-                  <span className={s.urgent ? "text-background/80" : "text-muted-foreground"}>at the building</span>
-                </span>
-              )}
-            </button>
-            <span aria-hidden="true" className="h-3 w-0 border-l-2 border-foreground" />
-            <span aria-hidden="true" className="-mt-1 size-3 rounded-full border-2 border-background bg-foreground" />
+      {spotsOf(buildings).map((spot) => (
+        <div key={spot[0]!.id} style={pos(spot[0]!.lat, spot[0]!.lng)} className="absolute flex -translate-x-1/2 -translate-y-full flex-col items-center">
+          <div className="flex flex-col items-center gap-1">
+            {spot.map((b) => {
+              const s = buildingSummary(jobsAt(b));
+              const here = techs.filter((t) => t.atBuildingId === b.id);
+              const selected = chosen?.id === b.id;
+              return (
+                <button
+                  key={b.id}
+                  type="button"
+                  aria-pressed={selected}
+                  onClick={() => onBuilding(b.id)}
+                  className={cn(
+                    "pointer-events-auto flex cursor-pointer flex-col gap-1 rounded-2xl border px-3 py-2 text-left text-sm whitespace-nowrap",
+                    s.urgent ? "border-foreground bg-foreground text-background hover:bg-foreground/85" : "border-foreground/20 bg-background hover:bg-muted",
+                    selected && "ring-2 ring-foreground ring-offset-2 ring-offset-background",
+                    FOCUS_RING,
+                  )}
+                >
+                  <span className="flex items-center gap-2">
+                    <span className="font-semibold">{b.name}</span>
+                    <span className={s.urgent ? "text-background/80" : "text-muted-foreground"}>
+                      {s.count} {s.count === 1 ? "job" : "jobs"}
+                    </span>
+                    <PeopleOn jobs={jobsAt(b)} urgent={s.urgent} />
+                  </span>
+                  {(s.forYou > 0 || s.fact) && (
+                    <span className="flex items-center gap-2">
+                      {s.forYou > 0 && <Status tone="attention">{s.forYou} to pick up</Status>}
+                      {s.fact && <span className={s.urgent ? "" : "text-muted-foreground"}>{s.fact}</span>}
+                    </span>
+                  )}
+                  {here.length > 0 && (
+                    <span className="flex items-center gap-1">
+                      {here.map((t) => (
+                        <PersonAvatar key={t.staffId} name={t.name} title={`${t.name}, at the building`} className="size-6" />
+                      ))}
+                      <span className={s.urgent ? "text-background/80" : "text-muted-foreground"}>at the building</span>
+                    </span>
+                  )}
+                </button>
+              );
+            })}
           </div>
-        );
-      })}
+          <span aria-hidden="true" className="h-3 w-0 border-l-2 border-foreground" />
+          <span aria-hidden="true" className="-mt-1 size-3 rounded-full border-2 border-background bg-foreground" />
+        </div>
+      ))}
     </>
   );
 
@@ -198,6 +203,16 @@ function Technician({ t, now, style }: { t: TechnicianOnMap; now: Date; style: {
       </span>
     </div>
   );
+}
+
+/** Buildings on one spot (within about 100 m), so their markers stack instead of covering each other. */
+function spotsOf(buildings: MapBuilding[]): MapBuilding[][] {
+  const at = new Map<string, MapBuilding[]>();
+  for (const b of buildings) {
+    const k = `${b.lat.toFixed(3)},${b.lng.toFixed(3)}`;
+    at.set(k, [...(at.get(k) ?? []), b]);
+  }
+  return [...at.values()];
 }
 
 /** Beside the map: the chosen building's jobs as the same cards, and who is there or on the way. */
