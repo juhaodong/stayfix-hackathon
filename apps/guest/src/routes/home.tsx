@@ -32,7 +32,7 @@ function HomePage() {
         <>
           {home.lock && <LockCard conversationId={session.conversationId} lock={home.lock} />}
           {home.devices.length > 0 && <Devices devices={home.devices} />}
-          {!home.lock && <p className="text-sm text-muted-foreground">{t(home.keybox ? "home.keybox" : "home.empty")}</p>}
+          {!home.lock && <p className="text-sm text-muted-foreground">{t(home.lockLater ? "home.lockLater" : home.keybox ? "home.keybox" : home.devices.length ? "home.noLock" : "home.empty")}</p>}
         </>
       )}
     </div>

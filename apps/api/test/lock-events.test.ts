@@ -235,6 +235,17 @@ describe("the guest app's door", () => {
     expect(w.typed("door.closed")).toHaveLength(1);
   });
 
+  it("outside the stay's code window Home shows no lock and the door answers 422, whatever the action", async () => {
+    const r = await orm.em.fork().findOneOrFail(ReservationSchema, DEMO.anna.reservationId);
+    const over = new Date(r.checkOutAt.getTime() + 2 * 24 * 3_600_000);
+    expect(await w.devices.guestHome(w.conv.id, over)).toMatchObject({ lock: null, lockLater: true });
+    for (const action of ["unlock", "open", "close", "lock", "wrong_code"] as const) {
+      await expect(w.devices.guestDoor(w.conv.id, { action }, over), action).rejects.toMatchObject({ status: 422 });
+    }
+    expect(w.s.published.filter((e) => e.type.startsWith("lock.") || e.type.startsWith("door."))).toHaveLength(0);
+    expect(await w.devices.guestHome(w.conv.id)).toMatchObject({ lockLater: false, lock: { locked: true } });
+  });
+
   it("no lock or door event carries the stay's code", async () => {
     for (const action of ["unlock", "open", "close", "lock", "wrong_code"] as const) await w.devices.guestDoor(w.conv.id, { action });
     await w.quiet();

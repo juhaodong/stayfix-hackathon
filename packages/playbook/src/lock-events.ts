@@ -28,7 +28,7 @@ export const LOCK_EVENTS = {
       `${f.checkOutTime ? `Check-out is until ${f.checkOutTime}. ` : ""}Write to me here if anything isn't right.`,
     ].join("\n"),
   /** StayFix's notice to the guest when their first unlock checks them in, before Fixie's welcome. */
-  checkedInLine: "We saw your door open, so you're checked in.",
+  checkedInLine: "Your code opened the door, so you're checked in.",
   /** The team's line in the room when the stay checks in. */
   checkedInNote: (firstName: string, at: string) => `${firstName} checked in at ${at}: their code opened the door.`,
   /** A battery at or below this level opens the battery job. */

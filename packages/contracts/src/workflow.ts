@@ -294,6 +294,8 @@ export type GuestLock = z.infer<typeof GuestLock>;
 /** The guest app's Home tab: what their apartment has (its own smart lock, its devices), or a key box. */
 export const GuestHome = z.object({
   lock: GuestLock.nullable(),
+  /** The apartment has a smart lock, shown only during the stay. */
+  lockLater: z.boolean(),
   /** `state`: the last one set ("open", "on", "21"), null before anyone set it. */
   devices: z.array(z.object({ id: z.string(), kind: DeviceKind, name: z.string(), state: z.string().nullable() })),
   keybox: z.boolean(),

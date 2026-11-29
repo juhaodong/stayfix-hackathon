@@ -89,11 +89,13 @@ export class DevicesService {
 
   /**
    * The guest app's lock (a demo deployment's stand-in for the real keypad and handle): the vendor events their
-   * apartment's own lock would send, for the conversation's stay and its own code on that lock only.
+   * apartment's own lock would send, for the conversation's stay and its own code on that lock only, and only
+   * while that code would work (`doorCodeWindowOpen`).
    */
-  async guestDoor(conversationId: string, input: C.GuestDoorAction): Promise<{ stored: boolean; lock: C.GuestLock }> {
+  async guestDoor(conversationId: string, input: C.GuestDoorAction, now = new Date()): Promise<{ stored: boolean; lock: C.GuestLock }> {
     const { r, lock } = await this.ownLock(conversationId);
     if (!lock) throw new UnprocessableEntityException("This apartment's door has no smart lock");
+    if (!doorCodeWindowOpen(r, now, unitTimeZone(r.unit))) throw new UnprocessableEntityException("The door works from here only during the stay");
     const code = await this.em.fork().findOne(LockAccessCodeSchema, { reservationId: r.id, lock: lock.id }, { fields: ["id"] });
     const unlocks = input.action === "unlock" || (input.action === "open" && lock.lockState !== "unlocked");
     if (unlocks && !code) throw new UnprocessableEntityException("This stay has no code on the apartment's door");
@@ -104,18 +106,23 @@ export class DevicesService {
     if (input.action === "open") stored = (await send("door.opened")).stored;
     if (input.action === "close" || (input.action === "lock" && lock.doorState === "open")) stored = (await send("door.closed")).stored;
     if (input.action === "lock") stored = (await send("lock.locked")).stored;
-    const now = await this.em.fork().findOneOrFail(SmartLockSchema, lock.id);
-    return { stored, lock: guestLockOf(now) };
+    const after = await this.em.fork().findOneOrFail(SmartLockSchema, lock.id);
+    return { stored, lock: guestLockOf(after) };
   }
 
-  /** The guest's Home tab: their apartment's own smart lock and its devices, as last reported; never a code. */
-  async guestHome(conversationId: string): Promise<C.GuestHome> {
+  /**
+   * The guest's Home tab: their apartment's own smart lock as last reported, only while the stay's code would work
+   * (outside it the lock's state is the next or last guest's), and the apartment's devices; never a code.
+   */
+  async guestHome(conversationId: string, now = new Date()): Promise<C.GuestHome> {
     const { r, lock } = await this.ownLock(conversationId);
+    const during = doorCodeWindowOpen(r, now, unitTimeZone(r.unit));
     const devices = fixieRulesOfUnit(r.unit).devices;
     const sets = devices.length ? await this.em.fork().find(EventSchema, { type: "device.set", payload: { unitId: r.unit.id } } as never, { orderBy: { at: "desc" }, limit: 200 }) : [];
     const stateOf = (id: string) => (sets.find((e) => (e.payload as { deviceId?: string }).deviceId === id)?.payload as { state?: string } | undefined)?.state ?? null;
     return {
-      lock: lock ? guestLockOf(lock) : null,
+      lock: lock && during ? guestLockOf(lock) : null,
+      lockLater: !!lock && !during,
       devices: devices.map((d) => ({ id: d.id, kind: d.kind, name: d.name, state: stateOf(d.id) })),
       keybox: guestUnitOf(r.unit, { wifi: null, door: null }).access.door === "key_box",
     };
