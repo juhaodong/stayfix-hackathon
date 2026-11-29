@@ -21,6 +21,24 @@ export class FieldReportService {
     private readonly conversations: ConversationsService,
   ) {}
 
+  /**
+   * "Mark done" with a note and/or a photo: a team line in the job's case group (with the photo), and the
+   * job done with the note as the move's reason. A job without a case keeps the note on its move only.
+   */
+  async finish(idOrKey: string, input: { note?: string; photo?: string }, actor: C.Actor) {
+    const photos = input.photo ? [photoOf(input.photo)] : [];
+    const note = input.note?.trim() || undefined;
+    return this.bus.run(async (u) => {
+      const job = await u.em.findOne(TicketSchema, byIdOrKey(idOrKey), { populate: ["case", "case.conversation"] });
+      if (!job) throw new NotFoundException(`No job ${idOrKey}`);
+      if (job.case && (note || photos.length)) {
+        const text = `${note ? `Done: ${note}` : "Done, with a photo"} (${job.key} · ${job.title})`;
+        await this.conversations.post(job.case.conversation.id, { role: "staff", text, audience: "team", photos }, actor, u);
+      }
+      return this.tickets.changeStatus(job.id, { to: "done", ...(note ? { reason: note } : {}) }, actor, u);
+    });
+  }
+
   async report(idOrKey: string, input: C.FieldReport, actor: C.Actor, now = new Date()): Promise<C.FieldReportResult> {
     const photos = input.photo ? [photoOf(input.photo)] : [];
     return this.bus.run(async (u) => {

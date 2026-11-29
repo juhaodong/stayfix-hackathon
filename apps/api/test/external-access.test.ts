@@ -16,7 +16,7 @@ import { CopilotModule } from "../src/copilot/copilot.module.js";
 import { DecisionsModule } from "../src/decisions/decisions.module.js";
 import { DispatcherModule } from "../src/dispatcher/dispatcher.module.js";
 import { DomainModule } from "../src/domain/domain.module.js";
-import { CaseSchema, PersonSchema, TicketSchema, UnitSchema } from "../src/entities/index.js";
+import { AttachmentSchema, CaseSchema, EventSchema, MessageSchema, PersonSchema, TicketSchema, UnitSchema } from "../src/entities/index.js";
 import { AccessModule } from "../src/http/access.js";
 import { ApartmentsController } from "../src/http/apartments.controller.js";
 import { BoardController } from "../src/http/board.controller.js";
@@ -230,5 +230,26 @@ describe("an employee", () => {
     // Another apartment: past the guard for her; without a stay or a code of its own there is nothing to show.
     expect(await showDoor(other.unitCode, LENA)).toMatchObject({ body: { error: { message: `No door code is set for ${other.unitCode}` } } });
     expect((await get("/jobs?scope=all", LENA)).body.jobs.length).toBeGreaterThan(2);
+  });
+});
+
+describe("marking a job done", () => {
+  const PHOTO = `data:image/png;base64,${Buffer.from("\x89PNG\r\n\x1a\n0000").toString("base64")}`;
+  it("with a note and a photo: a team line with the photo in the case group, and the note on the move", async () => {
+    const r = await call("POST", `/jobs/${olena.jobKey}/move`, olena.who, { to: "done", note: "Fridge defrosted, towels restocked.", photo: PHOTO });
+    expect(r.status).toBe(200);
+    const em = orm.em.fork();
+    expect((await em.findOneOrFail(TicketSchema, olena.jobId)).status).toBe("done");
+    const conversation = (await em.findOneOrFail(CaseSchema, olena.caseId)).conversation.id;
+    const line = await em.findOneOrFail(MessageSchema, { conversation, text: { $like: "Done: Fridge defrosted%" } });
+    expect(line).toMatchObject({ audience: "team", role: "staff" });
+    expect(await em.count(AttachmentSchema, { ownerKind: "message", ownerId: line.id })).toBe(1);
+    const [comment] = await em.find(EventSchema, { type: "ticket.comment", ticketId: olena.jobId }, { orderBy: { at: "desc" }, limit: 1 });
+    expect(comment?.payload).toMatchObject({ text: "Fridge defrosted, towels restocked." });
+    await em.nativeUpdate(TicketSchema, { id: olena.jobId }, { status: "todo", updatedAt: new Date() });
+  });
+
+  it("a note goes only with done", async () => {
+    expect((await call("POST", `/jobs/${olena.jobKey}/move`, olena.who, { to: "in_progress", note: "Starting" })).status).toBe(422);
   });
 });
