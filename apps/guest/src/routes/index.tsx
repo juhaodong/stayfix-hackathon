@@ -6,6 +6,7 @@ import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { ChevronDownIcon, CloseIcon, KeyIcon } from "@stayfix/ui/compound/icon";
 import { useState, type ReactNode } from "react";
 
+import { DemoDoor } from "@/components/demo-door";
 import { NeedHelp } from "@/components/need-help";
 import { StayGone } from "@/components/stay-gone";
 import { CantReach, StaleLine } from "@/components/unreachable";
@@ -174,7 +175,7 @@ function Reservation({ session, staleSince }: { session: GuestSession; staleSinc
         )}
       </div>
 
-      {guide && <CheckInGuide stay={stay} booking={booking} onClose={() => setGuide(false)} />}
+      {guide && <CheckInGuide stay={stay} booking={booking} conversationId={session.conversationId} onClose={() => setGuide(false)} />}
     </div>
   );
 }
@@ -261,7 +262,7 @@ function Extra({ title, offer, line, onAsk }: { title: string; offer: GuestExtra
 }
 
 /** The steps from the gate to the apartment door, over the page; codes only in their window. */
-function CheckInGuide({ stay, booking, onClose }: { stay: GuestSafeContext; booking?: GuestBooking; onClose: () => void }) {
+function CheckInGuide({ stay, booking, conversationId, onClose }: { stay: GuestSafeContext; booking?: GuestBooking; conversationId: string; onClose: () => void }) {
   const t = useT();
   const later = booking ? t("guide.codeLater", { day: day(booking.arrivalDate) }) : t("stay.onArrival");
   return (
@@ -294,6 +295,7 @@ function CheckInGuide({ stay, booking, onClose }: { stay: GuestSafeContext; book
             </li>
           ))}
         </ol>
+        {stay.unit.access.type === "smart_lock" && stay.unit.access.code && <DemoDoor conversationId={conversationId} />}
       </div>
     </div>
   );
