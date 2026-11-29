@@ -22,7 +22,10 @@ function QrPage() {
           <StayFixMark className="size-10 lg:size-14" />
           <span className="text-3xl font-bold lg:text-5xl">StayFix</span>
         </div>
-        <h1 className="text-4xl font-bold lg:text-7xl">Use it now</h1>
+        <h1 className="flex flex-col items-center gap-4 text-center">
+          <span className="text-2xl font-semibold text-muted-foreground lg:text-5xl">You don't need to wait until Monday.</span>
+          <span className="text-4xl font-bold lg:text-7xl">You can use it now.</span>
+        </h1>
       </div>
       <ul className="grid grid-cols-2 gap-x-8 gap-y-10 lg:gap-x-16 lg:gap-y-12 lg:grid-cols-4">
         {APPS.map((a) => (
