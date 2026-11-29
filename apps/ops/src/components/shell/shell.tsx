@@ -9,7 +9,7 @@ import { RightPanel } from "@/components/case/right-panel";
 import { groupName } from "@/lib/format";
 import { leftPanelName } from "@/lib/nav";
 import { lastCase, rememberCase } from "@/lib/last-case";
-import { isPlaybookPage, useBoardQuery, usePanel } from "@/lib/panel";
+import { isPeekPage, isPlaybookPage, useBoardQuery, usePanel } from "@/lib/panel";
 import { caseQuery } from "@/lib/queries";
 
 import { PanelCard, Rail, SCROLL } from "./panel";
@@ -22,7 +22,7 @@ import { ShellLine } from "./unreachable";
  * groups and the right panel (one case, a chat, or Fixie); either can expand, the other becomes a
  * rail. Board has the same right panel, folded to a rail until a card opens a case; it
  * closes again with its × or Escape. Every other page (Apartments, Playbooks, Teams) is one
- * full-width panel.
+ * full-width panel; a case opened there lies over it from the right, a peek at its progress.
  */
 export function Shell({ children }: { children: ReactNode }) {
   const panel = usePanel();
@@ -52,6 +52,8 @@ export function Shell({ children }: { children: ReactNode }) {
   const anyOpen = !!(panel.case || panel.chat || panel.fixie);
   // A playbook's page has Fixie beside it while Fixie is open; nothing else opens there.
   const playbookFixie = isPlaybookPage(pathname) && !!panel.fixie;
+  // A case opened from a page other than Cases and Board lies over that page.
+  const peek = !list && !board && !panel.fixie && !panel.chat && !!panel.case && isPeekPage(pathname);
   const rightOpen = ((list || board) && anyOpen) || playbookFixie;
 
   // The Board's right panel: remembered for its rail, and Escape folds it back (not while typing or in a menu).
@@ -60,7 +62,7 @@ export function Shell({ children }: { children: ReactNode }) {
   }, [board, panel.case, open, rightName]);
   const { close } = panel;
   useEffect(() => {
-    if (!board || !anyOpen) return;
+    if (!(board || peek) || !anyOpen) return;
     const onKey = (e: KeyboardEvent) => {
       const t = e.target as HTMLElement | null;
       if (e.key !== "Escape" || e.defaultPrevented || t?.closest("input, textarea, [contenteditable], [role=dialog], [role=menu]")) return;
@@ -70,11 +72,11 @@ export function Shell({ children }: { children: ReactNode }) {
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [board, anyOpen, close]);
+  }, [board, peek, anyOpen, close]);
   if (narrow)
     return (
       <div className="flex h-svh overflow-hidden bg-shell p-2 text-base text-foreground antialiased">
-        {rightOpen ? (
+        {rightOpen || peek ? (
           <section data-panel="right" className="relative flex min-w-0 flex-1 flex-col overflow-hidden rounded-2xl border border-border bg-background">
             <ShellLine />
             <RightPanel />
@@ -106,10 +108,17 @@ export function Shell({ children }: { children: ReactNode }) {
     return (
       <div className="flex h-svh gap-3 overflow-hidden bg-shell p-3 text-base text-foreground antialiased">
         <AppSidebar />
-        <section data-panel="left" className="relative flex min-w-0 flex-1 flex-col overflow-hidden rounded-2xl border border-border bg-background">
-          <ShellLine />
-          <div className={cn("flex min-h-0 flex-1 flex-col overflow-y-auto", SCROLL)}>{children}</div>
-        </section>
+        <div className="relative flex min-w-0 flex-1">
+          <section data-panel="left" className="relative flex min-w-0 flex-1 flex-col overflow-hidden rounded-2xl border border-border bg-background">
+            <ShellLine />
+            <div className={cn("flex min-h-0 flex-1 flex-col overflow-y-auto", SCROLL)}>{children}</div>
+          </section>
+          {peek && (
+            <section data-panel="right" aria-label="Case" className="absolute inset-y-0 right-0 z-30 flex w-[min(600px,100%)] flex-col overflow-hidden rounded-2xl border border-border bg-background shadow-2xl">
+              <RightPanel onClose={close} />
+            </section>
+          )}
+        </div>
         <ShellToaster />
       </div>
     );

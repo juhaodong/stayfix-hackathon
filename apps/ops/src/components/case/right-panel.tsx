@@ -3,11 +3,13 @@ import { lazy, Suspense } from "react";
 
 import { HEAD, HEAD_TOP } from "@/components/shell/panel";
 
-import { useBoardQuery, usePanel } from "@/lib/panel";
+import { isPeekPage, useBoardQuery, usePanel } from "@/lib/panel";
 import { boardCasesQuery } from "@/lib/queries";
 import { useQuery } from "@tanstack/react-query";
+import { useLocation } from "@tanstack/react-router";
 
 import { CaseGroup } from "@/components/case-group/case-group";
+import { CasePeek } from "@/components/case-group/case-peek";
 
 import { ChatPanel } from "./chat-panel";
 
@@ -32,18 +34,20 @@ function FixieLoading() {
 
 /**
  * The right panel: the chat with Fixie, one case, a guest only chatting, or a word on what opens here.
- * The same panel on every page that has one (Cases, Board); `onClose` gives the case a close button
+ * On Cases a case is its chat; beside any other page it is a peek at its progress. `onClose` gives the case a close button
  * where the page can fold the panel away (Board), which shows the technician's sharing line over its
  * lanes itself, so the case does not repeat it.
  */
 export function RightPanel({ onClose }: { onClose?: () => void } = {}) {
   const panel = usePanel();
+  const peek = isPeekPage(useLocation({ select: (l) => l.pathname }));
   if (panel.fixie)
     return (
       <Suspense fallback={<FixieLoading />}>
         <FixieChat />
       </Suspense>
     );
+  if (panel.case && peek) return <CasePeek key={panel.case} caseId={panel.case} onClose={onClose} />;
   if (panel.case) return <CaseGroup key={panel.case} caseId={panel.case} onClose={onClose} sharing={!onClose} />;
   if (panel.chat) return <ChatPanel key={panel.chat} conversationId={panel.chat} />;
   return <TodayGlance />;

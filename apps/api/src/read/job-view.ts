@@ -210,6 +210,14 @@ export class JobViewService {
     const onTheWay = (t: Ticket) => marks.some((m) => m.onTheWayTo === t.id && stillOnTheWay(t, m.person.id, m, now));
 
     const byId = new Map(rows.map((r) => [r.id, r]));
+    const caseIds = [...new Set(built.flatMap((b) => (b.known ? [b.known.f.id] : [])))];
+    const caseJobs = new Map<string, { done: number; total: number }>();
+    for (const t of caseIds.length ? await em.find(TicketSchema, { case: { $in: caseIds }, status: { $ne: "cancelled" } }, { fields: ["case", "status"] }) : []) {
+      const id = t.case?.id;
+      if (!id) continue;
+      const n = caseJobs.get(id) ?? { done: 0, total: 0 };
+      caseJobs.set(id, { done: n.done + (t.status === "done" ? 1 : 0), total: n.total + 1 });
+    }
     const childrenOf = new Map<string, Ticket[]>();
     for (const r of rows) if (r.parentId) childrenOf.set(r.parentId, [...(childrenOf.get(r.parentId) ?? []), r]);
     const open = (r: Ticket) => OPEN_TICKET_STATUSES.includes(r.status);
@@ -236,7 +244,7 @@ export class JobViewService {
         mine: assignedTo(t, viewer.staffId),
         takeable: t.status === "todo" && !t.assignee && !!team.id && !!v.teamIds?.includes(team.id),
         place: { label: jv.place.label, buildingId: jv.place.buildingId, buildingName: jv.place.buildingName, city: jv.place.city },
-        case: known ? { id: known.f.id, key: known.f.key, conversationId: known.f.conversation.id, title: known.f.title } : null,
+        case: known ? { id: known.f.id, key: known.f.key, conversationId: known.f.conversation.id, title: known.f.title, jobs: caseJobs.get(known.f.id) } : null,
         guestWaitingSince: t.status !== "done" ? jv.facts.guestWaitingSince : null,
         holdReason: t.status === "blocked" ? (jv.facts.onHold?.reason ?? (t.hold ? holdText(t.hold) : null)) : null,
         hold: t.status === "blocked" ? (t.hold ?? null) : null,

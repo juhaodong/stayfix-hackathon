@@ -12,7 +12,7 @@
 //   pnpm audit:clickable --self-test …   plants a bare-text button, a pointer cursor and an underline on
 //                                        plain text, and passes only if the audit names all three
 //
-// Inside a case (the decision, the steps, the room and its box, the papers), in Fixie's chat, on the
+// Inside a case (the decision, the steps, the room and its box), in Fixie's chat, on the
 // pages of the left panel that are not the board, in menus and dialogs it checks that
 //   1. every control (button, link, role=button) has one of the four shapes: filled, outlined, a link
 //      (underlined), or a row with a chevron; or is one of the named kinds that have their own
@@ -51,19 +51,18 @@ async function get(path, who) {
   if (!res.ok) throw new Error(`GET ${path} answered ${res.status}`);
   return res.json();
 }
-const getOr = (path, who, fallback) => get(path, who).catch(() => fallback);
 
 // ---- Which cases show what: found by what they are, never by id. ----
 const DESIGN = args.design ? args.design.split(",").filter(Boolean) : null;
-// The case read model: the list's open rows, and each case's view, Work and papers.
+// The case read model: the list's open rows, and each case's view and Work.
 const JONAS = "8f743b3dd2a2a18bd68c8663";
 const LENA = "80204b2637f39f058f9823c3";
 const list = DESIGN ? { items: [] } : await get("/cases?scope=all", JONAS);
 const cards = list.items.filter((c) => c.group !== "closed" && !c.conversationId);
 const details = [];
 for (const c of cards) {
-  const [view, fix, docs] = await Promise.all([get(`/cases/${c.caseId}`, JONAS), get(`/cases/${c.caseId}/work`, JONAS), getOr(`/cases/${c.caseId}/documents`, JONAS, { documents: [] })]);
-  details.push({ card: view.card, closed: view.closed, moved: !!view.guest?.nowIn, fix, documents: docs.documents });
+  const [view, fix] = await Promise.all([get(`/cases/${c.caseId}`, JONAS), get(`/cases/${c.caseId}/work`, JONAS)]);
+  details.push({ card: view.card, closed: view.closed, moved: !!view.guest?.nowIn, fix });
 }
 const pick = (test) => details.find(test)?.card.caseId ?? null;
 const CASE = {
@@ -75,10 +74,7 @@ const CASE = {
   guest: pick((d) => d.card.origin === "guest" && !d.closed),
   // "Move the guest": a guest's open case whose guest has not been moved, with its Work's steps.
   move: pick((d) => d.card.origin === "guest" && !!d.card.guestName && !d.closed && !d.moved && d.fix.steps.length > 0),
-  // Papers.
-  docs: pick((d) => d.documents.some((x) => x.status === "needs_ok")) ?? pick((d) => d.documents.length > 0),
 };
-const paper = CASE.docs ? ((await get(`/cases/${CASE.docs}/documents`, LENA)).documents.find((d) => d.status !== "planned") ?? null) : null;
 
 const APARTMENT = DESIGN ? null : ((await get("/apartments", LENA)).find((x) => x.openCase || x.openTickets > 0)?.code ?? null);
 const PLAYBOOK = DESIGN ? null : ((await get("/playbooks", LENA)).rows?.find((r) => !r.isNew)?.names[0]?.id ?? null);
@@ -115,7 +111,7 @@ const STATES = DESIGN
         : { name: `design ${id}`, who: JONAS, url: `/design/${id}?fixture=design-${id}`, scope: "[data-frame]" },
     )
   : [
-  // What stands inside a case (the decision, the steps, the room and its box, the papers).
+  // What stands inside a case (the decision, the steps, the room and its box).
   { name: "Work: who takes it", who: JONAS, url: CASE.who && `/cases?case=${CASE.who}&tab=fix`, scope: TAB },
   { name: "Work: steps, next jobs", who: JONAS, url: CASE.steps && `/cases?case=${CASE.steps}&tab=fix`, scope: TAB },
   // The chat is the group panel itself; Work and Documents are its drawer (`#case-tabpanel`).
@@ -134,8 +130,6 @@ const STATES = DESIGN
       await page.getByPlaceholder("Ask Fixie").fill("What is open here?");
     },
   },
-  { name: "Documents", who: LENA, url: CASE.docs && `/cases?case=${CASE.docs}&tab=docs`, scope: TAB },
-  { name: "Documents: a paper open", who: LENA, url: paper && `/cases?case=${CASE.docs}&tab=docs&doc=${paper.id}`, scope: TAB },
   { name: "Fixie's chat", who: LENA, url: "/cases?fixie=true", scope: "[data-panel=right]" },
   { name: "the separator between the panels", who: LENA, url: "/cases", scope: '[role="separator"]' },
   // The single pages (only Cases has two panels).

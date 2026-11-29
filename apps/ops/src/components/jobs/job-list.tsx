@@ -19,8 +19,9 @@ export type CaseInfo = { guestName: string | null; handler: { kind: "fixie" } | 
 
 /**
  * The Board as a list: each case is a row with its jobs nested under it on a tree line, the most urgent
- * case first; a job with no case (the imported plan) is a row of its own among them. Done today is folded at the end. A sub-job sits under its parent with a tree line
- * whatever its own state, unless `subJobs` puts it on its own row ("↳ SF-199") or hides it.
+ * case first; a job with no case (the imported plan) is a row of its own among them. Done today is
+ * folded at the end. A sub-job sits under its parent with a tree line whatever its own state, unless
+ * `subJobs` puts it on its own row ("↳ SF-199") or hides it.
  */
 export function JobList({
   jobs,
@@ -83,7 +84,11 @@ export function JobList({
     if (j.case) byCase.set(j.case.id, [...(byCase.get(j.case.id) ?? []), j]);
     else loose.push(j);
   }
-  const doneOf = (caseId: string) => doneToday.filter((d) => d.case?.id === caseId && !d.parent).length;
+  const progressOf = (c: NonNullable<Job["case"]>, open: Job[]) => {
+    if (c.jobs) return c.jobs;
+    const done = doneToday.filter((d) => d.case?.id === c.id).length;
+    return { done, total: done + open.length };
+  };
   const items = [
     ...[...byCase.entries()].map(([id, list]) => ({ kind: "case" as const, id, list: top(list), first: top(list)[0] ?? list[0]! })),
     ...top(loose).map((j) => ({ kind: "job" as const, id: j.id, list: [j], first: j })),
@@ -96,7 +101,7 @@ export function JobList({
         const open = openCaseId === c.id;
         return (
           <section key={item.id} aria-label={`${item.first.place.label} · ${c.key}`} className="flex flex-col border-b border-border">
-            <CaseRow caseKey={c.key} topic={c.title} place={item.first.place.label} jobs={item.list} done={doneOf(c.id)} info={cases.get(c.id)} open={open} onOpen={() => onOpenCase(c.id)} />
+            <CaseRow caseKey={c.key} topic={c.title} place={item.first.place.label} jobs={item.list} progress={progressOf(c, jobs.filter((j) => j.case?.id === c.id))} info={cases.get(c.id)} open={open} onOpen={() => onOpenCase(c.id)} />
             {tree(item.list, 1, [], true)}
           </section>
         );
@@ -125,11 +130,11 @@ function caseState(jobs: Job[]): TicketStatus {
   return "todo";
 }
 
-const ROW = cn("group relative grid min-h-11 cursor-pointer grid-cols-[20px_84px_20px_minmax(0,1fr)_auto] items-center gap-2 pr-3 text-sm hover:bg-muted/60 aria-[current=true]:bg-muted", FOCUS_RING);
+export const ROW = cn("group relative grid min-h-11 cursor-pointer grid-cols-[20px_84px_20px_minmax(0,1fr)_auto] items-center gap-2 pr-3 text-sm hover:bg-muted/60 aria-[current=true]:bg-muted", FOCUS_RING);
 const INDENT = 24;
-const rowStart = (depth: number) => ({ paddingLeft: 12 + depth * INDENT });
+export const rowStart = (depth: number) => ({ paddingLeft: 12 + depth * INDENT });
 
-function PriorityMark({ priority }: { priority: Job["priority"] }) {
+export function PriorityMark({ priority }: { priority: Job["priority"] }) {
   return (
     <span className={cn("flex size-[18px] items-center justify-center rounded text-xs", priority === "p1" ? "bg-foreground font-bold text-background" : "text-muted-foreground")} title={priority === "p1" ? "Urgent" : undefined}>
       {priority === "p1" ? "!" : priority === "p2" ? "↑" : ""}
@@ -153,7 +158,7 @@ function Progress({ done, total }: { done: number; total: number }) {
 }
 
 /** The tree line into a nested row: the ancestors' lines that go on past it, then its own elbow. */
-function TreeLine({ depth, last, rails }: { depth: number; last: boolean; rails: boolean[] }) {
+export function TreeLine({ depth, last, rails }: { depth: number; last: boolean; rails: boolean[] }) {
   const x = (level: number) => 12 + (level - 1) * INDENT + 9;
   return (
     <span aria-hidden="true" className="pointer-events-none absolute inset-y-[-1px] left-0">
@@ -172,10 +177,10 @@ function Assignee({ name, face }: { name: string; face: ReactNode }) {
     </span>
   );
 }
-const NOBODY = <span aria-hidden="true" className="size-6 shrink-0 rounded-full border border-dashed border-input" />;
+export const NOBODY = <span aria-hidden="true" className="size-6 shrink-0 rounded-full border border-dashed border-input" />;
 
 /** A case as a row like its jobs': its number, its state, the topic and guest; how many jobs are done and who handles it. It opens the case. */
-function CaseRow({ caseKey, topic, place, jobs, done, info, open, onOpen }: { caseKey: string; topic: string; place: string; jobs: Job[]; done: number; info: CaseInfo | undefined; open: boolean; onOpen: () => void }) {
+function CaseRow({ caseKey, topic, place, jobs, progress, info, open, onOpen }: { caseKey: string; topic: string; place: string; jobs: Job[]; progress: { done: number; total: number }; info: CaseInfo | undefined; open: boolean; onOpen: () => void }) {
   const urgent = [...jobs].sort(byUrgency)[0];
   const handler = info?.handler;
   return (
@@ -196,7 +201,7 @@ function CaseRow({ caseKey, topic, place, jobs, done, info, open, onOpen }: { ca
         <span className="shrink-0 whitespace-nowrap text-muted-foreground @max-3xl:hidden">{[info?.guestName && firstName(info.guestName), place].filter(Boolean).join(" · ")}</span>
       </span>
       <span className="flex items-center gap-3 whitespace-nowrap text-muted-foreground">
-        <Progress done={done} total={done + jobs.length} />
+        <Progress done={progress.done} total={progress.total} />
         {handler?.kind === "needs_someone" ? (
           <span className="flex w-44 items-center gap-2 overflow-hidden @max-3xl:w-auto">
             {NOBODY}

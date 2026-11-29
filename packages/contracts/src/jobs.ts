@@ -54,7 +54,16 @@ export const BoardJob = z.object({
     city: z.string(),
   }),
   /** The case it is part of (the card opens it). Null for a ticket without a case. */
-  case: z.object({ id: z.string(), key: z.string(), conversationId: z.string(), title: z.string() }).nullable(),
+  case: z
+    .object({
+      id: z.string(),
+      key: z.string(),
+      conversationId: z.string(),
+      title: z.string(),
+      /** How many of the case's jobs are done, of all of them (cancelled ones left out). */
+      jobs: z.object({ done: z.number().int(), total: z.number().int() }).optional(),
+    })
+    .nullable(),
   /** The case's guest wrote and nobody has answered since then. */
   guestWaitingSince: z.iso.datetime().nullable(),
   /** On hold: the reason given (null when none was given). */

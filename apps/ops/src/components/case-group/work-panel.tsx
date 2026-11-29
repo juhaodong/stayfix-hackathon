@@ -27,7 +27,7 @@ type Job = NonNullable<NonNullable<PanelCase["group"]>["jobs"]>[number];
 const toneOf = (p: JobPhaseView | undefined): StatusTone => (p?.tone === "attention" ? "attention" : p?.tone === "hold" ? "hold" : p?.tone === "done" ? "done" : "open");
 const phaseWord = (p: JobPhaseView | undefined, status: string) => (p ? (p.tone === "done" ? p.label.replace(/^✓\s*/, "") : p.label) : status);
 
-function PhaseMark({ job }: { job: Job }) {
+export function PhaseMark({ job }: { job: Job }) {
   return (
     <Status tone={toneOf(job.phase)} size="compact">
       {phaseWord(job.phase, job.status)}
@@ -81,7 +81,7 @@ function WorkList({ d, notes }: { d: PanelCase; notes?: ReactNode }) {
 const PRIORITY_WORD: Record<string, string> = { p1: "Urgent", p2: "High", p3: "Normal", p4: "Low" };
 
 /** One job: who, what happened (its own updates with what the guest saw), the next step, and what can be done now. */
-function JobDetail({ d, job, onBack }: { d: PanelCase; job: Job; onBack: () => void }) {
+export function JobDetail({ d, job, onBack }: { d: PanelCase; job: Job; onBack: () => void }) {
   const { data: messages } = useQuery(messagesQuery(d.conversationId));
   const guest = d.card.origin === "guest" && d.card.guestName ? firstName(d.card.guestName) : null;
   const updates = (d.group?.events ?? []).filter((e) => e.job?.ticketId === job.ticketId);
