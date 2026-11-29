@@ -8,7 +8,7 @@ import { conversationContext } from "@stayfix/agents";
 import { fixieRulesOf, type Actor } from "@stayfix/contracts";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { AgentsService } from "../src/agents/agents.service.js";
-import { ApartmentDevicesService } from "../src/domain/apartment-devices.service.js";
+import { ApartmentDevicesService, deviceState } from "../src/domain/apartment-devices.service.js";
 import { FixieRulesService } from "../src/domain/fixie-rules.service.js";
 import { StayTimesService } from "../src/domain/stay-times.service.js";
 import { VisitsService } from "../src/domain/visits/visits.service.js";
@@ -213,6 +213,17 @@ describe("book a technician", () => {
     expect(await booked()).toBe(false);
     expect(say).not.toBeNull();
     expect(await asked()).toBeGreaterThanOrEqual(Math.max(before, 1));
+  });
+});
+
+describe("a device's state", () => {
+  it("only states the device takes: a whole temperature from 16 to 26, open or closed, on or off", () => {
+    expect(deviceState("heating", "21")).toBe("21");
+    expect(deviceState("heating", "21abc")).toBeNull();
+    expect(deviceState("heating", "21.5")).toBeNull();
+    expect(deviceState("heating", "30")).toBeNull();
+    expect(deviceState("blinds", " Open ")).toBe("open");
+    expect(deviceState("lights", "dim")).toBeNull();
   });
 });
 
