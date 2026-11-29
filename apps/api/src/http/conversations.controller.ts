@@ -102,10 +102,12 @@ export class ConversationsController {
   /** Add a colleague or Fixie to the room (no body: yourself). */
   @Post(":id/members")
   @Access.owns("conversation")
-  join(@Param("id") id: string, @Body() body: unknown, @CurrentActor() actor: C.Actor) {
+  async join(@Param("id") id: string, @Body() body: unknown, @CurrentActor() actor: C.Actor) {
     const self = actor.type === "staff" ? { id: actor.staffId, name: actor.name } : null;
-    const member = body && typeof body === "object" && "id" in body ? parse(C.InviteToRoom, body) : self;
-    if (!member) throw new ConflictException("Say who joins");
+    const asked = body && typeof body === "object" && "id" in body ? parse(C.InviteToRoom, body) : self;
+    if (!asked) throw new ConflictException("Say who joins");
+    const member = asked === self ? self : await this.conversations.joinable(id, asked.id);
+    if (!member) throw new UnprocessableEntityException(`${asked.name} cannot be added to this case: pick someone of its teams.`);
     return this.conversations.setMember(id, member, true, actor);
   }
 

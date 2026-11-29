@@ -6,6 +6,7 @@
  * 4. The translator's values are masked, the wait is long enough for a first translation, the cache is warm.
  * Every scripted translator answers by the sentence in its prompt, never by the order of calls.
  */
+import { CODE_SLOT, fillCodeSlots, stayCodesOf } from "../src/domain/code-slots.js";
 import { setSecret } from "../src/domain/access-codes.js";
 import type { MikroORM } from "@mikro-orm/postgresql";
 import type { Actor, DomainEvent } from "@stayfix/contracts";
@@ -357,7 +358,10 @@ describe("3. a rule line with values: the move", () => {
       const after = await s.conversations.messages(conv.id, { includeInternal: true });
       const shown = after.find((m) => m.id === move.id)!.guestText!;
       expect(shown).toBeTruthy();
-      for (const v of ["SunnyFlat!", "Stay-U2", "A3", "4711", "Anna"]) expect(shown, v).toContain(v);
+      // The codes travel as their slots; the guest's copy is filled when it is read.
+      for (const v of [CODE_SLOT.wifi, "Stay-U2", "A3", CODE_SLOT.door, "Anna"]) expect(shown, v).toContain(v);
+      const filled = fillCodeSlots(shown, await stayCodesOf(orm.em.fork(), conv.id));
+      for (const v of ["SunnyFlat!", "4711"]) expect(filled, v).toContain(v);
       expect(shown).not.toContain("we've moved you");
       expect(after.find((m) => m.id === staffMsgs[1]!.id)!.guestText).toBeUndefined();
       // The cached sentence is the template: no name, no code, no password.
@@ -494,8 +498,10 @@ describe("values, faithful translation, refusals and the model", () => {
       const shown = (await s.conversations.messages(conv.id, { includeInternal: true })).find((m) => m.id === move.id)!.guestText!;
       expect(shown).toBeTruthy();
       expect(shown).toContain("wir haben Sie");
-      for (const v of ["Anna", "Unit u2", "Stay-U2", "Sunny13Flat", "A3", "Etage 3"]) expect(shown, v).toContain(v);
-      expect(shown.split("4711").length - 1).toBe(3);
+      for (const v of ["Anna", "Unit u2", "Stay-U2", CODE_SLOT.wifi, "A3", "Etage 3"]) expect(shown, v).toContain(v);
+      const filled = fillCodeSlots(shown, await stayCodesOf(orm.em.fork(), conv.id));
+      expect(filled).toContain("Sunny13Flat");
+      expect(filled.split("4711").length - 1).toBe(3);
       const rows = await orm.em.fork().find(TranslationSchema, {});
       expect(rows.map((r) => r.refused)).toEqual([false]);
       expect(translations.calls).toBe(1);

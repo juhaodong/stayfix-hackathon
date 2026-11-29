@@ -5,7 +5,8 @@ import { BadRequestException, Injectable, NotFoundException, UnprocessableEntity
 import { FIXIE_MEMBER } from "@stayfix/contracts";
 import { guestLanguage } from "@stayfix/agents";
 import type * as C from "@stayfix/contracts";
-import { ApartmentFileSchema, AttachmentSchema, ConversationSchema, MessageSchema, ReservationSchema } from "../entities/index.js";
+import { ApartmentFileSchema, AttachmentSchema, CaseSchema, ConversationMemberSchema, ConversationSchema, MessageSchema, PersonSchema, ReservationSchema, TicketSchema } from "../entities/index.js";
+import { loadTeams } from "./people.js";
 import { EventBus, makeEvent, type Uow } from "./event-bus.js";
 import { createHash } from "node:crypto";
 import { newId } from "./ids.js";
@@ -314,6 +315,26 @@ export class ConversationsService {
       await em.flush();
       emit(makeEvent("message.translated", actor, { conversationId: m.conversation.id, messageId, role: m.role }));
     });
+  }
+
+  /**
+   * Who may be added to the room: Fixie, someone already in it, a person of a team of the apartment's
+   * manager or of Guest Communication, or whoever has a job on its case. Null: nobody by that id may join.
+   */
+  async joinable(conversationId: string, personId: string): Promise<C.RoomMember | null> {
+    if (personId === FIXIE_MEMBER.id) return FIXIE_MEMBER;
+    const em = this.em.fork();
+    const person = await em.findOne(PersonSchema, personId, { fields: ["id", "name"] });
+    if (!person) return null;
+    const member = { id: person.id, name: person.name };
+    if (await em.count(ConversationMemberSchema, { conversation: conversationId, staff: personId })) return member;
+    const cases = await em.find(CaseSchema, { conversation: conversationId }, { populate: ["unit"], fields: ["id", "unit.manager"] });
+    const conv = await em.findOne(ConversationSchema, conversationId, { populate: ["reservation.unit"], fields: ["reservation.unit.manager"] });
+    const managers = new Set([...cases.map((c) => c.unit.manager.id), ...(conv?.reservation ? [conv.reservation.unit.manager.id] : [])]);
+    const teams = await loadTeams(em);
+    if (teams.some((t) => (managers.has(t.manager.id) || t.kind === "guest_communication") && (t.people ?? []).some((p) => p.id === personId))) return member;
+    if (cases.length && (await em.count(TicketSchema, { case: { $in: cases.map((c) => c.id) }, assignee: personId }))) return member;
+    return null;
   }
 
   /** Add a colleague or Fixie to the room, or take them out. Idempotent. */

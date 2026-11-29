@@ -3,6 +3,7 @@ import { type CallHandler, type ExecutionContext, Injectable, type NestIntercept
 import { ROUTE_ARGS_METADATA } from "@nestjs/common/constants.js";
 import { RouteParamtypes } from "@nestjs/common/enums/route-paramtypes.enum.js";
 import type { Request } from "express";
+import { verifyGuestToken } from "../domain/guest-token.js";
 import { IDEMPOTENCY_MISMATCH } from "./error.filter.js";
 import { defer, finalize, from, mergeMap, type Observable, of, tap } from "rxjs";
 
@@ -25,7 +26,8 @@ type Entry = { at: number; bodyHash: string; answer: Promise<Answer>; settle: (a
 /**
  * A change sent again is not done again. A key belongs to one act of a person: the fronts make
  * it at random when they click and send it again only with that failed action's own "Try again". The
- * api keeps the answer of a change that happened (2xx) for KEEP_MS per actor, method, path and key: a
+ * api keeps the answer of a change that happened (2xx) for KEEP_MS per caller (a colleague, an owner, a
+ * guest's conversation, else the address), method, path and key: a
  * repeat gets that answer without running the handler; a repeat that comes while the first is still
  * running waits for it. Nothing else is kept: a refusal (4xx) changed nothing and a failure of ours
  * (5xx) was rolled back, so their repeat runs again; after such a first try one waiter runs, the others
@@ -66,7 +68,14 @@ export class IdempotencyInterceptor implements NestInterceptor, OnModuleDestroy 
     const req = ctx.switchToHttp().getRequest<Request>();
     const key = req.header("idempotency-key");
     if (!key || ["GET", "HEAD", "OPTIONS"].includes(req.method) || writesItsOwnResponse(ctx)) return next.handle();
-    const actor = req.header("x-staff-id") ? `staff:${req.header("x-staff-id")}` : req.header("x-owner-id") ? `owner:${req.header("x-owner-id")}` : "anyone";
+    const guest = verifyGuestToken(req.header("x-guest-token"), "session")?.conversationId;
+    const actor = req.header("x-staff-id")
+      ? `staff:${req.header("x-staff-id")}`
+      : req.header("x-owner-id")
+        ? `owner:${req.header("x-owner-id")}`
+        : guest
+          ? `guest:${guest}`
+          : `ip:${req.ip ?? "unknown"}`;
     const id = `${actor} ${req.method} ${req.path} ${key}`;
     const bodyHash = createHash("sha256").update(JSON.stringify(req.body ?? null)).digest("hex");
     return this.handle(id, bodyHash, next);
