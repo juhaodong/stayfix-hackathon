@@ -356,7 +356,7 @@ describe("a partner's person", () => {
       ["GET", `/cases/${c.id}/plan`],
     ];
     for (const [method, path, body] of routes) expect([method, path, (await call(method, path, PETRA, body)).status]).toEqual([method, path, 404]);
-    expect(await orm.em.fork().count(FloorPlanSchema, {})).toBe(16);
+    expect(await orm.em.fork().count(FloorPlanSchema, {})).toBe(28);
   });
 
   it("a building's shared floor is every manager's with an apartment there: Petra edits the courtyard once her manager runs one", async () => {

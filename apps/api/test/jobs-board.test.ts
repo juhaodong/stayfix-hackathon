@@ -95,7 +95,9 @@ describe("GET /jobs", () => {
     expect(v.jobs.every((j) => j.status !== "done" && j.status !== "cancelled")).toBe(true);
     expect(v.doneToday.every((j) => j.status === "done" && j.doneAt)).toBe(true);
     // Every building with apartments, and where it is.
-    expect(v.buildings.map((b) => b.id).sort()).toEqual(["bld-2f30329d5c94", "bld-51c890fc63a9", "bld-650cdd7b0c00", "bld-9582c4544209", "bld-c4dd6b9eba2c", "bld-partner00001"]);
+    const withApartments = (await orm.em.fork().find(UnitSchema, {}, { fields: ["building"] })).map((u) => u.building.id);
+    expect(v.buildings.map((b) => b.id).sort()).toEqual([...new Set(withApartments)].sort());
+    expect(v.buildings.map((b) => b.id)).toEqual(expect.arrayContaining(["bld-2f30329d5c94", "bld-51c890fc63a9", "bld-650cdd7b0c00", "bld-9582c4544209", "bld-c4dd6b9eba2c", "bld-partner00001"]));
     expect(v.buildings.every((b) => typeof b.lat === "number" && typeof b.lng === "number")).toBe(true);
   });
 

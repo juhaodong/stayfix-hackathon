@@ -191,13 +191,13 @@ describe("the seed", () => {
     const em = orm.em.fork();
     const cities = await apartments().cities();
     expect(cities.map((c) => [c.name, c.apartments])).toEqual([
-      ["Berlin", 14],
-      ["Wien", 4],
+      ["Berlin", 24],
+      ["Wien", 6],
     ]);
     expect(cities.find((c) => c.name === "Berlin")!.managers).toEqual(["Arbio"]);
     const buildings = await em.find(BuildingSchema, {}, { populate: ["cityRef"] });
     for (const b of buildings) expect(b.cityRef?.name).toBe(b.city);
-    expect(buildings.filter((b) => b.city === "Berlin").map((b) => b.name).sort()).toEqual(["Kanalblick", "Lindenhof, back building", "Lindenhof, front building"]);
+    expect(buildings.filter((b) => b.city === "Berlin").map((b) => b.name).sort()).toEqual(["Akazienhaus", "Arminius Quartier", "Bergmannhof", "Kanalblick", "Lindenhof, back building", "Lindenhof, front building", "Savignyhof", "Wühlischhof"]);
     expect(buildings.find((b) => b.id === "bld-650cdd7b0c00")!.entrance).toMatch(/^Through the courtyard gate next to the bakery/);
     expect(await em.count(CitySchema, {})).toBe(2);
   });
@@ -211,8 +211,8 @@ describe("the seed", () => {
       const cities = await apartments().cities({ manager: "m_partner" });
       expect(cities.map((c) => [c.name, c.apartments, c.managers])).toEqual([["Wien", 1, ["Partner Homes"]]]);
       expect((await apartments().cities()).map((c) => [c.name, c.apartments])).toEqual([
-        ["Berlin", 14],
-        ["Wien", 4],
+        ["Berlin", 24],
+        ["Wien", 6],
       ]);
     } finally {
       await em.nativeUpdate(UnitSchema, { id: STADTBAHN }, { manager: ORGANISATION_ID });
@@ -222,12 +222,12 @@ describe("the seed", () => {
   it("the codes are in access_code and lock_access_code only; every apartment has a way in and a Wi-Fi password", async () => {
     const em = orm.em.fork();
     const units = await em.find(UnitSchema, {});
-    expect(units).toHaveLength(18);
+    expect(units).toHaveLength(30);
     for (const u of units) {
       expect(u.profile.wifiDetails?.password ?? null).toBeNull();
       for (const step of u.accessInfo.checkInSteps) expect(step.lock.defaultCode).toBeNull();
     }
-    expect(await em.count(AccessCodeSchema, { which: "wifi" })).toBe(18);
+    expect(await em.count(AccessCodeSchema, { which: "wifi" })).toBe(30);
     // A keypad's code is the apartment's: Kanalblick's building door (its six apartments); every other door
     // opens with its stay's own code.
     expect(await em.count(AccessCodeSchema, { which: "door" })).toBe(6);

@@ -1,6 +1,6 @@
 import { EntityManager } from "@mikro-orm/postgresql";
 import { randomBytes } from "node:crypto";
-import { Body, Controller, Get, ForbiddenException, NotFoundException, Optional, Param, Post, Req, UnprocessableEntityException } from "@nestjs/common";
+import { Body, Controller, Get, ForbiddenException, ConflictException, NotFoundException, Optional, Param, Post, Req, UnprocessableEntityException } from "@nestjs/common";
 import type { Request } from "express";
 import * as C from "@stayfix/contracts";
 import { CaseWorkflowService } from "../domain/case-workflow.service.js";
@@ -23,6 +23,8 @@ import { Access } from "./access.js";
 const NEW_STAYS_PER_CALLER = 5;
 const NEW_STAYS_IN_ALL = 60;
 const NEW_STAY_WINDOW_MS = 10 * 60_000;
+/** The error code of a 409 from `POST /guest/new-stay` when every demo apartment is taken. */
+export const DEMO_FULL = "demo_full";
 const HANDOFF_TTL_MS = 10 * 60_000;
 /** Different stays one caller may open per window: a page or a phone keeps its own, nobody walks the ids. */
 const STAYS_PER_CALLER = 60;
@@ -120,10 +122,9 @@ export class GuestController {
     const slot = { at: now, by };
     this.made.push(slot);
     const made = await this.newStays.create(input).catch(() => null);
-    if (!made) {
-      this.made.splice(this.made.indexOf(slot), 1);
-      throw new UnprocessableEntityException("No new guest could be made just now: try again in a moment");
-    }
+    if (!made || "full" in made) this.made.splice(this.made.indexOf(slot), 1);
+    if (!made) throw new UnprocessableEntityException("No new guest could be made just now: try again in a moment");
+    if ("full" in made) throw new ConflictException({ code: DEMO_FULL, message: "All demo apartments are taken right now. Try a prepared situation below, or come back after the next reset." });
     return made;
   }
 

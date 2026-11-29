@@ -66,5 +66,49 @@
     { "id": "dev-1c0f31e48f01", "kind": "heating", "name": "Thermostat" },
     { "id": "dev-1c0f31e48f02", "kind": "lights", "name": "Living room lights" },
     { "id": "dev-1c0f31e48f03", "kind": "blinds", "name": "Canal-side blinds" }
+  ],
+  "unt-503587f4f4de": [
+    { "id": "dev-503587f4f401", "kind": "heating", "name": "Thermostat" },
+    { "id": "dev-503587f4f402", "kind": "lights", "name": "Studio lights" }
+  ],
+  "unt-17c73389f92f": [
+    { "id": "dev-17c73389f901", "kind": "heating", "name": "Thermostat" },
+    { "id": "dev-17c73389f902", "kind": "lights", "name": "Studio lights" },
+    { "id": "dev-17c73389f903", "kind": "blinds", "name": "Window blinds" }
+  ],
+  "unt-9392fdcb4777": [
+    { "id": "dev-9392fdcb4701", "kind": "heating", "name": "Thermostat in the living room" },
+    { "id": "dev-9392fdcb4702", "kind": "blinds", "name": "Bedroom blinds" }
+  ],
+  "unt-2caa8d4ede32": [
+    { "id": "dev-2caa8d4ede01", "kind": "heating", "name": "Thermostat" },
+    { "id": "dev-2caa8d4ede02", "kind": "lights", "name": "Terrace lights" },
+    { "id": "dev-2caa8d4ede03", "kind": "blinds", "name": "Living room blinds" }
+  ],
+  "unt-630c2c2fc08a": [
+    { "id": "dev-630c2c2fc001", "kind": "heating", "name": "Thermostat" },
+    { "id": "dev-630c2c2fc002", "kind": "blinds", "name": "Skylight blinds" }
+  ],
+  "unt-707807a30d6a": [
+    { "id": "dev-707807a30d01", "kind": "heating", "name": "Thermostat" },
+    { "id": "dev-707807a30d02", "kind": "lights", "name": "Studio lights" }
+  ],
+  "unt-29e755179e66": [
+    { "id": "dev-29e755179e01", "kind": "heating", "name": "Thermostat" },
+    { "id": "dev-29e755179e02", "kind": "lights", "name": "Living room and bedroom lights" },
+    { "id": "dev-29e755179e03", "kind": "blinds", "name": "Bedroom blinds" }
+  ],
+  "unt-25809d8370c9": [
+    { "id": "dev-25809d837001", "kind": "heating", "name": "Thermostat in the living room" },
+    { "id": "dev-25809d837002", "kind": "lights", "name": "Living room lights" }
+  ],
+  "unt-478188bbce4f": [
+    { "id": "dev-478188bbce01", "kind": "heating", "name": "Thermostat" },
+    { "id": "dev-478188bbce02", "kind": "blinds", "name": "Bedroom blinds" }
+  ],
+  "unt-c686297d9b70": [
+    { "id": "dev-c686297d9b01", "kind": "heating", "name": "Thermostat" },
+    { "id": "dev-c686297d9b02", "kind": "lights", "name": "Studio lights" },
+    { "id": "dev-c686297d9b03", "kind": "blinds", "name": "Window blinds" }
   ]
 }
