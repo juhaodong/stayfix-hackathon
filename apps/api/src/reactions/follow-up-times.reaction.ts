@@ -42,8 +42,8 @@ export function checkDue(input: { ruleDue: Date | null; repairEta: Date | null; 
  * waited for (`waitedForOf`; after a move the playbook's guest-facing job): when that job gets,
  * changes or loses its time, and when the check is created after the job already has one. Through
  * TicketsService.setDue as the dispatcher, so the board, the apartment page, the SLA sweep and
- * the papers read one time, in one transaction under the case's lock. No other job's due time is touched. Writes only `ticket.due_set`, which
- * is no trigger: it cannot loop.
+ * the papers read one time, in one transaction under the case's lock. No other job's due time is
+ * touched. Writes only `ticket.due_set`, which is no trigger: it cannot loop.
  */
 @Injectable()
 export class FollowUpTimesReaction {
