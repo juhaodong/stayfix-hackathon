@@ -197,17 +197,7 @@ function Actions({ job }: { job: JobDetail }) {
         />
       )}
       {form === "estimate" && <EstimateForm busy={busy} onCancel={close} onSend={(eur, note) => run("form", () => commands.estimate(job.key, eur, note))} />}
-      {form === "done" && (
-        <Panel>
-          <p className="text-base">Mark it done?{guest ? ` ${guest} is asked whether it works now.` : ""}</p>
-          <div className="flex gap-2">
-            <PrimaryButton disabled={busy} sending={sending("done")} onClick={() => run("done", () => commands.move(job.key, "done"))}>
-              Mark done
-            </PrimaryButton>
-            <QuietButton onClick={close}>Not yet</QuietButton>
-          </div>
-        </Panel>
-      )}
+      {form === "done" && <DoneForm guest={guest} busy={busy} onCancel={close} onSend={(note, photo) => run("form", () => commands.done(job.key, note, photo))} />}
     </div>
   );
 }
@@ -385,6 +375,42 @@ const asDataUrl = (file: File) =>
     r.onerror = () => reject(r.error);
     r.readAsDataURL(file);
   });
+
+/** "Mark it done?" with an optional note and photo for the team (the case group). */
+function DoneForm({ guest, busy, onSend, onCancel }: { guest: string | null; busy: boolean; onSend: (note?: string, photo?: string) => void; onCancel: () => void }) {
+  const [note, setNote] = useState("");
+  const [photo, setPhoto] = useState<string | null>(null);
+  const [photoError, setPhotoError] = useState<string | null>(null);
+  const pick = async (file: File | undefined) => {
+    setPhotoError(null);
+    if (!file) return;
+    if (!file.type.startsWith("image/") || file.size > PHOTO_MAX_BYTES) return setPhotoError("A photo up to 5 MB.");
+    setPhoto(await asDataUrl(file));
+  };
+  return (
+    <Panel>
+      <p className="text-base">Mark it done?{guest ? ` ${guest} is asked whether it works now.` : ""}</p>
+      <label className="flex flex-col gap-2">
+        <span className="text-sm text-muted-foreground">Note for the team (optional)</span>
+        <textarea value={note} onChange={(e) => setNote(e.target.value)} rows={3} maxLength={2000} placeholder="What you did, what is left" className={cn(INPUT, "py-3")} />
+      </label>
+      <div className="flex flex-wrap items-center gap-3">
+        <label className={cn(quietLink("sm"), "cursor-pointer")}>
+          <CameraIcon /> {photo ? "Another photo" : "Add a photo"}
+          <input type="file" accept="image/*" capture="environment" className="sr-only" onChange={(e) => void pick(e.target.files?.[0])} />
+        </label>
+        {photo && <img src={photo} alt="Photo for the team" className="size-24 rounded-xl object-cover" />}
+        {photoError && <span className="text-sm text-destructive">{photoError}</span>}
+      </div>
+      <div className="flex gap-2">
+        <PrimaryButton sending={busy} onClick={() => onSend(note.trim() || undefined, photo ?? undefined)}>
+          Mark done
+        </PrimaryButton>
+        <QuietButton onClick={onCancel}>Not yet</QuietButton>
+      </div>
+    </Panel>
+  );
+}
 
 function ReportForm({ busy, canHold, onSend, onCancel }: { busy: boolean; canHold: boolean; onSend: (r: { problem: FieldProblem; text: string; photo?: string; blocks: boolean; act: string }) => void; onCancel: () => void }) {
   const sent = useRef<{ body: string; key: string } | null>(null);

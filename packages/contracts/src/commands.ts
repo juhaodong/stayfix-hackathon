@@ -40,9 +40,15 @@ export type EndVisit = z.infer<typeof EndVisit>;
 export type ChangeTicketStatus = z.infer<typeof ChangeTicketStatus>;
 /**
  * `POST /jobs/:key/move`: a status change; on hold it may carry what the fix costs,
- * estimated in the same unit of work (above the owner's limit the owner is asked).
+ * estimated in the same unit of work (above the owner's limit the owner is asked). Done may carry a
+ * note and a photo (a data URL, an image up to 5 MB): a team line in the case group, the note also
+ * on the move.
  */
-export const MoveJob = ChangeTicketStatus.extend({ costEur: z.number().int().positive().max(100_000).optional() });
+export const MoveJob = ChangeTicketStatus.extend({
+  costEur: z.number().int().positive().max(100_000).optional(),
+  note: z.string().trim().max(2000).optional(),
+  photo: z.string().startsWith("data:image/").optional(),
+});
 export type MoveJob = z.infer<typeof MoveJob>;
 
 /** A colleague acts on the guest's own words after "is it fixed?". */
