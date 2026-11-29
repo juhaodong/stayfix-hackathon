@@ -385,19 +385,19 @@
               {
                 "resourceId": "acm-374f3c2f1b12",
                 "type": "pin_code",
-                "instructions": "Apartment 12. Type the door code on the keypad above the handle, then turn the handle."
+                "instructions": "Apartment 12. Type your personal code on the keypad next to the door and press the check mark; the lock turns by itself."
               }
             ],
             "lock": {
-              "type": "keypad",
+              "type": "smart_lock",
               "classification": "primary",
-              "provider": null,
-              "externalId": null,
-              "smartLockResourceId": null,
-              "brand": "Burg-Wächter",
-              "subtype": "secuENTRY keypad",
+              "provider": "vendor_b",
+              "externalId": "vb-DEMO-LST-7352",
+              "smartLockResourceId": "sml-a0efdd844ab0",
+              "brand": "Smart lock",
+              "subtype": "smart lock + keypad",
               "solution": null,
-              "defaultCode": "604127",
+              "defaultCode": null,
               "storageType": null,
               "storageBrand": null,
               "isVisible": true,
@@ -1259,19 +1259,19 @@
               {
                 "resourceId": "acm-df4735779648",
                 "type": "pin_code",
-                "instructions": "Apartment 41. Type the door code on the keypad above the handle, then turn the handle."
+                "instructions": "Apartment 41. Type your personal code on the keypad next to the door and press the check mark; the lock turns by itself."
               }
             ],
             "lock": {
-              "type": "keypad",
+              "type": "smart_lock",
               "classification": "primary",
-              "provider": null,
-              "externalId": null,
-              "smartLockResourceId": null,
-              "brand": "Burg-Wächter",
-              "subtype": "secuENTRY keypad",
+              "provider": "vendor_b",
+              "externalId": "vb-DEMO-LST-7354",
+              "smartLockResourceId": "sml-5816cbc2e991",
+              "brand": "Smart lock",
+              "subtype": "smart lock + keypad",
               "solution": null,
-              "defaultCode": "735914",
+              "defaultCode": null,
               "storageType": null,
               "storageBrand": null,
               "isVisible": true,
@@ -3129,6 +3129,32 @@
       "provider": "vendor_b",
       "externalId": "vb-DEMO-LST-7353",
       "name": "DEMO LST 7353",
+      "type": "smart_lock",
+      "deviceKind": "lock",
+      "hasKeypad": true,
+      "status": "online",
+      "batteryLevel": 88,
+      "lockState": "locked",
+      "lastSeenAt": "2026-11-28T09:58:00+01:00"
+    },
+    {
+      "resourceId": "sml-a0efdd844ab0",
+      "provider": "vendor_b",
+      "externalId": "vb-DEMO-LST-7352",
+      "name": "DEMO LST 7352",
+      "type": "smart_lock",
+      "deviceKind": "lock",
+      "hasKeypad": true,
+      "status": "online",
+      "batteryLevel": 88,
+      "lockState": "locked",
+      "lastSeenAt": "2026-11-28T09:58:00+01:00"
+    },
+    {
+      "resourceId": "sml-5816cbc2e991",
+      "provider": "vendor_b",
+      "externalId": "vb-DEMO-LST-7354",
+      "name": "DEMO LST 7354",
       "type": "smart_lock",
       "deviceKind": "lock",
       "hasKeypad": true,

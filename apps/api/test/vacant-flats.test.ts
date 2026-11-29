@@ -1,8 +1,9 @@
 import type { MikroORM } from "@mikro-orm/postgresql";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { guestDoorCode } from "../src/domain/access-codes.js";
+import { DevicesService } from "../src/domain/devices.service.js";
 import { NewStayService } from "../src/domain/new-stay.js";
-import { FloorPlanSchema, PlanMarkerSchema, ReservationSchema, UnitSchema } from "../src/entities/index.js";
+import { ConversationSchema, FloorPlanSchema, PlanMarkerSchema, ReservationSchema, UnitSchema } from "../src/entities/index.js";
 import { seedBase } from "../src/seed/base.js";
 import { VACANT_DEMO_UNIT_IDS } from "../src/seed/pack.js";
 import { createTestOrm, services } from "./db.js";
@@ -46,5 +47,34 @@ describe("the demo apartments kept free for new guests", () => {
       expect(await guestDoorCode(orm.em.fork(), { id: r.id, unitId: r.unit.id }, new Date(r.checkInAt.getTime() + 60_000)), r.unit.id).toMatch(/^\d{4,8}$/);
     }
     expect(got).toEqual(VACANT_DEMO_UNIT_IDS.slice(0, 5));
+  });
+
+  it("every one with a smart lock on its door gets a code the demo door opens; a key-box flat has no door to open", async () => {
+    const s = services(orm);
+    const stays = new NewStayService(orm.em, s.conversations);
+    const devices = new DevicesService(orm.em, s.bus);
+    const free = async () => {
+      let n = 0;
+      for (const unit of VACANT_DEMO_UNIT_IDS) if (!(await orm.em.fork().count(ReservationSchema, { unit }))) n++;
+      return n;
+    };
+    for (let n = await free(); n > 0; n--) await stays.create({ name: `Guest ${n}`, channel: "direct" });
+    expect(await free()).toBe(0);
+    const doors: string[] = [];
+    for (const unitId of VACANT_DEMO_UNIT_IDS) {
+      const r = await orm.em.fork().findOneOrFail(ReservationSchema, { unit: unitId });
+      const conv = await orm.em.fork().findOneOrFail(ConversationSchema, { reservation: r.id });
+      const { unit } = await s.workflow.guestContext({ conversationId: conv.id, reservationId: r.id }, new Date(r.checkInAt.getTime() + 60_000));
+      if (unit.access.door !== "smart_lock") {
+        expect(unit.access.keyboxCode, unit.name).toMatch(/^\d+$/);
+        await expect(devices.guestDoor(conv.id, { action: "open" }), unit.name).rejects.toMatchObject({ status: 422 });
+        continue;
+      }
+      doors.push(unit.name);
+      expect(unit.access.code, unit.name).toMatch(/^\d{6}$/);
+      expect(await devices.guestDoor(conv.id, { action: "open" }), unit.name).toEqual({ stored: true });
+      expect(await devices.guestDoor(conv.id, { action: "wrong_code" }), unit.name).toEqual({ stored: true });
+    }
+    expect(doors.sort()).toEqual(["Lindenhof Attic 41", "Lindenhof Courtyard 12", "Lindenhof Garden Flat 03", "Lindenhof Studio 13"]);
   });
 });
