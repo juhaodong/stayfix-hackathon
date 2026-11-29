@@ -194,8 +194,8 @@ const TD = "border-b border-border p-3 align-middle";
 /** The open case: its key as a status mark, then who it waits for (a whole building's says so). */
 /**
  * The apartments as one flat table, as the api sorts them (by address): Apartment · Address · Owner ·
- * Managed by · Next 7 nights · Work · 7d (maintenance in the next 7 days) · Open cases. A row opens the apartment; a count
- * opens it on that tab.
+ * Managed by · Next 7 nights · Work · 7d (maintenance in the next 7 days) · Open cases. A row opens
+ * the apartment; a count opens it on that tab.
  */
 export function ApartmentTable({ rows, onOpen }: { rows: ApartmentRow[]; onOpen?: (r: ApartmentRow, section?: "work" | "cases") => void }) {
   const cell = (children: ReactNode, className?: string) => <td className={cn(TD, className)}>{children}</td>;
