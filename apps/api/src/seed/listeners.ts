@@ -31,12 +31,12 @@ export interface ListenerDeps {
   tickets: TicketsService;
   workflow: CaseWorkflowService;
   cases?: CasesService;
+  bus?: EventBus;
 }
 
 /** Listen on the bus like the api does. Returns `settle`: wait until every reaction so far has run. */
-export function wireDemoListeners({ orm, emitter, conversations, tickets, workflow }: ListenerDeps): () => Promise<void> {
+export function wireDemoListeners({ orm, emitter, conversations, tickets, workflow, bus = new EventBus(emitter, orm.em) }: ListenerDeps): () => Promise<void> {
   const board = new JobViewService(orm.em, conversations);
-  const bus = new EventBus(emitter, orm.em);
   const listeners = [
     new GuestStatusReaction(workflow),
     new DispatcherReaction(workflow),

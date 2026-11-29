@@ -26,7 +26,7 @@ const workflow = new CaseWorkflowService(orm.em, bus, cases, tickets, conversati
 const owners = new OwnersService(orm.em, bus, tickets);
 
 // The same listeners the api runs during POST /demo/reset, so both seeds end in the same state.
-const settle = wireDemoListeners({ orm, emitter, conversations, tickets, workflow, cases });
+const settle = wireDemoListeners({ orm, emitter, conversations, tickets, workflow, cases, bus });
 
 await seedDemo({ orm, conversations, cases, tickets, workflow, owners, settle });
 await settle();
