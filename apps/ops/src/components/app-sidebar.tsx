@@ -18,7 +18,7 @@ import { useState } from "react";
 
 import { PersonAvatar } from "@stayfix/ui/compound/person-avatar";
 
-import { DemoMenu } from "@/components/demo-menu";
+import { useDemoMenu } from "@/components/demo-menu";
 import { AlertsPrompt, SoundToggle } from "@/components/shell/notifications";
 import { FixieAvatar } from "@/components/fixie/fixie-avatar";
 import { ME, PERSONAS, switchPersona } from "@/lib/api";
@@ -76,7 +76,6 @@ export function AppSidebar() {
         <FixieAvatar className="size-[22px]" />
         Ask Fixie
       </button>
-      <DemoMenu className={cn(item, off)} />
       <UserMenu />
     </nav>
   );
@@ -109,15 +108,17 @@ function UserMenu() {
   const [menuOpen, setMenuOpen] = useState(false);
   const location = useLocationSharing();
   const teamName = useMyTeamName();
+  const demo = useDemoMenu({ closeMenu: () => setMenuOpen(false) });
   return (
     <>
+      {demo.dialog}
       <DropdownMenu open={menuOpen} onOpenChange={setMenuOpen}>
         <DropdownMenuTrigger render={<button type="button" className={cn(item, off, "h-12 px-3")} />}>
           <PersonAvatar name={ME.name} className="size-7" />
           <span className="truncate">{ME.name}</span>
         </DropdownMenuTrigger>
         <DropdownMenuContent side="top" align="start" className="min-w-64 text-base">
-          {/* The one multi-level menu (DESIGN.md §3.6): who is looking is a sub-menu. */}
+          {/* The multi-level menu (DESIGN.md §3.6): who is looking, and on a demo deployment the demo, are sub-menus. */}
           <DropdownMenuSub>
             <DropdownMenuSubTrigger className="text-base">Switch person</DropdownMenuSubTrigger>
             <DropdownMenuSubContent className="min-w-64 text-base">
@@ -150,6 +151,12 @@ function UserMenu() {
               </DropdownMenuRadioItem>
             </DropdownMenuRadioGroup>
           </DropdownMenuGroup>
+          {demo.menu && (
+            <>
+              <DropdownMenuSeparator />
+              {demo.menu}
+            </>
+          )}
           {mayShareLocation && (
             <>
               <DropdownMenuSeparator />
