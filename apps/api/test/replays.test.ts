@@ -7,10 +7,13 @@ import { pathToFileURL } from "node:url";
 import type { MikroORM } from "@mikro-orm/postgresql";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { CaseSchema, ConversationSchema, MessageSchema } from "../src/entities/index.js";
+import { CaseViewService } from "../src/read/case-view/service.js";
+import { CAST } from "../src/seed/cast.js";
+import { DEMO } from "../src/seed/demo.js";
 import { seedBase } from "../src/seed/base.js";
 import { readPack } from "../src/seed/pack.js";
 import { endsBefore, readReplays, restoreReplays, slideWithinDay, withinDay } from "../src/seed/replays.js";
-import { createTestOrm } from "./db.js";
+import { createTestOrm, services } from "./db.js";
 
 let orm: MikroORM;
 const pack = readPack();
@@ -29,6 +32,11 @@ beforeAll(async () => {
 afterAll(async () => {
   await orm?.close();
 });
+
+const controller = () => {
+  const s = services(orm);
+  return new DemoController(orm, s.conversations, s.cases, s.tickets, s.workflow, s.owners, s.emitter as never);
+};
 
 describe("frozen situations", () => {
   it("seed fine from an empty or missing folder", async () => {
@@ -72,8 +80,9 @@ describe("frozen situations", () => {
     expect(messages.map((m) => minutesAgo(m.createdAt))).toEqual([4, 3]);
     const c = await em.findOneOrFail(CaseSchema, "cas-aaaaaaaaaaaa");
     expect(minutesAgo(new Date((c.playbookTrace as unknown as { at: string }).at))).toBe(4);
-    const [{ n }] = await em.getConnection().execute<{ n: string }[]>("select nextval('case_key_seq') as n");
-    expect(Number(n)).toBeGreaterThan(900);
+    // It takes the next key, as a new case would: the recorded one may be taken by work done since.
+    expect(c.key).not.toBe("C-900");
+    expect(c.key).toMatch(/^C-\d+$/);
   });
 
   it("restore every file in data/stayfix/replays, and leave out what the caller skips", async () => {
@@ -116,8 +125,7 @@ describe("frozen situations", () => {
   it("come in only on request: the Board's import adds them once, and after a story reset leaves the story's apartment alone", async () => {
     await seedBase(orm);
     expect(await orm.em.fork().count(CaseSchema, {})).toBe(0);
-    // The import reads only the ORM.
-    const demo = new (DemoController as unknown as new (orm: MikroORM) => DemoController)(orm);
+    const demo = controller();
     const first = await demo.importReplays();
     expect(first.imported.length).toBeGreaterThan(10);
     const cases = await orm.em.fork().count(CaseSchema, {});
@@ -129,5 +137,33 @@ describe("frozen situations", () => {
     expect(story.imported).not.toContain("S01");
     expect(story.imported).not.toContain("S12");
     expect(await orm.em.fork().count(CaseSchema, { reservation: "rsv-3eeb36b503f1" })).toBe(0);
+  });
+
+  it("an import on top of the story world reads like a day, takes fresh keys, and moves nothing twice", async () => {
+    await seedBase(orm);
+    await markScene(orm.em, "story");
+    const s = services(orm);
+    // Work done during the demo before the import: a case of Daniel's stay takes the next key.
+    const daniel = await s.conversations.findOrStart({ reservationId: DEMO.daniel.reservationId, channel: "app_chat" });
+    const live = await s.cases.open({ conversationId: daniel.id, playbookId: "other", summary: "Late arrival question", severity: "medium" }, { type: "agent", agentId: "concierge" });
+    const demo = controller();
+    const first = await demo.importReplays();
+    expect(first.already).toContain("S02");
+    expect(first.imported).toEqual(expect.arrayContaining(["S03", "S04", "S05", "S06", "S09", "S11", "S14"]));
+    const keys = (await orm.em.fork().find(CaseSchema, {}, { fields: ["key"] })).map((c) => c.key);
+    expect(new Set(keys).size).toBe(keys.length);
+    expect(keys).toContain(live.key);
+
+    const board = await new CaseViewService(orm.em).board({ scope: "all" }, CAST.lena, new Date());
+    const open = [...board.needsYou, ...(board.waitingForOthers ?? []), ...board.onTrack];
+    const needSomeone = open.filter((c) => c.handler?.state === "needs_someone").length;
+    expect(needSomeone).toBeGreaterThan(0);
+    expect(needSomeone).toBeLessThanOrEqual(5);
+    expect(board.closedToday.length).toBeGreaterThanOrEqual(3);
+    expect(open.some((c) => c.handler?.state === "person")).toBe(true);
+
+    const cases = await orm.em.fork().count(CaseSchema, {});
+    expect(await demo.importReplays()).toMatchObject({ imported: [] });
+    expect(await orm.em.fork().count(CaseSchema, {})).toBe(cases);
   });
 });

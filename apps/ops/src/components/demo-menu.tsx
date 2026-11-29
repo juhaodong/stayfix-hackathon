@@ -30,18 +30,20 @@ export const demoQuery = queryOptions({
 type Choice = "clean" | "situations";
 type Imported = { imported: string[]; already: string[]; skipped: string[] };
 
-const WORDS: Record<Choice, { item: string; title: string; body: string; action: string }> = {
+const WORDS: Record<Choice, { item: string; title: string; body: string; action: string; busy: string }> = {
   clean: {
     item: "Reset to a clean world",
     title: "Reset to a clean world?",
     body: "Every case, job and conversation is replaced. Anna arrives at Lindenhof Loft 31 with nothing reported yet.",
     action: "Reset",
+    busy: "Resetting…",
   },
   situations: {
-    item: "Reset with demo situations",
-    title: "Reset with demo situations?",
-    body: "The same reset, then the demo's guest situations are added as if they happened in the last two hours. Loft 31 stays clean for the story.",
-    action: "Reset and add situations",
+    item: "Import demo situations",
+    title: "Import demo situations?",
+    body: "The demo's guest situations are added on top of what is here now, as if they happened in the last two hours; nothing is removed. Situations already here are not added twice.",
+    action: "Import",
+    busy: "Importing…",
   },
 };
 
@@ -49,7 +51,8 @@ const WORDS: Record<Choice, { item: string; title: string; body: string; action:
 const quietAlerts = () => window.dispatchEvent(new CustomEvent("stayfix:quiet-alerts", { detail: { ms: 30_000 } }));
 
 /**
- * The demo's resets, on a demo deployment only: a clean world, or one with the demo's situations.
+ * The demo's two actions, on a demo deployment only: reset to a clean world, or import the demo's
+ * situations on top of what is there.
  * `menu` is the "Demo" submenu for the person menu, `dialog` its confirmation, rendered outside that
  * menu (the menu closes before the dialog opens, so the dialog is never behind it).
  */
@@ -67,13 +70,21 @@ export function useDemoMenu({ closeMenu }: { closeMenu: () => void }): { menu: R
     setBusy(true);
     try {
       quietAlerts();
-      await api("/demo/reset", { method: "POST", body: JSON.stringify({ scene: "story" }) });
-      if (choice === "situations") quietAlerts();
-      const added = choice === "situations" ? await api<Imported>("/demo/replays", { method: "POST" }) : null;
-      await qc.invalidateQueries();
-      toast.success(added ? `Clean world with ${added.imported.length} demo situation${added.imported.length === 1 ? "" : "s"}. Loft 31 is ready for the story.` : "Clean world: Anna arrives at Lindenhof Loft 31.");
+      if (choice === "situations") {
+        const added = await api<Imported>("/demo/replays", { method: "POST" });
+        await qc.invalidateQueries();
+        toast.success(added.imported.length ? `${added.imported.length} demo situation${added.imported.length === 1 ? "" : "s"} added.` : "The demo situations are already here.");
+      } else {
+        await api("/demo/reset", { method: "POST", body: JSON.stringify({ scene: "story" }) });
+        await qc.invalidateQueries();
+        toast.success("Clean world: Anna arrives at Lindenhof Loft 31.");
+      }
     } catch (e) {
-      toast.error(actionFailed(e, { not: "The demo was not reset.", unsure: "We could not confirm that the demo was reset." }));
+      toast.error(
+        choice === "situations"
+          ? actionFailed(e, { not: "The demo situations were not added.", unsure: "We could not confirm that the demo situations were added." })
+          : actionFailed(e, { not: "The demo was not reset.", unsure: "We could not confirm that the demo was reset." }),
+      );
     } finally {
       setBusy(false);
       setConfirm(null);
@@ -103,9 +114,9 @@ export function useDemoMenu({ closeMenu }: { closeMenu: () => void }): { menu: R
           <AlertDialogCancel className="h-11 rounded-xl px-5 text-base" disabled={busy}>
             Cancel
           </AlertDialogCancel>
-          {/* A destructive confirmation: the one place the red is allowed besides an error. */}
-          <AlertDialogAction variant="destructive" className="h-11 rounded-xl px-5 text-base" onClick={() => confirm && void run(confirm)} disabled={busy}>
-            {busy ? "Resetting…" : confirm && WORDS[confirm].action}
+          {/* The reset is destructive: the one place the red is allowed besides an error. The import adds only. */}
+          <AlertDialogAction variant={confirm === "clean" ? "destructive" : "default"} className="h-11 rounded-xl px-5 text-base" onClick={() => confirm && void run(confirm)} disabled={busy}>
+            {confirm && (busy ? WORDS[confirm].busy : WORDS[confirm].action)}
           </AlertDialogAction>
         </AlertDialogFooter>
       </AlertDialogContent>
