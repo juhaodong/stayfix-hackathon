@@ -75,6 +75,23 @@ describe("demo technicians", () => {
     expect((await position(trip!.staffId))!.at).toEqual(at);
   });
 
+  it("never picks the story's people: its technician, or whoever has a job on the story's apartment", async () => {
+    const em = orm.em.fork();
+    const elsewhere = await em.findOneOrFail(TicketSchema, { department: "maintenance", case: { $ne: null } }, { orderBy: { createdAt: "asc" } });
+    await em.nativeUpdate(TicketSchema, { id: elsewhere.id }, { status: "acknowledged", assignee: CAST.kowalczyk.staffId });
+    const trips = await sim.start(new Date(), { steps: 1000, stepMs: 20 });
+    expect(trips.map((t) => t.staffId)).not.toContain(CAST.kowalczyk.staffId);
+  });
+
+  it("a person who reports or taps On my way themselves takes over: their trip ends", async () => {
+    const [trip] = await sim.start(new Date(), { steps: 1000, stepMs: 20 });
+    await locations.report(trip!.staffId, { lat: 52.4, lng: 13.3 });
+    await until(async () => !sim.driving.includes(trip!.staffId));
+    expect(sim.driving).not.toContain(trip!.staffId);
+    await new Promise((r) => setTimeout(r, 100));
+    expect(await position(trip!.staffId)).toMatchObject({ lat: 52.4, lng: 13.3 });
+  });
+
   it("does nothing off a demo deployment", async () => {
     env.demoReset = false;
     expect(await sim.start(new Date(), FAST)).toEqual([]);
