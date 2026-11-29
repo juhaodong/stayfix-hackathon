@@ -6,7 +6,7 @@ import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { ChevronDownIcon, CloseIcon, KeyIcon } from "@stayfix/ui/compound/icon";
 import { useState, type ReactNode } from "react";
 
-import { DemoDoor } from "@/components/demo-door";
+import { DemoDoor, useDemoDoor } from "@/components/demo-door";
 import { NeedHelp } from "@/components/need-help";
 import { StayGone } from "@/components/stay-gone";
 import { CantReach, StaleLine } from "@/components/unreachable";
@@ -51,6 +51,7 @@ function Reservation({ session, staleSince }: { session: GuestSession; staleSinc
     void navigate({ to: "/chat" });
   };
   const codesShown = !!(stay.unit.access.code || stay.unit.access.keyboxCode);
+  const door = useDemoDoor() && stay.unit.access.type === "smart_lock" && !!stay.unit.access.code;
 
   return (
     <div className="flex flex-col px-6 pt-8 pb-8">
@@ -86,10 +87,14 @@ function Reservation({ session, staleSince }: { session: GuestSession; staleSinc
         <Fold kicker={t("access.kicker")} title={t("access.title")} sub={t("access.sub")} open>
           {stay.unit.locationInBuilding && <p className="text-sm text-muted-foreground">{stay.unit.locationInBuilding}</p>}
           {!codesShown && booking && <p className="text-sm text-muted-foreground">{t("access.codesLater", { day: day(booking.arrivalDate) })}</p>}
+          {door && <DemoDoor conversationId={session.conversationId} />}
           <button
             type="button"
             onClick={() => setGuide(true)}
-            className="inline-flex h-12 w-full cursor-pointer items-center justify-center gap-2 rounded-xl bg-primary text-base font-medium text-primary-foreground outline-none hover:bg-primary/90 focus-visible:ring-3 focus-visible:ring-ring/50"
+            className={cn(
+              "inline-flex h-12 w-full cursor-pointer items-center justify-center gap-2 rounded-xl text-base font-medium outline-none focus-visible:ring-3 focus-visible:ring-ring/50",
+              door ? "bg-muted hover:bg-foreground/10" : "bg-primary text-primary-foreground hover:bg-primary/90",
+            )}
           >
             <KeyIcon /> {t("access.see")}
           </button>
@@ -175,7 +180,7 @@ function Reservation({ session, staleSince }: { session: GuestSession; staleSinc
         )}
       </div>
 
-      {guide && <CheckInGuide stay={stay} booking={booking} conversationId={session.conversationId} onClose={() => setGuide(false)} />}
+      {guide && <CheckInGuide stay={stay} booking={booking} onClose={() => setGuide(false)} />}
     </div>
   );
 }
@@ -262,7 +267,7 @@ function Extra({ title, offer, line, onAsk }: { title: string; offer: GuestExtra
 }
 
 /** The steps from the gate to the apartment door, over the page; codes only in their window. */
-function CheckInGuide({ stay, booking, conversationId, onClose }: { stay: GuestSafeContext; booking?: GuestBooking; conversationId: string; onClose: () => void }) {
+function CheckInGuide({ stay, booking, onClose }: { stay: GuestSafeContext; booking?: GuestBooking; onClose: () => void }) {
   const t = useT();
   const later = booking ? t("guide.codeLater", { day: day(booking.arrivalDate) }) : t("stay.onArrival");
   return (
@@ -295,7 +300,6 @@ function CheckInGuide({ stay, booking, conversationId, onClose }: { stay: GuestS
             </li>
           ))}
         </ol>
-        {stay.unit.access.type === "smart_lock" && stay.unit.access.code && <DemoDoor conversationId={conversationId} />}
       </div>
     </div>
   );
