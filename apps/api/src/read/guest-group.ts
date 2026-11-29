@@ -22,12 +22,13 @@ import { firstName,OPEN_OR_DONE } from "./case-view/group.js";
 export type GuestGroupFacts = Pick<CaseFacts, "guest" | "timeZone" | "closedAt" | "closedBy"> & {
   /** "Linienstraße 112 · C-142": the building's street address and the case's number. */
   name?: string;
-  /** A colleague's own role, by first name, from their team (a guest-communication colleague who holds a repair is still guest support). */
+  /** A colleague's own role, by person id, from their team (a guest-communication colleague who holds a repair is still guest support). */
   roles?: Record<string, C.GuestRole>;
   tickets: (Pick<TicketFacts, "id" | "team" | "assignee" | "status" | "eta" | "guestFacing" | "playbookStep" | "ownerApproval" | "ownerName" | "hold" | "acceptedAt" | "etaSetAt" | "startedAt" | "blocks" | "blockedAt" | "doneAt"> & {
     /** The job this one is a sub-job of, and whether it holds that job up ("Blocked by SF-207"). */
     parentId?: string | null;
     blocksParent?: boolean;
+    assigneeId?: string | null;
   })[];
 };
 
@@ -51,7 +52,7 @@ export async function loadGuestGroupFacts(em: EntityManager, caseId: string): Pr
   const closing = events.filter((e) => e.payload.type === "case.status_changed" && (e.payload.to === "resolved" || e.payload.to === "closed")).at(-1);
   return {
     name: `${c.unit.building.address.split(",")[0]!.trim()} · ${c.key}`,
-    roles: Object.fromEntries(teams.map((m) => [firstName(m.person.name), GUEST_ROLE[m.team.kind]])),
+    roles: Object.fromEntries(teams.map((m) => [m.person.id, GUEST_ROLE[m.team.kind]])),
     guest: c.reservation ? { name: c.reservation.guest.fullName, checkOut: c.reservation.checkOutAt } : null,
     timeZone: timeZoneOf(c.unit.city),
     closedAt: closed ? (closing?.at ?? c.updatedAt) : null,
@@ -63,6 +64,7 @@ export async function loadGuestGroupFacts(em: EntityManager, caseId: string): Pr
       team: t.team,
       // A partner company is never named to the guest: its job's person goes by the role alone.
       assignee: t.assignee && visitorName(t.assignee) ? t.assignee.name : null,
+      assigneeId: t.assignee?.id ?? null,
       status: t.status,
       eta: t.eta ?? null,
       guestFacing: t.guestFacing,
@@ -104,14 +106,14 @@ export function guestGroupOf(f: GuestGroupFacts, present: string[]): C.GuestGrou
   members.push({ name: "Fixie", role: "assistant", side: "fixie" });
   const names = new Set<string>();
   // A colleague who has the job is named by it ("Tom · technician"), also when they wrote to the guest.
-  const roleOf = (person: string, team: C.TeamKind) => f.roles?.[person] ?? GUEST_ROLE[team];
-  const jobRole = new Map(work.flatMap((t) => (t.assignee ? [[firstName(t.assignee), roleOf(firstName(t.assignee), t.team)] as const] : [])));
+  const roleOf = (t: GuestGroupFacts["tickets"][number]) => (t.assigneeId && f.roles?.[t.assigneeId]) || GUEST_ROLE[t.team];
+  const jobRole = new Map(work.flatMap((t) => (t.assignee ? [[firstName(t.assignee), roleOf(t)] as const] : [])));
   for (const p of present) if (!names.has(p)) (names.add(p), members.push({ name: p, role: jobRole.get(p) ?? "support", side: "team" }));
   const events: C.GuestGroup["events"] = [];
   type Kind = C.GuestGroup["events"][number]["kind"];
   for (const t of work) {
     const person = t.assignee && (t.acceptedAt || t.etaSetAt || t.startedAt || t.doneAt) ? firstName(t.assignee) : null;
-    const role = person ? roleOf(person, t.team) : GUEST_ROLE[t.team];
+    const role = person ? roleOf(t) : GUEST_ROLE[t.team];
     if (person && !names.has(person)) (names.add(person), members.push({ name: person, role, side: "team" }));
     const add = (at: Date | null | undefined, kind: Kind, more: Partial<C.GuestGroup["events"][number]> = {}) => at && events.push({ at: at.toISOString(), kind, who: person, role, ...more });
     add(t.acceptedAt, "accepted");
