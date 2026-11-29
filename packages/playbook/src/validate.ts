@@ -10,6 +10,7 @@ import { DANGER_LANGS, END_KINDS, PLAYBOOK_GROUPS, PLAYBOOK_PAPERS, STAY_FACTS, 
  */
 
 const text = (max: number) => z.string().trim().min(1).max(max);
+const hhmm = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/, "times are HH:MM");
 const snake = (max: number, what: string) => z.string().max(max).regex(/^[a-z][a-z0-9_]*$/, `${what} are snake_case`);
 
 /** The "a person was asked for" ticket of every case (case-workflow.service HANDOVER_STEP). */
@@ -157,7 +158,16 @@ export const PlaybookShape = z.strictObject({
         notPossible: text(300),
         confirm: text(300).optional(),
         leaving: z.strictObject({ smart_lock: text(300), key_box: text(300), physical_key: text(300) }).optional(),
+        reasons: z.strictObject({ next_guest: text(200).optional(), cleaning: text(200).optional(), house_rules: text(200).optional(), plan: text(200).optional() }).optional(),
       }),
+      plan: z
+        .strictObject({
+          latestCheckOut: hhmm,
+          earliestCheckIn: hhmm,
+          cleaningMinutes: z.number().int().min(30).max(8 * 60),
+          minGainMinutes: z.number().int().min(0).max(6 * 60),
+        })
+        .optional(),
     })
     .optional(),
   goesTo: z.array(z.strictObject({ when: Condition, playbookId: snake(64, "playbook ids"), why: text(120), title: text(60).optional() })).max(4).optional(),
@@ -280,6 +290,7 @@ export function parsePlaybook(input: unknown, { base = [] }: ValidateOptions = {
     ...(p.selfServe?.fallbackSteps ?? []).map((s, i): [string, string] => [`selfServe.fallbackSteps.${i}`, s]),
     // A visit's lines are the guest's too.
     ...p.tickets.flatMap((t) => Object.entries(t.visit?.guestLines ?? {}).map(([k, line]): [string, string] => [`tickets.${t.id}.visit.guestLines.${k}`, line ?? ""])),
+    ...settleLines(p),
   ];
   for (const [at, line] of heard) {
     if (INTERNAL_WORDING.test(line)) problems.push(`${at}: the guest hears roles, never team names ("${line}")`);
@@ -367,4 +378,16 @@ export function validatePlaybookSet(list: readonly Playbook[]): string[] {
   const twice = [...new Set(ids.filter((id, i) => ids.indexOf(id) !== i))];
   const links = handoverProblems(list);
   return [...twice.map((id) => `the playbook id "${id}" is used twice`), ...links, ...list.flatMap((p) => validatePlaybook(p).map((e) => `${p.id}: ${e}`))];
+}
+
+/** What the guest reads after Fixie changes, or cannot change, the stay's times. */
+function settleLines(p: Playbook): [string, string][] {
+  const g = p.settle?.guestLines;
+  if (!g) return [];
+  const { leaving, reasons, ...lines } = g;
+  return [
+    ...Object.entries(lines).map(([k, line]): [string, string] => [`settle.guestLines.${k}`, line ?? ""]),
+    ...Object.entries(leaving ?? {}).map(([k, line]): [string, string] => [`settle.guestLines.leaving.${k}`, line]),
+    ...Object.entries(reasons ?? {}).map(([k, line]): [string, string] => [`settle.guestLines.reasons.${k}`, line ?? ""]),
+  ];
 }

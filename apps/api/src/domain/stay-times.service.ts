@@ -91,12 +91,13 @@ export class StayTimesService {
       } else if (input.change === "late_check_out") {
         if (allowed.latestCheckOut === null) return no("the stay has already ended.");
         if (input.date !== undefined && input.date !== r.departureDate) return no("a later check-out is on the departure day only; staying another night is a new booking.");
-        if (minutes(input.time) <= minutes(r.checkOutTime)) return no(`that is not later than the booked check-out (${r.checkOutTime}).`, { latestCheckOut: allowed.latestCheckOut });
+        if (minutes(input.time) <= minutes(r.checkOutTime)) return no(`that is not later than the booked check-out (${r.checkOutTime}).`);
+        const limit = await latestCheckOut(em, r);
         if (minutes(input.time) > minutes(allowed.latestCheckOut))
-          return no(`the apartment has to be cleaned for the next guest; the latest possible is ${allowed.latestCheckOut}.`, { latestCheckOut: allowed.latestCheckOut });
+          return no(fill(lines.reasons?.[limit.why] ?? "a later check-out is not possible this time.", { latest: allowed.latestCheckOut, nextCheckIn: limit.nextCheckIn ?? "" }));
         const leaveAt = localInstant(r.departureDate, input.time, tz);
-        if (leaveAt.getTime() <= at.getTime()) return no("that time has already passed.", { latestCheckOut: allowed.latestCheckOut });
-        cleaning = await this.moveCleaning(em, r, { date: r.departureDate, time: input.time }, "Moved with the guest's later check-out", actor, uow);
+        if (leaveAt.getTime() <= at.getTime()) return no("that time has already passed.");
+        cleaning = await this.moveCleaning(em, r, { date: r.departureDate, time: input.time }, "Moved with the guest's later check-out", actor, uow, limit.cleanBy);
         const booked = r.checkOutAt;
         r.checkOutTime = input.time;
         r.checkOutAt = leaveAt;
@@ -145,13 +146,14 @@ export class StayTimesService {
     };
   }
 
-  /** The departure cleaning follows the check-out: the same gap after it, never before it. */
-  private async moveCleaning(em: EntityManager, r: Reservation, leave: C.LocalSlot, reason: string, actor: C.Actor, uow: Uow): Promise<string | null> {
+  /** The departure cleaning follows the check-out: the same gap after it, never before it, and done by the next check-in (`cleanBy`). */
+  private async moveCleaning(em: EntityManager, r: Reservation, leave: C.LocalSlot, reason: string, actor: C.Actor, uow: Uow, cleanBy: string | null = null): Promise<string | null> {
     const job = await cleaningJobOn(em, r.unit, r.departureDate);
     if (!job?.scheduledTime || !OPEN_TICKET_STATUSES.includes(job.status)) return null;
     const gap = Math.max(0, minutes(job.scheduledTime) - minutes(r.checkOutTime));
     const later = leave.date === r.departureDate && minutes(job.scheduledTime) >= minutes(leave.time) && leave.time > r.checkOutTime;
-    const start = later ? minutes(job.scheduledTime) : Math.min(minutes(leave.time) + gap, 23 * 60 + 59);
+    const latestStart = Math.min(cleanBy ? minutes(cleanBy) : Infinity, 23 * 60 + 59);
+    const start = later ? minutes(job.scheduledTime) : Math.max(minutes(leave.time), Math.min(minutes(leave.time) + gap, latestStart));
     const moved = await this.tickets.reschedule(job.id, { date: leave.date, time: clock(start) }, reason, actor, uow);
     return `The cleaning ${moved.key} is now ${moved.scheduledDate} ${moved.scheduledTime}.`;
   }

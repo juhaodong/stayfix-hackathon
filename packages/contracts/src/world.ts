@@ -116,6 +116,8 @@ export type AccessInfoLayer = z.infer<typeof AccessInfoLayer>;
 
 export const HouseRules = z.object({
   checkOutTime: z.string().nullable().optional(),
+  /** The latest a guest may stay on the departure day, local `HH:MM`; ours, not in the pack. */
+  latestCheckOutTime: z.string().nullable().optional(),
   serviceRestrictions: z.string().nullable().optional(),
   checkOutInstructions: z.array(NamedText).default([]),
   garbageDisposal: z
