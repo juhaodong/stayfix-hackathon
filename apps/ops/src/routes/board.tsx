@@ -12,7 +12,7 @@ import {
   DropdownMenuTrigger,
 } from "@stayfix/ui/core/components/ui/dropdown-menu";
 import { cn } from "@stayfix/ui/lib/utils";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { createFileRoute, redirect, useNavigate } from "@tanstack/react-router";
 import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
@@ -24,7 +24,7 @@ import { UndoToast } from "@/components/jobs/undo-toast";
 import { FilterPanel } from "@/components/jobs/filter-panel";
 import { applyFilters, boardJobsQuery, citiesOf, filterCount, NO_FILTERS, personName, PRIORITY_LABEL, teamKey, type Filters, type GroupBy } from "@/components/jobs/jobs";
 import { Lanes } from "@/components/jobs/lanes";
-import { JobList, type CaseInfo, type SubJobsShown } from "@/components/jobs/job-list";
+import { JobList, type CaseInfo, type CaseRef, type SubJobsShown } from "@/components/jobs/job-list";
 import { MapView } from "@/components/jobs/map-view";
 import { ICON_16, IB, QB } from "@/components/case-group/ui";
 import { FOCUS_RING, QuietButton } from "@/components/shell/buttons";
@@ -32,7 +32,8 @@ import { EmptyState } from "@/components/shell/empty-state";
 import { PanelTitle } from "@/components/shell/panel";
 import { CantReach, StaleNote, useShellLine } from "@/components/shell/unreachable";
 import { useCaseCommand } from "@/components/ticket/commands";
-import { boardQueryFor, ME } from "@/lib/api";
+import { boardQueryFor, inRoomNow, ME, reasonSentence, send } from "@/lib/api";
+import { firstName } from "@/lib/format";
 import { boardCasesQuery } from "@/lib/queries";
 import { usePanel } from "@/lib/panel";
 import { useReadFailure } from "@/lib/reach";
@@ -145,6 +146,7 @@ function Board() {
   const timers = useRef(new Map<string, ReturnType<typeof setTimeout>>());
   useEffect(() => () => timers.current.forEach((t) => clearTimeout(t)), []);
   const cmd = useCaseCommand();
+  const queryClient = useQueryClient();
   const [takingId, setTakingId] = useState<string | null>(null);
   const [searching, setSearching] = useState(false);
 
@@ -159,14 +161,17 @@ function Board() {
   const { data: board } = useQuery(boardCasesQuery(base));
   const caseInfo = new Map<string, CaseInfo>(
     board
-      ? [...board.needsYou, ...(board.waitingForOthers ?? []), ...board.onTrack].map((c) => [
-          c.caseId,
-          {
-            guestName: c.guestName,
-            mine: c.handler?.state === "person" && c.handler.person?.id === ME.id,
-            handler: c.handler?.state === "needs_someone" ? { kind: "needs_someone" } : c.handler?.state === "fixie" ? { kind: "fixie" } : c.handler?.person ? { kind: "person", name: c.handler.person.name } : null,
-          },
-        ])
+      ? [...board.needsYou, ...(board.waitingForOthers ?? []), ...board.onTrack].map((c): [string, CaseInfo] => {
+          const person = c.handler?.state === "person" ? c.handler.person : null;
+          return [
+            c.caseId,
+            {
+              guestName: c.guestName,
+              mine: !!person && person.id === ME.id,
+              handler: c.handler?.state === "needs_someone" ? { kind: "needs_someone" } : c.handler?.state === "fixie" ? { kind: "fixie" } : person ? { kind: "person", id: person.id, name: person.name } : null,
+            },
+          ];
+        })
       : [],
   );
   const cities = data ? citiesOf(data) : [];
@@ -176,6 +181,19 @@ function Board() {
   const take = (j: Job) => {
     setTakingId(j.id);
     cmd.mutate({ kind: "assignee", ticketId: j.id, body: { assigneeId: ME.id }, name: ME.name }, { onSuccess: () => toast.success(`${j.key} is yours`), onSettled: () => setTakingId(null) });
+  };
+  const assignJob = (j: Job, id: string, name: string) =>
+    cmd.mutate({ kind: "assignee", ticketId: j.id, body: { assigneeId: id }, name }, { onSuccess: () => toast.success(id === ME.id ? `${j.key} is yours` : `${firstName(name)} has ${j.key}`) });
+  // The same steps as "Take it" in the case: in the room first, then the one who answers the guest.
+  const assignCase = async (c: CaseRef, id: string, name: string) => {
+    try {
+      if (!(await inRoomNow(c.conversationId, id))) await send("POST", `/conversations/${c.conversationId}/members`, { id, name });
+      await send("PATCH", `/conversations/${c.conversationId}/mode`, { mode: "human", assigneeId: id });
+      toast.success(id === ME.id ? `${c.key} is yours: you answer the guest now` : `${firstName(name)} answers the guest of ${c.key}`);
+      for (const key of ["case", "board-cases", "conversation", "messages"]) void queryClient.invalidateQueries({ queryKey: [key] });
+    } catch (e) {
+      toast.error(`${c.key} was not handed over: ${reasonSentence((e as Error).message)}`);
+    }
   };
   const move = (j: Job, to: TicketStatus) => {
     if (to === "blocked") return setHold(j);
@@ -367,7 +385,7 @@ function Board() {
             {all.length === 0 && done.length === 0 ? (
               <EmptyState mark={<CheckIcon />} title={scope === "mine" ? "No open jobs for you" : "No open jobs"} body="New work shows up here as soon as a case needs a team." />
             ) : (
-              <JobList jobs={jobs} doneToday={done} subJobs={prefs.subJobs} cases={caseInfo} now={now} openCaseId={panel.case} onOpen={open} onOpenCase={(id) => panel.openCase(id)} onTake={take} takingId={takingId} />
+              <JobList jobs={jobs} doneToday={done} subJobs={prefs.subJobs} cases={caseInfo} now={now} openCaseId={panel.case} onOpen={open} onOpenCase={(id) => panel.openCase(id)} onTake={take} takingId={takingId} onAssign={assignJob} onAssignCase={(c, id, name) => void assignCase(c, id, name)} />
             )}
           </div>
         )}
