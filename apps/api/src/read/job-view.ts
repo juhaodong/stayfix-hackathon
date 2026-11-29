@@ -286,8 +286,9 @@ export class JobViewService {
   }
 
   /**
-   * The technicians the viewer may see. Their job is one the viewer's manager runs (`managed`); a person
-   * in two managers' teams shows a partner's viewer no job of the other manager (`job: null`).
+   * The technicians the viewer may see: their own teams' people, and whoever is accepted on or working
+   * a job the viewer's manager runs (`managed`), an external partner too. A person in two managers'
+   * teams shows a partner's viewer no job of the other manager (`job: null`).
    */
   private technicians(locations: StaffLocation[], teams: Team[], tickets: Ticket[], managed: Map<string, C.JobCard>, buildings: C.MapBuilding[], viewer: Viewer, now: Date, manager?: string): C.TechnicianOnMap[] {
     const working = tickets.filter((t) => WORKING.includes(t.status));
@@ -295,11 +296,12 @@ export class JobViewService {
     for (const l of locations) {
       if (l.lat == null || l.lng == null || !l.at) continue;
       const staffId = l.person.id;
-      if (!seesTechnician(staffId, viewer, teams, manager) || !onDutyOf(teams, working, staffId, l.person, now)) continue;
-      const name = staffName(teams, staffId);
+      const theirs = working.filter((t) => assignedTo(t, staffId) && managed.has(t.id)).sort((a, b) => WORKING.indexOf(a.status) - WORKING.indexOf(b.status));
+      // Their own team and its leads see them; anyone who sees the job sees whoever works it (an external partner too).
+      if ((!seesTechnician(staffId, viewer, teams, manager) && !theirs.length) || !onDutyOf(teams, working, staffId, l.person, now)) continue;
+      const name = staffName(teams, staffId) ?? l.person.name;
       if (!name) continue;
       const team = teams.find((t) => t.people.some((p) => p.id === staffId) && (!manager || t.manager.id === manager));
-      const theirs = working.filter((t) => assignedTo(t, staffId) && managed.has(t.id)).sort((a, b) => WORKING.indexOf(a.status) - WORKING.indexOf(b.status));
       const t = theirs[0];
       const shown = t ? managed.get(t.id) : undefined;
       const here = { lat: l.lat, lng: l.lng };

@@ -10,6 +10,7 @@ import { OwnersService } from "../domain/owners.service.js";
 import { TicketsService } from "../domain/tickets.service.js";
 import { DevicesService } from "../domain/devices.service.js";
 import { LockScene, lockSceneEvents } from "./lock-scenes.js";
+import { DemoTechniciansService } from "./demo-technicians.js";
 import { env } from "../env.js";
 import { seedBase } from "./base.js";
 import { seedStory } from "./story.js";
@@ -58,7 +59,17 @@ export class DemoController {
     private readonly emitter: EventEmitter2,
     private readonly devices: DevicesService,
     @Optional() private readonly translation?: TranslationReaction,
+    @Optional() private readonly demoTechnicians?: DemoTechniciansService,
   ) {}
+
+  /** The console's "Send technicians on their way": fresh simulated trips, right before the map is filmed. */
+  @Post("technicians")
+  @Access.platform("moves the demo's technicians across every manager's apartments")
+  @HttpCode(200)
+  async technicians(): Promise<{ driving: string[] }> {
+    if (!env.demoReset || !this.demoTechnicians) throw new ForbiddenException("Demo data is off here");
+    return { driving: (await this.demoTechnicians.start()).map((t) => t.staffId) };
+  }
 
   /**
    * The console's demo buttons for Anna's door, and the simulator's and replays' hook: sends the
@@ -96,6 +107,7 @@ export class DemoController {
       // seedBase removed the marker; only a reset that got this far writes it again.
       await markSeeded(this.orm.em);
       this.emitter.emit(DEMO_RESET);
+      await this.demoTechnicians?.start();
       return { ok: true, scene: story ? "story" : "snapshot", ...base };
     } finally {
       this.running = false;
@@ -120,6 +132,7 @@ export class DemoController {
       const settle = () => new Promise<void>((done) => setTimeout(done, 300));
       await progressDay({ orm: this.orm, conversations: this.conversations, cases: this.cases, tickets: this.tickets, workflow: this.workflow, owners: this.owners, settle }, r.restored);
       void englishOfImported(this.orm, this.translation, r.restored);
+      await this.demoTechnicians?.start();
       return { imported: r.restored, already: r.already, skipped: r.skipped };
     } finally {
       this.running = false;

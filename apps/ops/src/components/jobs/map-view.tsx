@@ -95,6 +95,7 @@ export function MapView({ view, jobs, city, building, onBuilding, showTechnician
                 <span className={s.urgent ? "text-background/80" : "text-muted-foreground"}>
                   {s.count} {s.count === 1 ? "job" : "jobs"}
                 </span>
+                <PeopleOn jobs={jobsAt(b)} urgent={s.urgent} />
               </span>
               {(s.forYou > 0 || s.fact) && (
                 <span className="flex items-center gap-2">
@@ -169,7 +170,7 @@ export function MapView({ view, jobs, city, building, onBuilding, showTechnician
           )}
           {showTechnicians && (
             <p className="absolute bottom-3 left-3 z-[2] rounded-xl border border-border bg-background px-3 py-2 text-sm text-muted-foreground">
-              {sharing ? `${sharing} ${sharing === 1 ? "technician shares" : "technicians share"} where they are. Only their team and its leads see it.` : "No technician of your teams shares where they are."}
+              {sharing ? `${sharing} ${sharing === 1 ? "technician shares" : "technicians share"} where they are: your teams' people and whoever works your jobs.` : "Nobody of your teams or on your jobs shares where they are."}
             </p>
           )}
         </div>
@@ -239,3 +240,22 @@ function BuildingList({ b, jobs, techs, now, openCaseId, onOpen, onTake, takingI
   );
 }
 
+/** Faces on a building's pin shown before "+N". */
+const FACES = 3;
+
+/** Who has the building's jobs, stacked: at most three faces, "+N" for the rest, a dashed ring when a job has nobody yet. */
+function PeopleOn({ jobs, urgent }: { jobs: Job[]; urgent: boolean }) {
+  const people = [...new Set(jobs.flatMap((j) => (j.assignee ? [j.assignee] : [])))];
+  const nobody = jobs.some((j) => !j.assignee);
+  if (!people.length && !nobody) return null;
+  const more = people.length - FACES;
+  return (
+    <span className="flex items-center" aria-label={[...people, ...(nobody ? ["Nobody yet"] : [])].join(", ")}>
+      {people.slice(0, FACES).map((name, i) => (
+        <PersonAvatar key={name} name={name} title={name} className={cn("size-6 ring-2", urgent ? "ring-foreground" : "ring-background", i > 0 && "-ml-2")} />
+      ))}
+      {more > 0 && <span className={cn("ml-1 text-xs tabular-nums", urgent ? "text-background/80" : "text-muted-foreground")}>+{more}</span>}
+      {nobody && <span title="Nobody yet" className={cn("size-6 shrink-0 rounded-full border border-dashed", urgent ? "border-background/60" : "border-input", people.length > 0 && "ml-1")} />}
+    </span>
+  );
+}
