@@ -61,6 +61,7 @@ export function resolveUnit({ unit, building, property, city }: ResolveInput): R
   const rules = fromUnitUp.map((l) => l.houseRules).filter((r): r is HouseRules => !!r);
   const houseRules: HouseRules = {
     checkOutTime: top(...rules.map((r) => r.checkOutTime)),
+    latestCheckOutTime: top(...rules.map((r) => r.latestCheckOutTime)),
     serviceRestrictions: top(...rules.map((r) => r.serviceRestrictions)),
     checkOutInstructions: rules.flatMap((r) => r.checkOutInstructions ?? []),
     garbageDisposal: top(...rules.map((r) => r.garbageDisposal)),

@@ -897,7 +897,7 @@ export function contextNote(given: GuestSafeContext, history: Message[], extra: 
           ? {
               settle: {
                 changes: p.settle.changes,
-                how: "No colleague and no approval, also when a colleague was asked earlier: read stay_times now, then change_stay_times in the turn the guest gives a time that fits. If it does not fit, say so plainly and offer the time it allows or to leave the luggage; never answer with 'no reply from the team yet'. A colleague only for these:",
+                how: "No colleague and no approval, also when a colleague was asked earlier: read stay_times now, then change_stay_times in the turn the guest gives a time that fits. If it does not fit, decline it kindly with the reason the result gives: a later check-out is then simply declined, with no other time; an earlier check-in may offer the earliest time or to leave the luggage. Never answer with 'no reply from the team yet'. A colleague only for these:",
                 toPerson: p.settle.toPerson,
               },
             }

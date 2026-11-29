@@ -178,7 +178,7 @@ export function createConciergeTools(deps: AgentDeps["concierge"]) {
   const stayTimes = createTool({
     id: "stay_times",
     description:
-      "The guest's check-in and check-out (local date and time) and what the plan allows: latestCheckOut on the departure day, earliestCheckIn on the arrival day (null: no longer possible), and fixieMay, the changes you make yourself. Read it when the guest asks to arrive earlier, leave later or leave earlier, before you answer.",
+      "The guest's check-in and check-out (local date and time) and what the plan allows: latestCheckOut on the departure day, earliestCheckIn on the arrival day (null: no longer possible), and fixieMay, the changes you make yourself. Read it when the guest asks to arrive earlier, leave later or leave earlier, before you answer. A later check-out is yours alone to decide, never a colleague's: up to latestCheckOut you grant it, later you decline it.",
     inputSchema: z.object({}),
     execute: async (_input, context) => (deps.stayTimes ? deps.stayTimes(scopeOf(context)) : { fixieMay: [] }),
   });
@@ -186,7 +186,7 @@ export function createConciergeTools(deps: AgentDeps["concierge"]) {
   const changeStayTimes = createTool({
     id: "change_stay_times",
     description:
-      "Change the guest's check-in or check-out yourself, in the turn the guest asks for a time that stay_times allows (a change in fixieMay); the guest asking is their consent, except when the result says confirm: then ask with guestMessage, and call again with confirmed: true only once the guest says yes to that date and time. early_check_out: an earlier departure (date and time; date only when it is another day). late_check_out: a later time on the departure day. early_check_in: an earlier time on the arrival day. The cleaning and the door code follow by themselves. changed: say guestMessage in the guest's language and nothing more about it. Not changed: say reason, and offer the latest or earliest time it gives, or to leave their luggage, instead. Money (a refund for nights not stayed, a paid extra) is never yours: call_colleague with kind money.",
+      "Change the guest's check-in or check-out yourself, in the turn the guest asks for a time that stay_times allows (a change in fixieMay); the guest asking is their consent, except when the result says confirm: then ask with guestMessage, and call again with confirmed: true only once the guest says yes to that date and time. early_check_out: an earlier departure (date and time; date only when it is another day). late_check_out: a later time on the departure day. early_check_in: an earlier time on the arrival day. The cleaning and the door code follow by themselves. changed: say guestMessage in the guest's language and nothing more about it. Not changed: say guestMessage in the guest's language, kindly; for a later check-out that is the whole answer: offer no other time and call no colleague. Money (a refund for nights not stayed, a paid extra) is never yours: call_colleague with kind money.",
     inputSchema: z.object({
       change: StayTimeChange,
       date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional().describe("YYYY-MM-DD, local, only for an early check-out on another day than the booked one"),

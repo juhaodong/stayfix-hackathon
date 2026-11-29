@@ -1,5 +1,5 @@
 import type { StayTimeChange } from "@stayfix/contracts";
-import type { Playbook } from "./types.js";
+import type { Playbook, StayPlan } from "./types.js";
 import { noHotWater } from "./playbooks/no-hot-water.js";
 import { lockedOut } from "./playbooks/locked-out.js";
 import { unitNotClean } from "./playbooks/unit-not-clean.js";
@@ -71,6 +71,11 @@ export function catalogue(): Playbook[] {
 /** The playbook in force that lets Fixie make this change to the stay's times alone, if any. */
 export function settlingPlaybook(change: StayTimeChange): Playbook | undefined {
   return merged.find((p) => p.settle?.changes.includes(change));
+}
+
+/** The limits a change to the stay's times is checked against: the late check-out playbook's in force. */
+export function stayPlan(): StayPlan {
+  return settlingPlaybook("late_check_out")?.settle?.plan ?? earlyCheckin.settle!.plan!;
 }
 
 /** Marked catalogue-only, or taking the id of a catalogue-only workflow: the engine never runs it. */

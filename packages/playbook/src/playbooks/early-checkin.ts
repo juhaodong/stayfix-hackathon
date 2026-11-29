@@ -1,8 +1,8 @@
 import type { Playbook } from "../types.js";
 
 /**
- * A request that touches two stays, the guest leaving and the guest arriving: settled by Fixie when the
- * cleaning plan and the stays before and after leave room, else the luggage or a colleague.
+ * A request that touches two stays, the guest leaving and the guest arriving: settled by Fixie from the
+ * calendar: granted when it fits, politely declined when it does not.
  */
 export const earlyCheckin: Playbook = {
   id: "early_checkin",
@@ -21,19 +21,23 @@ export const earlyCheckin: Playbook = {
   escalateWhen: [{ kind: "guest_requests_human" }],
   settle: {
     changes: ["late_check_out", "early_check_in"],
-    toPerson: [
-      { kind: "needs_answer", when: "The time the guest needs is outside what the plan allows and leaving the luggage does not help them." },
-      { kind: "money", when: "The guest offers to pay for more time, or asks for money back." },
-    ],
+    toPerson: [{ kind: "money", when: "The guest offers to pay for more time, or asks for money back." }],
     guestLines: {
       confirmed: "Done: your {what} is now {date} at {time}. There is no charge for this.",
       notPossible: "I can't move it to that time: {reason}",
+      reasons: {
+        next_guest: "the next guests arrive at {nextCheckIn}, and the apartment has to be cleaned for them first.",
+        house_rules: "in this apartment check-out is until {latest} at the latest.",
+        cleaning: "the apartment's cleaning has already started.",
+        plan: "a later check-out is possible until {latest} at the latest.",
+      },
       leaving: {
         smart_lock: "When you leave, pull the door shut behind you: it locks by itself. Your code works until {time}.",
         key_box: "When you leave, lock the door and put the keys back in the key box, then close it.",
         physical_key: "When you leave, lock the door and leave the keys where your check-in instructions say.",
       },
     },
+    plan: { latestCheckOut: "14:00", earliestCheckIn: "12:00", cleaningMinutes: 150, minGainMinutes: 60 },
   },
   tickets: [
     {
@@ -55,7 +59,6 @@ export const earlyCheckin: Playbook = {
     resolvedCheck: "Does that work for you?",
   },
   staffTips: [
-    "Same-day turnover → only possible if the cleaner can go there first; never promise before cleaning confirms.",
-    "Fixie confirms by itself what the plan allows (latest check-out 14:00, earliest check-in 12:00, around the cleaning); what reaches you is outside it.",
+    "Fixie grants by itself what the calendar allows (latest check-out 14:00, earliest check-in 12:00, the cleaning done before the next check-in) and moves the cleaning; it declines the rest itself, with the reason and no other time.",
   ],
 };

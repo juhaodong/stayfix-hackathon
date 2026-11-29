@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { decide, followUps, genericGuestComms, getPlaybook, INTERNAL_WORDING, playbooks, type CaseFacts } from "../src/index.js";
+import { decide, fill, followUps, genericGuestComms, getPlaybook, INTERNAL_WORDING, playbooks, STAY_TIME_LIMITS, stayPlan, validatePlaybook, type CaseFacts } from "../src/index.js";
 
 const at = (hhmm: string, day = "2026-11-27") => new Date(`${day}T${hhmm}:00+01:00`);
 const base: CaseFacts = {
@@ -54,6 +54,25 @@ describe("new playbooks", () => {
   it("early check-in and late check-out: settled by Fixie, a person only when asked for", () => {
     expect(pb("early_checkin").settle?.changes).toEqual(["late_check_out", "early_check_in"]);
     expect(decide(pb("early_checkin"), base).escalate).toBe(false);
+  });
+
+  it("late check-out: the calendar decides, in the playbook; granted or declined by Fixie, never handed to a person", () => {
+    const settle = pb("early_checkin").settle!;
+    expect(stayPlan()).toEqual({ latestCheckOut: "14:00", earliestCheckIn: "12:00", cleaningMinutes: 150, minGainMinutes: 60 });
+    expect(settle.plan).toBe(stayPlan());
+    expect(settle.toPerson.map((t) => t.kind)).toEqual(["money"]);
+    expect(Object.keys(settle.guestLines.reasons ?? {}).sort()).toEqual([...STAY_TIME_LIMITS].sort());
+    expect(fill(settle.guestLines.notPossible, { reason: fill(settle.guestLines.reasons!.next_guest!, { nextCheckIn: "15:00" }) })).toBe(
+      "I can't move it to that time: the next guests arrive at 15:00, and the apartment has to be cleaned for them first.",
+    );
+    expect(validatePlaybook(pb("early_checkin"))).toEqual([]);
+  });
+
+  it("late check-out: what the guest reads names roles, never teams, and the plan's times are HH:MM", () => {
+    const p = pb("early_checkin");
+    const withReason = (next_guest: string) => ({ ...p, settle: { ...p.settle!, guestLines: { ...p.settle!.guestLines, reasons: { ...p.settle!.guestLines.reasons, next_guest } } } });
+    expect(validatePlaybook(withReason("the cleaning team from Sauber & Co cleans first."))).toContainEqual(expect.stringMatching(/^settle\.guestLines\.reasons\.next_guest: the guest hears roles/));
+    expect(validatePlaybook({ ...p, settle: { ...p.settle!, plan: { ...p.settle!.plan!, latestCheckOut: "2pm" } } }).join(" ")).toMatch(/settle\.plan\.latestCheckOut/);
   });
 
   it("wifi: a work call escalates straight away; a repeat brings maintenance", () => {
