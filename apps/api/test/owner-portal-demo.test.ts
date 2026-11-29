@@ -56,11 +56,11 @@ describe("the owner's answer on the job", () => {
 });
 
 describe("the picker's list", () => {
-  it("each owner with their apartments' names and how many repairs wait for them; no email, no limit", async () => {
+  it("each owner with their apartments' names; no email, no limit, no work", async () => {
     const list = await portal.owners();
     const mehmet = list.find((o) => o.id === MEHMET)!;
-    expect(mehmet).toEqual({ id: MEHMET, name: "Mehmet Aksoy", apartments: expect.arrayContaining(["Kanalblick Loft"]), waiting: 1 });
-    expect(list.filter((o) => o.id !== MEHMET).every((o) => o.waiting === 0 && o.apartments.length > 0)).toBe(true);
-    expect(JSON.stringify(list)).not.toMatch(/@|approvalLimit/);
+    expect(mehmet).toEqual({ id: MEHMET, name: "Mehmet Aksoy", apartments: expect.arrayContaining(["Kanalblick Loft"]) });
+    expect(list.filter((o) => o.id !== MEHMET).every((o) => o.apartments.length > 0)).toBe(true);
+    expect(JSON.stringify(list)).not.toMatch(/@|approvalLimit|waiting/);
   });
 });

@@ -14,7 +14,7 @@ export class OwnersController {
 
   /** For the portal's mock sign-in. */
   @Get()
-  @Access.public("the owner portal's mock sign-in list, before anyone is signed in: id and name only")
+  @Access.public("the owner portal's mock sign-in list, before anyone is signed in: id, name and the owner's apartments' names only")
   list() {
     return this.portal.owners();
   }

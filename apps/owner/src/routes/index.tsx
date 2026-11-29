@@ -93,10 +93,7 @@ function OwnerPicker({ owners, onPick }: { owners: ReturnType<typeof useQuery<Ow
               onClick={() => onPick(o.id)}
               className="flex w-full cursor-pointer flex-col items-start gap-1 rounded-xl border border-border bg-card p-4 text-left outline-none hover:bg-muted/60 focus-visible:ring-3 focus-visible:ring-ring/50"
             >
-              <span className="flex w-full flex-wrap items-baseline justify-between gap-x-3">
-                <span className="text-base font-semibold">{o.name}</span>
-                {o.waiting > 0 && <span className="text-sm font-medium text-primary">{o.waiting === 1 ? "1 repair waits for your OK" : `${o.waiting} repairs wait for your OK`}</span>}
-              </span>
+              <span className="text-base font-semibold">{o.name}</span>
               <span className="text-sm text-muted-foreground">
                 {o.apartments.length === 1 ? o.apartments[0] : `${o.apartments.length} apartments: ${o.apartments.slice(0, 3).join(", ")}${o.apartments.length > 3 ? "…" : ""}`}
               </span>

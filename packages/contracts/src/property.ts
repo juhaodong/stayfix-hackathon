@@ -27,8 +27,8 @@ export const Owner = z.object({
 });
 export type Owner = z.infer<typeof Owner>;
 
-/** `GET /owners`, the owner portal's mock sign-in: who, their apartments' names and how many repairs wait for their OK; never an email or a limit. */
-export const OwnerListItem = Owner.pick({ id: true, name: true }).extend({ apartments: z.array(z.string()).default([]), waiting: z.number().int().default(0) });
+/** `GET /owners`, the owner portal's mock sign-in: id, name and their apartments' names; never an email, a limit or their work. */
+export const OwnerListItem = Owner.pick({ id: true, name: true }).extend({ apartments: z.array(z.string()).default([]) });
 export type OwnerListItem = z.infer<typeof OwnerListItem>;
 
 /** Who runs the apartments day to day: the organisation (first party), or a partner on the platform with its own teams. */
