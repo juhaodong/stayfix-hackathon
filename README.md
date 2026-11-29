@@ -6,16 +6,14 @@ Arbio track: short-term-rental guest support.
 A guest reports a problem → **Fixie**, the AI concierge, handles it or hands it over → the right teams
 get jobs → the jobs keep themselves up to date → the guest always knows what is happening.
 
-<p align="center">
-  <img src="docs/images/guest-chat.webp" width="230" alt="Guest app: chat with Fixie, the technician's arrival time pinned on top">
-  &nbsp;
-  <img src="docs/images/ops-cases-chat.webp" width="560" alt="Ops console: the case's group chat, where Fixie, the team and the guest meet">
-</p>
+## Demo video
+
+> **TODO:** the 2-minute demo video goes here. The shot plan is in [`demo/SCRIPT.md`](demo/SCRIPT.md).
 
 ## Contents
 
-- [Try it](#try-it)
 - [Demo video](#demo-video)
+- [Try it](#try-it)
 - [The problem](#the-problem)
 - [Design ideas](#design-ideas)
 - [A tour in screenshots](#a-tour-in-screenshots)
@@ -57,10 +55,6 @@ A five-minute path:
 3. Open the field app as Haustechnik Kowalczyk (the `/qr` card links it signed in): the job is there,
    with "On my way", "On hold" and "Report a problem".
 4. Open the owner portal as Herbert Lechner: a repair above his limit waits for his OK.
-
-## Demo video
-
-> TODO: link to the 2-minute demo video. The shot plan is in [`demo/SCRIPT.md`](demo/SCRIPT.md).
 
 ## The problem
 
@@ -152,9 +146,12 @@ resolved or closed, the room goes back to Fixie (`reactions/hand-back.reaction.t
 
 **Fixie permissions per apartment.** What Fixie may do on its own is set on the place layers
 (property → building → apartment, the apartment's own value wins) and shown in the apartment's **Fixie**
-tab: grant a late check-out, decide refunds (with an optional maximum), book a technician, share door, key
-box and Wi-Fi codes, open the door remotely (off by default), set the heating, lights and blinds, suggest
-places nearby, message the guest first. Without a permission Fixie hands the guest to a colleague. Only a
+tab: grant a late check-out, decide refunds (an optional maximum is stored, not yet enforced: Fixie has no
+refund path of its own), book a technician, share door, key box and Wi-Fi codes, open the door remotely
+(off by default), set the heating, lights and blinds, suggest places nearby, message the guest first.
+Without the permission for a late check-out, a booking, a device, a nearby place or the door, Fixie hands
+the guest to a colleague; without `share_codes` Fixie simply has no codes, and without `message_first` it
+does not write first and the team gets a line instead. Only a
 lead of the apartment's manager changes them; each change is a `unit.fixie_changed` event. Separately,
 each apartment file has a "Fixie may use" switch (a contract never).
 
@@ -175,6 +172,14 @@ problems repeat in the same apartment, late jobs by team.
 ## A tour in screenshots
 
 Taken from the live apps on the demo world (the challenge's Saturday, with its situations imported).
+
+The same problem on both sides: the guest's chat with Fixie and the case's room in the ops console.
+
+<p align="center">
+  <img src="docs/images/guest-chat.webp" width="230" alt="Guest app: chat with Fixie, the technician's arrival time pinned on top">
+  &nbsp;
+  <img src="docs/images/ops-cases-chat.webp" width="560" alt="Ops console: the case's group chat, where Fixie, the team and the guest meet">
+</p>
 
 ### Guest app
 
