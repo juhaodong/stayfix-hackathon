@@ -10,7 +10,8 @@ import { INVALIDATES, queriesFor } from "./invalidation";
  */
 function before(type: string): string[] {
   const always = ["board-cases", "jobs", "case"];
-  if (type === "unit.changed") return [...always, "apartments", "apartment"];
+  // A lock's report is an apartment's own change too (its lock's state, a job for it).
+  if (type === "unit.changed" || type.startsWith("lock.")) return [...always, "apartments", "apartment"];
   const withPage = (keys: string[]) => (keys.includes("apartments") ? [...keys, "apartment"] : keys);
   return withPage(legacy(type, always));
 }
