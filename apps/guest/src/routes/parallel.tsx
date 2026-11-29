@@ -17,6 +17,8 @@ export const Route = createFileRoute("/parallel")({
 });
 
 const DEFAULT_SPEED = 10;
+/** 16px where three rows of tiles still show a few lines each, 14px on smaller screens. */
+const TEXT = "text-sm [@media(min-width:1536px)_and_(min-height:1000px)]:text-base";
 /** Seconds of the final grid before the replay starts over. */
 const HOLD_SECONDS = 6;
 /** Each tile starts this many seconds after the one before it. */
@@ -62,8 +64,8 @@ function ParallelPage() {
   const passed = situations.filter((s, i) => replayOf(clock, i) >= s.seconds && s.verdict === "pass").length;
   const runDay = situations[0]?.run.slice(0, 10);
   return (
-    <div className="flex min-h-dvh flex-col gap-4 bg-background px-6 pb-6 text-foreground">
-      <header className="sticky top-0 z-10 flex items-center justify-between gap-6 bg-background py-4">
+    <div className="flex h-dvh flex-col gap-3 overflow-hidden bg-background px-6 pb-6 text-foreground">
+      <header className="flex shrink-0 items-center justify-between gap-6 pt-4">
         <div className="flex items-baseline gap-4">
           <h1 className="text-lg font-semibold">{situations.length} situations from the challenge pack, at the same time</h1>
           <p className="text-sm text-muted-foreground">AI guests talking to Fixie, each judged against how the team works. Replay of the run of {runDay}.</p>
@@ -75,7 +77,7 @@ function ParallelPage() {
           {!reduced && <span className="rounded-md bg-muted px-2 font-medium tabular-nums leading-6">×{speed}</span>}
         </div>
       </header>
-      <ul className="grid grid-cols-1 gap-4 md:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5">
+      <ul className="grid min-h-0 flex-1 grid-cols-4 grid-rows-4 gap-3 lg:grid-cols-5 lg:grid-rows-3">
         {situations.map((s, i) => (
           <Tile key={s.id} s={s} t={replayOf(clock, i)} speed={speed} />
         ))}
@@ -114,18 +116,16 @@ function Tile({ s, t, speed }: { s: Situation; t: number; speed: number }) {
     if (el) el.scrollTop = el.scrollHeight;
   });
   return (
-    <li className="flex h-[36rem] flex-col overflow-hidden rounded-2xl border">
-      <div className="flex flex-col gap-1 border-b px-4 py-3">
-        <div className="flex items-center justify-between gap-2">
-          <span className="text-base font-semibold">{s.id}</span>
-          <Verdict s={s} done={t >= s.seconds} />
-        </div>
-        <span className="truncate text-base text-muted-foreground" title={s.title}>
+    <li className={cn("flex min-h-0 flex-col overflow-hidden rounded-2xl border", TEXT)}>
+      <div className="flex items-center gap-2 border-b px-4 py-2">
+        <span className="font-semibold">{s.id}</span>
+        <span className="min-w-0 flex-1 truncate text-muted-foreground" title={s.title}>
           {s.title}
         </span>
+        <Verdict s={s} done={t >= s.seconds} />
       </div>
-      <div ref={scroller} className="flex min-h-0 flex-1 flex-col overflow-y-hidden p-4 [mask-image:linear-gradient(to_bottom,transparent,black_32px)]">
-        <div className="mt-auto flex flex-col gap-3">
+      <div ref={scroller} className="flex min-h-0 flex-1 flex-col overflow-y-hidden px-4 py-3 [mask-image:linear-gradient(to_bottom,transparent,black_32px)]">
+        <div className="mt-auto flex flex-col gap-2">
           {shown.map(({ line, words }, i) => (
             <Bubble key={i} line={line} words={words} />
           ))}
@@ -147,7 +147,7 @@ function Bubble({ line, words }: { line: Line; words: number | null }) {
       )}
     >
       {!guest && <Speaker line={line} />}
-      <p className={cn("max-w-[88%] whitespace-pre-line rounded-2xl px-4 py-3 text-base", guest ? "bg-muted" : "bg-tint")}>{text}</p>
+      <p className={cn("max-w-[90%] whitespace-pre-line rounded-2xl px-3 py-2", guest ? "bg-muted" : "bg-tint")}>{text}</p>
     </div>
   );
 }
