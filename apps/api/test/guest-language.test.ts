@@ -128,6 +128,27 @@ describe("a colleague reads every guest message", () => {
   });
 });
 
+describe("a colleague reads what went to the guest in their language", () => {
+  it("Fixie's reply and a colleague's line in Italian get their English once; the guest never sees it", async () => {
+    const { s, reaction, translations, streams } = setup([
+      { text: "Good evening Laura, the travel cot is not in the apartment's equipment; a colleague is checking." },
+      { text: "Hello Laura, this evening we are bringing the travel cot to the apartment, and parking is in the garage nearby." },
+    ]);
+    const conv = await s.conversations.findOrStart({ reservationId: "r1", channel: "app_chat" });
+    const fixie = await s.conversations.post(conv.id, { role: "agent", text: "Buonasera Laura, il lettino da campeggio non risulta nella dotazione dell'appartamento; un collega sta verificando.", audience: "everyone" }, agent);
+    const lena = await s.conversations.post(conv.id, { role: "staff", text: "Ciao Laura, questa sera portiamo il lettino da campeggio nell'appartamento e il parcheggio è nel garage qui vicino.", audience: "everyone" }, { type: "staff", staffId: "lena", name: "Lena Meyer" });
+    await reaction.handle(ev({ type: "message.received", conversationId: conv.id, messageId: fixie.id, role: "agent", audience: "everyone" }));
+    await reaction.handle(ev({ type: "message.received", conversationId: conv.id, messageId: lena.id, role: "staff", audience: "everyone" }));
+    await reaction.onMessage(lena.id);
+    expect(translations.calls).toBe(2);
+    const staff = await s.conversations.messages(conv.id, { includeInternal: true });
+    expect(staff.find((x) => x.id === fixie.id)).toMatchObject({ lang: "it", textEn: expect.stringContaining("travel cot") });
+    expect(staff.find((x) => x.id === lena.id)).toMatchObject({ lang: "it", textEn: "Hello Laura, this evening we are bringing the travel cot to the apartment, and parking is in the garage nearby." });
+    const snap = await streams.guestSnapshot(conv.id);
+    expect(JSON.stringify(snap)).not.toContain("travel cot");
+  });
+});
+
 describe("the board quotes the guest", () => {
   it("quotes the last message in English, marked, with the message it answers before a bare yes; the original on hover", async () => {
     const { s, reaction } = setup([{ text: translatesBy({ "C'est toujours bruyant, est-ce que je peux changer de chambre ?": "It's still loud. Could I move to another room?", "Oui merci": "Yes, please." }) }]);

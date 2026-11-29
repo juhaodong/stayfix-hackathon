@@ -1,6 +1,6 @@
 import { createHash, timingSafeEqual } from "node:crypto";
 import { MikroORM } from "@mikro-orm/postgresql";
-import { Body, ConflictException, Controller, ForbiddenException, Headers, HttpCode, Post } from "@nestjs/common";
+import { Body, ConflictException, Controller, ForbiddenException, Headers, HttpCode, Optional, Post } from "@nestjs/common";
 import { EventEmitter2 } from "@nestjs/event-emitter";
 import { CaseWorkflowService } from "../domain/case-workflow.service.js";
 import { CasesService } from "../domain/cases.service.js";
@@ -16,7 +16,9 @@ import { seedStory } from "./story.js";
 import { isStoryScene, markScene, markSeeded } from "./seed-state.js";
 import { readPack } from "./pack.js";
 import { progressDay } from "./day-progress.js";
-import { restoreReplays } from "./replays.js";
+import { readReplays, restoreReplays } from "./replays.js";
+import { MessageSchema } from "../entities/index.js";
+import { TranslationReaction } from "../translate/translation.reaction.js";
 import { seedDemo, STORY_SKIPS } from "./demo.js";
 import type { Actor } from "@stayfix/contracts";
 import { Access } from "../http/access.js";
@@ -55,6 +57,7 @@ export class DemoController {
     private readonly owners: OwnersService,
     private readonly emitter: EventEmitter2,
     private readonly devices: DevicesService,
+    @Optional() private readonly translation?: TranslationReaction,
   ) {}
 
   /**
@@ -116,9 +119,18 @@ export class DemoController {
       const r = await restoreReplays(this.orm, { timezone: readPack().meta.timezone, skip: story ? STORY_SKIPS : [] });
       const settle = () => new Promise<void>((done) => setTimeout(done, 300));
       await progressDay({ orm: this.orm, conversations: this.conversations, cases: this.cases, tickets: this.tickets, workflow: this.workflow, owners: this.owners, settle }, r.restored);
+      void this.englishOf(r.restored);
       return { imported: r.restored, already: r.already, skipped: r.skipped };
     } finally {
       this.running = false;
     }
+  }
+
+  /** The imported lines in another language get their English for colleagues, as live ones do (after the answer). */
+  private async englishOf(situations: readonly string[]): Promise<void> {
+    if (!this.translation || !situations.length) return;
+    const conversations = readReplays().flatMap((f) => ("replay" in f && situations.includes(f.replay.situation) ? f.replay.rows.conversation.map((c) => String(c.id)) : []));
+    const lines = await this.orm.em.fork().find(MessageSchema, { conversation: { $in: conversations }, audience: "everyone", textEn: null, role: { $in: ["guest", "agent", "staff"] } }, { fields: ["id"] });
+    for (const m of lines) await this.translation.onMessage(m.id).catch(() => undefined);
   }
 }
