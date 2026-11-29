@@ -1,3 +1,4 @@
+import { PanelHideIcon } from "@stayfix/ui/compound/icon";
 import { cn } from "@stayfix/ui/lib/utils";
 import { useQuery } from "@tanstack/react-query";
 import { useLocation } from "@tanstack/react-router";
@@ -9,6 +10,7 @@ import { RightPanel } from "@/components/case/right-panel";
 import { groupName } from "@/lib/format";
 import { leftPanelName } from "@/lib/nav";
 import { lastCase, rememberCase } from "@/lib/last-case";
+import { listRemembered, rememberList } from "@/lib/cases-list";
 import { isPeekPage, isPlaybookPage, useBoardQuery, usePanel } from "@/lib/panel";
 import { caseQuery } from "@/lib/queries";
 
@@ -55,6 +57,20 @@ export function Shell({ children }: { children: ReactNode }) {
   // A case opened from a page other than Cases and Board lies over that page.
   const peek = !list && !board && !panel.fixie && !panel.chat && !!panel.case && isPeekPage(pathname);
   const rightOpen = ((list || board) && anyOpen) || playbookFixie;
+
+  // Cases: the list hides to its rail and comes back by the same button; this browser remembers which.
+  const { expand } = panel;
+  const hideList = () => {
+    rememberList("hidden");
+    expand("case");
+  };
+  const showList = () => {
+    rememberList("shown");
+    expand(undefined);
+  };
+  useEffect(() => {
+    if (list && !narrow && !panel.view && anyOpen && listRemembered() === "hidden") expand("case", { replace: true });
+  }, [list, narrow, panel.view, anyOpen, expand]);
 
   // The Board's right panel: remembered for its rail, and Escape folds it back (not while typing or in a menu).
   useEffect(() => {
@@ -130,7 +146,7 @@ export function Shell({ children }: { children: ReactNode }) {
         <div className="flex min-h-0 flex-1 gap-3">
           {panel.view === "case" ? (
             list ? (
-              <CasesRail onExpand={() => panel.expand(undefined)} />
+              <CasesRail onExpand={showList} />
             ) : (
               <Rail side="left" name={leftPanelName(pathname)} hint="Show it next to the case" onOpen={() => panel.expand(undefined)} />
             )
@@ -139,10 +155,14 @@ export function Shell({ children }: { children: ReactNode }) {
               name="left"
               className={panel.view === "board" ? "flex-[999_1_560px]" : "flex-[5_1_520px]"}
               split={list ? "list" : board ? "board" : "even"}
-              expanded={panel.view === "board"}
-              expandLabel="Expand this page"
-              collapseLabel="Show the case next to this page"
-              onToggle={() => panel.expand(panel.view === "board" ? undefined : "board")}
+              {...(list
+                ? { expanded: false, expandLabel: "Hide list", collapseLabel: "Hide list", onToggle: hideList, icon: <PanelHideIcon /> }
+                : {
+                    expanded: panel.view === "board",
+                    expandLabel: "Expand this page",
+                    collapseLabel: "Show the case next to this page",
+                    onToggle: () => panel.expand(panel.view === "board" ? undefined : "board"),
+                  })}
             >
               <ShellLine />
               <div className={cn("flex min-h-0 flex-1 flex-col overflow-y-auto", SCROLL)}>{children}</div>
@@ -158,7 +178,7 @@ export function Shell({ children }: { children: ReactNode }) {
               expanded={panel.view === "case"}
               expandLabel={panel.fixie ? "Expand the chat with Fixie" : "Expand this case"}
               collapseLabel="Show the page next to this case"
-              onToggle={() => panel.expand(panel.view === "case" ? undefined : "case")}
+              onToggle={list ? (panel.view === "case" ? showList : hideList) : () => panel.expand(panel.view === "case" ? undefined : "case")}
             >
               {/* The left panel is a rail: the console's one line goes on top of this one. */}
               {panel.view === "case" && <ShellLine />}

@@ -1,5 +1,5 @@
 import type { BoardView, CaseCard, GroupActivity } from "@stayfix/contracts";
-import { BuildingIcon, ChevronRightIcon, SearchIcon } from "@stayfix/ui/compound/icon";
+import { BuildingIcon, PanelShowIcon, SearchIcon } from "@stayfix/ui/compound/icon";
 import { cn } from "@stayfix/ui/lib/utils";
 import { useQuery } from "@tanstack/react-query";
 import { useMemo, useState } from "react";
@@ -226,8 +226,8 @@ export function CasesRail({ onExpand }: { onExpand: () => void }) {
   const needed = rows.filter((r) => sectionOf(r, me) === "open").length;
   return (
     <nav aria-label="Cases" className="flex w-[60px] shrink-0 flex-col items-center rounded-2xl border border-border bg-background">
-      <button type="button" title="Show the cases next to the case" aria-label="Show the cases next to the case" onClick={onExpand} className={cn("mt-4 flex size-9 shrink-0 cursor-pointer items-center justify-center rounded-lg text-muted-foreground hover:bg-muted hover:text-foreground", FOCUS_RING)}>
-        <ChevronRightIcon aria-hidden="true" />
+      <button type="button" title="Show list" aria-label="Show list" onClick={onExpand} className={cn("mt-4 flex size-9 shrink-0 cursor-pointer items-center justify-center rounded-lg text-muted-foreground hover:bg-muted hover:text-foreground", FOCUS_RING)}>
+        <PanelShowIcon aria-hidden="true" />
       </button>
       {needed > 0 && (
         <span title={`Needs someone · ${needed}`} className="mt-3 flex flex-col items-center gap-1 text-center">

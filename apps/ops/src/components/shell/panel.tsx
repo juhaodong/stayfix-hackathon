@@ -39,7 +39,7 @@ export const WIDE_PAGE_COLUMN = "mx-auto w-full max-w-[1368px] px-10";
 export const HEAD = "flex min-h-10 shrink-0 items-center gap-3";
 export const HEAD_TOP = "pt-6 [@media(max-height:820px)]:pt-4";
 
-type PanelControls = { expanded: boolean; expandLabel: string; collapseLabel: string; onToggle: () => void; placed: () => () => void };
+type PanelControls = { expanded: boolean; expandLabel: string; collapseLabel: string; onToggle: () => void; icon?: ReactNode; placed: () => () => void };
 const PanelContext = createContext<PanelControls | null>(null);
 
 /**
@@ -59,6 +59,7 @@ export function PanelCard({
   expandLabel,
   collapseLabel,
   onToggle,
+  icon,
   className,
   split = "even",
   children,
@@ -69,6 +70,8 @@ export function PanelCard({
   expandLabel: string;
   collapseLabel: string;
   onToggle: () => void;
+  /** The button's own mark instead of expand/collapse (the Cases list hides instead of expanding). */
+  icon?: ReactNode;
   className?: string;
   split?: SplitLayout;
   children: ReactNode;
@@ -83,12 +86,13 @@ export function PanelCard({
       expandLabel,
       collapseLabel,
       onToggle,
+      icon,
       placed: () => {
         setPlaced((n) => n + 1);
         return () => setPlaced((n) => n - 1);
       },
     }),
-    [expanded, expandLabel, collapseLabel, onToggle],
+    [expanded, expandLabel, collapseLabel, onToggle, icon],
   );
   return (
     <PanelContext.Provider value={controls}>
@@ -118,7 +122,7 @@ function ExpandControl({ controls: c, className }: { controls: PanelControls; cl
       onClick={c.onToggle}
       className={cn("flex size-9 shrink-0 cursor-pointer items-center justify-center rounded-lg text-muted-foreground hover:text-foreground", OUTLINED, FOCUS_RING, className)}
     >
-      {c.expanded ? <CollapseIcon /> : <ExpandIcon />}
+      {c.icon ?? (c.expanded ? <CollapseIcon /> : <ExpandIcon />)}
     </button>
   );
 }
