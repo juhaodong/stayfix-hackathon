@@ -18,8 +18,9 @@ export function deviceState(kind: C.DeviceKind, state: string): string | null {
   const s = state.trim().toLowerCase();
   if (kind === "blinds") return s === "open" || s === "closed" ? s : null;
   if (kind === "lights") return s === "on" || s === "off" ? s : null;
+  if (!/^\d{2}$/.test(s)) return null;
   const t = Number(s);
-  return Number.isInteger(t) && t >= 16 && t <= 26 ? String(t) : null;
+  return t >= 16 && t <= 26 ? String(t) : null;
 }
 
 /** The line under the device's card in the chat. */
@@ -59,7 +60,11 @@ export class ApartmentDevicesService {
       emit(makeEvent("device.set", actor, { unitId: r.unit.id, reservationId: r.id, conversationId: scope.conversationId, deviceId: device.id, kind: device.kind, state }));
     });
     const caption = deviceCaption(device.kind, state);
-    await this.conversations.post(scope.conversationId, { role: "agent", text: caption, audience: "everyone", author: FIXIE_MEMBER, parts: [{ type: "device", kind: device.kind, name: device.name, state }] }, actor);
+    await this.conversations.post(
+      scope.conversationId,
+      { role: "agent", text: caption, audience: "everyone", author: FIXIE_MEMBER, ruleLine: true, ...(device.kind === "heating" ? { filledValues: [state] } : {}), parts: [{ type: "device", kind: device.kind, name: device.name, state }] },
+      actor,
+    );
     return { done: true, guestMessage: null };
   }
 }
