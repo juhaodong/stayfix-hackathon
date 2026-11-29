@@ -2,6 +2,8 @@ import { StayFixMark } from "@stayfix/ui/compound/brand";
 import { createFileRoute } from "@tanstack/react-router";
 import { QrCode } from "@stayfix/ui/compound/phone-frame";
 
+import { useTab } from "@/lib/tab";
+
 export const Route = createFileRoute("/qr")({ component: QrPage });
 
 const KOWALCZYK = "b70fe5232d0d2703da973a5d";
@@ -14,6 +16,7 @@ const APPS = [
 
 /** A full-screen card for a screen recording: one QR code per live app. */
 function QrPage() {
+  useTab("QR codes · StayFix", "🔳");
   return (
     <div className="flex min-h-dvh flex-col items-center justify-center gap-16 bg-background px-10 py-12 text-foreground">
       <div className="flex flex-col items-center gap-6">
