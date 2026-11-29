@@ -173,7 +173,9 @@ function Assignee({ name, face }: { name: string; face: ReactNode }) {
   return (
     <span className="flex w-44 items-center gap-2 overflow-hidden text-foreground @max-3xl:w-auto">
       {face}
-      <span className="truncate @max-3xl:hidden">{name}</span>
+      <span className="truncate @max-3xl:hidden" title={name || undefined}>
+        {name}
+      </span>
     </span>
   );
 }

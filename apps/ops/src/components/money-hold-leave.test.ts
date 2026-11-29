@@ -55,7 +55,7 @@ describe("leaving does not send a held refund or move", () => {
 
   it("the refund callout: approved and held, the panel is left, sent once when its 10 seconds end", async () => {
     mount(createElement(RefundCallout, { c: callout, d: panelCase, primary: true, box: (children: ReactNode) => children }));
-    act(() => button(/^Approve €60\.00$/).click());
+    act(() => button(/^Approve €60$/).click());
     unmount();
     await act(async () => vi.advanceTimersByTimeAsync(MONEY_HOLD_MS - 100));
     expect(sent).not.toHaveBeenCalled();

@@ -56,6 +56,7 @@ describe("the next step", () => {
     expect(nextStep({ status: "todo" }, true, false, false)).toBe("on_my_way");
     expect(nextStep({ status: "acknowledged" }, true, false, false)).toBe("on_my_way");
     expect(nextStep({ status: "acknowledged" }, true, false, true)).toBe("start");
+    expect(nextStep({ status: "acknowledged", eta: "2026-11-29T07:12:00.000Z" }, true, false, false)).toBe("start");
     expect(nextStep({ status: "in_progress" }, true, false, false)).toBe("done");
     expect(nextStep({ status: "blocked" }, true, false, false)).toBe("resume");
     expect(nextStep({ status: "done" }, true, false, false)).toBeNull();

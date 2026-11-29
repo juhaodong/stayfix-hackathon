@@ -2,6 +2,7 @@ import type { Actor } from "@stayfix/contracts";
 import type { Reservation } from "../entities/index.js";
 import type { ConversationsService } from "./conversations.service.js";
 import { guestUnitOf } from "./places.js";
+import { dayLabel } from "./day-label.js";
 
 const AUTOMATION: Actor = { type: "system" };
 const SENDER = { id: "automation", name: "StayFix (automatic message)" };
@@ -18,7 +19,7 @@ export async function postWelcome(conversations: ConversationsService, conversat
   const automation = { channel: channelOf(r.channelName) };
   const steps = (unit.checkInSteps ?? []).map((s, i) => `${i + 1}. ${s.title}: ${s.text}`).join("\n");
   const say = (text: string, at: Date) => conversations.post(conversationId, { role: "agent", text, audience: "everyone", author: SENDER, automation, at }, AUTOMATION);
-  await say(`Hi ${first}, thank you for booking ${unit.name} from ${r.arrivalDate} to ${r.departureDate}. Your check-in details follow on the day you arrive.`, r.reservationCreatedAt);
+  await say(`Hi ${first}, thank you for booking ${unit.name} from ${dayLabel(r.arrivalDate)} to ${dayLabel(r.departureDate)}. Your check-in details follow on the day you arrive.`, r.reservationCreatedAt);
   await say(
     [
       `Hi ${first}, your stay at ${unit.name} starts today. Check-in from ${r.checkInTime}, check-out until ${r.checkOutTime}.`,

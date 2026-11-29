@@ -9,8 +9,9 @@ import type { Actor } from "@stayfix/contracts";
 import type { ConversationsService } from "../domain/conversations.service.js";
 import { guestUnitOf, UNIT_PLACE } from "../domain/places.js";
 import { localInstant } from "../domain/stays.js";
-import { AttachmentSchema, ConversationSchema, MessageSchema, ReservationSchema } from "../entities/index.js";
+import { AttachmentSchema, ConversationSchema, MessageSchema, ReservationSchema, TicketSchema } from "../entities/index.js";
 import { DEMO } from "./demo.js";
+import { dayLabel } from "../domain/day-label.js";
 
 const ZONE = "Europe/Berlin";
 const USUAL_CHECK_IN = "15:00";
@@ -46,11 +47,14 @@ export async function seedStory(orm: MikroORM, conversations: ConversationsServi
   for (const m of thread) em.remove(m);
   conversation.mode = "agent";
   await em.flush();
+  // The plan's past repairs on this apartment (an earlier guest's F.28): in the story the fault is news today.
+  const pastRepairs = await em.find(TicketSchema, { reservation: { unit: r.unit.id }, department: "maintenance", jobId: { $ne: null }, case: null }, { fields: ["id"] });
+  if (pastRepairs.length) await em.nativeDelete(TicketSchema, { id: { $in: pastRepairs.map((t) => t.id) } });
 
   const unit = guestUnitOf(r.unit, { wifi: null, door: null });
   const first = r.guest.firstName;
   const automation = { channel: channelOf(r.channelName) };
-  const confirmation = `Hi ${first}, thank you for booking ${unit.name} from ${r.arrivalDate} to ${r.departureDate}. Your check-in details follow on the day you arrive.`;
+  const confirmation = `Hi ${first}, thank you for booking ${unit.name} from ${dayLabel(r.arrivalDate)} to ${dayLabel(r.departureDate)}. Your check-in details follow on the day you arrive.`;
   const steps = (unit.checkInSteps ?? []).map((s, i) => `${i + 1}. ${s.title}: ${s.text}`).join("\n");
   const checkIn = [
     `Hi ${first}, your stay at ${unit.name} starts today. Check-in from ${r.checkInTime}, check-out until ${r.checkOutTime}.`,

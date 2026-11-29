@@ -118,10 +118,13 @@ function Actions({ job }: { job: JobDetail }) {
   const location = useLocationSharing();
   const { data: list } = useQuery(jobsQuery());
   const [form, setForm] = useState<Form>(null);
+  const root = useRef<HTMLDivElement>(null);
   const act = useMutation({
     mutationFn: (work: () => Promise<unknown>) => work(),
     onSuccess: () => {
       setForm(null);
+      // The form closes above where the person scrolled to: bring the job's new state back into view.
+      root.current?.closest("main")?.scrollTo({ top: 0, behavior: "smooth" });
       for (const key of ["job", "jobs", "day", "my-location"]) void qc.invalidateQueries({ queryKey: [key] });
     },
     onError: (e) => toast.error(failed(e, "Nothing changed.")),
@@ -147,11 +150,10 @@ function Actions({ job }: { job: JobDetail }) {
   const close = () => setForm(null);
 
   return (
-    <div className="flex flex-col gap-4">
+    <div ref={root} className="flex flex-col gap-4">
       <div className="flex flex-wrap gap-2">
         {form === null && next && primary[next]}
         {next === "start" && <QuietButton disabled={busy} onClick={() => setForm("way")}>Change the time</QuietButton>}
-        {form === null && next === "on_my_way" && job.status === "acknowledged" && job.eta && <QuietButton disabled={busy} onClick={() => run(() => commands.move(job.key, "in_progress"))}>I'm there, start work</QuietButton>}
         {(job.status === "in_progress" || job.status === "acknowledged") && <QuietButton disabled={busy} onClick={() => setForm("hold")}>On hold</QuietButton>}
         {job.status === "in_progress" && !isExternal(who) && <QuietButton disabled={busy} onClick={() => setForm("estimate")}>Needs a cost OK</QuietButton>}
         {open && form !== "report" && <QuietButton disabled={busy} onClick={() => setForm("report")}>Report a problem</QuietButton>}

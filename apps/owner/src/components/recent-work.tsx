@@ -6,17 +6,19 @@ import { useState } from "react";
 
 import { eur, namesPlace, STATUS_WORD } from "./words";
 
+const placeOf = (t: OwnerTicketView) => (namesPlace(t.title, t.unitCode) ? null : t.unitCode);
+
 /** Recent work's plain second line: the place (unless the title names it), the cost, the owner's answer. */
 function recentLine(t: OwnerTicketView): string {
   const answer = t.approval && t.approval.status !== "pending" ? (t.approval.status === "approved" ? "You approved" : "You declined") : null;
-  return [namesPlace(t.title, t.unitCode) ? null : t.unitCode, t.costEstimateEur ? eur(t.costEstimateEur) : null, answer].filter(Boolean).join(" · ");
+  return [placeOf(t), t.costEstimateEur ? eur(t.costEstimateEur) : null, answer].filter(Boolean).join(" · ");
 }
 
 /**
- * The row's one sentence (a row is a title, one sentence and one word): why it is on hold, else what
- * happens after the owner's decision, else the place, cost and answer.
+ * The row's one sentence (a row is a title, one sentence and one word): the place and why it is on
+ * hold, else what happens after the owner's decision, else the place, cost and answer.
  */
-export const secondLine = (t: OwnerTicketView) => (t.status === "blocked" && t.onHold ? t.onHold : (t.outcome ?? recentLine(t)));
+export const secondLine = (t: OwnerTicketView) => (t.status === "blocked" && t.onHold ? [placeOf(t), t.onHold].filter(Boolean).join(" · ") : (t.outcome ?? recentLine(t)));
 
 /**
  * "Recent work": each row opens in place, one at a time, to the job's short history in the owner's

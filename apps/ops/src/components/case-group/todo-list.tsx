@@ -106,7 +106,7 @@ function TodoLine({ d, job, sub, teams, load, closed }: { d: PanelCase; job: Job
   const assignMenu = (trigger: ReactNode) => (
     <DropdownMenu>
       <DropdownMenuTrigger render={trigger as React.ReactElement} />
-      <DropdownMenuContent align="end" className="min-w-80">
+      <DropdownMenuContent align="end" className="w-[26rem] max-w-[calc(100vw-2rem)]">
         {job.assigneeId !== ME.id && (
           <>
             <DropdownMenuItem className="text-base" onClick={() => assign(ME.id, ME.name)}>
@@ -126,8 +126,10 @@ function TodoLine({ d, job, sub, teams, load, closed }: { d: PanelCase; job: Job
           {people.map((p) => (
             <DropdownMenuItem key={p.id} className="flex items-center gap-2 text-base" onClick={() => assign(p.id, p.name)}>
               <PersonAvatar name={p.name} className="size-5" />
-              <span className="min-w-0 truncate">{p.name}</span>
-              <span className="ml-auto shrink-0 text-sm text-muted-foreground">{p.note}</span>
+              <span className="shrink-0 whitespace-nowrap">{p.name}</span>
+              <span className="ml-auto min-w-0 truncate pl-2 text-right text-sm text-muted-foreground" title={p.note}>
+                {p.note}
+              </span>
             </DropdownMenuItem>
           ))}
         </DropdownMenuGroup>

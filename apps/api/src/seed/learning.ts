@@ -15,6 +15,7 @@ import type { EntityManager, MikroORM } from "@mikro-orm/postgresql";
 import type { Actor, CaseStatus, DomainEvent, RoomMember, TicketStatus } from "@stayfix/contracts";
 import { newId } from "../domain/ids.js";
 import { CAST } from "./cast.js";
+import { DEMO } from "./demo.js";
 import { CaseSchema, ConversationSchema, EventSchema, MessageSchema, ReservationSchema, PersonSchema, TicketSchema, type Reservation } from "../entities/index.js";
 import { actorStaffId } from "../domain/people.js";
 
@@ -141,8 +142,13 @@ export async function seedLearning(orm: MikroORM, now = new Date()): Promise<{ c
   const found = (await em.find(ReservationSchema, { lifecycleState: "completed", checkOutAt: { $lt: now } }, { populate: ["unit"], orderBy: { checkOutAt: "desc" } })).filter((r) => !talked.has(r.id));
   // Berlin first.
   const past = [...found.filter((r) => r.unit.city === "Berlin"), ...found.filter((r) => r.unit.city !== "Berlin")];
+  // The boiler's F28 never has a history on the story's apartment: there it is news on the day the story is told.
+  const awayFromStory = past.filter((r) => r.unit.id !== DEMO.anna.unitId);
   if (!past.length) return { cases: 0 };
-  for (const [i, story] of LEARNING_STORIES.entries()) await writeCase(em, past[i % past.length]!, story, i, now);
+  for (const [i, story] of LEARNING_STORIES.entries()) {
+    const pool = story.playbookId === "other" || !awayFromStory.length ? past : awayFromStory;
+    await writeCase(em, pool[i % pool.length]!, story, i, now);
+  }
   await em.flush();
   return { cases: LEARNING_STORIES.length };
 }

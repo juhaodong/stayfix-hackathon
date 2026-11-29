@@ -121,7 +121,7 @@ describe("decisions", () => {
     expect(first).toMatchObject({ id: asked.body.id, kind: "refund", decider: "lead", status: "open", amountCents: 18_000, limitCents: 10_000, reason: "Two nights without hot water." });
     expect(first!.waitingFor).toEqual(expect.arrayContaining(MONEY_LEADS));
     expect(first!.waitingFor).toHaveLength(MONEY_LEADS.length);
-    expect(first!.facts).toMatch(new RegExp(`^${c.first} stays at ${c.unit} until \\d{4}-\\d\\d-\\d\\d\\.$`));
+    expect(first!.facts).toMatch(new RegExp(`^${c.first} stays at ${c.unit} until \\w{3} \\d{1,2} \\w{3}\\.$`));
     expect(Math.abs(first!.dueAt!.getTime() - first!.askedAt.getTime() - 24 * 3_600_000)).toBeLessThan(1_000);
     expect((await eventsOf(c.id)).filter((e) => e.type === "decision.requested")).toEqual([expect.objectContaining({ decisionId: first!.id, kind: "refund", ticketId: null, amountEur: 180 })]);
 

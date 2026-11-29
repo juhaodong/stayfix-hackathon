@@ -125,8 +125,7 @@ export function Shell({ children }: { children: ReactNode }) {
   return (
     <div className="flex h-svh gap-3 overflow-hidden bg-shell p-3 text-base text-foreground antialiased">
       <AppSidebar />
-      <div className="flex min-w-0 flex-1 flex-col gap-3">
-        {/* A held refund or move has its own row above the panels while it is held. */}
+      <div className="relative flex min-w-0 flex-1 flex-col gap-3">
         <MoneyHolds />
         <div className="flex min-h-0 flex-1 gap-3">
           {panel.view === "case" ? (

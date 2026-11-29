@@ -8,6 +8,8 @@ import { createRoot } from "react-dom/client";
 import { ThemeProvider } from "@stayfix/ui/compound/theme-provider";
 import { TooltipProvider } from "@stayfix/ui/core/components/ui/tooltip";
 
+import { API_URL, FIXTURES } from "./lib/api";
+import { noteCompanies } from "./lib/format";
 import { onBack, refetchOnBack, retryDelay } from "./lib/reach";
 import { routeTree } from "./routeTree.gen";
 
@@ -33,14 +35,29 @@ declare module "@tanstack/react-router" {
   }
 }
 
-createRoot(document.getElementById("root")!).render(
-  <StrictMode>
-    <ThemeProvider attribute="class" storageKey="stayfix-ops-theme" defaultTheme="system" enableSystem disableTransitionOnChange>
-      <QueryClientProvider client={queryClient}>
-        <TooltipProvider>
-          <RouterProvider router={router} />
-        </TooltipProvider>
-      </QueryClientProvider>
-    </ThemeProvider>
-  </StrictMode>,
+/** The technician companies, read once before the first paint so no line shows a company's first word. */
+async function loadCompanies() {
+  if (FIXTURES) return;
+  try {
+    const res = await fetch(`${API_URL}/people`, { signal: AbortSignal.timeout(3000) });
+    if (!res.ok) return;
+    const people = (await res.json()) as { name: string; type: string }[];
+    noteCompanies(people.filter((p) => p.type === "Technician").map((p) => p.name));
+  } catch {
+    // Without the list, names go by their first word; the console works the same.
+  }
+}
+
+void loadCompanies().finally(() =>
+  createRoot(document.getElementById("root")!).render(
+    <StrictMode>
+      <ThemeProvider attribute="class" storageKey="stayfix-ops-theme" defaultTheme="system" enableSystem disableTransitionOnChange>
+        <QueryClientProvider client={queryClient}>
+          <TooltipProvider>
+            <RouterProvider router={router} />
+          </TooltipProvider>
+        </QueryClientProvider>
+      </ThemeProvider>
+    </StrictMode>,
+  ),
 );

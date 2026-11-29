@@ -21,14 +21,23 @@ export const STAGE_LABEL: Record<CaseStage, string> = {
 /** "22:31" */
 export const clock = (iso: string) => new Date(iso).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit", hourCycle: "h23" });
 
-export const firstName = (name: string) => name.split(" ")[0] ?? name;
+const companies = new Set<string>();
+
+/** The technicians are companies ("Haustechnik Kowalczyk"): they keep their whole name where people go by their first. */
+export const noteCompanies = (names: Iterable<string>) => {
+  for (const n of names) companies.add(n);
+};
+
+export const firstName = (name: string) => (companies.has(name) ? name : (name.split(" ")[0] ?? name));
 
 /** Whole euros: "€640". */
 export const formatEuros = (amount: number) => `€${amount.toLocaleString("en-GB")}`;
 
-/** Cents, as on a paper: "€640.00", "−€30.00" (a true minus sign, before the euro sign). */
-export const formatCents = (cents: number) =>
-  `${cents < 0 ? "\u2212" : ""}€${(Math.abs(cents) / 100).toLocaleString("en-GB", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+/** Cents: "€640", "€12.50", "−€30" (a true minus sign, before the euro sign); cents only when there are some. */
+export const formatCents = (cents: number) => {
+  const digits = cents % 100 === 0 ? 0 : 2;
+  return `${cents < 0 ? "\u2212" : ""}€${(Math.abs(cents) / 100).toLocaleString("en-GB", { minimumFractionDigits: digits, maximumFractionDigits: digits })}`;
+};
 
 const LANGUAGES: Record<string, string> = { en: "English", de: "German", fr: "French", es: "Spanish", it: "Italian", ja: "Japanese", ko: "Korean", nl: "Dutch", ru: "Russian", pt: "Portuguese" };
 

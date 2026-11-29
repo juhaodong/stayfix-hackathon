@@ -3,7 +3,7 @@ import { PersonAvatar } from "@stayfix/ui/compound/person-avatar";
 import { cn } from "@stayfix/ui/lib/utils";
 
 import { ME } from "@/lib/api";
-
+import { firstName } from "@/lib/format";
 
 /** Fixie's mark as the group design draws it: the accent's circle with two dots ("••"). */
 export function FixieFace({ size = 32, className }: { size?: 24 | 32; className?: string }) {
@@ -27,13 +27,12 @@ export function Face({ who, size = 32, className }: { who: { side?: string; id?:
   return <PersonAvatar name={who.name} avatarUrl={who.avatarUrl} className={cn(size === 32 ? "size-8" : "size-6", className)} />;
 }
 
-const firstOf = (name: string) => name.split(" ")[0] ?? name;
 /** A member's role in this group as the tooltip says it: "guest", "AI assistant, answering". */
 const roleOf = (m: GroupMember) => (m.answering ? `${m.role}, answering` : m.role);
 const capital = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 
 /** "In this group: Anna · guest, Fixie · AI assistant, answering, Lena · guest support." */
-export const membersLine = (members: GroupMember[]) => `In this group: ${members.map((m) => `${firstOf(m.name)} · ${roleOf(m)}`).join(", ")}. Add someone.`;
+export const membersLine = (members: GroupMember[]) => `In this group: ${members.map((m) => `${firstName(m.name)} · ${roleOf(m)}`).join(", ")}. Add someone.`;
 
 /**
  * Who is in the group: the faces only, overlapping a little, a ring on who answers the
@@ -61,7 +60,7 @@ export function MembersTip({ members, className }: { members: GroupMember[]; cla
     <span className={cn("flex flex-col gap-1 rounded-lg border border-border bg-card px-3 py-2 text-left whitespace-nowrap shadow-[0_12px_40px_rgb(0_0_0/12%)] dark:shadow-[0_12px_40px_rgb(0_0_0/55%)] text-[14px]", className)}>
       {members.map((m) => (
         <span key={m.id}>
-          <b className="font-semibold">{firstOf(m.name)}</b> <span className="text-muted-foreground">· {roleOf(m)}</span>
+          <b className="font-semibold">{firstName(m.name)}</b> <span className="text-muted-foreground">· {roleOf(m)}</span>
         </span>
       ))}
     </span>
