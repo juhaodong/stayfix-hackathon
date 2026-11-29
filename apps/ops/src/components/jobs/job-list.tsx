@@ -1,10 +1,11 @@
-import type { JobCard as Job, TicketStatus } from "@stayfix/contracts";
+import type { JobCard as Job, TeamKind, TicketStatus } from "@stayfix/contracts";
 import { BroomIcon, ChevronDownIcon, ChevronRightIcon, RepairIcon } from "@stayfix/ui/compound/icon";
 import { PersonAvatar } from "@stayfix/ui/compound/person-avatar";
 import { cn } from "@stayfix/ui/lib/utils";
 import { useState, type ReactNode } from "react";
 
 import { FixieAvatar } from "@/components/fixie/fixie-avatar";
+import { AssignMenu } from "@/components/jobs/assign-menu";
 import { FOCUS_RING, QuietButton } from "@/components/shell/buttons";
 import { Status } from "@/components/shell/status";
 import { firstName } from "@/lib/format";
@@ -15,14 +16,18 @@ import { byUrgency, holdChip, personName, since } from "./jobs";
 export type SubJobsShown = "nested" | "rows" | "hidden";
 
 /** Who handles a case and its guest, from the Cases list, for a case's row. */
-export type CaseInfo = { guestName: string | null; mine: boolean; handler: { kind: "fixie" } | { kind: "needs_someone" } | { kind: "person"; name: string } | null };
+export type CaseInfo = { guestName: string | null; mine: boolean; handler: { kind: "fixie" } | { kind: "needs_someone" } | { kind: "person"; id: string | null; name: string } | null };
+
+/** A case as the assign control addresses it: its handler is whoever answers its guest. */
+export type CaseRef = { id: string; key: string; conversationId: string };
 
 /**
  * The Board as a list: each case is a row with its jobs nested under it on a tree line; a job with no
  * case (the imported plan) is a row of its own among them. The viewer's own come first under "Yours"
- * (cases they handle or have a job in, their loose jobs), then the rest under "Open"; each the most urgent first. Done today is
- * folded at the end. A sub-job sits under its parent with a tree line whatever its own state, unless
- * `subJobs` puts it on its own row ("↳ SF-199") or hides it.
+ * (cases they handle or have a job in, their loose jobs), then the rest under "Open"; each the most
+ * urgent first. Who has a row is its Assign menu. Done today is folded at the end. A sub-job sits
+ * under its parent with a tree line whatever its own state, unless `subJobs` puts it on its own row
+ * ("↳ SF-199") or hides it.
  */
 export function JobList({
   jobs,
@@ -35,6 +40,8 @@ export function JobList({
   onOpenCase,
   onTake,
   takingId,
+  onAssign,
+  onAssignCase,
 }: {
   jobs: Job[];
   doneToday: Job[];
@@ -46,6 +53,10 @@ export function JobList({
   onOpenCase: (caseId: string) => void;
   onTake: (j: Job) => void;
   takingId: string | null;
+  /** Give a job to someone from its row; absent, the row shows who has it and nothing more. */
+  onAssign?: (j: Job, id: string, name: string) => void;
+  /** Give a case's guest to someone from its row. */
+  onAssignCase?: (c: CaseRef, id: string, name: string) => void;
 }) {
   const [doneOpen, setDoneOpen] = useState(false);
   const all = [...jobs, ...doneToday];
@@ -63,7 +74,7 @@ export function JobList({
       const line = depth > 0 ? { depth, last, rails } : undefined;
       const kids = children(j);
       return [
-        <Row key={j.id} j={j} now={now} inCase={inCase} line={line} open={!!j.case && openCaseId === j.case.id} onOpen={onOpen} onTake={onTake} taking={takingId === j.id} showParent={subJobs === "rows"} />,
+        <Row key={j.id} j={j} now={now} inCase={inCase} line={line} open={!!j.case && openCaseId === j.case.id} onOpen={onOpen} onTake={onTake} taking={takingId === j.id} showParent={subJobs === "rows"} onAssign={j.status === "done" || j.status === "cancelled" ? undefined : onAssign} />,
         ...tree(kids, depth + 1, depth > 0 ? [...rails, !last] : rails, inCase),
       ];
     });
@@ -113,7 +124,17 @@ export function JobList({
     const c = item.first.case!;
     return (
       <section key={item.id} aria-label={`${item.first.place.label} · ${c.key}`} className="flex flex-col border-b border-border">
-        <CaseRow caseKey={c.key} topic={c.title} place={item.first.place.label} jobs={item.list} progress={progressOf(c, jobs.filter((j) => j.case?.id === c.id))} info={cases.get(c.id)} open={openCaseId === c.id} onOpen={() => onOpenCase(c.id)} />
+        <CaseRow
+          caseKey={c.key}
+          topic={c.title}
+          place={item.first.place.label}
+          jobs={item.list}
+          progress={progressOf(c, jobs.filter((j) => j.case?.id === c.id))}
+          info={cases.get(c.id)}
+          open={openCaseId === c.id}
+          onOpen={() => onOpenCase(c.id)}
+          onAssign={onAssignCase && ((id, name) => onAssignCase({ id: c.id, key: c.key, conversationId: c.conversationId }, id, name))}
+        />
         {tree(item.list, 1, [], true)}
       </section>
     );
@@ -192,20 +213,65 @@ export function TreeLine({ depth, last, rails }: { depth: number; last: boolean;
   );
 }
 
-function Assignee({ name, face }: { name: string; face: ReactNode }) {
+function Who({ name, face }: { name: string; face: ReactNode }) {
   return (
-    <span className="flex w-44 items-center gap-2 overflow-hidden text-foreground @max-3xl:w-auto">
+    <>
       {face}
-      <span className="truncate @max-3xl:hidden" title={name || undefined}>
+      <span className="truncate text-foreground @max-3xl:hidden" title={name || undefined}>
         {name}
       </span>
+    </>
+  );
+}
+
+const CELL = "flex w-44 items-center gap-2 overflow-hidden @max-3xl:w-auto";
+
+/**
+ * Who has a row's job, or answers a case's guest. With `onAssign` it is the Assign menu's button:
+ * choosing someone assigns from the row, and the row itself does not open.
+ */
+function AssignCell({ label, team, teamId, currentId, onAssign, children }: { label: string; team: TeamKind; teamId?: string | null; currentId: string | null | undefined; onAssign?: (id: string, name: string) => void; children: ReactNode }) {
+  if (!onAssign) return <span className={CELL}>{children}</span>;
+  return (
+    <span className="contents" onClick={(e) => e.stopPropagation()} onKeyDown={(e) => e.stopPropagation()}>
+      <AssignMenu
+        team={team}
+        teamId={teamId}
+        currentId={currentId}
+        onAssign={onAssign}
+        trigger={
+          <button type="button" aria-label={label} title={label} className={cn(CELL, "group/assign -my-1 -ml-1.5 cursor-pointer rounded-lg border border-border px-1.5 py-0.5 text-left hover:border-input hover:bg-background aria-expanded:border-input", FOCUS_RING)}>
+            {children}
+          </button>
+        }
+      />
     </span>
   );
 }
 export const NOBODY = <span aria-hidden="true" className="size-6 shrink-0 rounded-full border border-dashed border-input" />;
 
 /** A case as a row like its jobs': its number, its state, the topic and guest; how many jobs are done and who handles it. It opens the case. */
-function CaseRow({ caseKey, topic, place, jobs, progress, info, open, onOpen }: { caseKey: string; topic: string; place: string; jobs: Job[]; progress: { done: number; total: number }; info: CaseInfo | undefined; open: boolean; onOpen: () => void }) {
+function CaseRow({
+  caseKey,
+  topic,
+  place,
+  jobs,
+  progress,
+  info,
+  open,
+  onOpen,
+  onAssign,
+}: {
+  caseKey: string;
+  topic: string;
+  place: string;
+  jobs: Job[];
+  progress: { done: number; total: number };
+  info: CaseInfo | undefined;
+  open: boolean;
+  onOpen: () => void;
+  onAssign?: (id: string, name: string) => void;
+}) {
   const urgent = [...jobs].sort(byUrgency)[0];
   const handler = info?.handler;
   return (
@@ -227,20 +293,22 @@ function CaseRow({ caseKey, topic, place, jobs, progress, info, open, onOpen }: 
       </span>
       <span className="flex items-center gap-3 whitespace-nowrap text-muted-foreground">
         <Progress done={progress.done} total={progress.total} />
-        {handler?.kind === "needs_someone" ? (
-          <span className="flex w-44 items-center gap-2 overflow-hidden @max-3xl:w-auto">
-            {NOBODY}
-            <Status tone="attention" size="compact">
-              Needs someone
-            </Status>
-          </span>
-        ) : handler?.kind === "fixie" ? (
-          <Assignee name="Fixie" face={<FixieAvatar className="size-6" />} />
-        ) : handler?.kind === "person" ? (
-          <Assignee name={info?.mine ? "You" : firstName(handler.name)} face={<PersonAvatar name={handler.name} className="size-6 shrink-0" />} />
-        ) : (
-          <Assignee name="" face={NOBODY} />
-        )}
+        <AssignCell label={`Who answers the guest of ${caseKey}`} team="guest_communication" currentId={handler?.kind === "person" ? handler.id : null} onAssign={onAssign}>
+          {handler?.kind === "needs_someone" ? (
+            <>
+              {NOBODY}
+              <Status tone="attention" size="compact">
+                Needs someone
+              </Status>
+            </>
+          ) : handler?.kind === "fixie" ? (
+            <Who name="Fixie" face={<FixieAvatar className="size-6" />} />
+          ) : handler?.kind === "person" ? (
+            <Who name={info?.mine ? "You" : firstName(handler.name)} face={<PersonAvatar name={handler.name} className="size-6 shrink-0" />} />
+          ) : (
+            <Who name="" face={NOBODY} />
+          )}
+        </AssignCell>
         <span className="w-36 @max-3xl:hidden" />
         <span className="w-20 @max-3xl:hidden" />
       </span>
@@ -248,7 +316,29 @@ function CaseRow({ caseKey, topic, place, jobs, progress, info, open, onOpen }: 
   );
 }
 
-function Row({ j, now, line, inCase = false, open, onOpen, onTake, taking, showParent = false }: { j: Job; now: Date; line?: { depth: number; last: boolean; rails: boolean[] }; inCase?: boolean; open: boolean; onOpen: (j: Job) => void; onTake: (j: Job) => void; taking: boolean; showParent?: boolean }) {
+function Row({
+  j,
+  now,
+  line,
+  inCase = false,
+  open,
+  onOpen,
+  onTake,
+  taking,
+  showParent = false,
+  onAssign,
+}: {
+  j: Job;
+  now: Date;
+  line?: { depth: number; last: boolean; rails: boolean[] };
+  inCase?: boolean;
+  open: boolean;
+  onOpen: (j: Job) => void;
+  onTake: (j: Job) => void;
+  taking: boolean;
+  showParent?: boolean;
+  onAssign?: (j: Job, id: string, name: string) => void;
+}) {
   const who = personName(j);
   const Dept = j.department === "housekeeping" ? BroomIcon : RepairIcon;
   const subsDone = j.subJobs?.filter((s) => s.status === "done").length ?? 0;
@@ -285,10 +375,17 @@ function Row({ j, now, line, inCase = false, open, onOpen, onTake, taking, showP
       <span className="flex items-center gap-3 whitespace-nowrap text-muted-foreground">
         {!inCase && <span className="@max-5xl:hidden">{[j.case?.key, j.place.label].filter(Boolean).join(" · ")}</span>}
         <Dept aria-label={j.department === "housekeeping" ? "Cleaning" : "Repair"} />
-        <span className="flex w-44 items-center gap-2 overflow-hidden text-foreground @max-3xl:w-auto">
+        <AssignCell label={`Who has ${j.key}`} team={j.team.kind} teamId={j.team.id} currentId={j.person?.id} onAssign={onAssign && ((id, name) => onAssign(j, id, name))}>
           {who ? <PersonAvatar name={who} className="size-6 shrink-0" /> : NOBODY}
-          <span className="truncate @max-3xl:hidden">{j.mine ? "You" : who ? (j.person ? firstName(who) : who) : "Nobody yet"}</span>
-        </span>
+          {who || !onAssign ? (
+            <span className="truncate text-foreground @max-3xl:hidden">{j.mine ? "You" : who ? (j.person ? firstName(who) : who) : "Nobody yet"}</span>
+          ) : (
+            <span className="truncate text-foreground @max-3xl:hidden">
+              <span className="group-hover/assign:hidden">Nobody yet</span>
+              <span className="hidden group-hover/assign:inline">Assign</span>
+            </span>
+          )}
+        </AssignCell>
         <span className="w-36 truncate text-right tabular-nums @max-3xl:hidden">{(chip && j.phase?.phase === "on_hold") || j.phase?.phase === "unassigned" ? "" : (j.phase?.label ?? "")}</span>
         <span className="flex w-20 justify-end @max-3xl:w-auto">
           {j.takeable && (

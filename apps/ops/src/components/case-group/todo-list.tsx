@@ -1,16 +1,15 @@
 import type { FixCallout, PanelCase, Team } from "@stayfix/contracts";
 import { IdeaIcon } from "@stayfix/ui/compound/icon";
 import { HoverCard, HoverCardContent, HoverCardTrigger } from "@stayfix/ui/core/components/ui/hover-card";
-import { DropdownMenu, DropdownMenuContent, DropdownMenuGroup, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from "@stayfix/ui/core/components/ui/dropdown-menu";
 import { PersonAvatar } from "@stayfix/ui/compound/person-avatar";
 import { cn } from "@stayfix/ui/lib/utils";
 import { useQuery } from "@tanstack/react-query";
-import { useState, type ReactNode } from "react";
+import { useState, type ReactElement } from "react";
 import { toast } from "sonner";
 
 import { Callout } from "@/components/case/fix-tab";
 import { RefundDecision } from "@/components/case/refund-callout";
-import { boardJobsQuery } from "@/components/jobs/jobs";
+import { AssignMenu, loadWord, useLoad } from "@/components/jobs/assign-menu";
 import { PrimaryButton, QuietButton, TextButton } from "@/components/shell/buttons";
 import { DayTimePicker, localOf, nextSlot } from "@/components/shell/day-time";
 import { Status } from "@/components/shell/status";
@@ -23,16 +22,6 @@ import { teamsQuery } from "@/lib/queries-docs";
 type Job = NonNullable<NonNullable<PanelCase["group"]>["jobs"]>[number];
 type Suggestion = Extract<FixCallout, { kind: "suggestion" }>;
 
-
-/** Open jobs per person, from the Board's own read (cached when the Board was open). */
-function useLoad(): Map<string, number> {
-  const { data } = useQuery({ ...boardJobsQuery({ scope: "all" }), staleTime: 60_000 });
-  const load = new Map<string, number>();
-  for (const j of data?.jobs ?? []) if (j.person?.id) load.set(j.person.id, (load.get(j.person.id) ?? 0) + 1);
-  return load;
-}
-
-const loadWord = (n: number | undefined) => (!n ? "No open jobs" : n === 1 ? "1 open job" : `${n} open jobs`);
 
 /**
  * The case's to-do at the top of Work: one line per open job (its phase as a dot, the title, who has
@@ -94,48 +83,11 @@ function TodoLine({ d, job, sub, teams, load, closed }: { d: PanelCase; job: Job
   const [timing, setTiming] = useState(false);
   const [when, setWhen] = useState(() => (job.eta ? localOf(job.eta) : nextSlot()));
   const candidates = d.fix.callouts.find((c): c is Extract<FixCallout, { kind: "unassigned" }> => c.kind === "unassigned" && c.ticketId === job.ticketId)?.candidates ?? [];
-  const team = teams.find((t) => t.kind === job.team && t.people?.length);
-  const people = [
-    ...candidates.filter((p) => p.id).map((p) => ({ id: p.id!, name: p.name, note: p.note })),
-    ...(team?.people ?? []).filter((p) => !candidates.some((c) => c.id === p.id)).map((p) => ({ id: p.id, name: p.name, note: loadWord(load.get(p.id)) })),
-  ].filter((p) => p.id !== ME.id);
   const assign = (id: string, name: string) =>
     cmd.mutate({ kind: "assignee", ticketId: job.ticketId, body: { assigneeId: id }, name }, { onSuccess: () => toast.success(id === ME.id ? `${job.ticketKey} is yours` : `${firstName(name)} has ${job.ticketKey}`) });
   const need = needsSomeone(job);
   const quiet = !need && job.status === "blocked";
-  const assignMenu = (trigger: ReactNode) => (
-    <DropdownMenu>
-      <DropdownMenuTrigger render={trigger as React.ReactElement} />
-      <DropdownMenuContent align="end" className="w-[26rem] max-w-[calc(100vw-2rem)]">
-        {job.assigneeId !== ME.id && (
-          <>
-            <DropdownMenuItem className="text-base" onClick={() => assign(ME.id, ME.name)}>
-              Take it
-              <span className="ml-auto text-sm text-muted-foreground">{loadWord(load.get(ME.id))}</span>
-            </DropdownMenuItem>
-            <DropdownMenuSeparator />
-          </>
-        )}
-        <DropdownMenuGroup>
-          <DropdownMenuLabel className="text-sm text-muted-foreground">{job.team ? TEAM_LABEL[job.team] : "Team"}</DropdownMenuLabel>
-          {people.length === 0 && (
-            <DropdownMenuItem disabled className="text-base">
-              Nobody else on the team
-            </DropdownMenuItem>
-          )}
-          {people.map((p) => (
-            <DropdownMenuItem key={p.id} className="flex items-center gap-2 text-base" onClick={() => assign(p.id, p.name)}>
-              <PersonAvatar name={p.name} className="size-5" />
-              <span className="shrink-0 whitespace-nowrap">{p.name}</span>
-              <span className="ml-auto min-w-0 truncate pl-2 text-right text-sm text-muted-foreground" title={p.note}>
-                {p.note}
-              </span>
-            </DropdownMenuItem>
-          ))}
-        </DropdownMenuGroup>
-      </DropdownMenuContent>
-    </DropdownMenu>
-  );
+  const assignMenu = (trigger: ReactElement) => <AssignMenu trigger={trigger} team={job.team} currentId={job.assigneeId} candidates={candidates} onAssign={assign} />;
   return (
     <li className={cn("group/todo flex flex-col rounded-xl border border-border", quiet && "bg-muted/40", sub && "ml-6")}>
       <div className="flex flex-col gap-1 px-3 py-3">
