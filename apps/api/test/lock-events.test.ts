@@ -6,7 +6,8 @@ import type { DomainEvent, LockVendorEvent } from "@stayfix/contracts";
 import { LOCK_EVENTS } from "@stayfix/playbook";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { DevicesService } from "../src/domain/devices.service.js";
-import { CaseSchema, EventSchema, MessageSchema, ReservationSchema, SmartLockSchema, TicketSchema } from "../src/entities/index.js";
+import { CaseSchema, EventSchema, MessageSchema, ReservationSchema, SmartLockSchema, TicketSchema, UnitSchema } from "../src/entities/index.js";
+import { OwnerPortalService } from "../src/read/owner-portal.service.js";
 import { DevicesController } from "../src/http/devices.controller.js";
 import { ACCESS, AccessGuard, type AccessService } from "../src/http/access.js";
 import { LockEventsReaction } from "../src/reactions/lock-events.reaction.js";
@@ -117,6 +118,16 @@ describe("check-in", () => {
     const r = await orm.em.fork().findOneOrFail(ReservationSchema, DEMO.anna.reservationId, { populate: ["unit"] });
     const ssid = (r.unit.profile as { wifiDetails?: { ssid?: string } }).wifiDetails?.ssid;
     if (ssid) expect(welcome[0]!.text).toContain(ssid);
+  });
+
+  it("the team reads the check-in in Anna's room; her owner's apartment says when guests checked in, never who", async () => {
+    await w.send(lockSceneEvents("anna_opens_door", 1));
+    expect((await w.said()).filter((m) => m.audience === "team" && m.text.startsWith("Anna checked in at "))).toHaveLength(1);
+    const unit = await orm.em.fork().findOneOrFail(UnitSchema, DEMO.anna.unitId, { populate: ["owner"] });
+    const overview = await new OwnerPortalService(orm.em).overview(unit.owner!.id);
+    const row = overview.units.find((u) => u.id === DEMO.anna.unitId)!;
+    expect(row.checkedInAt).toBe(w.typed("reservation.checked_in")[0]!.at);
+    expect(JSON.stringify(row)).not.toContain("Anna");
   });
 
   it("an unlock without a stay's code (the vendor's app, a key) checks nobody in", async () => {

@@ -73,11 +73,15 @@ export class OwnerPortalService {
       return movedLine(c ? (getPlaybook(c.playbookId)?.repairedThing ?? null) : null, repairOpen);
     };
 
+    const staying = stays.filter((s) => staysNow(s, now));
+    const checkIns = staying.length ? await em.find(EventSchema, { type: "reservation.checked_in", payload: { reservationId: { $in: staying.map((s) => s.id) } } } as never) : [];
+    const checkedInOf = new Map(checkIns.map((e) => [(e.payload as Extract<C.DomainEvent, { type: "reservation.checked_in" }>).reservationId, e.at]));
     return {
       owner: { id: o.id, name: o.name, email: o.email, language: o.language, approvalLimitEur: o.approvalLimitEur },
       units: units.map((u) => {
         const mine = stays.filter((s) => s.unit.id === u.id);
-        const occupied = mine.some((s) => staysNow(s, now));
+        const current = mine.find((s) => staysNow(s, now));
+        const occupied = !!current;
         return {
           id: u.id,
           code: u.idReference,
@@ -85,6 +89,7 @@ export class OwnerPortalService {
           address: u.building.address,
           city: u.city,
           occupied,
+          checkedInAt: current ? (checkedInOf.get(current.id)?.toISOString() ?? null) : null,
           managedBy: u.manager.name,
           nextArrival: mine.find((s) => arrivesLater(s, now))?.checkInAt.toISOString() ?? null,
           timeZone: timeZoneOf(u.city),

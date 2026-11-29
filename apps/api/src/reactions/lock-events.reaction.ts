@@ -9,6 +9,7 @@ import { ConversationsService } from "../domain/conversations.service.js";
 import { DOMAIN_EVENT, EventBus, makeEvent } from "../domain/event-bus.js";
 import { guestUnitOf, UNIT_PLACE, unitTimeZone } from "../domain/places.js";
 import { doorCodeWindowOpen, OFF_STATES } from "../domain/stays.js";
+import { clockTime } from "../domain/time.js";
 import { TicketsService } from "../domain/tickets.service.js";
 import { CaseSchema, ConversationSchema, EventSchema, ReservationSchema, SmartLockSchema, TicketSchema, UnitSchema } from "../entities/index.js";
 import { DISPATCHER } from "./dispatcher.reaction.js";
@@ -84,7 +85,9 @@ export class LockEventsReaction {
     if (!r || !conv) return;
     const unit = guestUnitOf(r.unit, { wifi: null, door: null });
     const text = LOCK_EVENTS.welcome({ firstName: r.guest.firstName, wifiName: unit.wifi.ssid || null, checkOutTime: r.checkOutTime || (unit.checkOutTime ?? null) });
-    if (conv.mode !== "agent") return void (await this.conversations.post(conv.id, { role: "agent", text: `${r.guest.firstName} is in: their code opened the door.`, audience: "team", author: FIXIE_MEMBER }, concierge));
+    const at = clockTime(new Date(), unitTimeZone(r.unit));
+    await this.conversations.post(conv.id, { role: "agent", text: LOCK_EVENTS.checkedInNote(r.guest.firstName, at), audience: "team", author: FIXIE_MEMBER }, concierge);
+    if (conv.mode !== "agent") return;
     await this.conversations.post(conv.id, { role: "agent", text, audience: "everyone", ruleLine: true, filledValues: [r.guest.firstName, ...(unit.wifi.ssid ? [unit.wifi.ssid] : [])] }, concierge);
   }
 
