@@ -94,7 +94,7 @@ export class StayTimesService {
         if (minutes(input.time) <= minutes(r.checkOutTime)) return no(`that is not later than the booked check-out (${r.checkOutTime}).`);
         const limit = await latestCheckOut(em, r);
         if (minutes(input.time) > minutes(allowed.latestCheckOut))
-          return no(fill(lines.reasons?.[limit.why] ?? "a later check-out is not possible this time.", { latest: allowed.latestCheckOut, nextCheckIn: limit.nextCheckIn ?? "" }));
+          return no(lines.reasons?.[limit.why] ?? "a check-out that late is not possible.");
         const leaveAt = localInstant(r.departureDate, input.time, tz);
         if (leaveAt.getTime() <= at.getTime()) return no("that time has already passed.");
         cleaning = await this.moveCleaning(em, r, { date: r.departureDate, time: input.time }, "Moved with the guest's later check-out", actor, uow, limit.cleanBy);

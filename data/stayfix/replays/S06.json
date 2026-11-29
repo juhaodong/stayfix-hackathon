@@ -7,48 +7,59 @@
   "rows": {
     "conversation": [
       {
-        "id": "be5d2c5a-1e5b-41fc-acc8-6c0e6b1fb948",
+        "id": "cnv-cdd8b0691127",
         "reservation_id": "rsv-20f03ee86992",
         "channel": "app_chat",
         "mode": "agent",
         "language": "de",
-        "external_id": "1497944",
-        "external_reservation_id": "96015105",
-        "source": "channel_manager",
-        "channel_type": "airbnb",
-        "created_at": "2026-10-28T18:11:00.000Z"
+        "external_id": null,
+        "external_reservation_id": null,
+        "source": null,
+        "channel_type": null,
+        "created_at": "2026-11-28T08:55:04.475Z"
       }
     ],
     "conversation_member": [
       {
-        "id": "cmb-6f9989913285",
-        "conversation_id": "be5d2c5a-1e5b-41fc-acc8-6c0e6b1fb948",
+        "id": "cmb-766e5275cb94",
+        "conversation_id": "cnv-cdd8b0691127",
         "kind": "guest",
         "staff_id": null,
         "agent_id": null,
         "role": null,
         "answering": false,
-        "joined_at": "2026-10-28T18:11:00.000Z",
+        "joined_at": "2026-11-28T08:55:04.475Z",
         "left_at": null
       },
       {
-        "id": "cmb-9301723dbeb9",
-        "conversation_id": "be5d2c5a-1e5b-41fc-acc8-6c0e6b1fb948",
+        "id": "cmb-e646eb67f71d",
+        "conversation_id": "cnv-cdd8b0691127",
+        "kind": "staff",
+        "staff_id": "80204b2637f39f058f9823c3",
+        "agent_id": null,
+        "role": null,
+        "answering": false,
+        "joined_at": "2026-11-28T08:55:20.830Z",
+        "left_at": null
+      },
+      {
+        "id": "cmb-dece1eff7d12",
+        "conversation_id": "cnv-cdd8b0691127",
         "kind": "agent",
         "staff_id": null,
         "agent_id": "fixie",
         "role": null,
         "answering": false,
-        "joined_at": "2026-11-28T08:59:16.058Z",
+        "joined_at": "2026-11-28T08:55:20.835Z",
         "left_at": null
       }
     ],
     "message": [
       {
-        "id": "msg-c6ff1e579d87",
-        "conversation_id": "be5d2c5a-1e5b-41fc-acc8-6c0e6b1fb948",
+        "id": "msg-4bd67e509eae",
+        "conversation_id": "cnv-cdd8b0691127",
         "role": "guest",
-        "text": "Hallo, liest das hier jemand? Es ist gleich 10 Uhr und wir müssten dringend wissen, ob wir wegen der furchtbaren Nacht mit dem Rauchmelder bis 13 Uhr bleiben können.",
+        "text": "Hallo, antwortet hier auch mal jemand persönlich? Wegen des piepsenden Rauchmelders haben die Kinder die halbe Nacht geweint und wir bräuchten dringend eine Rückmeldung, ob wir bis 13 Uhr in der Wohnung bleiben können.",
         "audience": "everyone",
         "private_to": null,
         "sources": null,
@@ -57,8 +68,8 @@
         "author": null,
         "kind": null,
         "cause": null,
-        "round": "msg-c6ff1e579d87",
-        "round_at": "238",
+        "round": "msg-4bd67e509eae",
+        "round_at": "71",
         "lang": null,
         "text_en": null,
         "guest_text": null,
@@ -74,25 +85,30 @@
         "sent_via_channel_manager": null,
         "attachment_notes": null,
         "answers_message_id": null,
-        "created_at": "2026-11-28T08:58:29.073Z"
+        "created_at": "2026-11-28T08:55:13.621Z",
+        "call_id": null,
+        "replies": null
       },
       {
-        "id": "msg-9b2f23f91b80",
-        "conversation_id": "be5d2c5a-1e5b-41fc-acc8-6c0e6b1fb948",
+        "id": "msg-cfd425604917",
+        "conversation_id": "cnv-cdd8b0691127",
         "role": "agent",
-        "text": "Es tut mir sehr leid wegen der schlechten Nacht mit dem Rauchmelder. Einen Check-out bis 13:00 Uhr kann ich Ihnen leider nicht geben: Die nächsten Gäste reisen um 15:00 Uhr an, und die Wohnung muss vorher für sie gereinigt werden. Ihr Check-out bleibt um 10:00 Uhr. Für die Zeit bis zu Ihrem Zug können Sie Ihr Gepäck am Hauptbahnhof unterstellen (Schließfächer und Gepäckaufbewahrung von 6 bis 22 Uhr).",
-        "audience": "everyone",
+        "text": "Fixie added Lena Hartmann: Markus asks for a person; the smoke detector beeped all night and kept his children awake. Guest writes in German.",
+        "audience": "team",
         "private_to": null,
         "sources": null,
         "parts": null,
         "attachments": null,
-        "author": null,
+        "author": {
+          "id": "fixie",
+          "name": "Fixie"
+        },
         "kind": null,
         "cause": null,
-        "round": "msg-c6ff1e579d87",
+        "round": null,
         "round_at": null,
-        "lang": "de",
-        "text_en": "I am very sorry about the bad night with the smoke detector. I can't give you a check-out at 13:00: the next guests arrive at 15:00, and the apartment has to be cleaned for them first. Your check-out stays at 10:00. Until your train, you can leave your luggage at the Hauptbahnhof (lockers and luggage storage from 6 to 22).",
+        "lang": null,
+        "text_en": null,
         "guest_text": null,
         "rule_line": false,
         "as_written": false,
@@ -106,27 +122,267 @@
         "sent_via_channel_manager": null,
         "attachment_notes": null,
         "answers_message_id": null,
-        "created_at": "2026-11-28T08:59:45.362Z"
+        "created_at": "2026-11-28T08:55:20.835Z",
+        "call_id": null,
+        "replies": null
+      },
+      {
+        "id": "msg-1a1560497cbc",
+        "conversation_id": "cnv-cdd8b0691127",
+        "role": "agent",
+        "text": "Es tut mir leid, dass Sie und die Kinder wegen des Rauchmelders so eine unruhige Nacht hatten. Ich habe Ihr Anliegen an unser Team weitergegeben, und eine Kollegin oder ein Kollege aus unserem Team meldet sich hier bei Ihnen. Außerdem habe ich einen Techniker angefragt, um den Rauchmelder auszutauschen.\n\nDen Check-out kann ich leider nicht auf 13:00 Uhr verschieben, da heute die nächsten Gäste anreisen und die Wohnung vorher für sie gereinigt werden muss.",
+        "audience": "everyone",
+        "private_to": null,
+        "sources": null,
+        "parts": null,
+        "attachments": null,
+        "author": null,
+        "kind": null,
+        "cause": null,
+        "round": "msg-4bd67e509eae",
+        "round_at": null,
+        "lang": "de",
+        "text_en": "I am sorry that you and the children had such a restless night because of the smoke detector. I have passed your request on to our team, and a colleague from our team will get in touch with you here. In addition, I have requested a technician to replace the smoke detector.\n\nUnfortunately, I cannot move the check-out to 13:00, as the next guests are arriving today and the apartment needs to be cleaned for them beforehand.",
+        "guest_text": null,
+        "rule_line": false,
+        "as_written": false,
+        "filled_values": null,
+        "chip": null,
+        "sent_by": null,
+        "is_automation": false,
+        "external_id": null,
+        "communication_type": null,
+        "is_incoming": null,
+        "sent_via_channel_manager": null,
+        "attachment_notes": null,
+        "answers_message_id": null,
+        "created_at": "2026-11-28T08:55:36.359Z",
+        "call_id": null,
+        "replies": null
       }
     ],
-    "guest_case": [],
-    "ticket": [],
+    "guest_case": [
+      {
+        "id": "cas-9f4e02ea61d5",
+        "key": "C-146",
+        "conversation_id": "cnv-cdd8b0691127",
+        "reservation_id": "rsv-20f03ee86992",
+        "unit_id": "unt-7c8c5824772c",
+        "origin": "guest",
+        "whole_building": false,
+        "kind": "problem",
+        "playbook_id": "smoke_detector",
+        "playbook_revision": null,
+        "severity": "medium",
+        "status": "escalated",
+        "summary": "Smoke detector beeping",
+        "guest_status": "I've asked for a technician to replace the smoke detector.",
+        "guest_status_as_written": false,
+        "guest_tried": false,
+        "guest_status_values": null,
+        "steps_handed_at": null,
+        "playbook_trace": {
+          "jobs": [
+            {
+              "team": "property_management",
+              "title": "Replace the beeping smoke detector at Hofgarten Family 7",
+              "opened": true,
+              "whyNot": null,
+              "suggested": false,
+              "ticketKey": "SF-448",
+              "templateId": "replace_detector"
+            }
+          ],
+          "tips": [
+            "A chirp every minute is a dying battery or an old sealed unit: bring a replacement detector, not only a battery."
+          ],
+          "group": "safety",
+          "title": "Smoke detector beeping",
+          "stages": [
+            {
+              "at": "2026-11-28T08:55:20.525Z",
+              "key": "intake",
+              "kind": "intake",
+              "state": "done",
+              "title": "Fixie asks first",
+              "detail": "Is there any smoke or a smell of burning? Which room is it in?"
+            },
+            {
+              "at": "2026-11-28T08:55:20.850Z",
+              "key": "self_serve",
+              "kind": "self_serve",
+              "state": "done",
+              "title": "The guest tries",
+              "detail": "1 round in the playbook · Markus asked for a person instead."
+            },
+            {
+              "at": "2026-11-28T08:55:20.850Z",
+              "key": "handover",
+              "kind": "handover",
+              "state": "done",
+              "title": "Handed to a person",
+              "detail": "The job opens as soon as the guest reports it"
+            },
+            {
+              "at": "2026-11-28T08:55:20.823Z",
+              "key": "replace_detector",
+              "kind": "ticket",
+              "state": "now",
+              "title": "Replace the beeping smoke detector at Hofgarten Family 7",
+              "detail": "SF-448 · open"
+            },
+            {
+              "at": null,
+              "key": "confirm",
+              "kind": "confirm",
+              "state": "todo",
+              "title": "Fixed and confirmed",
+              "detail": "The guest is asked once the work is done."
+            }
+          ],
+          "recorded": true,
+          "revision": null,
+          "severity": {
+            "current": "medium",
+            "default": "medium",
+            "raisedBy": null
+          },
+          "matchedOn": [
+            "rauchmelder"
+          ],
+          "startedAt": "2026-11-28T08:55:20.525Z",
+          "playbookId": "smoke_detector"
+        },
+        "created_at": "2026-11-28T08:55:20.525Z",
+        "updated_at": "2026-11-28T08:55:20.860Z"
+      }
+    ],
+    "ticket": [
+      {
+        "id": "job-98a3809bfbe1",
+        "key": "SF-448",
+        "case_id": "cas-9f4e02ea61d5",
+        "title": "Replace the beeping smoke detector at Hofgarten Family 7",
+        "description": "A guest reports a smoke detector chirping. Replace the detector (or its battery) before the next guest arrives.\n\nWhy:\n- the job opens as soon as the guest reports it",
+        "team": "property_management",
+        "assignee_id": null,
+        "scope": {
+          "kind": "unit",
+          "unitId": "unt-7c8c5824772c"
+        },
+        "status": "todo",
+        "priority": "p2",
+        "due_at": "2026-11-28T11:33:52.124Z",
+        "sla_breached_at": null,
+        "eta": null,
+        "eta_missed_for": null,
+        "playbook_step": "replace_detector",
+        "guest_facing": false,
+        "cost_estimate_eur": null,
+        "owner_decision_id": null,
+        "handover_kind": null,
+        "job_id": null,
+        "department": "maintenance",
+        "scheduled_date": null,
+        "scheduled_time": null,
+        "finished_at": null,
+        "notes": null,
+        "assignees": [],
+        "reservation_id": null,
+        "created_by": {
+          "type": "agent",
+          "agentId": "concierge"
+        },
+        "created_at": "2026-11-28T08:55:20.823Z",
+        "updated_at": "2026-11-28T08:55:20.823Z",
+        "hold": null,
+        "held_from": null,
+        "visit_ended_at": null,
+        "parent_id": null,
+        "blocks_parent": false
+      },
+      {
+        "id": "job-056c26902e7a",
+        "key": "SF-449",
+        "case_id": "cas-9f4e02ea61d5",
+        "title": "Markus asked for a person (LST-7308)",
+        "description": "Take over the chat and answer the guest yourself.\n\nWhy: Markus asks for a person; the smoke detector beeped all night and kept his children awake.",
+        "team": "guest_communication",
+        "assignee_id": null,
+        "scope": {
+          "kind": "reservation",
+          "unitId": "unt-7c8c5824772c",
+          "reservationId": "rsv-20f03ee86992"
+        },
+        "status": "todo",
+        "priority": "p2",
+        "due_at": "2026-11-27T11:43:52.143Z",
+        "sla_breached_at": null,
+        "eta": null,
+        "eta_missed_for": null,
+        "playbook_step": "guest_asked_for_person",
+        "guest_facing": false,
+        "cost_estimate_eur": null,
+        "owner_decision_id": null,
+        "handover_kind": "asked_for_person",
+        "job_id": null,
+        "department": "maintenance",
+        "scheduled_date": null,
+        "scheduled_time": null,
+        "finished_at": null,
+        "notes": null,
+        "assignees": [],
+        "reservation_id": null,
+        "created_by": {
+          "type": "agent",
+          "agentId": "concierge"
+        },
+        "created_at": "2026-11-28T08:55:20.842Z",
+        "updated_at": "2026-11-28T08:55:20.842Z",
+        "hold": null,
+        "held_from": null,
+        "visit_ended_at": null,
+        "parent_id": null,
+        "blocks_parent": false
+      }
+    ],
     "decision": [],
     "ticket_suggestion": [],
     "domain_event": [
       {
-        "id": "evt-aa5f4c8a0d54",
-        "type": "message.received",
-        "at": "2026-11-28T08:58:29.074Z",
+        "id": "evt-c932565d0eff",
+        "type": "conversation.started",
+        "at": "2026-11-28T08:55:04.477Z",
         "actor": {
           "type": "guest"
         },
         "ticket_id": null,
         "case_id": null,
-        "conversation_id": "be5d2c5a-1e5b-41fc-acc8-6c0e6b1fb948",
+        "conversation_id": "cnv-cdd8b0691127",
         "payload": {
-          "at": "2026-11-28T08:58:29.074Z",
-          "id": "evt-aa5f4c8a0d54",
+          "at": "2026-11-28T08:55:04.477Z",
+          "id": "evt-c932565d0eff",
+          "type": "conversation.started",
+          "actor": {
+            "type": "guest"
+          },
+          "reservationId": "rsv-20f03ee86992",
+          "conversationId": "cnv-cdd8b0691127"
+        }
+      },
+      {
+        "id": "evt-be17a31afb67",
+        "type": "message.received",
+        "at": "2026-11-28T08:55:13.622Z",
+        "actor": {
+          "type": "guest"
+        },
+        "ticket_id": null,
+        "case_id": null,
+        "conversation_id": "cnv-cdd8b0691127",
+        "payload": {
+          "at": "2026-11-28T08:55:13.622Z",
+          "id": "evt-be17a31afb67",
           "role": "guest",
           "type": "message.received",
           "actor": {
@@ -134,45 +390,118 @@
           },
           "audience": "everyone",
           "internal": false,
-          "messageId": "msg-c6ff1e579d87",
-          "conversationId": "be5d2c5a-1e5b-41fc-acc8-6c0e6b1fb948"
+          "messageId": "msg-4bd67e509eae",
+          "conversationId": "cnv-cdd8b0691127"
         }
       },
       {
-        "id": "evt-28fdb352cd7a",
+        "id": "evt-f1bfa4efbf30",
         "type": "conversation.language_changed",
-        "at": "2026-11-28T08:58:29.075Z",
+        "at": "2026-11-28T08:55:13.625Z",
         "actor": {
           "type": "guest"
         },
         "ticket_id": null,
         "case_id": null,
-        "conversation_id": "be5d2c5a-1e5b-41fc-acc8-6c0e6b1fb948",
+        "conversation_id": "cnv-cdd8b0691127",
         "payload": {
-          "at": "2026-11-28T08:58:29.075Z",
-          "id": "evt-28fdb352cd7a",
+          "at": "2026-11-28T08:55:13.625Z",
+          "id": "evt-f1bfa4efbf30",
           "type": "conversation.language_changed",
           "actor": {
             "type": "guest"
           },
           "language": "de",
-          "conversationId": "be5d2c5a-1e5b-41fc-acc8-6c0e6b1fb948"
+          "conversationId": "cnv-cdd8b0691127"
         }
       },
       {
-        "id": "evt-c94155370351",
+        "id": "evt-4ef7ff21fa50",
+        "type": "case.opened",
+        "at": "2026-11-28T08:55:20.526Z",
+        "actor": {
+          "type": "agent",
+          "agentId": "concierge"
+        },
+        "ticket_id": null,
+        "case_id": "cas-9f4e02ea61d5",
+        "conversation_id": "cnv-cdd8b0691127",
+        "payload": {
+          "at": "2026-11-28T08:55:20.526Z",
+          "id": "evt-4ef7ff21fa50",
+          "kind": "problem",
+          "type": "case.opened",
+          "actor": {
+            "type": "agent",
+            "agentId": "concierge"
+          },
+          "caseId": "cas-9f4e02ea61d5",
+          "playbookId": "smoke_detector",
+          "conversationId": "cnv-cdd8b0691127"
+        }
+      },
+      {
+        "id": "evt-93c77bc8ecb8",
+        "type": "ticket.created",
+        "at": "2026-11-28T08:55:20.825Z",
+        "actor": {
+          "type": "agent",
+          "agentId": "concierge"
+        },
+        "ticket_id": "job-98a3809bfbe1",
+        "case_id": "cas-9f4e02ea61d5",
+        "conversation_id": null,
+        "payload": {
+          "at": "2026-11-28T08:55:20.825Z",
+          "id": "evt-93c77bc8ecb8",
+          "type": "ticket.created",
+          "actor": {
+            "type": "agent",
+            "agentId": "concierge"
+          },
+          "caseId": "cas-9f4e02ea61d5",
+          "ticketId": "job-98a3809bfbe1"
+        }
+      },
+      {
+        "id": "evt-e683af45f53d",
         "type": "conversation.members_changed",
-        "at": "2026-11-28T08:59:16.058Z",
+        "at": "2026-11-28T08:55:20.832Z",
         "actor": {
           "type": "agent",
           "agentId": "concierge"
         },
         "ticket_id": null,
         "case_id": null,
-        "conversation_id": "be5d2c5a-1e5b-41fc-acc8-6c0e6b1fb948",
+        "conversation_id": "cnv-cdd8b0691127",
         "payload": {
-          "at": "2026-11-28T08:59:16.058Z",
-          "id": "evt-c94155370351",
+          "at": "2026-11-28T08:55:20.832Z",
+          "id": "evt-e683af45f53d",
+          "type": "conversation.members_changed",
+          "actor": {
+            "type": "agent",
+            "agentId": "concierge"
+          },
+          "joined": true,
+          "memberId": "80204b2637f39f058f9823c3",
+          "memberName": "Lena Hartmann",
+          "conversationId": "cnv-cdd8b0691127"
+        }
+      },
+      {
+        "id": "evt-79dea1ce73ee",
+        "type": "conversation.members_changed",
+        "at": "2026-11-28T08:55:20.835Z",
+        "actor": {
+          "type": "agent",
+          "agentId": "concierge"
+        },
+        "ticket_id": null,
+        "case_id": null,
+        "conversation_id": "cnv-cdd8b0691127",
+        "payload": {
+          "at": "2026-11-28T08:55:20.835Z",
+          "id": "evt-79dea1ce73ee",
           "type": "conversation.members_changed",
           "actor": {
             "type": "agent",
@@ -181,23 +510,157 @@
           "joined": true,
           "memberId": "fixie",
           "memberName": "Fixie",
-          "conversationId": "be5d2c5a-1e5b-41fc-acc8-6c0e6b1fb948"
+          "conversationId": "cnv-cdd8b0691127"
         }
       },
       {
-        "id": "evt-0c1a3059c1de",
+        "id": "evt-0eba410714c5",
         "type": "message.received",
-        "at": "2026-11-28T08:59:45.363Z",
+        "at": "2026-11-28T08:55:20.838Z",
         "actor": {
           "type": "agent",
           "agentId": "concierge"
         },
         "ticket_id": null,
         "case_id": null,
-        "conversation_id": "be5d2c5a-1e5b-41fc-acc8-6c0e6b1fb948",
+        "conversation_id": "cnv-cdd8b0691127",
         "payload": {
-          "at": "2026-11-28T08:59:45.363Z",
-          "id": "evt-0c1a3059c1de",
+          "at": "2026-11-28T08:55:20.838Z",
+          "id": "evt-0eba410714c5",
+          "role": "agent",
+          "type": "message.received",
+          "actor": {
+            "type": "agent",
+            "agentId": "concierge"
+          },
+          "audience": "team",
+          "internal": true,
+          "messageId": "msg-cfd425604917",
+          "conversationId": "cnv-cdd8b0691127"
+        }
+      },
+      {
+        "id": "evt-5e41878403da",
+        "type": "ticket.created",
+        "at": "2026-11-28T08:55:20.845Z",
+        "actor": {
+          "type": "agent",
+          "agentId": "concierge"
+        },
+        "ticket_id": "job-056c26902e7a",
+        "case_id": "cas-9f4e02ea61d5",
+        "conversation_id": null,
+        "payload": {
+          "at": "2026-11-28T08:55:20.845Z",
+          "id": "evt-5e41878403da",
+          "type": "ticket.created",
+          "actor": {
+            "type": "agent",
+            "agentId": "concierge"
+          },
+          "caseId": "cas-9f4e02ea61d5",
+          "ticketId": "job-056c26902e7a"
+        }
+      },
+      {
+        "id": "evt-0dc1635a55d1",
+        "type": "case.status_changed",
+        "at": "2026-11-28T08:55:20.847Z",
+        "actor": {
+          "type": "agent",
+          "agentId": "concierge"
+        },
+        "ticket_id": null,
+        "case_id": "cas-9f4e02ea61d5",
+        "conversation_id": null,
+        "payload": {
+          "at": "2026-11-28T08:55:20.847Z",
+          "id": "evt-0dc1635a55d1",
+          "to": "escalated",
+          "from": "triage",
+          "type": "case.status_changed",
+          "actor": {
+            "type": "agent",
+            "agentId": "concierge"
+          },
+          "caseId": "cas-9f4e02ea61d5"
+        }
+      },
+      {
+        "id": "evt-3f6e4a12614e",
+        "type": "case.escalated",
+        "at": "2026-11-28T08:55:20.850Z",
+        "actor": {
+          "type": "agent",
+          "agentId": "concierge"
+        },
+        "ticket_id": null,
+        "case_id": "cas-9f4e02ea61d5",
+        "conversation_id": null,
+        "payload": {
+          "at": "2026-11-28T08:55:20.850Z",
+          "id": "evt-3f6e4a12614e",
+          "type": "case.escalated",
+          "actor": {
+            "type": "agent",
+            "agentId": "concierge"
+          },
+          "caseId": "cas-9f4e02ea61d5",
+          "opened": [
+            "SF-448",
+            "SF-449"
+          ],
+          "skipped": [],
+          "revision": null,
+          "selfHelp": {
+            "tries": 0,
+            "rounds": 1,
+            "outcome": "asked_for_person",
+            "skippedBy": null
+          },
+          "firedRules": [
+            "the job opens as soon as the guest reports it"
+          ],
+          "playbookId": "smoke_detector"
+        }
+      },
+      {
+        "id": "evt-712dd6e8d0fb",
+        "type": "case.guest_status_set",
+        "at": "2026-11-28T08:55:20.853Z",
+        "actor": {
+          "type": "agent",
+          "agentId": "concierge"
+        },
+        "ticket_id": null,
+        "case_id": "cas-9f4e02ea61d5",
+        "conversation_id": null,
+        "payload": {
+          "at": "2026-11-28T08:55:20.853Z",
+          "id": "evt-712dd6e8d0fb",
+          "type": "case.guest_status_set",
+          "actor": {
+            "type": "agent",
+            "agentId": "concierge"
+          },
+          "caseId": "cas-9f4e02ea61d5",
+          "guestStatus": "I've asked for a technician to replace the smoke detector."
+        }
+      },
+      {
+        "id": "evt-f9b10284e6f8",
+        "type": "message.received",
+        "at": "2026-11-28T08:55:36.360Z",
+        "actor": {
+          "type": "agent",
+          "agentId": "concierge"
+        },
+        "ticket_id": null,
+        "case_id": null,
+        "conversation_id": "cnv-cdd8b0691127",
+        "payload": {
+          "at": "2026-11-28T08:55:36.360Z",
+          "id": "evt-f9b10284e6f8",
           "role": "agent",
           "type": "message.received",
           "actor": {
@@ -206,32 +669,32 @@
           },
           "audience": "everyone",
           "internal": false,
-          "messageId": "msg-9b2f23f91b80",
-          "conversationId": "be5d2c5a-1e5b-41fc-acc8-6c0e6b1fb948"
+          "messageId": "msg-1a1560497cbc",
+          "conversationId": "cnv-cdd8b0691127"
         }
       },
       {
-        "id": "evt-96928babca13",
+        "id": "evt-3cab04f5b95c",
         "type": "message.translated",
-        "at": "2026-11-28T09:00:00.000Z",
+        "at": "2026-11-28T08:55:38.397Z",
         "actor": {
           "type": "agent",
           "agentId": "translator"
         },
         "ticket_id": null,
         "case_id": null,
-        "conversation_id": "be5d2c5a-1e5b-41fc-acc8-6c0e6b1fb948",
+        "conversation_id": "cnv-cdd8b0691127",
         "payload": {
-          "at": "2026-11-28T09:00:00.000Z",
-          "id": "evt-96928babca13",
+          "at": "2026-11-28T08:55:38.397Z",
+          "id": "evt-3cab04f5b95c",
           "role": "agent",
           "type": "message.translated",
           "actor": {
             "type": "agent",
             "agentId": "translator"
           },
-          "messageId": "msg-9b2f23f91b80",
-          "conversationId": "be5d2c5a-1e5b-41fc-acc8-6c0e6b1fb948"
+          "messageId": "msg-1a1560497cbc",
+          "conversationId": "cnv-cdd8b0691127"
         }
       }
     ]

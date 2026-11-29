@@ -62,9 +62,11 @@ describe("new playbooks", () => {
     expect(settle.plan).toBe(stayPlan());
     expect(settle.toPerson.map((t) => t.kind)).toEqual(["money"]);
     expect(Object.keys(settle.guestLines.reasons ?? {}).sort()).toEqual([...STAY_TIME_LIMITS].sort());
-    expect(fill(settle.guestLines.notPossible, { reason: fill(settle.guestLines.reasons!.next_guest!, { nextCheckIn: "15:00" }) })).toBe(
-      "I can't move it to that time: the next guests arrive at 15:00, and the apartment has to be cleaned for them first.",
+    expect(fill(settle.guestLines.notPossible, { reason: settle.guestLines.reasons!.next_guest! })).toBe(
+      "I can't move it to that time: the next guests arrive that day, and the apartment has to be cleaned for them first.",
     );
+    // Another stay's times never reach this guest, and a decline names no other time.
+    expect(Object.values(settle.guestLines.reasons!).join(" ")).not.toMatch(/\{/);
     expect(validatePlaybook(pb("early_checkin"))).toEqual([]);
   });
 

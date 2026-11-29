@@ -28,8 +28,6 @@ export type LatestCheckOut = {
   until: string;
   /** What sets `until`. */
   why: StayTimeLimit;
-  /** The next guest's check-in that day, if one arrives. */
-  nextCheckIn: string | null;
   /** The latest the departure cleaning may start and still end by the next check-in. */
   cleanBy: string | null;
 };
@@ -57,7 +55,6 @@ export async function latestCheckOut(em: EntityManager, r: Reservation): Promise
   return {
     until: clock(Math.max(until, booked)),
     why,
-    nextCheckIn: arrival?.checkInTime ?? null,
     cleanBy: cleanBy === null ? null : clock(Math.max(0, Math.min(cleanBy, LAST_MINUTE))),
   };
 }
@@ -76,9 +73,9 @@ export async function earliestCheckIn(em: EntityManager, r: Reservation): Promis
 }
 
 async function lateCheckOut(em: EntityManager, r: Reservation): Promise<C.GuestExtraOffer> {
-  const { until, cleanBy } = await latestCheckOut(em, r);
+  const { until } = await latestCheckOut(em, r);
   const ok = minutes(until) - minutes(r.checkOutTime) >= stayPlan().minGainMinutes;
-  return { at: ok ? until : null, cleaningAt: ok ? null : cleanBy };
+  return { at: ok ? until : null, cleaningAt: ok ? null : ((await cleaningJobOn(em, r.unit, r.departureDate))?.scheduledTime ?? null) };
 }
 
 async function earlyCheckIn(em: EntityManager, r: Reservation): Promise<C.GuestExtraOffer> {
