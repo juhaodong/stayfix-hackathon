@@ -121,6 +121,21 @@ describe("check-in", () => {
     if (ssid) expect(welcome[0]!.text).toContain(ssid);
   });
 
+  it("the guest reads StayFix's check-in notice, then Fixie's welcome, once per stay", async () => {
+    await w.send(lockSceneEvents("anna_opens_door", 1));
+    await w.devices.guestDoor(w.conv.id, { action: "close" });
+    await w.devices.guestDoor(w.conv.id, { action: "lock" });
+    await w.devices.guestDoor(w.conv.id, { action: "open" });
+    await w.quiet();
+    const guest = await orm.em.fork().find(MessageSchema, { conversation: w.conv.id, audience: "everyone" }, { orderBy: { createdAt: "asc", id: "asc" } });
+    const lines = guest.filter((m) => m.text === LOCK_EVENTS.checkedInLine || m.text.startsWith("Welcome in, Anna"));
+    expect(lines.map((m) => [m.role, m.text.slice(0, 15)])).toEqual([
+      ["system", LOCK_EVENTS.checkedInLine.slice(0, 15)],
+      ["agent", "Welcome in, Ann"],
+    ]);
+    expect(lines[0]).toMatchObject({ ruleLine: true });
+  });
+
   it("the team reads the check-in in Anna's room; her owner's apartment says when guests checked in, never who", async () => {
     await w.send(lockSceneEvents("anna_opens_door", 1));
     expect((await w.said()).filter((m) => m.audience === "team" && m.text.startsWith("Anna checked in at "))).toHaveLength(1);
