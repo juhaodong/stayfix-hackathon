@@ -78,7 +78,7 @@ function RootLayout() {
               </nav>
             )}
           </div>
-          {!onStart && session && <TryOnPhone className="absolute top-1/2 left-full ml-20 -translate-y-1/2" />}
+          {(onStart || session) && <TryOnPhone className="absolute top-1/2 left-full ml-20 -translate-y-1/2" />}
         </div>
       </div>
     </>
