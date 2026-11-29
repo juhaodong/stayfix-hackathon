@@ -64,7 +64,7 @@ export function usePanel() {
     setTab: (tab: CaseTab, opts: { replace?: boolean } = {}) => set({ tab, job: undefined }, opts.replace),
     /** Work on one job's detail, or (undefined) back on the list. */
     openJob: (job: string | undefined) => set({ tab: "fix", job }),
-    expand: (view: "case" | "board" | undefined) => set({ view }),
+    expand: (view: "case" | "board" | undefined, opts: { replace?: boolean } = {}) => set({ view }, opts.replace),
     /** Nothing open on the right (a phone goes back to the list). */
     close: () => set({ case: undefined, tab: undefined, job: undefined, chat: undefined, fixie: undefined, view: undefined }),
     setScope: (scope: BoardScope) => set({ scope }),

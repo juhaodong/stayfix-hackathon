@@ -60,6 +60,8 @@ import {
   Send,
   ShieldCheck,
   SidebarLeft,
+  SidebarLeft2,
+  SidebarRight2,
   Sledgehammer,
   SortV,
   Stop,
@@ -205,6 +207,10 @@ export const RepairIcon = /* @__PURE__ */ make(Sledgehammer, "RepairIcon")
 export const SearchIcon = /* @__PURE__ */ make(Search, "SearchIcon")
 export const ShieldCheckIcon = /* @__PURE__ */ make(ShieldCheck, "ShieldCheckIcon")
 export const SidebarIcon = /* @__PURE__ */ make(SidebarLeft, "SidebarIcon")
+/** A panel with a chevron to the left: hide the list beside it. */
+export const PanelHideIcon = /* @__PURE__ */ make(SidebarLeft2, "PanelHideIcon")
+/** A panel with a chevron to the right: show the list again. */
+export const PanelShowIcon = /* @__PURE__ */ make(SidebarRight2, "PanelShowIcon")
 export const SortIcon = /* @__PURE__ */ make(SortV, "SortIcon")
 export const StopIcon = /* @__PURE__ */ make(Stop, "StopIcon")
 export const TruckIcon = /* @__PURE__ */ make(Truck, "TruckIcon")
