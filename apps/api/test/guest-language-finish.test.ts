@@ -55,6 +55,7 @@ const GERMAN: Record<string, string> = {
   "A colleague has taken this on. I'll tell you here when they are on the way with a key.": "Jemand aus unserem Team hat das übernommen. Ich sage Ihnen hier Bescheid, wenn die Person mit einem Schlüssel unterwegs ist.",
   "They'll be with you around [[A]]. I'll stay here with you.": "Sie sind gegen [[A]] bei Ihnen. Ich bleibe hier bei Ihnen.",
   "Are you inside now?": "Sind Sie jetzt drinnen?",
+  "The time we gave you no longer holds. I'll write to you here when there is a new one.": "Die genannte Zeit gilt nicht mehr. Ich melde mich hier, sobald es eine neue gibt.",
 };
 /** A German translator: the known lines, else a German sentence that keeps every placeholder. */
 const toGerman = (prompt: unknown) => {
@@ -206,7 +207,7 @@ describe("4. the translator: numbers masked, a wait long enough for a first tran
     expect(await refusedSentences(orm.em.fork())).toEqual([]);
   });
 
-  /** A German guest locked out, the job taken, a time, done: the three updates and the confirm question. */
+  /** A German guest locked out, the job taken with a time, given back, taken again, done: the withdrawn time's system line and the confirm question. */
   async function lockoutDone(x: ReturnType<typeof setup>) {
     const { s } = x;
     const settle = wireDemoListeners({ orm, emitter: s.emitter, conversations: s.conversations, tickets: s.tickets, workflow: s.workflow });
@@ -221,29 +222,34 @@ describe("4. the translator: numbers masked, a wait long enough for a first tran
     await settle();
     await s.tickets.setEta(visit.id, { eta: new Date(Date.now() + 25 * 60_000).toISOString() }, marta);
     await settle();
+    await s.tickets.assign(visit.id, { assignee: null }, marta);
+    await settle();
+    await s.tickets.take(visit.id, { assignee: "Marta Klein" }, marta);
+    await settle();
     await s.tickets.changeStatus(visit.id, { to: "done" }, marta);
     await settle();
     return { conv, c };
   }
 
-  it("a translator slower than the old 3 s but answering within the wait: the German guest's three updates and the status line are German", async () => {
+  it("a translator slower than the old 3 s but answering within the wait: the German guest's system line, question and status line are German", async () => {
     const g = gate();
     const x = setup([{ text: toGerman, gate: g.closed }]);
     const { s, delivery, streams, prompts } = x;
     const { conv, c } = await lockoutDone(x);
-    const updates = (await s.conversations.messages(conv.id, { includeInternal: false })).filter((m) => m.role === "agent" && (m.kind === "update" || m.text === "Are you inside now?"));
-    expect(updates.map((m) => m.text)).toEqual(["A colleague has taken this on. I'll tell you here when they are on the way with a key.", expect.stringMatching(/^They'll be with you around \d{1,2}:\d\d\. I'll stay here with you\.$/), "Are you inside now?"]);
+    const updates = (await s.conversations.messages(conv.id, { includeInternal: false })).filter((m) => m.kind === "update" || m.text === "Are you inside now?");
+    expect(updates.map((m) => [m.role, m.text])).toEqual([
+      ["system", "The time we gave you no longer holds. I'll write to you here when there is a new one."],
+      ["agent", "Are you inside now?"],
+    ]);
     // The stream delivers each when it is said; each waits (up to 6 s) while the translator has not answered.
     const delivering = Promise.all(updates.map((m) => delivery.deliverMessage(m.id)));
-    await vi.waitFor(() => expect(prompts.length).toBeGreaterThanOrEqual(3));
+    await vi.waitFor(() => expect(prompts.length).toBeGreaterThanOrEqual(2));
     g.open();
     await delivering;
     await delivery.deliverStatus(c.id);
     const snap = await streams.guestSnapshot(conv.id);
     const shown = updates.map((u) => snap.messages.find((m) => m.id === u.id)!.text);
-    expect(shown[0]).toBe("Jemand aus unserem Team hat das übernommen. Ich sage Ihnen hier Bescheid, wenn die Person mit einem Schlüssel unterwegs ist.");
-    expect(shown[1]).toMatch(/^Sie sind gegen \d{1,2}:\d\d bei Ihnen\. Ich bleibe hier bei Ihnen\.$/);
-    expect(shown[2]).toBe("Sind Sie jetzt drinnen?");
+    expect(shown).toEqual(["Die genannte Zeit gilt nicht mehr. Ich melde mich hier, sobald es eine neue gibt.", "Sind Sie jetzt drinnen?"]);
     expect(snap.case?.guestStatus).toBe("Sind Sie jetzt drinnen?");
   });
 

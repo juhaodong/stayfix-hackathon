@@ -139,7 +139,8 @@ function withModel(steps: Parameters<typeof scriptedModel>[0]) {
   return { s, agents, translations, delivery, streams, prompts: mock.prompts, chat: new ChatService(agents, s.conversations, streams) };
 }
 
-const visible = async (s: ReturnType<typeof services>, conversationId: string) => (await s.conversations.messages(conversationId, { includeInternal: false })).filter((m) => m.role === "agent");
+/** What the guest reads from us: Fixie's messages and the system lines (a danger's own news is one, said as written). */
+const visible = async (s: ReturnType<typeof services>, conversationId: string) => (await s.conversations.messages(conversationId, { includeInternal: false })).filter((m) => m.role === "agent" || m.role === "system");
 const notes = async (s: ReturnType<typeof services>, conversationId: string) => (await s.conversations.messages(conversationId, { includeInternal: true })).filter((m) => m.internal).map((m) => m.text);
 const job = async (s: ReturnType<typeof services>, caseId: string, step: string) => (await s.tickets.list({ caseId })).find((t) => t.playbookStep === step)!;
 

@@ -106,7 +106,7 @@ export type GuestRole = z.infer<typeof GuestRole>;
 /**
  * The group as the guest sees it: members by first name and role, and what happened in the work
  * the guest waits for, as facts the guest app says in the guest's language (no amounts, no teams,
- * no notes, no reasons). `who` is a first name, or null for "the technician".
+ * no notes, no part names). `who` is a first name, or null for "the technician".
  */
 export const GuestGroup = z.object({
   /** The group's name for the guest: the building's street address and the case's number, "Linienstraße 112 · C-142". */
@@ -120,6 +120,10 @@ export const GuestGroup = z.object({
       role: GuestRole,
       /** "17:22", in the apartment's time: when they arrive. */
       time: z.string().optional(),
+      /** What the work is on hold for, when it still is: a part, or an approval. */
+      waitsFor: z.enum(["part", "approval"]).optional(),
+      /** YYYY-MM-DD, local to the apartment: the day the part arrives. */
+      until: z.iso.date().optional(),
     }),
   ),
 });

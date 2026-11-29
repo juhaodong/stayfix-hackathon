@@ -22,7 +22,7 @@ import { firstName,OPEN_OR_DONE } from "./case-view/group.js";
 export type GuestGroupFacts = Pick<CaseFacts, "guest" | "timeZone" | "closedAt" | "closedBy"> & {
   /** "Linienstraße 112 · C-142": the building's street address and the case's number. */
   name?: string;
-  tickets: Pick<TicketFacts, "team" | "assignee" | "status" | "eta" | "guestFacing" | "playbookStep" | "ownerApproval" | "ownerName" | "acceptedAt" | "etaSetAt" | "startedAt" | "blocks" | "blockedAt" | "doneAt">[];
+  tickets: Pick<TicketFacts, "team" | "assignee" | "status" | "eta" | "guestFacing" | "playbookStep" | "ownerApproval" | "ownerName" | "hold" | "acceptedAt" | "etaSetAt" | "startedAt" | "blocks" | "blockedAt" | "doneAt">[];
 };
 
 /**
@@ -57,9 +57,17 @@ export async function loadGuestGroupFacts(em: EntityManager, caseId: string): Pr
       playbookStep: t.playbookStep ?? null,
       ownerApproval: approvalOf(t) ?? null,
       ownerName: (approvalOf(t) && owners.find((o) => o.id === approvalOf(t)!.ownerId)?.name) ?? null,
+      hold: t.hold ?? null,
       ...ticketHistory(events.filter((e) => e.ticketId === t.id), t.playbookStep),
     })),
   };
+}
+
+/** What a job on hold waits for, as the guest may hear it: an approval, or a part and its day (never its name). */
+function holdOf(t: GuestGroupFacts["tickets"][number]): Partial<C.GuestGroup["events"][number]> {
+  if (t.ownerApproval?.status === "pending") return { waitsFor: "approval" };
+  if (t.hold?.kind === "part") return { waitsFor: "part", ...(t.hold.arrives ? { until: t.hold.arrives } : {}) };
+  return {};
 }
 
 /** A kind of job as the guest names its person (`GuestRole`). */
@@ -70,7 +78,8 @@ export const GUEST_ROLE: Record<C.TeamKind, C.GuestRole> = { guest_communication
  * colleagues `present` (who answer or wrote to the guest: the guest app's presence), the person who
  * has the job the guest waits for once they accepted it, gave a time, started or finished. Never
  * the owner (their answer reaches the guest as the status line, without name or amount). Events only about that job, as facts the guest
- * app words: never an amount, a reason (it may name one), a team, a note or a key.
+ * app words: never an amount, a part's name, a team, a note or a key. A hold still on says what it waits
+ * for (a part and the day it arrives, or an approval): it is the only line the guest gets about it.
  */
 export function guestGroupOf(f: GuestGroupFacts, present: string[]): C.GuestGroup {
   const work = f.tickets.filter((t) => guestWork(t) && OPEN_OR_DONE(t));
@@ -87,12 +96,12 @@ export function guestGroupOf(f: GuestGroupFacts, present: string[]): C.GuestGrou
     const person = t.assignee && (t.acceptedAt || t.etaSetAt || t.startedAt || t.doneAt) ? firstName(t.assignee) : null;
     const role = GUEST_ROLE[t.team];
     if (person && !names.has(person)) (names.add(person), members.push({ name: person, role, side: "team" }));
-    const add = (at: Date | null | undefined, kind: Kind, time?: string) => at && events.push({ at: at.toISOString(), kind, who: person, role, ...(time ? { time } : {}) });
+    const add = (at: Date | null | undefined, kind: Kind, more: Partial<C.GuestGroup["events"][number]> = {}) => at && events.push({ at: at.toISOString(), kind, who: person, role, ...more });
     add(t.acceptedAt, "accepted");
-    if (t.eta && t.status !== "done") add(t.etaSetAt, "arrives", clockTime(t.eta, f.timeZone));
+    if (t.eta && t.status !== "done") add(t.etaSetAt, "arrives", { time: clockTime(t.eta, f.timeZone) });
     add(t.startedAt, "started");
     for (const b of t.blocks) (add(b.from, "on_hold"), add(b.to, "resumed"));
-    add(t.blockedAt, "on_hold");
+    add(t.blockedAt, "on_hold", t.status === "blocked" ? holdOf(t) : {});
     add(t.doneAt, "done");
   }
   if (f.closedAt && f.closedBy?.type === "guest") events.push({ at: f.closedAt.toISOString(), kind: "confirmed", who: null, role: "guest" });

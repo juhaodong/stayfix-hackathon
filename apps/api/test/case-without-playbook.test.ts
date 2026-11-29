@@ -61,17 +61,19 @@ async function oven(opts: { guestWaits?: boolean; summary?: string } = {}) {
 }
 
 describe("the job a person adds is the job the guest waits for", () => {
-  it("the guest's line and chat follow it with the role's words: taken, the time, done", async () => {
+  it("the guest's line follows it with the role's words: taken, the time, done; the chat asks only at the end", async () => {
     const { s, job, settle, visible, view } = await oven();
+    const before = (await visible()).length;
     await s.tickets.take(job.id, { assignee: "Tom Weber" }, tom);
     await settle();
     expect(await view()).toMatchObject({ guestStatus: "A technician has taken this on. I'll tell you here when they are on the way.", stage: "visit", progress: "coming" });
-    expect((await visible()).at(-1)).toMatchObject({ kind: "update", text: "A technician has taken this on. I'll tell you here when they are on the way." });
     const eta = new Date(Date.now() + 90 * MIN);
     await s.tickets.setEta(job.id, { eta: eta.toISOString() }, lena); // the console's "Change the time": the same path
     await settle();
-    expect((await visible()).at(-1)!.text).toMatch(/^The technician expects to arrive around \d\d:\d\d\.$/);
+    expect((await view()).guestStatus).toMatch(/^The technician expects to arrive around \d\d:\d\d\.$/);
     expect((await view()).etaLocal).not.toBeNull();
+    // Taken and the time are the guest's event lines: nothing said in the chat.
+    expect(await visible()).toHaveLength(before);
     await s.tickets.changeStatus(job.id, { to: "done" }, tom);
     await settle();
     expect(await view()).toMatchObject({ stage: "confirm", guestStatus: "The technician marked it as done. Is everything working now?" });
@@ -262,8 +264,8 @@ describe("one job the guest waits for, and what reaches the guest", () => {
     expect(d.title).toBe("Refund €60 for Anna");
     await refunds.decide(d.id, { outcome: "approve" }, lena);
     await settle();
-    const told = (await orm.em.fork().find(MessageSchema, { conversation: conv.id, audience: "everyone", role: "agent" })).map((m) => m.text).join("\n");
-    expect(told).toContain("we are refunding €60");
+    const told = (await orm.em.fork().find(MessageSchema, { conversation: conv.id, audience: "everyone", role: "system" })).map((m) => m.text).join("\n");
+    expect(told).toContain("We are refunding €60");
     const pay = await orm.em.fork().findOneOrFail(TicketSchema, { playbookStep: `pay_refund:${d.id}` });
     for (const text of [told, d.title, pay.title]) {
       expect(text).not.toContain("heating element");

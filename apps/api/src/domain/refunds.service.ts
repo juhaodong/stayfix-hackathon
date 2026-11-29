@@ -18,7 +18,6 @@ import { refundUndecidedSince, refundUndecidedWhy } from "./refund-ask.js";
 import { staysNow } from "./stays.js";
 import { TicketsService } from "./tickets.service.js";
 
-const FIXIE_MEMBER: C.RoomMember = { id: "fixie", name: "Fixie" };
 const FIXIE: C.Actor = { type: "agent", agentId: "fixie" };
 
 class StayChanged extends Error {
@@ -288,14 +287,15 @@ export class RefundsService {
     );
   }
 
-  /** The guest hears an approved refund from Fixie; the asker reads a declined one as a team note. The decision stands either way. */
+  /** The guest reads an approved refund as a system line (never Fixie: a colleague may be answering); the asker reads a declined one as a team note. The decision stands either way. */
   private async afterDecision(d: Decision, caseId: string, actor: C.Actor & { type: "staff" }, _now: Date): Promise<void> {
     try {
       const c = await this.em.fork().findOneOrFail(CaseSchema, caseId, { populate: ["reservation"] });
       const first = c.reservation ? firstName(c.reservation.guest.fullName) : "the guest";
       if (d.outcome === "approved") {
-        const text = `${first}, we are refunding ${euroInText(d.amountCents)} to the card you booked with. It reaches you within ${REFUND_TERMS.workingDays} working days.`;
-        await this.conversations.post(c.conversation.id, { role: "agent", text, audience: "everyone", author: FIXIE_MEMBER }, actor);
+        const amount = euroInText(d.amountCents);
+        const text = `We are refunding ${amount} to the card you booked with. It reaches you within ${REFUND_TERMS.workingDays} working days.`;
+        await this.conversations.post(c.conversation.id, { role: "system", text, audience: "everyone", ruleLine: true, filledValues: [amount] }, actor);
         await this.takeMoneyHandover(caseId, actor, true);
       } else {
         await this.conversations.post(c.conversation.id, { role: "system", text: `${firstName(actor.name)} declined the refund of ${euroInText(d.amountCents)} for ${first}: “${d.note ?? ""}”`, audience: "team" }, actor);
