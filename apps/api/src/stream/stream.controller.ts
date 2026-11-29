@@ -2,12 +2,13 @@ import { Controller, Get, NotFoundException, Param, Query, Req, Sse, Unauthorize
 import { FIXIE_ACTIVITY_EVENT } from "@stayfix/contracts";
 import type { Request } from "express";
 import { concatMap, filter, from, interval, map, merge, type Observable } from "rxjs";
+import { BOOT_ID } from "../health.controller.js";
 import { StreamRefsService } from "./stream-refs.js";
 import { StreamService } from "./stream.service.js";
 import { Access, AccessService, Seen, staffIdOf } from "../http/access.js";
 
-/** Keeps proxies and browsers from closing idle streams. */
-const heartbeat = () => interval(20_000).pipe(map((): MessageEvent => ({ type: "ping", data: "" })));
+/** Keeps proxies and browsers from closing idle streams, and names the process that holds the stream (`GET /health`'s `boot`). */
+const heartbeat = () => interval(20_000).pipe(map((): MessageEvent => ({ type: "ping", data: BOOT_ID })));
 
 @Controller("stream")
 export class StreamController {
