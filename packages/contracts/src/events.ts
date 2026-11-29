@@ -234,6 +234,10 @@ export const DomainEvent = z.discriminatedUnion("type", [
    * gate or door (`buildingId`). Never carries a code: an unlock says whose stay's code opened it.
    */
   z.object({ ...base, type: z.literal("lock.unlocked"), lockId: z.string(), vendorEventId: z.string(), unitId: z.string().nullable(), buildingId: z.string(), reservationId: z.string().nullable(), method: LockUnlockMethod }),
+  /** The lock locked again, or the door was opened or closed; `reservationId`: the stay in the apartment then, if any. */
+  z.object({ ...base, type: z.literal("lock.locked"), lockId: z.string(), vendorEventId: z.string(), unitId: z.string().nullable(), buildingId: z.string(), reservationId: z.string().nullable() }),
+  z.object({ ...base, type: z.literal("door.opened"), lockId: z.string(), vendorEventId: z.string(), unitId: z.string().nullable(), buildingId: z.string(), reservationId: z.string().nullable() }),
+  z.object({ ...base, type: z.literal("door.closed"), lockId: z.string(), vendorEventId: z.string(), unitId: z.string().nullable(), buildingId: z.string(), reservationId: z.string().nullable() }),
   /** A code typed on the lock did not open it; `reservationId`: the stay due in the apartment then, if any. */
   z.object({ ...base, type: z.literal("lock.code_failed"), lockId: z.string(), vendorEventId: z.string(), unitId: z.string().nullable(), buildingId: z.string(), reservationId: z.string().nullable() }),
   z.object({ ...base, type: z.literal("lock.battery_low"), lockId: z.string(), vendorEventId: z.string(), unitId: z.string().nullable(), buildingId: z.string(), batteryLevel: z.number().int().min(0).max(100) }),

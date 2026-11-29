@@ -72,8 +72,8 @@ describe("the demo apartments kept free for new guests", () => {
       }
       doors.push(unit.name);
       expect(unit.access.code, unit.name).toMatch(/^\d{6}$/);
-      expect(await devices.guestDoor(conv.id, { action: "open" }), unit.name).toEqual({ stored: true });
-      expect(await devices.guestDoor(conv.id, { action: "wrong_code" }), unit.name).toEqual({ stored: true });
+      expect(await devices.guestDoor(conv.id, { action: "open" }), unit.name).toMatchObject({ stored: true, lock: { open: true } });
+      expect(await devices.guestDoor(conv.id, { action: "wrong_code" }), unit.name).toMatchObject({ stored: true });
     }
     expect(doors.sort()).toEqual(["Lindenhof Attic 41", "Lindenhof Courtyard 12", "Lindenhof Garden Flat 03", "Lindenhof Studio 13"]);
   });

@@ -169,13 +169,16 @@ export const LockVendorEvent = z.object({
   id: z.string().trim().min(1).max(200),
   provider: z.string().trim().min(1).max(100),
   deviceId: z.string().trim().min(1).max(200),
-  type: z.enum(["lock.unlocked", "lock.code_failed", "lock.battery_low", "lock.offline", "lock.online"]),
+  type: z.enum(["lock.unlocked", "lock.locked", "door.opened", "door.closed", "lock.code_failed", "lock.battery_low", "lock.offline", "lock.online"]),
   accessCodeId: z.string().trim().min(1).max(200).optional(),
   method: LockUnlockMethod.default("code"),
   batteryLevel: z.number().int().min(0).max(100).optional(),
 });
 export type LockVendorEvent = z.infer<typeof LockVendorEvent>;
 
-/** The guest app's door on a demo deployment: their own stay's code opens their apartment's door, or a wrong code is typed. */
-export const GuestDoorAction = z.object({ action: z.enum(["open", "wrong_code"]) });
+/**
+ * The guest app's lock on a demo deployment: their own stay's code unlocks their apartment's door (`open` unlocks it
+ * first when locked), the door is opened or closed, the lock locked (`lock` closes the door first), or a wrong code is typed.
+ */
+export const GuestDoorAction = z.object({ action: z.enum(["unlock", "open", "close", "lock", "wrong_code"]) });
 export type GuestDoorAction = z.infer<typeof GuestDoorAction>;

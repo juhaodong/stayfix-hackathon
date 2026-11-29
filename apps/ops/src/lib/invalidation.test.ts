@@ -10,8 +10,8 @@ import { INVALIDATES, queriesFor } from "./invalidation";
  */
 function before(type: string): string[] {
   const always = ["board-cases", "jobs", "case"];
-  // A lock's report, what Fixie may do there and a device Fixie set are an apartment's own change too.
-  if (type === "unit.changed" || type === "unit.fixie_changed" || type === "device.set" || type.startsWith("lock.")) return [...always, "apartments", "apartment"];
+  // A lock's or its door's report, what Fixie may do there and a device Fixie set are an apartment's own change too.
+  if (type === "unit.changed" || type === "unit.fixie_changed" || type === "device.set" || type.startsWith("lock.") || type.startsWith("door.")) return [...always, "apartments", "apartment"];
   const withPage = (keys: string[]) => (keys.includes("apartments") ? [...keys, "apartment"] : keys);
   return withPage(legacy(type, always));
 }
