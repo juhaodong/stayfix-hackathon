@@ -1,6 +1,6 @@
-import { BoardIcon, BookOpenIcon, BuildingIcon, ChatIcon, UsersIcon, type IconType } from "@stayfix/ui/compound/icon";
+import { BoardIcon, BookOpenIcon, BuildingIcon, ChatIcon, InsightsIcon, UsersIcon, type IconType } from "@stayfix/ui/compound/icon";
 
-export type NavItem = { to: "/cases" | "/board" | "/apartments" | "/playbooks" | "/teams"; title: string; icon: IconType };
+export type NavItem = { to: "/cases" | "/board" | "/apartments" | "/playbooks" | "/teams" | "/insights"; title: string; icon: IconType };
 
 /**
  * The sidebar. Cases is the one page with two panels (the groups and the open group); Board
@@ -12,6 +12,7 @@ export const nav: NavItem[] = [
   { to: "/apartments", title: "Apartments", icon: BuildingIcon },
   { to: "/playbooks", title: "Playbooks", icon: BookOpenIcon },
   { to: "/teams", title: "Teams", icon: UsersIcon },
+  { to: "/insights", title: "Insights", icon: InsightsIcon },
 ];
 
 /** What the left panel's rail says when the case is expanded: the page, or the apartment open in it. */

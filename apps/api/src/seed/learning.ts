@@ -16,7 +16,7 @@ import type { Actor, CaseStatus, DomainEvent, RoomMember, TicketStatus } from "@
 import { newId } from "../domain/ids.js";
 import { CAST } from "./cast.js";
 import { DEMO } from "./demo.js";
-import { CaseSchema, ConversationSchema, EventSchema, MessageSchema, ReservationSchema, PersonSchema, TicketSchema, type Reservation } from "../entities/index.js";
+import { CaseSchema, ConversationSchema, DecisionSchema, EventSchema, MessageSchema, ReservationSchema, PersonSchema, TicketSchema, type Reservation } from "../entities/index.js";
 import { actorStaffId } from "../domain/people.js";
 
 const concierge: Actor = { type: "agent", agentId: "concierge" };
@@ -39,6 +39,8 @@ interface Story {
   /** Case status moves, minutes after the report. */
   moves: { after: number; to: CaseStatus }[];
   tickets: { after: number; done: number; team: "guest_communication" | "property_management"; title: string; step: string | null; guestFacing: boolean; by: Actor | "technician"; note: string }[];
+  /** A refund given for the trouble, minutes after the report: by the team within the limit, by a lead above it. */
+  refund?: { after: number; cents: number; decider: "team" | "lead" };
 }
 
 const OTHER_ACK = "Thanks for letting us know.";
@@ -52,7 +54,7 @@ function childLock(summary: string, report: string, tip: string, thanks: string)
     severity: "medium",
     lines: [
       { after: 0, role: "guest", text: report },
-      { after: 1, role: "agent", text: `${OTHER_ACK} ${OTHER_ESCALATED}` },
+      { after: 0.2, role: "agent", text: `${OTHER_ACK} ${OTHER_ESCALATED}` },
       { after: 6, role: "staff", text: tip },
       { after: 9, role: "guest", text: thanks },
     ],
@@ -72,7 +74,7 @@ function electrician(summary: string, report: string, reply: string, fix: string
     severity: "medium",
     lines: [
       { after: 0, role: "guest", text: report },
-      { after: 1, role: "agent", text: `${OTHER_ACK} ${OTHER_ESCALATED}` },
+      { after: 0.2, role: "agent", text: `${OTHER_ACK} ${OTHER_ESCALATED}` },
       { after: 5, role: "staff", text: "Hi, Lena here. Is there a lock symbol on the display? If so, hold it for 4 seconds." },
       { after: 8, role: "guest", text: reply },
       { after: 10, role: "staff", text: "Thanks for checking. I'm sending an electrician, he'll be with you within a few hours." },
@@ -100,12 +102,12 @@ function f28(summary: string, report: string, tried: string, wait: number, fix: 
     lines: [
       { after: 0, role: "guest", text: report },
       {
-        after: 1,
+        after: 0.2,
         role: "agent",
         text: "Sorry about the cold water. Let's get it sorted. Most of the time a boiler reset fixes it: press and hold the reset button for 5 seconds, wait 2 minutes, then run the hot tap.",
       },
       { after: wait, role: "guest", text: tried },
-      { after: wait + 1, role: "agent", text: "Thanks for trying. I've asked for a technician to fix the boiler. I'll tell you here as soon as someone is on the way." },
+      { after: wait + 0.2, role: "agent", text: "Thanks for trying. I've asked for a technician to fix the boiler. I'll tell you here as soon as someone is on the way." },
       { after: wait + 150, role: "guest", text: "Hot water is back, thank you." },
     ],
     moves: [
@@ -128,20 +130,75 @@ export const LEARNING_STORIES: Story[] = [
   childLock("Kitchen hob not working", "The hob is not working, there is a key sign blinking.", "Hi, it's Lena. The blinking key is the child lock. Hold it for 4 seconds and the hob works again.", "Ah, thanks, it works."),
   electrician("Hob will not turn on", "The hob will not turn on, the display stays completely dark.", "No symbol at all. The kitchen lights are off too.", "Fuse of the kitchen circuit had tripped and was faulty, replaced it."),
   electrician("Hob dead, no display", "Our hob is dead, not even the display comes on.", "No, nothing on the display. The oven doesn't work either.", "Loose wire at the hob connection, fixed and tested."),
-  f28("No hot water, boiler shows F28", "There's no hot water. The boiler display says F28.", "I held the reset button, still F28 and the water is cold.", 12, "Gas supply valve was half closed, F28 = no flame. Opened and tested."),
-  f28("Shower cold, boiler error F28", "The shower is ice cold and the boiler shows F28.", "Did the reset twice, still showing F28.", 14, "Ignition electrode worn, replaced it."),
-  f28("No hot water, code F28", "No hot water since this morning, there is a red light and F28.", "Reset done, nothing changed, F28 again.", 10, "Gas meter had tripped, reset it with the supplier."),
+  { ...f28("No hot water, boiler shows F28", "There's no hot water. The boiler display says F28.", "I held the reset button, still F28 and the water is cold.", 12, "Gas supply valve was half closed, F28 = no flame. Opened and tested."), refund: { after: 170, cents: 2500, decider: "team" } },
+  { ...f28("Shower cold, boiler error F28", "The shower is ice cold and the boiler shows F28.", "Did the reset twice, still showing F28.", 14, "Ignition electrode worn, replaced it."), refund: { after: 175, cents: 4000, decider: "team" } },
+  { ...f28("No hot water, code F28", "No hot water since this morning, there is a red light and F28.", "Reset done, nothing changed, F28 again.", 10, "Gas meter had tripped, reset it with the supplier."), refund: { after: 180, cents: 12000, decider: "lead" } },
   f28("Boiler F28, no hot water", "Hi, no hot water. Boiler screen: F28.", "Pressed it for 5 seconds, F28 comes back after a minute.", 13, "Flame sensor dirty, cleaned it."),
   f28("No hot water, F28 on boiler", "We have no hot water, the boiler shows F28 and makes clicking sounds.", "Reset did not help, still clicking and F28.", 11, "Ignition fault, replaced the ignition unit."),
   f28("Cold water only, F28", "Only cold water. The display on the boiler shows F28.", "Tried the reset, F28 is still there.", 12, "Gas valve closed after maintenance in the building, opened it."),
 ];
 
-export async function seedLearning(orm: MikroORM, now = new Date()): Promise<{ cases: number }> {
-  const em = orm.em.fork();
+/**
+ * A guest whose problem went away with Fixie's steps or answer: nobody else was needed. `replyS`: how
+ * many seconds Fixie took; `thanksAfter`: minutes until the guest confirmed.
+ */
+function solvedByFixie(playbookId: string, summary: string, report: string, steps: string, thanks: string, replyS = 12, thanksAfter = 8): Story {
+  const reply = replyS / 60;
+  return {
+    playbookId,
+    summary,
+    severity: "medium",
+    lines: [
+      { after: 0, role: "guest", text: report },
+      { after: reply, role: "agent", text: steps },
+      { after: thanksAfter, role: "guest", text: thanks },
+      { after: thanksAfter + reply, role: "agent", text: "Glad that helped. Write here any time if something else comes up." },
+    ],
+    moves: [
+      { after: 1, to: "self_serve" },
+      { after: thanksAfter + 1, to: "resolved" },
+    ],
+    tickets: [],
+  };
+}
+
+/** Closed cases Fixie solved with the guest alone, on other past stays: Insights counts them. */
+export const SOLVED_BY_FIXIE_STORIES: Story[] = [
+  solvedByFixie("wifi_down", "Wi-Fi not working", "The wifi is gone, my laptop says no internet.", "Sorry about that. Please unplug the router in the hallway cupboard, wait 30 seconds and plug it back in. It takes about two minutes to come back.", "It's back, thanks!"),
+  solvedByFixie("wifi_down", "No internet", "We have no internet since this morning.", "Let's try a restart: pull the router's power cable for 30 seconds, then plug it in again and give it two minutes.", "Works again, great."),
+  solvedByFixie("wifi_down", "Wi-Fi keeps dropping", "Wi-Fi connects but nothing loads.", "A restart usually clears that: unplug the router for 30 seconds and plug it back in, then reconnect after two minutes.", "All good now, thank you."),
+  solvedByFixie("no_heating", "Radiators cold", "The radiators in the bedroom stay cold.", "The thermostat in the living room may be on night mode. Please set it to 21 degrees and open the valve on the radiator to 4.", "Warming up now, thanks."),
+  solvedByFixie("no_heating", "No heating in the flat", "It's cold in the apartment, heating seems off.", "Please check the thermostat by the door: if it shows a moon, press the sun button once and set it to 21 degrees.", "That was it, heating is on."),
+  solvedByFixie("wifi_down", "Can't find the Wi-Fi", "Which wifi is ours? I see five networks.", "Yours is the one printed on the sticker under the router in the hallway; the password is on the same sticker.", "Found it, connected.", 9, 4),
+  solvedByFixie("wifi_down", "Wi-Fi password not accepted", "The wifi password from the welcome sheet doesn't work.", "The password is case sensitive: the first letter is a capital. If it still fails, restart the router and try again in two minutes.", "Capital letter, my bad. Works!", 14, 6),
+  solvedByFixie("wifi_down", "Slow internet", "Internet is super slow tonight, can't even load a video.", "Please restart the router (power off for 30 seconds). If you are in the bedroom, the 5 GHz network ending in -5G is faster close to the router, the other one reaches further.", "Much better after the restart, thanks.", 11, 15),
+  solvedByFixie("no_heating", "Bathroom radiator cold", "The towel radiator in the bathroom is cold.", "The bathroom radiator has its own knob at the bottom; turn it to 5. It takes about 20 minutes to warm up.", "It's warm now, thank you.", 16, 24),
+  solvedByFixie("no_heating", "Heating makes no difference", "We turned the heating up but it stays chilly.", "The radiator valves were probably set to the snowflake. Please turn each one to 3 or 4; the thermostat alone doesn't open them.", "Yes, that was it. Cosy now.", 10, 18),
+  solvedByFixie("no_hot_water", "Hot water runs out", "The shower goes cold after a few minutes.", "The water heater in this flat holds 80 litres; it takes about 40 minutes to heat up again after two showers. Waiting a bit between showers helps.", "Ok, makes sense. All fine now.", 13, 12),
+  solvedByFixie("no_hot_water", "Only cold water in the kitchen", "No hot water from the kitchen tap, the shower is fine.", "The kitchen tap has a small hot-water switch under the sink; please check that it's on (the light should be red).", "Switch was off. Hot water now, thanks!", 8, 5),
+  solvedByFixie("getting_in", "Can't find the entrance", "We're outside but can't find the entrance to the building.", "The entrance is in the courtyard: walk through the gate next to the bakery, the door is on your left with the blue sign.", "Found it, we're in!", 15, 3),
+  solvedByFixie("getting_in", "Key box won't open", "The key box doesn't open with the code.", "Please press the code and then pull the lever down firmly while you lift the cover; the box sticks a little when it's cold.", "Got the keys, thank you.", 12, 4),
+  solvedByFixie("getting_in", "Which door code", "Is the door code for the house door or the flat?", "The code opens the house door downstairs. The flat door opens with the key from the key box.", "Perfect, thanks.", 9, 3),
+  solvedByFixie("getting_in", "Check-in instructions", "We arrive tonight, where do I find how to get in?", "The address, the door code and the key box are sent here on the day of arrival at 14:00, and you can check in from 15:00. The building is two minutes from the tram stop.", "Great, got them now.", 18, 20),
+  solvedByFixie("getting_in", "Which floor", "We're in the stairwell, which floor is the apartment on?", "It's on the third floor, the door on the right when you come out of the lift.", "Thanks, we're in!", 10, 3),
+  solvedByFixie("getting_in", "Parking on arrival", "We're arriving by car, where can we park to unload?", "You can stop for 15 minutes in the loading bay in front of the house door. For the night, the garage on the next street costs €18 a day and you can come and go.", "We'll take the garage, thanks.", 12, 7),
+  solvedByFixie("getting_in", "Flat door sticks", "The key turns but the flat door won't open.", "The lock needs two full turns, then push the door while you turn the handle; it sticks a little in the cold.", "Two turns, got it. We're in.", 9, 4),
+  solvedByFixie("early_checkin", "Luggage after check-out", "We check out at 10 but our train is at 4. Can we stay longer or leave our bags?", "The next guests arrive at noon, so the flat is needed by 10. The café downstairs keeps bags for guests until 18:00, just mention the apartment; the station also has lockers for about €5.", "The café works for us, thank you.", 17, 9),
+  solvedByFixie("unit_not_clean", "No towels in the bathroom", "There are no towels in the bathroom.", "Fresh towels and sheets are on the top shelf of the wardrobe in the bedroom; the cleaner leaves them there.", "Found them, thanks.", 9, 4),
+  solvedByFixie("water_quality", "Brownish tap water", "The water from the tap looks a bit brown.", "That happens when the pipes have not been used for a few days. Please let the cold tap run for two minutes, it clears up.", "It's clear now, thanks.", 14, 6),
+  solvedByFixie("wifi_down", "TV has no internet", "The TV says no internet but my phone works.", "The TV is on the extra network ending in -TV. Please open Settings, Network on the TV and pick it; the password is on the router sticker.", "TV works now, thank you.", 11, 10),
+];
+
+/** Completed stays without a conversation in the pack, Berlin first: the history's cases go there. */
+async function pastStays(em: EntityManager, now: Date): Promise<Reservation[]> {
   const talked = new Set((await em.find(ConversationSchema, { reservation: { $ne: null } }, { fields: ["reservation"] })).map((c) => c.reservation!.id));
   const found = (await em.find(ReservationSchema, { lifecycleState: "completed", checkOutAt: { $lt: now } }, { populate: ["unit"], orderBy: { checkOutAt: "desc" } })).filter((r) => !talked.has(r.id));
-  // Berlin first.
-  const past = [...found.filter((r) => r.unit.city === "Berlin"), ...found.filter((r) => r.unit.city !== "Berlin")];
+  return [...found.filter((r) => r.unit.city === "Berlin"), ...found.filter((r) => r.unit.city !== "Berlin")];
+}
+
+export async function seedLearning(orm: MikroORM, now = new Date()): Promise<{ cases: number }> {
+  const em = orm.em.fork();
+  const past = await pastStays(em, now);
   // The boiler's F28 never has a history on the story's apartment: there it is news on the day the story is told.
   const awayFromStory = past.filter((r) => r.unit.id !== DEMO.anna.unitId);
   if (!past.length) return { cases: 0 };
@@ -151,6 +208,16 @@ export async function seedLearning(orm: MikroORM, now = new Date()): Promise<{ c
   }
   await em.flush();
   return { cases: LEARNING_STORIES.length };
+}
+
+/** After the learning history: Fixie's own solved cases, on stays that have no conversation yet. */
+export async function seedSolvedByFixie(orm: MikroORM, now = new Date()): Promise<{ cases: number }> {
+  const em = orm.em.fork();
+  const past = await pastStays(em, now);
+  if (!past.length) return { cases: 0 };
+  for (const [i, story] of SOLVED_BY_FIXIE_STORIES.entries()) await writeCase(em, past[i % past.length]!, story, LEARNING_STORIES.length + i, now);
+  await em.flush();
+  return { cases: SOLVED_BY_FIXIE_STORIES.length };
 }
 
 /** One closed case, with its conversation, tickets and events at back-dated times. */
@@ -239,6 +306,41 @@ async function writeCase(em: EntityManager, r: Reservation, s: Story, i: number,
     ev(t.done, by, { type: "ticket.comment", ...keys, text: t.note, internal: true });
   }
   ev(closed, concierge, { type: "case.guest_status_set", caseId, guestStatus: "Fixed — thanks for confirming." });
+
+  if (s.refund) {
+    const decider = s.refund.decider === "lead" ? CAST.jonas : lena;
+    const id = newId("dec");
+    const euros = `€${s.refund.cents / 100}`;
+    em.create(DecisionSchema, {
+      id,
+      kind: "refund",
+      case: caseId,
+      ticketId: null,
+      reservationId: r.id,
+      title: `Refund ${euros} for ${r.guest.firstName ?? "the guest"}`,
+      decider: s.refund.decider,
+      deciderId: null,
+      waitingFor: [],
+      askedBy: lena,
+      askedAt: at(s.refund.after - 5),
+      limitCents: 5000,
+      amountCents: s.refund.cents,
+      currency: "EUR",
+      alreadyCents: 0,
+      reason: "No hot water for part of the stay.",
+      facts: null,
+      dueAt: null,
+      status: "decided",
+      outcome: "approved",
+      note: null,
+      decidedBy: decider,
+      decidedAt: at(s.refund.after),
+      remindedAt: null,
+    });
+    const keys = { decisionId: id, kind: "refund", caseId, ticketId: null, ownerId: null };
+    ev(s.refund.after - 5, lena, { type: "decision.requested", ...keys, amountEur: s.refund.cents / 100, reason: "No hot water for part of the stay." });
+    ev(s.refund.after, decider, { type: "decision.decided", ...keys, approved: true, note: null });
+  }
 
   for (const e of events) {
     const p = e as unknown as Record<string, unknown>;

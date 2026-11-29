@@ -10,7 +10,7 @@ import type { ConversationsService } from "../domain/conversations.service.js";
 import type { OwnersService } from "../domain/owners.service.js";
 import type { TicketsService } from "../domain/tickets.service.js";
 import { StaffLocationSchema } from "../entities/index.js";
-import { seedLearning } from "./learning.js";
+import { seedLearning, seedSolvedByFixie } from "./learning.js";
 import { readPack } from "./pack.js";
 import { seedSuggestions } from "./suggestions.js";
 
@@ -49,6 +49,7 @@ export async function seedDemo({ orm, settle }: DemoDeps) {
   }
 
   await seedLearning(orm);
+  await seedSolvedByFixie(orm);
   await seedSuggestions(orm);
   await settle();
 }
