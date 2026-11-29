@@ -1,10 +1,11 @@
 import { queryOptions, useQuery } from "@tanstack/react-query";
+import { cn } from "@stayfix/ui/lib/utils";
 import { useState } from "react";
 
 import { api, API_URL } from "@/lib/api";
 import { useT } from "@/lib/i18n";
 
-/** Whether this api runs the demo: only then does the guide carry the stand-in for the real keypad. */
+/** Whether this api runs the demo: only then does the page carry the stand-in for the real keypad. */
 const demoQuery = queryOptions({
   queryKey: ["demo-available"],
   queryFn: async () => {
@@ -15,20 +16,26 @@ const demoQuery = queryOptions({
   retry: false,
 });
 
+export function useDemoDoor(): boolean {
+  return useQuery(demoQuery).data === true;
+}
+
 type Said = "opened" | "refused" | "failed" | null;
 
 /** The apartment door's keypad, on a demo deployment: the guest's own code opens it, or a wrong one is typed. */
 export function DemoDoor({ conversationId }: { conversationId: string }) {
   const t = useT();
-  const { data: demo } = useQuery(demoQuery);
+  const demo = useDemoDoor();
   const [busy, setBusy] = useState(false);
   const [said, setSaid] = useState<Said>(null);
+  const [opened, setOpened] = useState(false);
   if (!demo) return null;
   const press = async (action: "open" | "wrong_code") => {
     setBusy(true);
     try {
       await api(`/devices/conversations/${conversationId}/door`, { method: "POST", body: JSON.stringify({ action }) });
       setSaid(action === "open" ? "opened" : "refused");
+      if (action === "open") setOpened(true);
     } catch {
       setSaid("failed");
     } finally {
@@ -36,29 +43,31 @@ export function DemoDoor({ conversationId }: { conversationId: string }) {
     }
   };
   return (
-    <section aria-label={t("door.kicker")} className="mt-8 flex flex-col gap-3 rounded-2xl border border-dashed border-border p-4">
-      <span className="text-xs font-medium tracking-wide text-muted-foreground uppercase">{t("door.kicker")}</span>
+    <div role="group" aria-label={t("door.kicker")} className="flex flex-col gap-2">
       <button
         type="button"
         disabled={busy}
         onClick={() => void press("open")}
-        className="inline-flex h-12 w-full cursor-pointer items-center justify-center rounded-xl bg-primary text-base font-medium text-primary-foreground outline-none hover:bg-primary/90 focus-visible:ring-3 focus-visible:ring-ring/50 disabled:opacity-60"
+        className={cn(
+          "inline-flex h-12 w-full cursor-pointer items-center justify-center rounded-xl text-base font-medium outline-none focus-visible:ring-3 focus-visible:ring-ring/50 disabled:opacity-60",
+          opened ? "bg-muted hover:bg-foreground/10" : "bg-primary text-primary-foreground hover:bg-primary/90",
+        )}
       >
-        {t("door.open")}
+        {t(opened ? "door.again" : "door.open")}
       </button>
-      <button
-        type="button"
-        disabled={busy}
-        onClick={() => void press("wrong_code")}
-        className="inline-flex h-11 w-full cursor-pointer items-center justify-center rounded-xl bg-muted text-base font-medium outline-none hover:bg-foreground/10 focus-visible:ring-3 focus-visible:ring-ring/50 disabled:opacity-60"
-      >
-        {t("door.wrong")}
-      </button>
-      {said && (
+      <div className="flex min-h-11 items-center justify-between gap-3">
         <p role="status" className="text-sm text-muted-foreground">
-          {t(`door.${said}`)}
+          {said && t(`door.${said}`)}
         </p>
-      )}
-    </section>
+        <button
+          type="button"
+          disabled={busy}
+          onClick={() => void press("wrong_code")}
+          className="min-h-11 shrink-0 cursor-pointer text-sm text-muted-foreground underline underline-offset-2 outline-none hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50 disabled:opacity-60"
+        >
+          {t("door.wrong")}
+        </button>
+      </div>
+    </div>
   );
 }
