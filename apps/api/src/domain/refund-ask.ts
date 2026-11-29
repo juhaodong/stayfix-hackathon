@@ -1,5 +1,5 @@
 import type { EntityManager } from "@mikro-orm/postgresql";
-import { DecisionSchema, EventSchema } from "../entities/index.js";
+import { CaseSchema, DecisionSchema, EventSchema } from "../entities/index.js";
 
 /**
  * The guest's money request, as marks in time: an ask (`case.refund_requested`) and a
@@ -38,4 +38,11 @@ export async function refundUndecidedSince(em: EntityManager, caseId: string): P
     ...events.map((e) => ({ kind: e.type === "case.refund_requested" ? ("ask" as const) : ("decided" as const), at: e.at })),
     ...refunds.flatMap((d) => (d.status === "decided" && d.decidedAt ? [{ kind: "decided" as const, at: d.decidedAt }] : [])),
   ]);
+}
+
+/** Why a case cannot be closed yet: its guest's refund is not decided. Null when it can. */
+export async function refundUndecidedWhy(em: EntityManager, caseId: string): Promise<string | null> {
+  const c = await em.findOne(CaseSchema, caseId, { populate: ["reservation"] });
+  if (!c?.reservation) return null;
+  return (await refundUndecidedSince(em, caseId)) ? `${c.reservation.guest.fullName.split(" ")[0]}'s refund is not decided yet.` : null;
 }

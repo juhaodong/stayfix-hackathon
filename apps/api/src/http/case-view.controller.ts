@@ -1,4 +1,4 @@
-import { Body,ConflictException,Controller,Delete,Get,NotFoundException,Optional,Param,Post,Query } from "@nestjs/common";
+import { Body,Controller,Delete,Get,NotFoundException,Optional,Param,Post,Query } from "@nestjs/common";
 import { EntityManager } from "@mikro-orm/postgresql";
 import * as C from "@stayfix/contracts";
 import { z } from "zod";
@@ -13,6 +13,7 @@ import { CaseSchema, PersonSchema } from "../entities/index.js";
 import { CaseViewService } from "../read/case-view/service.js";
 import { EventBus } from "../domain/event-bus.js";
 import { checked } from "../domain/case-lock.js";
+import { CaseClosingService } from "../domain/case-closing.service.js";
 import type { Viewer } from "../read/facts.js";
 import { TranslationService } from "../translate/translation.service.js";
 import { Access, AccessService } from "./access.js";
@@ -47,6 +48,7 @@ export class CaseViewController {
     private readonly relocation: RelocationService,
     private readonly bus: EventBus,
     private readonly refunds: RefundsService,
+    private readonly closing: CaseClosingService,
     @Optional() private readonly copilot?: CopilotService,
     @Optional() translations?: TranslationService,
     @Optional() private readonly access?: AccessService,
@@ -135,20 +137,16 @@ export class CaseViewController {
   /** Close the case (resolved, or closed). Not while the guest's refund is undecided. */
   @Post(":id/close")
   @Access.owns("case")
-  async close(@Param("id") id: string, @Body() body: unknown, @CurrentActor() actor: C.Actor) {
+  close(@Param("id") id: string, @Body() body: unknown, @CurrentActor() actor: C.Actor) {
     const { to, basedOn } = parse(Close, body ?? {});
-    const why = await this.refunds.refundUndecided(id);
-    if (why) throw new ConflictException(why);
-    // Resolving goes through the workflow so the guest's status line follows.
-    return checked(this.bus, id, basedOn, (uow) => (to === "resolved" ? this.workflow.resolve({ caseId: id, guestConfirmed: false }, actor, uow) : this.cases.setStatus(id, to, actor, uow)));
+    return this.closing.close(id, to, basedOn, actor);
   }
 
   /** Open a closed case again (the work goes on). */
   @Post(":id/reopen")
   @Access.owns("case")
   reopen(@Param("id") id: string, @CurrentActor() actor: C.Actor) {
-    // `basedOn` is a hint here: opening it again never acts on a stale reading.
-    return this.cases.setStatus(id, "in_progress", actor);
+    return this.closing.reopen(id, actor);
   }
 
   @Post(":id/set-severity")

@@ -39,8 +39,8 @@ async function world(playbookId = "no_hot_water", escalate = true) {
   const c = await s.cases.open({ conversationId: conv.id, playbookId, summary: "No hot water" }, concierge);
   if (escalate) await s.workflow.escalate({ caseId: c.id, selfServeFailed: true, selfServeRounds: 1, guestRequestedHuman: false }, concierge);
   await refunds.propose(c.id, { amountCents: 3000, reason: "Cold shower" }, lena);
-  const api = new CaseViewController(new CaseViewService(orm.em), orm.em, s.cases, s.workflow, s.conversations, s.relocation, s.bus, refunds);
-  const cases = new CasesController(s.cases, s.workflow, s.relocation, s.bus, refunds);
+  const api = new CaseViewController(new CaseViewService(orm.em), orm.em, s.cases, s.workflow, s.conversations, s.relocation, s.bus, refunds, s.closing);
+  const cases = new CasesController(s.cases, s.workflow, s.relocation, refunds, s.closing);
   const status = async () => (await s.cases.get(c.id)).status;
   return { s, refunds, conv, c, api, cases, status };
 }
