@@ -11,6 +11,8 @@
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as ChatRouteImport } from './routes/chat'
+import { Route as ParallelRouteImport } from './routes/parallel'
+import { Route as QrRouteImport } from './routes/qr'
 import { Route as StartRouteImport } from './routes/start'
 import { Route as DesignScreenRouteImport } from './routes/design.$screen'
 
@@ -22,6 +24,16 @@ const IndexRoute = IndexRouteImport.update({
 const ChatRoute = ChatRouteImport.update({
   id: '/chat',
   path: '/chat',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ParallelRoute = ParallelRouteImport.update({
+  id: '/parallel',
+  path: '/parallel',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const QrRoute = QrRouteImport.update({
+  id: '/qr',
+  path: '/qr',
   getParentRoute: () => rootRouteImport,
 } as any)
 const StartRoute = StartRouteImport.update({
@@ -38,12 +50,16 @@ const DesignScreenRoute = DesignScreenRouteImport.update({
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/chat': typeof ChatRoute
+  '/parallel': typeof ParallelRoute
+  '/qr': typeof QrRoute
   '/start': typeof StartRoute
   '/design/$screen': typeof DesignScreenRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/chat': typeof ChatRoute
+  '/parallel': typeof ParallelRoute
+  '/qr': typeof QrRoute
   '/start': typeof StartRoute
   '/design/$screen': typeof DesignScreenRoute
 }
@@ -51,20 +67,31 @@ export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
   '/chat': typeof ChatRoute
+  '/parallel': typeof ParallelRoute
+  '/qr': typeof QrRoute
   '/start': typeof StartRoute
   '/design/$screen': typeof DesignScreenRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/chat' | '/start' | '/design/$screen'
+  fullPaths: '/' | '/chat' | '/parallel' | '/qr' | '/start' | '/design/$screen'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/chat' | '/start' | '/design/$screen'
-  id: '__root__' | '/' | '/chat' | '/start' | '/design/$screen'
+  to: '/' | '/chat' | '/parallel' | '/qr' | '/start' | '/design/$screen'
+  id:
+    | '__root__'
+    | '/'
+    | '/chat'
+    | '/parallel'
+    | '/qr'
+    | '/start'
+    | '/design/$screen'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   ChatRoute: typeof ChatRoute
+  ParallelRoute: typeof ParallelRoute
+  QrRoute: typeof QrRoute
   StartRoute: typeof StartRoute
   DesignScreenRoute: typeof DesignScreenRoute
 }
@@ -83,6 +110,20 @@ declare module '@tanstack/react-router' {
       path: '/chat'
       fullPath: '/chat'
       preLoaderRoute: typeof ChatRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/parallel': {
+      id: '/parallel'
+      path: '/parallel'
+      fullPath: '/parallel'
+      preLoaderRoute: typeof ParallelRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/qr': {
+      id: '/qr'
+      path: '/qr'
+      fullPath: '/qr'
+      preLoaderRoute: typeof QrRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/start': {
@@ -105,6 +146,8 @@ declare module '@tanstack/react-router' {
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   ChatRoute: ChatRoute,
+  ParallelRoute: ParallelRoute,
+  QrRoute: QrRoute,
   StartRoute: StartRoute,
   DesignScreenRoute: DesignScreenRoute,
 }
