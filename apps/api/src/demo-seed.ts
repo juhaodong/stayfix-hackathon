@@ -2,6 +2,7 @@
  * Adds the demo's background work after seed.ts, outside the api (same services, same listeners).
  *   pnpm db:seed
  */
+import "./start-clock.js";
 import { MikroORM } from "@mikro-orm/postgresql";
 import { EventEmitter2 } from "@nestjs/event-emitter";
 import { CaseWorkflowService } from "./domain/case-workflow.service.js";

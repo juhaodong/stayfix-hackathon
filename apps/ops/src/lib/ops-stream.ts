@@ -3,6 +3,7 @@ import type { QueryClient } from "@tanstack/react-query";
 import { useEffect, useSyncExternalStore } from "react";
 import { hearFixie } from "./fixie-activity";
 import { queriesFor } from "./invalidation";
+import { createRefetchBatch } from "./refetch-batch";
 import { API_URL, FIXTURE_SCENARIO, FIXTURES, ME } from "./api";
 import { markStreamDown, markStreamUp } from "./reach";
 
@@ -24,7 +25,7 @@ export function useOpsLive(): Live {
 
 
 /**
- * Follow /stream/ops: refetch what changed, batched (one escalation is ~6 events). Mount once.
+ * Follow /stream/ops: refetch what changed, once per burst (`createRefetchBatch`). Mount once.
  * The browser retries a dropped stream by itself, but gives up for good after an HTTP error: then
  * this opens a new one, waiting longer each time (1 s, 2 s, 4 s … 30 s).
  */
@@ -33,18 +34,11 @@ const RENEW_MS = 5 * 60_000;
 export function useOpsStream(queryClient: QueryClient) {
   useEffect(() => {
     if (FIXTURES) return;
-    const pending = new Set<string>();
-    let flushTimer: ReturnType<typeof setTimeout> | undefined;
+    const batch = createRefetchBatch(queryClient);
     let retryTimer: ReturnType<typeof setTimeout> | undefined;
     let wait = 1000;
     let es: EventSource | null = null;
     let stopped = false;
-    const flush = () => {
-      // A board read under way may predate the news (alerts read it): it is cancelled and read again.
-      for (const key of pending) void queryClient.invalidateQueries({ queryKey: [key] }, { cancelRefetch: key === "board-cases" });
-      pending.clear();
-      flushTimer = undefined;
-    };
     const connect = () => {
       // An EventSource cannot send x-staff-id: the api hears who is watching from `staff` (a partner gets only their own events).
       es = new EventSource(`${API_URL}/stream/ops?staff=${encodeURIComponent(ME.id)}`);
@@ -67,12 +61,10 @@ export function useOpsStream(queryClient: QueryClient) {
         // A message got its English: only that room's thread, and the board when it quotes the guest.
         if (event.type === "message.translated") {
           void queryClient.invalidateQueries({ queryKey: ["messages", event.conversationId] }, { cancelRefetch: false });
-          if (event.role === "guest") pending.add("board-cases");
-          flushTimer ??= setTimeout(flush, 150);
+          if (event.role === "guest") batch.add(["board-cases"]);
           return;
         }
-        queriesFor(event.type, refs).forEach((k) => pending.add(k));
-        flushTimer ??= setTimeout(flush, 150);
+        batch.add(queriesFor(event.type, refs));
       };
       // Fixie working on a team-only "@Fixie" in a room: a named event, not a domain event.
       // The room shows it; once the answer is stored the thread is read at once.
@@ -96,7 +88,7 @@ export function useOpsStream(queryClient: QueryClient) {
     return () => {
       stopped = true;
       clearInterval(renew);
-      clearTimeout(flushTimer);
+      batch.stop();
       clearTimeout(retryTimer);
       es?.close();
     };

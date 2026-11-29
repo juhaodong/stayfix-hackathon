@@ -6,7 +6,7 @@ import { useQuery } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
 import type { ReactNode } from "react";
 
-import { CaseLoading, PanelMessage } from "@/components/case/case-panel";
+import { CaseGone, CaseLoading, PanelMessage } from "@/components/case/case-panel";
 import { isClosed } from "@/components/case/closed";
 import { FixieAvatar } from "@/components/fixie/fixie-avatar";
 import { TeamNotes } from "@/components/groups/team-notes";
@@ -39,7 +39,7 @@ export function CasePeek({ caseId, onClose }: { caseId: string; onClose?: () => 
   const { data: d, error, dataUpdatedAt, failureCount, failureReason, refetch } = useQuery(caseQuery(caseId, useBoardQuery()));
   const read = useReadFailure({ failureCount, failureReason, dataUpdatedAt });
   if (!d && read.failing) return <CantReach className="flex flex-col items-start gap-2 px-6 pt-24" server={read.serverDown} onRetry={() => void refetch()} />;
-  if (!d && error instanceof ApiError && error.status === 404) return <PanelMessage title="This case is not on your board." />;
+  if (!d && error instanceof ApiError && error.status === 404) return <CaseGone />;
   if (!d && error) return <PanelMessage title="This case did not load" body={reasonSentence(error.message)} />;
   if (!d) return <CaseLoading />;
   return <Peek d={d} onClose={onClose} />;

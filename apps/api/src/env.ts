@@ -45,6 +45,13 @@ const model = process.env.STAYFIX_MODEL || "anthropic/claude-opus-5-5";
 export const env = {
   /** True under vitest: background timers stay off, tests drive them. */
   test: !!process.env.VITEST,
+  /**
+   * STAYFIX_CLOCK: the api's now at start (`2026-11-28T09:55`, local to the pack's zone, or with an
+   * offset), running on in real time. Unset: the real clock. Refused on the live service.
+   */
+  clock: process.env.STAYFIX_CLOCK || undefined,
+  /** Cloud Run names the service it runs in. */
+  liveService: process.env.K_SERVICE === "stayfix-api",
   anthropicKey: process.env.ANTHROPIC_API_KEY || undefined,
   providerHasKey,
   databaseUrl: process.env.DATABASE_URL || "postgres://stayfix:stayfix@localhost:5433/stayfix",

@@ -1,5 +1,10 @@
 import type { PanelCase } from "@stayfix/contracts";
+import { SearchIcon } from "@stayfix/ui/compound/icon";
 import { Link } from "@tanstack/react-router";
+
+import { QuietButton } from "@/components/shell/buttons";
+import { EmptyState } from "@/components/shell/empty-state";
+import { usePanel } from "@/lib/panel";
 
 /**
  * Pieces of a case's panel shared by the group (`components/case-group/case-group.tsx`): the
@@ -50,6 +55,25 @@ export function PanelMessage({ title, body }: { title: string; body?: string }) 
     <div className="flex flex-1 flex-col justify-center gap-2 px-10 pb-30">
       <span className="text-lg font-bold tracking-[-0.015em]">{title}</span>
       {body && <span className="max-w-[360px] text-muted-foreground">{body}</span>}
+    </div>
+  );
+}
+
+/** The case of a link is not there (gone with a reset, or another manager's): say so, and go back to the cases. */
+export function CaseGone() {
+  const panel = usePanel();
+  return (
+    <div className="flex flex-1 flex-col justify-center px-10 pb-30">
+      <EmptyState
+        mark={<SearchIcon />}
+        title="This case isn't here any more"
+        body="The link may be from before a reset, or the case is not one of yours."
+        actions={
+          <QuietButton size="sm" onClick={panel.close}>
+            Back to cases
+          </QuietButton>
+        }
+      />
     </div>
   );
 }
