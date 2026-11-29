@@ -10,7 +10,7 @@ import { EntityManager } from "@mikro-orm/postgresql";
 import { Inject, Injectable, NotFoundException, Optional } from "@nestjs/common";
 import { VisitsService } from "../../domain/visits/visits.service.js";
 import type * as C from "@stayfix/contracts";
-import { OPEN_TICKET_STATUSES } from "@stayfix/contracts";
+import { OPEN_TICKET_STATUSES, teamJoinsRooms } from "@stayfix/contracts";
 import { HANDOVER_STEP } from "../../domain/case-workflow.service.js";
 import { scopeUnitIds, waitedForOf } from "../../domain/tickets.service.js";
 import { timeZoneOf } from "../../domain/time.js";
@@ -275,7 +275,7 @@ export class CaseViewService {
     const row = await em.findOneOrFail(CaseSchema, caseId, { populate: ["reservation", "unit", "unit.building", "unit.manager"] });
     const [f] = await this.facts(em, [row], now);
     const v = await this.viewerOf(em, viewer, query);
-    const teams = (await loadTeams(em)).filter((t) => t.manager.id === row.unit.manager.id || t.kind === "guest_communication");
+    const teams = (await loadTeams(em)).filter((t) => teamJoinsRooms({ kind: t.kind, managerId: t.manager.id }, [row.unit.manager.id]));
     const inGroup = new Set((d.group?.members ?? []).map((m) => m.id));
     const addable = new Map<string, C.CaseView["addable"][number]>();
     for (const t of teams) for (const p of t.people ?? []) if (!inGroup.has(p.id) && !addable.has(p.id)) addable.set(p.id, { person: { id: p.id, name: p.name }, role: addableRole(t, p.id, row.unit.manager.name) });

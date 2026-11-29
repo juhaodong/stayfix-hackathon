@@ -167,6 +167,7 @@ function Board() {
             c.caseId,
             {
               guestName: c.guestName,
+              managerId: c.managerId,
               mine: !!person && person.id === ME.id,
               handler: c.handler?.state === "needs_someone" ? { kind: "needs_someone" } : c.handler?.state === "fixie" ? { kind: "fixie" } : person ? { kind: "person", id: person.id, name: person.name } : null,
             },
