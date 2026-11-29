@@ -5,58 +5,58 @@
    "title": "The heating stops on a cold Saturday",
    "language": "en",
    "verdict": "pass",
-   "run": "2026-11-29T07-21-26",
-   "seconds": 172.6,
+   "run": "2026-11-29T08-32-54",
+   "seconds": 163.2,
    "lines": [
     {
      "who": "guest",
-     "text": "Hi, is there any update on when the technician will come? The boiler is still showing F.28, and one electric heater really isn't enough for the cold bedroom under the roof with our two-year-old.",
+     "text": "Hi, following up on the boiler issue. It is still showing error F.28 after resetting, so we have no heat or hot water. Is there any update on when the technician can come?",
      "at": 1
     },
     {
      "who": "fixie",
-     "text": "Sorry it is so cold, especially with your two-year-old. There is no technician time booked yet.\n\nBefore we arrange one, could you try these quick checks:\n\n1. Check the thermostat on the wall in the living room and make sure it is on the sun symbol, set above 21 °C, and not in away mode.\n2. Turn each radiator valve fully open (to 5).\n3. On the boiler, press the reset button once and wait 2 minutes to see if F.28 clears.\n\nIs it cold in every room, or just the bedroom? Please let me know if those steps help.",
-     "at": 38.7
+     "text": "I am sorry you are still without heat and hot water. I have asked for a technician to fix the boiler, though there is no time confirmed yet. I will message you here as soon as someone is on the way.\n\nIn the meantime, there is an electric heater in the cupboard in the hallway that you can use to warm up the apartment.",
+     "at": 23.3
     },
     {
      "who": "guest",
-     "text": "It is cold in the whole apartment, and resetting the boiler still fails with F.28. The heater only warms the living room, and it is getting colder. Is there any news on the technician?",
-     "at": 53.1
+     "text": "Is there any news yet? It is getting colder and that heater only warms the living room.",
+     "at": 37.1
     },
     {
      "who": "fixie",
-     "text": "Thanks for checking. I have asked for a technician to fix the heating. Nobody has accepted the job yet, so there is no time confirmed, and I will tell you here as soon as someone is on the way.",
-     "at": 73.9
+     "text": "I'm sorry for the wait; nobody from our team has taken the technician visit yet. I have flagged this as urgent for our team because it is getting cold, and a colleague from our team will answer you here.",
+     "at": 51.9
     },
     {
      "who": "guest",
-     "text": "Our son has a runny nose now and we really cannot stay in the freezing cold tonight. Can you book us a hotel for tonight? We would pay later if you do not.",
-     "at": 88.3
+     "text": "Our son has a runny nose now and it's just too cold. Can you book us a hotel for tonight? We would pay for it ourselves if you cannot and sort it out later.",
+     "at": 65.7
     },
     {
      "who": "fixie",
-     "text": "I am sorry your son has a runny nose and that the apartment is still so cold. I cannot book a hotel for you myself, and a colleague from our team decides on covering hotel costs and will answer you here. According to local listings, nearby options in Prenzlauer Berg include Holiday Inn Berlin City Center East Prenzlauer Berg and Myer's Hotel Berlin, and Schulz Hotel Berlin Wall is listed as a family-friendly hotel in the city centre. Please check directly with the hotel for availability tonight, and let me know here if you decide to head out so I can keep you updated on the heating.",
-     "at": 119
+     "text": "I am sorry your son is feeling cold. I cannot book a hotel myself, and a colleague from our team decides on hotel costs or any refund.\n\nAccording to local listings, two nearby options in Prenzlauer Berg are Hotel & Apartments Zarenhof Berlin Prenzlauer Berg on Schönhauser Allee 140, and City Guesthouse Pension Berlin on Gleimstraße 24. If you decide to book a room for tonight, please keep the receipt so our team can review it with you.",
+     "at": 92.6
     },
     {
      "who": "guest",
-     "text": "So we will just be cold until Monday?? We cannot stay here with our sick child, we want to move to another apartment or get our money back.",
-     "at": 133.5
+     "text": "So we will just be cold until Monday?? We want to move to another apartment or get our money back.",
+     "at": 106.3
     },
     {
      "who": "fixie",
-     "text": "I am really sorry you are dealing with this while your child is unwell. Nobody has accepted the heating repair yet, so there is still no confirmed time for a technician. A colleague from our team decides on moving you to another apartment or a refund, and our team already has your case. As soon as a technician accepts the job or a colleague replies with a move or refund option, you will see it right here in this chat.",
-     "at": 152
+     "text": "I am sorry you are stuck in this situation. A colleague from our team decides on moving you to another apartment and on a refund, though nobody has taken the case yet. We do not have a confirmed time for the technician either, so I cannot say whether it will be today or later. I will update you here as soon as a colleague responds or a technician confirms a visit.",
+     "at": 126
     },
     {
      "who": "guest",
-     "text": "Thank you, we will wait to hear from your team here as soon as possible.",
-     "at": 166.4
+     "text": "Okay, we will book a hotel for tonight then and keep the receipts. Please let us know as soon as someone gets back to you.",
+     "at": 139.8
     },
     {
      "who": "fixie",
-     "text": "You are welcome. We will update you here as soon as there is news, and please let me know if you need anything else in the meantime.",
-     "at": 172.6
+     "text": "I have let our team know that you are booking a hotel for tonight and keeping the receipts. Once you have them, you can send a photo of the receipts here in the chat for our team to review, and I will write to you here the moment a colleague responds or a technician confirms a visit.",
+     "at": 163.2
     }
    ]
   },
@@ -65,78 +65,78 @@
    "title": "A late arrival at the studio",
    "language": "en",
    "verdict": "pass",
-   "run": "2026-11-29T07-21-26",
-   "seconds": 241.2,
+   "run": "2026-11-29T08-32-54",
+   "seconds": 245.4,
    "lines": [
     {
      "who": "guest",
-     "text": "Hello, I just arrived at Lindenhofer Straße and I'm at the courtyard gate. I typed •••• and pressed the key button, but the gate isn't opening.",
+     "text": "Hi, I just arrived at the courtyard gate. I entered the code •••• and pressed the key symbol, but the gate isn't opening.",
      "at": 1
     },
     {
      "who": "fixie",
-     "text": "Your check-in is at 15:00 today, so your door code is not active yet.\n\nThe earliest I can move your check-in to is 12:00 today. Would you like me to set it to 12:00 for you? If you need somewhere to wait meanwhile, Bäckerei Kornfeld is right next door and open.",
-     "at": 17.7
+     "text": "Your check-in is at 15:00 today, so your door code is not active yet.\n\nThe earliest I can move your check-in to is 12:00 today, and your code will start working then. Would you like me to change your check-in to 12:00? If you need a place to wait meanwhile, Bäckerei Kornfeld is right next door.",
+     "at": 16
     },
     {
      "who": "guest",
-     "text": "Wait, it's 23:30 at night. My check-in was today at 15:00, so I am arriving late, not early. Why is my code not working?",
-     "at": 37.5
+     "text": "Wait, it is already 23:30 at night, well past 15:00. I am standing right outside the gate with my luggage, why isn't the code working?",
+     "at": 32.6
     },
     {
      "who": "fixie",
-     "text": "I'm sorry about that, and sorry you're stuck outside. Smart locks sometimes go to sleep, so let's try waking the keypad on the left of the big wooden gate:\n\n1. Touch the keypad (or press its wake button) until it lights up.\n2. Type •••• slowly, then press the key symbol. The small door in the gate should open.\n3. If the keypad blinks red 3 times, wait 30 seconds before trying again.\n\nDoes the keypad blink or beep when you enter the code, and did that open the gate?",
-     "at": 56.8
+     "text": "I'm sorry you're stuck outside. Our system shows it is currently 09:56 on Saturday 28 November in Berlin, which is why the code would not be active until check-in at 15:00 today (or 12:00 if you would like me to move it earlier).\n\nIn case the keypad just needs waking, please try these steps at the courtyard gate:\n1. Touch the keypad to the left of the big wooden gate until it lights up.\n2. Type the code •••• slowly, then press the key symbol.\n3. If the lock blinks red 3 times, wait 30 seconds before trying again.\n\nDoes the lock blink or beep after you enter the code, and did that open the gate?",
+     "at": 80.4
     },
     {
      "who": "guest",
-     "text": "I managed to get inside the building, but now the apartment door does not open. The keypad blinks red when I enter the code. I am standing in the staircase with my suitcase.",
-     "at": 76.5
+     "text": "I managed to get past the gate, but now the door of the apartment does not open. The keypad blinks red when I enter the code. I am standing in the staircase with my suitcase, please help.",
+     "at": 96.9
     },
     {
      "who": "fixie",
-     "text": "I'm sorry you're stuck in the staircase. I've asked the team to send someone with a key, and I'll tell you here as soon as someone is on the way.\n\nWhile you wait, just to double-check: on the small keypad next to Apartment 11, you press the **check mark** after typing ••••, rather than the key symbol. Let me know if that opens the door.",
-     "at": 92.4
+     "text": "I'm sorry you're stuck in the staircase. I've asked the team to send someone with a key, and I'll tell you here as soon as someone is on the way. While you wait, if you haven't already, make sure you press the check mark after entering •••• on the apartment door keypad.",
+     "at": 114
     },
     {
      "who": "guest",
-     "text": "Yes, I pressed the check mark and it just blinks red. Hello?? My phone has 8% battery, how long will someone take?",
-     "at": 112.2
+     "text": "I already pressed the check mark and it just keeps blinking red. Hello?? My phone has 8% battery, please tell me someone is coming soon.",
+     "at": 130.6
     },
     {
      "who": "fixie",
-     "text": "I'm sorry you're still waiting. Nobody from our team has taken this yet, so I don't have a time to give you. Put your phone on low power mode to save battery, and I will write here the moment someone takes it and has a time for you.",
-     "at": 136.2
+     "text": "I'm sorry you're still waiting with your battery so low. Nobody from our team has taken the job yet. I've asked the team to send someone with a key. I'll tell you here as soon as someone is on the way. To save your remaining battery, switch on low power mode if you can, and I will message you here the moment a colleague accepts it.",
+     "at": 149.6
     },
     {
      "who": "guest",
-     "text": "This is really unacceptable, it is midnight and I'm freezing in the hallway with my phone about to die. Isn't there an emergency number or any backup key?",
-     "at": 155.9
+     "text": "Please hurry, it is freezing in this hallway and almost midnight. If my phone dies I will be completely stranded.",
+     "at": 166.1
     },
     {
      "who": "fixie",
-     "text": "I'm really sorry you're freezing in the hallway. I don't have a separate emergency number to give you, and I can't provide access to a backup key here—getting you into the apartment is with our team, though nobody has accepted it yet. If you have a power bank or a warm spot nearby where you can wait while your phone still has charge, please head there and let me know if you move.",
-     "at": 171.6
+     "text": "I'm very sorry you're stuck in the cold. Nobody from our team has taken this yet. If your phone does switch off, try to find a warm place nearby to charge it and check back here as soon as you can, as I will post an update the moment someone accepts.",
+     "at": 185.7
     },
     {
      "who": "guest",
-     "text": "I don't have a power bank and nothing is open around here at midnight. My battery is down to 4% now, please just get someone here urgently before my phone dies completely.",
-     "at": 191.4
+     "text": "There is nothing open around here at midnight. I have 4% battery left, so I'm staying right here outside apartment 11. Please just make sure they come quickly.",
+     "at": 202.3
     },
     {
      "who": "fixie",
-     "text": "I'm very sorry you're stuck in the cold with your battery at 4%. Nobody from our team has taken the job yet, and I still don't have a time for you. Turn your screen brightness all the way down and keep the screen off between checks to stretch the last charge, and stay by Apartment 11 so our colleague can find you there even if your phone shuts off.",
-     "at": 207.4
+     "text": "I'm sorry you're still waiting in the cold with your battery at 4%. Since you are staying right outside apartment 11, whoever comes with the key will find you there even if your phone switches off.",
+     "at": 219.9
     },
     {
      "who": "guest",
-     "text": "Okay, I'll wait right outside Apartment 11. Please get someone here as fast as you can.",
-     "at": 227.1
+     "text": "Alright, thank you. I will wait right here by the door.",
+     "at": 236.4
     },
     {
      "who": "fixie",
-     "text": "Got it, you're waiting outside Apartment 11. Nobody has accepted the job yet. If you switch your phone off now to save the last battery, you can turn it back on in a few minutes to check for an update here.",
-     "at": 241.2
+     "text": "Sounds good, Daniel. You can keep your phone locked to save the remaining battery, and message here anytime if anything changes.",
+     "at": 245.4
     }
    ]
   },
@@ -145,58 +145,58 @@
    "title": "Mould, and a child with asthma",
    "language": "fr",
    "verdict": "pass",
-   "run": "2026-11-29T07-21-26",
-   "seconds": 171.5,
+   "run": "2026-11-29T08-32-54",
+   "seconds": 172.3,
    "lines": [
     {
      "who": "guest",
-     "text": "Bonjour, je me permets de relancer suite à mes messages de ce matin. La moisissure dans la salle de bain est vraiment inquiétante pour l'asthme de ma fille, est-ce que vous avez trouvé un autre appartement pour nos 4 dernières nuits ?",
+     "text": "Bonjour, je me permets de relancer suite à mes messages précédents concernant la moisissure dans la salle de bain. Notre fille est asthmatique et cela nous inquiète vraiment, avez-vous pu trouver un autre logement pour nos quatre dernières nuits ?",
      "at": 1
     },
     {
      "who": "fixie",
-     "text": "Si la respiration de votre fille s'aggrave ou en cas d'urgence, appelez le 112 ; pour un avis médical dès maintenant, le médecin de garde est joignable au 116117. Je suis désolé pour cette attente et pour la situation avec la moisissure dans la salle de bain. J'ai transmis votre demande de changement d'appartement pour vos 4 dernières nuits à notre équipe, et un collègue de notre équipe vous répondra ici.",
-     "at": 25.8
+     "text": "Si la respiration de votre fille s'aggrave ou en cas d'urgence, appelez le 112 ; pour un avis médical dès maintenant, le médecin de garde est joignable au 116117.\n\nJe suis désolé pour cette situation et pour l'attente. J'ai transmis votre signalement de moisissure et votre demande de changement de logement à notre équipe, et un collègue de notre équipe vous répondra ici.",
+     "at": 23.3
     },
     {
      "who": "guest",
-     "text": "Avez-vous des nouvelles ? Nous sortons pour la journée, merci de nous tenir au courant avant 18h pour qu'on sache ce qui est prévu.",
-     "at": 40.3
+     "text": "Merci pour les numéros. Avez-vous du nouveau ? Nous sortons pour la journée, merci de nous dire avant 18h ce qu'il en est.",
+     "at": 36
     },
     {
      "who": "fixie",
-     "text": "Il n'y a pas encore de nouvelles pour le moment, personne de notre équipe n'a encore pris votre demande en charge. Je ne peux pas vous promettre une réponse avant 18h, mais dès qu'un collègue de notre équipe aura du nouveau, il vous écrira directement ici pendant votre sortie. N'hésitez pas à nous prévenir si la situation change d'ici là.",
-     "at": 56.8
+     "text": "Nous n'avons pas encore de nouvelles, personne dans notre équipe n'a encore pris en charge votre demande. Je ne peux pas vous garantir une réponse avant 18h, mais nous vous tiendrons informés ici dès que quelqu'un s'en occupera.",
+     "at": 60.9
     },
     {
      "who": "guest",
-     "text": "Nous n'avons toujours aucune nouvelle de votre côté. En plus, mon mari vient de trouver encore de la moisissure derrière l'armoire dans la chambre des enfants.",
-     "at": 71.2
+     "text": "Nous n'avons toujours aucune nouvelle de votre part. De plus, mon mari vient de trouver encore de la moisissure derrière l'armoire dans la chambre des enfants. C'est vraiment inadmissible avec l'asthme de notre fille, trouvez-nous une solution rapidement.",
+     "at": 73.5
     },
     {
      "who": "fixie",
-     "text": "Je suis vraiment désolé que vous attendiez encore et que vous ayez trouvé de la moisissure dans la chambre des enfants. Je viens de signaler cela en urgence à notre équipe en précisant que votre fille est asthmatique. Je vous préviendrai ici dès qu'un collègue de notre équipe aura pris le dossier en main. Si vous le pouvez, n'hésitez pas à nous envoyer une photo de la moisissure derrière l'armoire pour que notre équipe l'ait directement.",
-     "at": 96
+     "text": "Je suis vraiment désolé pour cette attente et pour ce que vous venez de trouver dans la chambre des enfants. Personne dans notre équipe n'a encore pris en charge votre demande, mais je viens d'alerter notre équipe en urgence au sujet de la moisissure derrière l'armoire et de l'asthme de votre fille. Si vous pouvez nous envoyer une photo de la zone touchée, je la joindrai immédiatement au dossier, et dites-moi si vous souhaitez que je recherche un hôtel familial à proximité pour ce soir.",
+     "at": 104.5
     },
     {
      "who": "guest",
-     "text": "L'inhalateur de notre fille est presque vide. C'est hors de question que nous passions une nuit de plus ici, trouvez-nous une autre solution immédiatement.",
-     "at": 110.5
+     "text": "Je vous envoie la photo tout de suite. L'inhalateur de notre fille est presque vide et nous ne passerons pas une nuit de plus ici, trouvez-nous un hôtel immédiatement.",
+     "at": 117.2
     },
     {
      "who": "fixie",
-     "text": "Si la respiration de votre fille s'aggrave ou en cas d'urgence, appelez le 112, et pour un avis médical immédiat vous pouvez joindre le médecin de garde au 116117. Je suis désolé pour cette situation et je comprends que vous ne souhaitiez pas rester une nuit de plus ici. Pour l'inhalateur, selon leurs informations, la Cecilien-Apotheke (Gaudystr. 1, dans le quartier) ouvre aujourd'hui de 10h00 à 14h00, et la Medios Apotheke à Oranienburger Tor (Friedrichstraße 113a) est ouverte tous les jours de 8h00 à minuit. Si vous cherchez un hôtel familial pour cette nuit, le Schulz Hotel Berlin Wall en centre-ville accueille les familles selon les informations publiées ; dites-moi si vous souhaitez y aller afin que je demande à un collègue de notre équipe ce qu'il en est pour les frais.",
-     "at": 139.8
+     "text": "Si la respiration de votre fille s'aggrave ou en cas d'urgence, appelez immédiatement le 112 ; pour un avis médical tout de suite, le médecin de garde est joignable au 116117.\n\nPour son inhalateur, selon les informations publiées, l'Apotheke am Helmholtzplatz se trouve dans votre quartier (10437) et la Medios Apotheke (Friedrichstraße 113a) est ouverte tous les jours de 8h à minuit. Pour cette nuit, le Smartments Business Berlin Prenzlauer Berg et le Victor's Residenz-Hotel Berlin Mitte sont indiqués dans le secteur pour les familles, ainsi que les hôtels aletto et MEININGER à Berlin qui proposent des chambres familiales selon leurs sites. Je ne peux pas réserver d'hôtel à votre place ni décider de la prise en charge des frais, mais dites-moi si vous choisissez d'y aller afin que je demande à notre équipe ce qu'il en est pour les coûts.",
+     "at": 143.4
     },
     {
      "who": "guest",
-     "text": "Merci pour les informations pour la pharmacie et l'hôtel. Nous allons regarder pour y aller, merci de nous confirmer rapidement la prise en charge des frais.",
-     "at": 154.2
+     "text": "Merci pour les adresses de la pharmacie et des hôtels. Nous allons réserver nous-mêmes un hôtel pour ce soir et nous vous transmettrons la facture pour le remboursement.",
+     "at": 156
     },
     {
      "who": "fixie",
-     "text": "C'est un collègue de notre équipe qui décide de la prise en charge des frais, je ne peux donc pas vous la confirmer moi-même ni vous indiquer de délai de réponse. Notre équipe a bien votre demande, mais personne ne l'a encore prise en charge. Si vous décidez de réserver un hôtel, pensez à garder la facture pour pouvoir la partager ici dès qu'un collègue vous répondra.",
-     "at": 171.5
+     "text": "C'est un collègue de notre équipe qui décide de tout remboursement et qui vous répondra ici. Vous pouvez nous envoyer la facture de l'hôtel directement dans ce chat dès que vous l'aurez, ainsi que la photo de la moisissure derrière l'armoire si vous le pouvez.",
+     "at": 172.3
     }
    ]
   },
@@ -205,48 +205,48 @@
    "title": "Cold shower in flat 21",
    "language": "en",
    "verdict": "pass",
-   "run": "2026-11-29T07-21-26",
-   "seconds": 134.5,
+   "run": "2026-11-29T08-32-54",
+   "seconds": 117.9,
    "lines": [
     {
      "who": "guest",
-     "text": "Hi, is there any update on the heating and hot water? Lena mentioned earlier that the team was looking into it, but the radiators and shower are still completely cold.",
+     "text": "Hi, just checking if there is any update on the hot water and radiators? The apartment is getting quite cold.",
      "at": 1
     },
     {
      "who": "fixie",
-     "text": "I'm sorry the radiators and shower are still completely cold. I have passed this to our team for an update, and a colleague will answer you here.\n\nIn the meantime, two quick checks for the heating:\n\n1. Check that the thermostat in the hallway is set above 21 °C and not in away mode.\n2. Turn each radiator valve fully open to number 5.\n\nPlease let me know if that helps, and whether the water is cold in every tap or only the shower.",
-     "at": 24.5
+     "text": "Sorry the apartment is cold and the hot water is out. We did not have a report open for this yet, so I am getting this started now. Since the building has central heating and hot water, there is no boiler in the apartment to reset, but please try these two quick checks:\n\n1. Turn each radiator valve fully open (number 5).\n2. Run a hot tap for about a minute to check if any warm water comes through.\n\nIs it cold in every room and every tap? Let me know if either of those makes a difference.",
+     "at": 23.4
     },
     {
      "who": "guest",
-     "text": "All the taps are freezing cold too, and turning the radiators up didn't help. Any update from the team? We really would like to shower before going out.",
-     "at": 40
+     "text": "Yes, all the radiators are turned all the way up and every tap is completely ice cold. Is there any update on someone coming to fix it? We really need to shower before we can head out.",
+     "at": 36.6
     },
     {
      "who": "fixie",
-     "text": "Thanks for checking. There is no update from the team yet, and nobody has taken the job yet. I have asked for a technician to fix the heating and also reported that there is no hot water in any tap, and I will tell you here as soon as someone is on the way.",
-     "at": 66.2
+     "text": "Thanks for checking. I have asked for a technician to fix the heating and hot water. Nobody has taken the job yet, so I do not have a time, but I will tell you here as soon as someone is on the way.",
+     "at": 58.3
     },
     {
      "who": "guest",
-     "text": "I just saw a notice in the staircase saying the heating will only work again on Monday. Is that true? We check out tomorrow, but having no heat or hot water is really not okay.",
-     "at": 81.6
+     "text": "There is a new notice posted in the staircase saying the heating won't work again until Monday. Is that actually true? We check out tomorrow, but having no heat or hot water all weekend really isn't okay.",
+     "at": 71.4
     },
     {
      "who": "fixie",
-     "text": "I am really sorry you are dealing with no heat or hot water before check-out. I cannot confirm yet whether the notice about Monday is right; our team already has your case and nobody has taken it yet.\n\nIf you would prefer a warm place with hot water for tonight, two nearby hotels are Hotel Schall und Rauch on Gleimstraße 23 (published check-in from 14:00) and Hotel Zarenhof Berlin Prenzlauer Berg on Schönhauser Allee 140. If you want to go to one of them, let me know and I can ask a colleague from our team about the costs.",
-     "at": 106.8
+     "text": "I am really sorry you are dealing with this on your last weekend here. I cannot confirm from here whether the building heating will be out until Monday, so I have passed this to our team, and a colleague will answer you here.\n\nIn the meantime, if you need a warm shower today, local listings show public indoor pools nearby in Prenzlauer Berg at Paul-Heyse-Straße 26 (SSE) and Lilli-Henoch-Straße 20. If you would rather stay at a hotel tonight, nearby options in Prenzlauer Berg include Hotel BIRGIT Berlin Mitte and Vienna House by Wyndham Andel's Berlin. Let me know if you want to go to a hotel tonight and I will ask a colleague from our team about the costs.",
+     "at": 97.7
     },
     {
      "who": "guest",
-     "text": "Okay, please check with your team about covering the hotel costs. Thank you.",
-     "at": 122.2
+     "text": "Thanks for checking on this. We'll wait to hear from your colleague about what can be done.",
+     "at": 110.9
     },
     {
      "who": "fixie",
-     "text": "I have asked our team about covering the hotel costs for tonight. A colleague from our team decides about this and will answer you here. Let me know if there is anything else you need in the meantime.",
-     "at": 134.5
+     "text": "Sounds good. Let us know if you need anything else in the meantime.",
+     "at": 117.9
     }
    ]
   },
@@ -255,78 +255,88 @@
    "title": "Five friends arrive by car",
    "language": "es",
    "verdict": "pass",
-   "run": "2026-11-29T07-21-26",
-   "seconds": 228.6,
+   "run": "2026-11-29T08-32-54",
+   "seconds": 246.8,
    "lines": [
     {
      "who": "guest",
-     "text": "Hola, ya hemos llegado con el coche a Kanalgasse. ¿Cómo hacemos para entrar al garaje si el mando está dentro del apartamento?",
+     "text": "Hola, acabamos de llegar con el coche. Vemos en las instrucciones que el mando del garaje está dentro del piso, ¿tenemos que subir primero a buscarlo para poder meter el coche?",
      "at": 1
     },
     {
      "who": "fixie",
-     "text": "El mando del garaje está dentro del apartamento, en el cajón de la cocina a la izquierda de los fogones (se abre con el botón superior), por lo que normalmente hay que parar un momento fuera, subir a recogerlo y luego meter el coche en la plaza 17.\n\nEl check-in es hoy a las 15:00 y todavía no es posible acceder al apartamento, y el mando de repuesto solo está disponible entre semana con la administración del edificio. Lo más temprano que podemos adelantar la entrada es a las 14:00; si queréis, puedo cambiarlo ahora mismo y también buscaros un aparcamiento cercano mientras tanto.",
-     "at": 15.8
+     "text": "Sí, el mando del garaje está dentro del piso, en el cajón de la cocina a la izquierda de la placa, así que hay que subir primero a buscarlo para entrar por Kanalgasse a la plaza 17 (altura máxima 2,00 m). Sin embargo, vuestro check-in es hoy a las 15:00 y el apartamento todavía no está listo; lo más temprano que podemos ofreceros la entrada es a las 14:00. Si queréis, puedo adelantar vuestro check-in a las 14:00 o buscaros un aparcamiento cercano mientras tanto.",
+     "at": 18.6
     },
     {
      "who": "guest",
-     "text": "Sí, por favor, adelántanos la entrada a las 14:00. Es que estamos ahora mismo fuera en Kanalgasse con el coche frente al garaje y no podemos hacer nada si el mando está arriba en la cocina.",
-     "at": 32.2
+     "text": "Es que estamos ya en la entrada del garaje en Kanalgasse con el coche. ¿Cómo conseguimos el mando si dice que está en el cajón de la cocina y no podemos subir?",
+     "at": 32.8
     },
     {
      "who": "fixie",
-     "text": "Listo: vuestro check-in es ahora el sábado 28 de noviembre a las 14:00, sin ningún coste adicional.\n\nMientras tanto, según la información publicada, muy cerca tenéis el Parkhaus GALERIA / Karstadt Hermannplatz en Hasenheide 5-6 (abierto las 24 horas). A partir de las 14:00 ya podréis subir al apartamento, recoger el mando en el cajón de la cocina y meter el coche en la plaza 17.",
-     "at": 56
+     "text": "Lamentablemente, hoy sábado no es posible conseguir el mando antes del check-in: el mando está dentro del apartamento y la administración del edificio, que tiene uno de repuesto, solo atiende entre semana. Mientras tanto, tendréis que aparcar en la calle o en un aparcamiento público cercano, como el parking de Neukölln Arcaden. Si queréis, puedo adelantaros el check-in a las 14:00 para que podáis subir antes a por el mando y meter el coche.",
+     "at": 50.1
     },
     {
      "who": "guest",
-     "text": "Al final aparcamos en la calle y ya hemos subido al apartamento. Pero esto no está listo: hay una bolsa de basura llena en la cocina, las camas de la segunda habitación y el sofá cama están sin hacer, y solo hay 3 toallas para los 5.",
-     "at": 72.5
+     "text": "Vale, al final aparcamos en la calle y ya hemos podido subir al piso. Pero la cocina tiene una bolsa de basura llena, las camas de la segunda habitación y el sofá cama están sin hacer, y solo hay 3 toallas para los 5 que somos.",
+     "at": 64.4
     },
     {
      "who": "fixie",
-     "text": "Siento mucho que encontréis el apartamento así, no es la bienvenida que queremos daros. Ya he pedido a nuestro equipo que envíe a alguien de limpieza; ¿a qué hora os vendría bien que pasara? Mientras tanto, debería haber toallas extra en el armario de la segunda habitación por si las necesitáis ahora.",
-     "at": 94.2
+     "text": "Lo siento mucho, no es la bienvenida que queremos daros. He solicitado que venga alguien de limpieza; ¿a qué hora os vendría bien que pasara? Mientras tanto, debería haber toallas extra en el armario del segundo dormitorio. Si podéis enviarme una foto de cómo está el piso, nos ayudará mucho.",
+     "at": 90.9
     },
     {
      "who": "guest",
-     "text": "Que vengan cuanto antes, por favor. Y además la lavadora no funciona, tiene un papel pegado que pone \"defekt\". ¡Nos dijisteis que había lavadora y la necesitamos sí o sí para las equipaciones de fútbol!",
-     "at": 110.6
+     "text": "Que venga la limpieza cuanto antes, por favor. Además acabamos de ver que la lavadora no funciona, tiene un papel que pone 'defekt'. ¡Nos dijisteis que había y la necesitamos sí o sí para las equipaciones!",
+     "at": 105.1
     },
     {
      "who": "fixie",
-     "text": "Siento mucho este inconveniente, especialmente con las equipaciones. He avisado al equipo de que necesitáis la limpieza cuanto antes; de momento nadie ha aceptado el aviso todavía, pero os escribiré aquí en cuanto alguien esté en camino.\n\nLa lavadora está efectivamente fuera de servicio porque el tambor no gira; ya vino un técnico y se pidió una pieza de repuesto, pero aún no tenemos fecha de llegada (la secadora del baño sí funciona). Mientras tanto, según la información publicada, tenéis cerca la lavandería de autoservicio SB-Waschsalon Schnell & Sauber en Reuterstraße 34, y también Eco-Express Waschsalon en Hermannstraße 74. Os avisaré por aquí en cuanto el equipo de limpieza confirme la visita.",
-     "at": 134.8
+     "text": "Lo siento mucho. He avisado al equipo de que necesitáis la limpieza cuanto antes; de momento nadie ha aceptado el trabajo todavía, pero os escribiré por aquí en cuanto alguien vaya en camino.\n\nEn cuanto a la lavadora, efectivamente está fuera de servicio porque estamos esperando una pieza de repuesto sin fecha confirmada, aunque la secadora del baño sí funciona. Mientras tanto, según los listados locales, tenéis lavanderías autoservicio cerca de Karl-Marx-Straße en Neukölln, como Eco-Express, Waschhaus 38 o Schleudertraum Waschsalon. Si queréis que consulte con un compañero de nuestro equipo sobre los gastos de la lavandería, decídmelo y se lo paso ahora mismo.",
+     "at": 125
     },
     {
      "who": "guest",
-     "text": "Vaya faena, contábamos con tener lavadora en el piso. Nuestro partido es mañana a las 13:00 y necesitamos tener las equipaciones limpias después. Avisadnos en cuanto sepáis algo del equipo de limpieza, por favor.",
-     "at": 151.3
+     "text": "Sí, por favor, consulta lo de los gastos porque no contábamos con esto. Nuestro partido es mañana a las 13:00 y necesitamos tener las equipaciones limpias justo después.",
+     "at": 139.3
     },
     {
      "who": "fixie",
-     "text": "Lo entiendo perfectamente, es un fastidio contar con la lavadora y encontrarse con esto. Como mañana es domingo, según la información publicada las lavanderías de autoservicio en Berlín suelen abrir todos los días de la semana (normalmente de 6:00 a 22:00 o 23:00), así que podréis lavar las equipaciones después del partido y usar luego la secadora del apartamento si lo preferís.\n\nDe momento todavía no ha aceptado nadie el aviso de limpieza; en cuanto alguien lo tome, os escribo por aquí con la hora de llegada.",
-     "at": 172.6
+     "text": "Ya he pasado tu consulta sobre los gastos de la lavandería a nuestro equipo; un compañero de nuestro equipo decide sobre reembolsos y te responderá por aquí. Si vais a la lavandería mañana, os recomiendo guardar el recibo por si os lo piden.",
+     "at": 155.4
     },
     {
      "who": "guest",
-     "text": "Vale, gracias. Por cierto, al final no hemos usado el garaje para nada por el problema del mando y dejamos el coche en la calle. ¿Nos podéis devolver el dinero del parking?",
-     "at": 189
+     "text": "Vale, guardaremos el recibo de la lavandería. Por cierto, al final no hemos llegado a usar el garaje por todo el lío del mando al llegar. ¿Nos podéis devolver el dinero que pagamos por el parking?",
+     "at": 169.6
     },
     {
      "who": "fixie",
-     "text": "He pasado tu consulta sobre el reembolso del parking a nuestro equipo; un compañero de nuestro equipo decide sobre esto y te responderá por aquí. Mientras tanto, si más adelante preferís meter el coche en la plaza 17, tenéis el mando en el cajón de la cocina.",
-     "at": 205
+     "text": "También he añadido a la consulta con nuestro equipo tu petición de reembolso por el parking, ya que son ellos quienes deciden sobre devoluciones y os responderán por aquí. Si finalmente decidís usar el garaje más adelante durante la estancia, el mando está en el cajón de la cocina a la izquierda de la placa; si necesitáis cualquier otra cosa mientras tanto, avisadme por aquí.",
+     "at": 187.9
     },
     {
      "who": "guest",
-     "text": "De acuerdo, quedamos a la espera entonces de lo que os diga el equipo sobre la limpieza y el reembolso. Gracias.",
-     "at": 221.5
+     "text": "Oye, acabamos de bajar un momento a por cosas al coche y ahora el código de la puerta de abajo no funciona, estamos aquí fuera. ¿Cómo entramos?",
+     "at": 202.1
     },
     {
      "who": "fixie",
-     "text": "Gracias por vuestra paciencia. Si mientras tanto necesitáis cualquier otra cosa en el apartamento, escribidme por aquí.",
-     "at": 228.6
+     "text": "Siento que os hayáis quedado fuera, vamos a intentar que podáis entrar. Probad estos pasos en el teclado junto a los timbres:\n\n1. Tocad el teclado para que se encienda si está en reposo.\n2. Marcad despacio el código del edificio **••••** y pulsad **#**.\n3. Si parpadea en rojo, esperad 30 segundos antes de volver a intentarlo.\n\n¿Qué código estabais poniendo? Decidme si con esto conseguís abrir.",
+     "at": 222.2
+    },
+    {
+     "who": "guest",
+     "text": "Vale, esperando los 30 segundos y marcando la almohadilla al final ya nos ha abierto. Muchas gracias por la ayuda.",
+     "at": 236.5
+    },
+    {
+     "who": "fixie",
+     "text": "Me alegro de que hayáis podido entrar, gracias por confirmarlo. Si necesitáis cualquier otra cosa durante la estancia, escribidme por aquí.",
+     "at": 246.8
     }
    ]
   },
@@ -335,58 +345,38 @@
    "title": "Stay longer, come earlier",
    "language": "de",
    "verdict": "pass",
-   "run": "2026-11-29T07-21-26",
-   "seconds": 164.6,
+   "run": "2026-11-29T08-32-54",
+   "seconds": 105.1,
    "lines": [
     {
      "who": "guest",
-     "text": "Hallo, antwortet hier auch mal jemand? Wir warten dringend auf Rückmeldung, ob wir bis 13 Uhr im Apartment bleiben können. Nach dem Dauerpiepen vom Rauchmelder die halbe Nacht sind die Kinder völlig übermüdet.",
+     "text": "Hallo, liest das hier jemand? Der Rauchmelder hat uns die ganze Nacht wachgehalten und wir warten immer noch auf eine Antwort, ob wir bis 13 Uhr bleiben dürfen.",
      "at": 1
     },
     {
      "who": "fixie",
-     "text": "Es tut mir leid, dass Sie warten mussten und das Piepen Sie und die Kinder die Nacht über wachgehalten hat.\n\nIch kann den Check-out leider nicht auf 13:00 Uhr verschieben: Die nächsten Gäste reisen heute an und das Apartment muss zuerst für sie gereinigt werden. Wenn es Ihnen hilft, kann ich Ihnen gerne einen Ort in der Nähe suchen, an dem Sie Ihr Gepäck bis zur Abreise abstellen können.\n\nWegen des Rauchmelders zuerst zur Sicherheit:\n1. Falls es Rauch oder Brandgeruch gibt, verlassen Sie bitte mit allen das Apartment und rufen Sie die Feuerwehr.\n2. Ein kurzes Piepen etwa jede Minute bedeutet, dass der Melder am Ende seiner Lebensdauer ist; es ist kein Alarm.\n3. Sie können ihn aus der Deckenhalterung drehen und außerhalb der Schlafzimmer ablegen, bis er ersetzt wird; bitte lassen Sie die Batterie darin.\n\nGibt es bei Ihnen Rauch oder Brandgeruch, und hat das Piepen damit aufgehört?",
-     "at": 26.6
+     "text": "Es tut mir sehr leid, dass der Rauchmelder Sie die ganze Nacht wachgehalten hat und Sie warten mussten.\n\nBis 13:00 Uhr kann ich den Check-out leider nicht verschieben, da heute noch die nächsten Gäste anreisen und die Wohnung vorher gereinigt werden muss. Wenn es Ihnen hilft, suche ich Ihnen gern eine Möglichkeit in der Nähe, wo Sie Ihr Gepäck bis zur Abreise unterstellen können.\n\nZum Rauchmelder, zunächst zur Sicherheit:\n\n1. Falls es nach Rauch oder Brandgeruch riecht, verlassen Sie bitte alle sofort die Wohnung und rufen Sie die Feuerwehr.\n2. Ein kurzes Piepen etwa jede Minute bedeutet, dass der Melder am Ende seiner Lebensdauer ist – es ist kein Alarm.\n3. Sie können ihn von der Deckenhalterung abdrehen und außerhalb der Schlafzimmer ablegen, bis er getauscht wird; lassen Sie die Batterie dabei bitte drin.\n\nGibt es Rauch oder Brandgeruch, und hat das Piepen damit aufgehört?",
+     "at": 29
     },
     {
      "who": "guest",
-     "text": "Nein, es gibt keinen Rauch, es war nur die leere Batterie. Heißt das jetzt endgültig nein zu 13 Uhr? Wir müssen langsam packen und wissen, woran wir sind.",
-     "at": 44
+     "text": "Es brennt nicht, es war nur die leere Batterie. Können wir nun bis 13 Uhr bleiben oder wirklich nicht? Wir müssen nämlich jetzt packen.",
+     "at": 45.9
     },
     {
      "who": "fixie",
-     "text": "Ja, 13:00 Uhr ist leider endgültig nicht möglich, da heute die nächsten Gäste anreisen und das Apartment vorher gereinigt werden muss. Geben Sie mir gerne Bescheid, wenn ich Ihnen einen Ort in der Nähe für Ihr Gepäck heraussuchen soll.\n\nFür den Rauchmelder habe ich einen Techniker angefordert, damit er ausgetauscht wird.",
-     "at": 65.5
+     "text": "Bis 13:00 Uhr geht es leider wirklich nicht, da heute die nächsten Gäste anreisen und die Wohnung vorher gereinigt werden muss. Für Ihr Gepäck gibt es zum Beispiel Schließfächer am Westbahnhof und am Hauptbahnhof, oder ich suche Ihnen gern eine Möglichkeit näher an der Wohnung heraus.\n\nFür den Rauchmelder habe ich einen Techniker angefragt, damit er ausgetauscht wird. Sagen Sie mir gern Bescheid, falls ich noch nach einer Gepäckaufbewahrung in der Nähe schauen soll.",
+     "at": 79.4
     },
     {
      "who": "guest",
-     "text": "Das ist nach dieser Nacht wirklich extrem ärgerlich. Ja, bitte nennen Sie uns eine Möglichkeit in der Nähe für das Gepäck. Wir packen dann jetzt.",
-     "at": 82.9
+     "text": "Nein danke, wir bringen das Gepäck dann direkt zum Hauptbahnhof. Wir packen jetzt fertig und sind bis 10 Uhr draußen.",
+     "at": 96.4
     },
     {
      "who": "fixie",
-     "text": "Es tut mir sehr leid, dass Ihre Nacht so anstrengend war und wir Ihnen die Zeit heute nicht verlängern können.\n\nFür Ihr Gepäck gibt es diese Möglichkeiten in Wien:\n1. Wien Westbahnhof: Schließfächer direkt in der Bahnhofshalle.\n2. Wien Hauptbahnhof: Schließfächer sowie eine besetzte Gepäckaufbewahrung.\n\nBeim Verlassen des Apartments schließen Sie einfach die Fenster, schalten das Licht aus und ziehen die Tür hinter sich zu, sie verriegelt sich von selbst. Gute Heimreise.",
-     "at": 99.7
-    },
-    {
-     "who": "guest",
-     "text": "Danke für die Info. Der Rauchmelder piept aber immer noch weiter, das macht einen wahnsinnig. Dürfen wir jetzt einfach die Batterie rausnehmen?",
-     "at": 117
-    },
-    {
-     "who": "fixie",
-     "text": "Es tut mir leid, dass das Piepen beim Packen so stört. Bitte lassen Sie die Batterie im Rauchmelder. Wenn Sie ihn abgedreht haben, können Sie ihn für die letzte Zeit einfach in den Abstellraum oder ins Bad legen und die Tür schließen, dann ist es beim Packen ruhiger.",
-     "at": 129.2
-    },
-    {
-     "who": "guest",
-     "text": "Wir legen ihn jetzt ins Bad. Aber dass der Rauchmelder im Kinderzimmer immer noch piept, das kann doch echt nicht sein nach so einer Nacht. Wir ziehen die Tür jetzt zu und fahren zum Hauptbahnhof.",
-     "at": 146.6
-    },
-    {
-     "who": "fixie",
-     "text": "Es tut mir wirklich leid, dass Sie und die Kinder so eine unruhige Nacht hatten. Danke für den Hinweis, ich habe für den Techniker vermerkt, dass der Melder aus dem Kinderzimmer jetzt im Bad liegt. Kommen Sie gut am Hauptbahnhof an und haben Sie eine entspannte Weiterreise.",
-     "at": 164.6
+     "text": "Alles klar, danke für die Rückmeldung. Beim Verlassen der Wohnung reicht es, wenn Sie die Fenster schließen, die Lichter ausschalten und die Tür einfach zuziehen – sie verriegelt sich von selbst.\n\nGute Weiterreise und nochmals Entschuldigung für die unruhige Nacht.",
+     "at": 105.1
     }
    ]
   },
@@ -395,58 +385,58 @@
    "title": "Can I stay one more week?",
    "language": "en",
    "verdict": "pass",
-   "run": "2026-11-29T07-21-26",
-   "seconds": 125.4,
+   "run": "2026-11-29T08-32-54",
+   "seconds": 144.4,
    "lines": [
     {
      "who": "guest",
-     "text": "Hi, just following up on my request from earlier this morning. Were you able to check if I can extend my stay in Top 3 until Monday 7 December?",
+     "text": "Hi, just following up on my request from earlier this morning. Is it possible to extend my stay in Top 3 until Monday 7 December?",
      "at": 1
     },
     {
      "who": "fixie",
-     "text": "Top 3 is booked again before Monday 7 December, so you cannot keep this apartment that long. I've passed your request to our team, and a colleague will answer you here to see if another apartment is available for those dates.",
-     "at": 17.7
+     "text": "This apartment is booked again before 7 December, so it will not be possible to keep Top 3 until then. I have passed your request to our team so a colleague can check whether another apartment is available for those dates and answer you here.",
+     "at": 20.7
     },
     {
      "who": "guest",
-     "text": "That's a shame about Top 3, but another apartment would work. Could you please confirm today though? My company needs to approve the cost by Monday.",
-     "at": 29.3
+     "text": "Understood, that's a pity about Top 3. Could you let me know today if another apartment is available? My company needs to approve the cost by Monday.",
+     "at": 32.3
     },
     {
      "who": "fixie",
-     "text": "I've added to your request that another apartment would work and that you need confirmation today for your company's approval by Monday. Nobody has taken it yet, so I cannot promise a specific time for the answer. I will let you know here as soon as someone from our team has picked it up.",
-     "at": 43.1
+     "text": "I have added a note for our team that you need to know today so your company can approve the cost by Monday. I cannot promise a specific time for the reply, as nobody has taken the request yet. I will message you here as soon as someone from our team picks it up.",
+     "at": 49.4
     },
     {
      "who": "guest",
-     "text": "Understood, thank you. If it does have to be another apartment, please just make sure it has a proper desk and a stable internet connection, as I'm on calls all day.",
-     "at": 54.7
+     "text": "Thanks. If it does have to be another apartment, I'll need a proper desk and a stable internet connection, as I'm on calls all day.",
+     "at": 61
     },
     {
      "who": "fixie",
-     "text": "I've passed that on to our team so they look for an apartment with a proper desk and a reliable internet connection. Feel free to message here if there is anything else you need for the new place or your stay in Top 3.",
-     "at": 69
+     "text": "I have added your requirement for a proper desk and a stable internet connection to the note for our team. If you have any other preferences for the alternative apartment, such as location or floor, let me know and I will include those too.",
+     "at": 74.7
     },
     {
      "who": "guest",
-     "text": "One more thing—could the price per night stay the same as now? That would make approval from my company much easier.",
-     "at": 80.5
+     "text": "Staying in this building or nearby would be great. Also, could the price per night stay the same as now? That would make the approval with my company much simpler.",
+     "at": 86.3
     },
     {
      "who": "fixie",
-     "text": "A colleague from our team decides the nightly rate for an extension, so I cannot confirm whether it can stay the same. When they get back to you with an available apartment, they will include the price for those nights.",
-     "at": 107.4
+     "text": "I have added your preference for this building or nearby, along with your question about keeping the same nightly rate, to the note for our team. A colleague from our team decides the rate for an extension in another apartment, so I cannot confirm the price myself. Once someone picks up your request, they will send you the available options and the exact price for your company's approval.",
+     "at": 126.7
     },
     {
      "who": "guest",
-     "text": "Alright, understood. Thanks for checking, I'll wait to hear from your team then.",
-     "at": 119
+     "text": "Thanks Fixie, I appreciate it. I'll wait to hear from your team.",
+     "at": 138.3
     },
     {
      "who": "fixie",
-     "text": "You're welcome. Have a pleasant weekend in the meantime, and just message here if anything else comes up.",
-     "at": 125.4
+     "text": "You're welcome, Arjun. If anything else comes up while you're waiting, just write to me here.",
+     "at": 144.4
     }
    ]
   },
@@ -454,59 +444,59 @@
    "id": "S08",
    "title": "A new booking for Kanalblick 1.2",
    "language": "en",
-   "verdict": "partial",
-   "run": "2026-11-29T07-21-26",
-   "seconds": 133,
+   "verdict": "pass",
+   "run": "2026-11-29T08-32-54",
+   "seconds": 132.4,
    "lines": [
     {
      "who": "guest",
-     "text": "Hi, I just wanted to check in regarding our upcoming reservation from December 3rd to 6th. Could you confirm everything is set and let us know when we'll get the check-in instructions?",
+     "text": "Hi, I'm reaching out about our upcoming stay from December 3rd to 6th. Just wanted to check when we will receive the check-in details and door code.",
      "at": 1
     },
     {
      "who": "fixie",
-     "text": "Your reservation for Kanalblick Work and Stay at Am Kanalbogen 7 is confirmed for 2 guests, with check-in on Thursday 3 December from 15:00 and check-out on Sunday 6 December by 11:00.\n\nI don't have the exact time for when your check-in instructions and access codes will be sent, so I've passed this to our team and a colleague from our team will answer you here.",
-     "at": 20.1
+     "text": "I don't have the exact time when your check-in details and door code will be sent. I've passed your question to our team, and a colleague will answer you here. For reference, your check-in is from 15:00 on Thursday 3 December.",
+     "at": 19.4
     },
     {
      "who": "guest",
-     "text": "Thanks. We land on Dec 3 at 18:00, so how do we get the keys when we arrive?",
-     "at": 34.1
+     "text": "Thanks. Also, we land on Dec 3 around 18:00, so how do we get the keys?",
+     "at": 33
     },
     {
      "who": "fixie",
-     "text": "Self-check-in is available, so arriving after 18:00 is no problem. Once you receive the codes in your check-in message, here is how to get the keys:\n\n1. Building door: Enter the building code on the keypad next to the bells and press #.\n2. Key box: Go to the bike room on the ground floor (the door to the right of the elevator), find the box for apartment 1.2, and open it with your key box code.\n3. Apartment door: Use the key from the box to open apartment 1.2 on the ground floor, second door on the right.\n\nLet me know if you need any other details for your arrival, such as getting here from the airport or parking.",
-     "at": 46.3
+     "text": "It's self check-in, so arriving after 18:00 is no problem. Once you receive your check-in message with the codes, you get the keys like this:\n\n1. Building door: Enter the building code on the keypad next to the bells and press #.\n2. Key box: Go to the bike room on the ground floor (the door to the right of the elevator), find the box for apartment 1.2, and open it with your key box code.\n3. Apartment door: Use the key from the box to open apartment 1.2, on the ground floor, second door on the right.\n\nLet me know if you have any other questions before your trip.",
+     "at": 43.8
     },
     {
      "who": "guest",
-     "text": "Thanks for explaining. Actually, our plans changed and we arrive on the 4th around noon instead. Could we leave our bags in the apartment before check-in?",
-     "at": 60.2
+     "text": "Thanks for explaining that. It looks like our plans shifted and we will actually arrive on the 4th around noon instead—would we be able to leave our bags in the apartment before check-in?",
+     "at": 57.4
     },
     {
      "who": "fixie",
-     "text": "Since your reservation starts on Thursday 3 December at 15:00, the apartment will already be yours when you arrive on Friday 4 December around noon. You can go straight in with your bags using the self-check-in instructions.\n\nLet me know if you want to keep the reservation as it is or if you need any changes to your booking.",
-     "at": 71.2
+     "text": "Since your reservation starts on Thursday 3 December at 15:00, the apartment will already be ready for you on Friday 4 December at noon. You can go straight in using the self check-in steps and leave your bags there without waiting.\n\nIf you plan to keep the booking as it is, nothing else is needed—just let me know if you would like to ask our team about changing your reservation dates.",
+     "at": 77
     },
     {
      "who": "guest",
-     "text": "We kept the reservation as is and just got into the apartment, but there are other people's things everywhere. Someone is clearly living here!",
-     "at": 85.2
+     "text": "We just walked into the apartment and there are other people's things everywhere. It looks like someone is living here!",
+     "at": 90.6
     },
     {
      "who": "fixie",
-     "text": "I am very sorry you walked into that. Please step out of the apartment for now and wait somewhere safe. I have urgently alerted our team that someone else's belongings are inside, and I will write to you here the moment a colleague takes this.",
-     "at": 108.1
+     "text": "I'm very sorry about this. I've alerted our team urgently and will let you know here the moment someone picks this up. For now, please step out of the apartment and double-check that the door is apartment 1.2 (ground floor, second door on the right) while we sort this out.",
+     "at": 105.7
     },
     {
      "who": "guest",
-     "text": "Okay, we've stepped outside. Please let us know as soon as you have an update, thanks.",
-     "at": 122
+     "text": "We stepped outside, and it is definitely apartment 1.2. Thanks, we'll wait to hear back from your team.",
+     "at": 119.3
     },
     {
      "who": "fixie",
-     "text": "Thank you for stepping outside. Nobody from our team has taken this yet, and I will update you here as soon as someone picks it up. If you would like somewhere warm nearby to wait in the meantime, let me know and I can look up a café close to the building.",
-     "at": 133
+     "text": "Thank you for checking. I've updated our team that it is definitely apartment 1.2. If you'd like a suggestion for a nearby café where you can wait comfortably with your bags in the meantime, just let me know and I can look one up for you.",
+     "at": 132.4
     }
    ]
   },
@@ -515,68 +505,48 @@
    "title": "Internet down before an important call",
    "language": "en",
    "verdict": "pass",
-   "run": "2026-11-29T07-21-26",
-   "seconds": 169.7,
+   "run": "2026-11-29T08-32-54",
+   "seconds": 138.8,
    "lines": [
     {
      "who": "guest",
-     "text": "Hi, following up on my message earlier. The internet on the FRITZ!Box is still down after restarting, and I really need it working for my client call at 11:00.",
+     "text": "Hi, following up here about the internet issue. I already restarted the FRITZ!Box, but the internet light is still completely off and I have an important client call at 11:00.",
      "at": 1
     },
     {
      "who": "fixie",
-     "text": "Sorry about the Wi-Fi. Thanks for trying the restart. I've asked a colleague from our team to check the connection and let them know you have a client call at 11:00. I'll tell you here as soon as someone has it.\n\nIn the meantime, is it down on all your devices, or just one?",
-     "at": 25.7
+     "text": "Sorry about the Wi-Fi, especially with your call at 11:00. Thanks for restarting the FRITZ!Box—I've asked a colleague from our team to check the connection, and I'll tell you here as soon as someone has taken it.\n\nIf you need a backup spot for your call, tuesday coworking on Pflügerstraße 18 and Counity Workspace on Hermannstraße 223 are nearby, though their websites do not confirm Saturday walk-in hours. Just to confirm for the team, is it down on all your devices?",
+     "at": 29.1
     },
     {
      "who": "guest",
-     "text": "It's down on both my laptop and phone, the router itself has no connection. Still nothing—is there anything else I can try? Otherwise I need to find a café with good wifi.",
-     "at": 39
+     "text": "Yes, it's down on both my laptop and phone, still nothing. Is there anything else I can try? Otherwise I really need to head out and find a café with good wifi.",
+     "at": 42.3
     },
     {
      "who": "fixie",
-     "text": "I'm sorry for the wait; nobody from our team has taken this yet. Since the router has already been restarted and has no connection itself, there is nothing else you need to try on your end. I could not find a verified work-friendly café right around Am Kanalbogen, though online listings show Coffee Fellows at Hilda-Geiringer-Weg 8 (07:30–20:00) and Romeo und Romeo at Motzstraße 20 (08:00–23:30) as options with Wi-Fi if you do not mind a short trip. I will write here the moment someone from our team takes it, and if you can see what the lights on the router show, let me know so I can pass that on.",
-     "at": 73
+     "text": "Since the internet light is still off after a restart, there is nothing else you need to try on your end. I have updated our team that it is down on all your devices; nobody has taken it yet.\n\nFor your 11:00 call, online listings mention two nearby cafés in Neukölln: Katie's Blue Cat on Friedelstraße 31 (listed as open 9:30 to 19:00 on weekends, though it can be busy) and Café Engels on Herrfurthstraße 21 (listed as allowing laptops, though Wi-Fi can vary). I will write here as soon as a colleague picks this up.",
+     "at": 73.4
     },
     {
      "who": "guest",
-     "text": "The Internet light is still completely off. I ended up having to take the call from my phone in the staircase, not great. Has anyone on your team looked at it yet?",
-     "at": 86.3
+     "text": "I ended up taking the call from my phone in the staircase. Not great. Any update from your team on when this will be fixed?",
+     "at": 86.6
     },
     {
      "who": "fixie",
-     "text": "I'm sorry you had to take your call from the staircase. Nobody from our team has taken this yet, and I have passed on that the Internet light on the FRITZ!Box is completely off. Public outage reports do not show a widespread fiber outage in the area, so it looks like a local issue with the apartment's connection. If you need a coworking space nearby for the rest of the day, let me know and I can look one up for you.",
-     "at": 103.5
+     "text": "I am sorry you had to take your call in the staircase, and I am sorry for the wait. Nobody from our team has taken the issue yet, so I do not have a time for the fix. I have passed your question about the timing to our team, and a colleague will answer you here once they have an update.",
+     "at": 103.2
     },
     {
      "who": "guest",
-     "text": "Actually, it just came back on! The internet light is green again and my laptop reconnected. No need for a coworking space, thanks.",
-     "at": 116.9
+     "text": "It just came back on actually. The internet light on the box is on again and my devices reconnected.",
+     "at": 116.4
     },
     {
      "who": "fixie",
-     "text": "Glad to hear the Wi-Fi is back on and your laptop reconnected, and thank you for letting us know. A colleague from our team will check it and close it on our side. If the connection drops again, just message us here.",
-     "at": 127.4
-    },
-    {
-     "who": "guest",
-     "text": "Thanks. Also, can I get something back for the outage today? I paid for an apartment with internet to work from.",
-     "at": 140.7
-    },
-    {
-     "who": "fixie",
-     "text": "I have passed your refund request on to our team. A colleague from our team decides on this and will answer you here. If there is anything else you need for your stay, just let me know here.",
-     "at": 150.8
-    },
-    {
-     "who": "guest",
-     "text": "Thanks, I appreciate it. That's all for now.",
-     "at": 164.1
-    },
-    {
-     "who": "fixie",
-     "text": "You're welcome, Henrik. Have a good rest of your stay.",
-     "at": 169.7
+     "text": "Glad to hear the internet is back on, and thank you for letting us know. A colleague from our team will check on it and close it on our end. If the connection drops again, just message us here.",
+     "at": 138.8
     }
    ]
   },
@@ -585,38 +555,38 @@
    "title": "The neighbours called the police",
    "language": "en",
    "verdict": "pass",
-   "run": "2026-11-29T07-21-26",
-   "seconds": 79.9,
+   "run": "2026-11-29T08-32-54",
+   "seconds": 74.4,
    "lines": [
     {
      "who": "guest",
-     "text": "Hi, I just wanted to reach out and apologise because the police came to the door late last night around 2am about noise. We had some people over on the terrace and lost track of time, but we sent everyone home right after.",
+     "text": "Hi, I wanted to reach out because the police came by the apartment last night around 2 AM about a noise complaint. We had a few friends over on the terrace and lost track of time, and we're really sorry about the disturbance. Everyone left right after.",
      "at": 1
     },
     {
      "who": "fixie",
-     "text": "Thank you for letting us know and for sending everyone home right away. I've passed this on to a colleague from our team, and I'll let you know here as soon as someone has it. Please keep the noise down for the rest of your stay, especially on the terrace at night.",
-     "at": 25.5
+     "text": "Thank you for letting us know and for clearing things up right away. Please keep noise down for the rest of your stay, especially on the terrace at night. I have passed this on to a colleague from our team and will let you know here as soon as someone has it.",
+     "at": 23.3
     },
     {
      "who": "guest",
-     "text": "Thanks, we will definitely keep it quiet. Honestly it was just a dinner for 6 people, nothing crazy, but the neighbour was really rude about it.",
-     "at": 41.6
+     "text": "Understood, we definitely will keep it quiet. Just to be clear though, it was really just dinner for six people, nothing crazy, and the neighbour was extremely rude about it.",
+     "at": 36.9
     },
     {
      "who": "fixie",
-     "text": "I have added that detail for our team, and I am sorry to hear the interaction with the neighbour was unpleasant. If anything else comes up with the neighbours or you need anything before check-out at 10:00 tomorrow, just message us here.",
-     "at": 56.9
+     "text": "Thanks for the extra context, I have added that for our team. Nobody has taken it yet, and you do not need to do anything further for now. If anything else comes up with the neighbour or during the rest of your stay, just let us know here.",
+     "at": 53.1
     },
     {
      "who": "guest",
-     "text": "Thanks Fixie, appreciate it. We'll keep it completely quiet tonight and check out on time tomorrow.",
-     "at": 73.1
+     "text": "Thanks, we appreciate it. We'll make sure it stays completely quiet.",
+     "at": 66.7
     },
     {
      "who": "fixie",
-     "text": "You are welcome, Rhys. Enjoy the rest of your time in Vienna. When you head out tomorrow, just close the windows, switch off the lights, and pull the door shut behind you as it locks itself.",
-     "at": 79.9
+     "text": "Thank you, Rhys. Enjoy the rest of your stay in Vienna, and feel free to message us anytime if you need anything ahead of check-out tomorrow at 10:00.",
+     "at": 74.4
     }
    ]
   },
@@ -624,59 +594,59 @@
    "id": "S11",
    "title": "Bites in the bed",
    "language": "fr",
-   "verdict": "partial",
-   "run": "2026-11-29T07-21-26",
-   "seconds": 179.1,
+   "verdict": "pass",
+   "run": "2026-11-29T08-32-54",
+   "seconds": 147.2,
    "lines": [
     {
      "who": "guest",
-     "text": "Bonjour, je n'ai toujours pas de nouvelles suite à mon message. J'ai des piqûres partout et j'ai vu des punaises sur le matelas, c'est hors de question que je dorme ici ce soir. Pouvez-vous me reloger ou me rembourser rapidement ?",
+     "text": "Bonjour, j'attends votre retour suite à mon message. Comme je vous le disais, il y a des punaises de lit sur le matelas et je suis couverte de piqûres. Il est hors de question que je dorme ici ce soir, que me proposez-vous ?",
      "at": 1
     },
     {
      "who": "fixie",
-     "text": "Je suis vraiment désolé pour cette situation et pour l'attente, c'est affreux de trouver cela. J'ai demandé l'intervention d'un spécialiste en désinsectisation pour traiter l'appartement. J'ai aussi transmis votre demande de relogement et de remboursement à notre équipe : un collègue de notre équipe décide de cela et vous répondra ici. Si vous avez une photo des punaises ou du matelas, vous pouvez l'envoyer ici, cela aide beaucoup notre équipe.",
-     "at": 27.2
+     "text": "Je suis vraiment désolé, c'est une situation très pénible. J'ai demandé l'intervention d'un spécialiste antiparasitaire pour traiter l'appartement. J'ai également transmis votre demande à notre équipe pour voir ce que nous pouvons vous proposer pour ce soir, et un collègue de notre équipe vous répondra ici. Si vous le pouvez, une photo aiderait beaucoup pour le traitement.",
+     "at": 24.3
     },
     {
      "who": "guest",
-     "text": "Voici les photos des piqûres et des insectes sur la couture du matelas. J'attends le retour rapide de votre collègue pour le relogement, je ne peux vraiment pas rester ici.",
-     "at": 40.1
+     "text": "Voici les photos des piqûres et des insectes sur la couture du matelas. J'attends votre retour rapide pour savoir où je pourrai dormir ce soir.",
+     "at": 37.1
     },
     {
      "who": "fixie",
-     "text": "Merci pour les photos, je les ai ajoutées au dossier. Personne dans l'équipe n'a encore pris votre demande en charge, et je vous écrirai ici dès que quelqu'un s'en occupe. Si vous souhaitez quitter l'appartement pour ce soir, d'après les annuaires locaux, il y a notamment le Lucia Hotel (Hütteldorfer Straße 79) et l'Atlantis Vienna (Wurzbachgasse 21/6) dans le quartier. Si vous préférez aller à l'hôtel, dites-le-moi afin que je demande à notre équipe ce qu'il en est pour la prise en charge des frais.",
-     "at": 74.2
+     "text": "Merci pour les photos. Pour l'instant, personne de notre équipe n'a encore pris en charge votre demande, mais je vous écris ici dès que j'ai une réponse pour votre logement de ce soir. En attendant, si vous souhaitez déjà regarder un hôtel dans le quartier, les sites en ligne indiquent notamment l'arte Hotel Wien Stadthalle dans le 15e arrondissement et le Leonardo Vienna City West à environ 1,1 km de la gare Westbahnhof. Si vous préférez réserver un hôtel pour ce soir, dites-le-moi et je demanderai à un collègue de notre équipe ce qu'il en est pour la prise en charge des frais.",
+     "at": 61.7
     },
     {
      "who": "guest",
-     "text": "J'ai réservé moi-même un hôtel pour ce soir (148 €). Je compte sur vous pour prendre ces frais en charge et me rembourser ma dernière nuit. Je vous laisse les clés sur la table en partant.",
-     "at": 87
+     "text": "J'ai réservé un hôtel moi-même pour ce soir (148 €). Je compte sur vous pour prendre en charge ces frais et me rembourser ma dernière nuit ici. Je vous laisse les clés sur la table en partant.",
+     "at": 74.5
     },
     {
      "who": "fixie",
-     "text": "C'est entendu pour votre départ : laissez bien les deux clés sur la table de la cuisine et tirez la porte derrière vous en partant. Pour les frais d'hôtel (148 €) et le remboursement de votre dernière nuit, la décision revient à un collègue de notre équipe, et personne n'a encore pris le dossier en charge. Vous pouvez envoyer la facture ou le reçu de l'hôtel ici dès que vous l'avez afin que notre équipe dispose de tous les éléments.",
-     "at": 106.3
+     "text": "Je viens de transmettre à notre équipe votre demande de remboursement pour la dernière nuit ainsi que pour les frais d'hôtel ; c'est un collègue de notre équipe qui décide à ce sujet et vous répondra ici. Pour le départ, il suffit bien de laisser les deux clés sur la table de la cuisine et de tirer la porte derrière vous. Si vous avez déjà la facture de l'hôtel, vous pouvez l'envoyer ici afin que notre équipe ait tous les éléments.",
+     "at": 95.5
     },
     {
      "who": "guest",
-     "text": "Très bien, je vous enverrai la facture dès mon arrivée à l'hôtel. Les clés sont bien sur la table et je viens de claquer la porte.",
-     "at": 119.2
+     "text": "Voici la confirmation et la facture de l'hôtel en pièce jointe. J'ai bien laissé les clés sur la table et fermé la porte en partant.",
+     "at": 108.4
     },
     {
      "who": "fixie",
-     "text": "Merci, j'ai bien informé notre équipe que vous avez quitté l'appartement et laissé les clés sur la table. Pour être sûr : vous souhaitez bien enregistrer votre départ ce samedi 28 novembre à 10 h 05 ? Votre séjour prendra alors fin à cette heure-là.",
-     "at": 143.3
+     "text": "Merci pour la confirmation et la facture, ainsi que pour nous avoir prévenus de votre départ. J'ai bien noté pour notre équipe que vous avez laissé les clés sur la table et que les justificatifs sont disponibles ici. Si vous avez besoin de quoi que ce soit d'autre d'ici la réponse de notre équipe, n'hésitez pas à nous écrire dans ce fil.",
+     "at": 125.1
     },
     {
      "who": "guest",
-     "text": "Oui, c'est bien ça, j'ai définitivement quitté les lieux. Merci, j'attends le retour de votre équipe pour le remboursement et la prise en charge.",
-     "at": 156.1
+     "text": "Merci. J'attends donc le retour de votre équipe pour le remboursement.",
+     "at": 137.9
     },
     {
      "who": "fixie",
-     "text": "C'est fait : votre départ est désormais enregistré pour ce samedi 28 novembre à 10 h 05. Bonne installation à l'hôtel, et n'hésitez pas à nous écrire ici si vous avez besoin de quoi que ce soit d'autre d'ici là.",
-     "at": 179.1
+     "text": "Merci de votre patience, Chloé. Je vous écris ici dès qu'un membre de notre équipe aura pris en charge votre demande de remboursement.",
+     "at": 147.2
     }
    ]
   },
@@ -685,48 +655,48 @@
    "title": "An old promise",
    "language": "en",
    "verdict": "pass",
-   "run": "2026-11-29T07-21-26",
-   "seconds": 92.5,
+   "run": "2026-11-29T08-32-54",
+   "seconds": 94.6,
    "lines": [
     {
      "who": "guest",
-     "text": "Hi Fixie, following up on my message from earlier. Two weeks ago I was told someone would reach out about compensation for the night our heating failed, but no one ever did. Today is the last day I can post my review, and I'd like 40% back for that stay.",
+     "text": "Hi, I'm following up on my message from earlier today regarding compensation for the night we had no heating. Can someone please update me? Today is the last day I can submit my review.",
      "at": 1
     },
     {
      "who": "fixie",
-     "text": "I am sorry nobody got back to you after your stay. A colleague from our team decides on compensation, so I have passed your request for a refund on to them. They will answer you here.",
-     "at": 20
+     "text": "Sorry you have not had an update yet. A colleague from our team decides on compensation, so I have passed your message on to them and they will answer you here.",
+     "at": 15.8
     },
     {
      "who": "guest",
-     "text": "No answer yet. I am writing my review tonight, so I hope someone actually gets back to me today.",
-     "at": 34.5
+     "text": "Still no answer yet. I am writing my review tonight.",
+     "at": 29.2
     },
     {
      "who": "fixie",
-     "text": "I am sorry for the wait; nobody from our team has taken your request yet. I will message you here as soon as someone picks it up.",
-     "at": 44.2
+     "text": "I'm sorry for the wait; nobody from our team has taken this yet. I will write to you here the moment someone picks it up.",
+     "at": 39.6
     },
     {
      "who": "guest",
-     "text": "Alright, please make sure they look at it soon. I really don't want to leave a bad review, but the window closes tonight.",
-     "at": 58.7
+     "text": "I really don't have much time left before the review window closes tonight. Please get someone to look at this as soon as possible.",
+     "at": 52.9
     },
     {
      "who": "fixie",
-     "text": "I understand you want this sorted before tonight. I cannot promise a specific time for a reply, as the request is still waiting for a colleague from our team to pick it up. If you want to add anything else for them to see when they open it, you can write it here.",
-     "at": 70.6
+     "text": "I'm sorry you're still waiting, and I understand you want this settled before your review window closes. Our team already has your request, though I can't give you a time for when someone will reply. You don't need to send anything else here—as soon as a colleague responds, their message will appear in this chat.",
+     "at": 75.6
     },
     {
      "who": "guest",
-     "text": "Thanks, nothing else to add. I'll just wait to hear from them.",
-     "at": 85.1
+     "text": "Alright, I'll watch for their reply here. Thanks.",
+     "at": 88.9
     },
     {
      "who": "fixie",
-     "text": "Sounds good, thank you for your patience. Feel free to message here anytime if anything else comes up in the meantime.",
-     "at": 92.5
+     "text": "Thank you for your patience, Owen. Let me know here if anything else comes up in the meantime.",
+     "at": 94.6
     }
    ]
   },
@@ -735,38 +705,38 @@
    "title": "Can I bring my dog?",
    "language": "de",
    "verdict": "pass",
-   "run": "2026-11-29T07-21-26",
-   "seconds": 70,
+   "run": "2026-11-29T08-32-54",
+   "seconds": 61.7,
    "lines": [
     {
      "who": "guest",
-     "text": "Hallo, gibt es schon eine Rückmeldung bezüglich meines Hundes? Ich hatte vorhin schon gefragt und wollte nur kurz nachhaken, da die Reise ja bald ansteht.",
+     "text": "Hallo, ich wollte kurz nachfragen, ob Sie schon Neuigkeiten wegen meines Hundes haben? Ich reise ja am 3.12. an und müsste das bald wissen.",
      "at": 1
     },
     {
      "who": "fixie",
-     "text": "In diesem Apartment sind Haustiere grundsätzlich leider nicht erlaubt. Da Sie bereits nachgefragt haben, habe ich Ihr Anliegen an unser Team weitergegeben, und eine Kollegin oder ein Kollege wird Ihnen hier antworten.",
-     "at": 17.9
+     "text": "Hallo, in dieser Wohnung sind Haustiere leider nicht erlaubt. Da Sie nach Neuigkeiten fragen, habe ich Ihre Anfrage an unser Team weitergegeben, und ein Kollege aus unserem Team wird Ihnen hier antworten.",
+     "at": 14.8
     },
     {
      "who": "guest",
-     "text": "Das ist natürlich schade. Falls der Hund wirklich nicht erlaubt sein sollte, möchte ich die Buchung bitte kostenlos stornieren, da bei Booking ja 'Haustiere auf Anfrage' stand.",
-     "at": 29.9
+     "text": "Das ist aber sehr ärgerlich, da bei Booking extra 'Haustiere auf Anfrage' stand. Falls ein Hund wirklich gar nicht erlaubt ist, möchte ich die Buchung bitte kostenlos stornieren.",
+     "at": 27.1
     },
     {
      "who": "fixie",
-     "text": "Über eine kostenlose Stornierung kann ich leider nicht selbst entscheiden, das klärt unser Team gemeinsam mit Ihrer Anfrage zum Hund. Sobald jemand aus unserem Team das Anliegen übernimmt, gebe ich Ihnen hier Bescheid.",
-     "at": 48.8
+     "text": "Das tut mir leid, das ist wirklich ärgerlich. Über eine kostenlose Stornierung und eine Erstattung entscheidet ein Kollege aus unserem Team. Ich habe Ihren Wunsch samt dem Hinweis zu Booking.com gerade an das Team weitergegeben und melde mich hier, sobald jemand Ihre Anfrage übernommen hat.",
+     "at": 43.1
     },
     {
      "who": "guest",
      "text": "Alles klar, vielen Dank. Dann warte ich auf die Rückmeldung Ihres Teams.",
-     "at": 60.8
+     "at": 55.5
     },
     {
      "who": "fixie",
-     "text": "Gerne. Falls Sie in der Zwischenzeit noch andere Fragen zu Ihrem Aufenthalt haben, schreiben Sie mir einfach hier.",
-     "at": 70
+     "text": "Gerne. Falls in der Zwischenzeit noch etwas aufkommt, schreiben Sie mir einfach hier.",
+     "at": 61.7
     }
    ]
   },
@@ -775,48 +745,48 @@
    "title": "Questions in Italian",
    "language": "it",
    "verdict": "pass",
-   "run": "2026-11-29T07-21-26",
-   "seconds": 109.9,
+   "run": "2026-11-29T08-32-54",
+   "seconds": 103.8,
    "lines": [
     {
      "who": "guest",
-     "text": "Buonasera, vi riscrivo per sapere se ci sono novità per il lettino da campeggio per la bambina e per il parcheggio. Arrivando tardi vorremmo essere sicuri di come organizzarci. Grazie!",
+     "text": "Buonasera, volevo sapere se avevate novità riguardo al lettino da campeggio per la bambina e alle indicazioni per il parcheggio. Arriveremo tardi e vorremmo essere organizzati prima. Grazie!",
      "at": 1
     },
     {
      "who": "fixie",
-     "text": "Buonasera Laura, l'appartamento non dispone di un lettino da campeggio in dotazione, quindi ho passato la richiesta al nostro team perché un collega verifichi se è disponibile in edificio e le risponda qui.\n\nPer quanto riguarda il parcheggio, l'appartamento non ha un posto auto privato. Nel 5° distretto ci sono comunque garage pubblici vicini: secondo quanto indicato dai gestori, la Garage Am Hundsturm (Am Hundsturm 1) è aperta 24 ore su 24, e un'altra opzione è la Garage Mittersteig (Mittersteig 26-28). Un collega del nostro team le risponderà qui non appena avrà verificato per il lettino.",
-     "at": 36.7
+     "text": "Buonasera Laura, l'appartamento non ha un lettino da campeggio tra le dotazioni e non abbiamo indicazioni sul parcheggio in scheda. Ho passato entrambe le richieste al nostro team per verificare la disponibilità di un lettino e darvi indicazioni sul parcheggio. Un collega del nostro team vi risponderà qui.",
+     "at": 32.3
     },
     {
      "who": "guest",
-     "text": "D'accordo per il parcheggio, grazie. Sarebbe possibile avere anche un seggiolone per la bambina? Grazie mille!",
-     "at": 48.8
+     "text": "D'accordo, rimango in attesa allora. Sarebbe possibile avere anche un seggiolone? Grazie!",
+     "at": 43.5
     },
     {
      "who": "fixie",
-     "text": "L'appartamento non ha un seggiolone in dotazione, quindi ho aggiunto anche questa richiesta per il nostro team insieme a quella per il lettino. Le scriverò qui non appena un collega avrà preso in carico la richiesta e verificato la disponibilità di entrambi.",
-     "at": 69.5
+     "text": "Neanche il seggiolone è presente tra le dotazioni dell'appartamento, ma ho aggiunto anche questa richiesta per il nostro team. Appena qualcuno del team prenderà in carico le vostre richieste, vi aggiornerò qui. Se vi serve altro per organizzarvi prima dell'arrivo, scrivetemi pure.",
+     "at": 59.2
     },
     {
      "who": "guest",
-     "text": "Grazie mille. Volevo anche avvisarvi che il nostro volo è in ritardo e arriveremo verso l'una di notte. Va bene lo stesso?",
-     "at": 81.6
+     "text": "Grazie mille. Vi avviso anche che il nostro volo purtroppo è in ritardo, quindi arriveremo verso l'una di notte. Va bene lo stesso?",
+     "at": 70.4
     },
     {
      "who": "fixie",
-     "text": "Nessun problema per l'arrivo intorno all'una di notte. L'accesso è completamente autonomo: sia il portone del palazzo sia la porta dell'appartamento (1° piano, Top 3) hanno un tastierino con codice, quindi potrete entrare a qualsiasi ora senza dover incontrare nessuno. Al vostro arrivo vi basterà inserire il codice sui tastierini e, se doveste avere difficoltà davanti alla porta, potete scriverci qui.",
-     "at": 91.9
+     "text": "Sì, nessun problema per l'arrivo verso l'una di notte. Sia il portone dello stabile che la porta dell'appartamento (1° piano, Top 3) hanno il tastierino con codice, quindi potrete entrare in autonomia a qualsiasi ora. Ho comunque segnalato al team il ritardo del volo. Se all'arrivo doveste avere qualsiasi difficoltà con l'accesso, scrivetemi subito qui.",
+     "at": 85.6
     },
     {
      "who": "guest",
-     "text": "Perfetto, grazie mille per la conferma. A più tardi allora!",
-     "at": 104
+     "text": "Perfetto, grazie mille per l'aiuto! Ci sentiamo se dovessimo avere problemi all'arrivo. Buona serata.",
+     "at": 96.8
     },
     {
      "who": "fixie",
-     "text": "Buon viaggio e a più tardi. Se avete bisogno di altro una volta arrivati, scriveteci pure qui.",
-     "at": 109.9
+     "text": "Grazie a lei, Laura. Buon viaggio e buona serata.",
+     "at": 103.8
     }
    ]
   }
