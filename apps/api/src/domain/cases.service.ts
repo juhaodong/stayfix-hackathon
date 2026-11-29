@@ -5,7 +5,7 @@ import { BadRequestException, ConflictException, ForbiddenException, Injectable 
 import type * as C from "@stayfix/contracts";
 import { FALLBACK_PLAYBOOK_ID, getPlaybook, isDanger, revisionOf } from "@stayfix/playbook";
 import { CaseSchema, ConversationSchema, EventSchema, MessageSchema, TeamSchema, TicketSchema, UnitSchema, type Case } from "../entities/index.js";
-import { OPEN_TICKET_STATUSES } from "@stayfix/contracts";
+import { CASE_TRANSITIONS, OPEN_TICKET_STATUSES } from "@stayfix/contracts";
 import { teamFor } from "./routing.js";
 import { endedByMove } from "./moves.js";
 import { guestDeciderOf, mayDecideForGuest } from "./guest-decider.js";
@@ -158,6 +158,7 @@ export class CasesService {
     return this.mutate(id, uow, (c, emit) => {
       if (c.status === to) return;
       const from = c.status;
+      if (!CASE_TRANSITIONS[from].includes(to)) throw new ConflictException(`Case ${id} can't go from ${from} to ${to}`);
       c.status = to;
       emit(makeEvent("case.status_changed", actor, { caseId: id, from, to, ...(opts.unconfirmed ? { unconfirmed: true } : {}) }));
     });

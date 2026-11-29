@@ -4,6 +4,7 @@
  * read endpoints through Nest (header → viewer, the guest stream's 404).
  */
 import { RefundsService } from "../src/domain/refunds.service.js";
+import { CaseClosingService } from "../src/domain/case-closing.service.js";
 import { DecidersService } from "../src/domain/deciders.js";
 import type { MikroORM } from "@mikro-orm/postgresql";
 import type { INestApplication } from "@nestjs/common";
@@ -249,6 +250,7 @@ it("serves the read endpoints through Nest: the header is the viewer, the guest 
       { provide: RelocationService, useValue: s.relocation },
       { provide: EventBus, useValue: s.bus },
       { provide: RefundsService, useValue: new RefundsService(orm.em, s.bus, s.conversations, s.cases, s.tickets, new DecidersService(orm.em)) },
+      { provide: CaseClosingService, useValue: s.closing },
     ],
   }).compile();
   const app: INestApplication = mod.createNestApplication({ logger: false });

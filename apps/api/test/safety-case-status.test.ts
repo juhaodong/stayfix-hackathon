@@ -1,6 +1,7 @@
-/** Pins the case status each command moves to today: the base of a later `CASE_TRANSITIONS` table's test. */
+/** Pins the case status each command moves to, and that `CASE_TRANSITIONS` is the only way a case's status moves. */
 import type { MikroORM } from "@mikro-orm/postgresql";
-import { CaseStatus, ORGANISATION_ID, type Actor, type DomainEvent } from "@stayfix/contracts";
+import { CASE_TRANSITIONS, CaseStatus, ORGANISATION_ID, type Actor, type DomainEvent } from "@stayfix/contracts";
+import { CaseSchema } from "../src/entities/index.js";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { DOMAIN_EVENT } from "../src/domain/event-bus.js";
 import { GuestStatusReaction } from "../src/reactions/guest-status.reaction.js";
@@ -125,20 +126,23 @@ describe("case status moves by command", () => {
     expect((await w.s.cases.get(w.c.id)).status).toBe(row.moves.at(-1)?.split("→")[1] ?? row.from);
   });
 
-  it("CasesService.setStatus accepts every from → to today", async () => {
+  it("CasesService.setStatus makes exactly the moves CASE_TRANSITIONS allows; any other is refused with 409 and emits nothing", async () => {
     const w = await world();
     const all = CaseStatus.options;
-    const seen: string[] = [];
     for (const from of all) {
       for (const to of all) {
         if (from === to) continue;
-        await w.s.cases.setStatus(w.c.id, from, lena);
-        await w.s.cases.setStatus(w.c.id, to, lena);
-        if ((await w.s.cases.get(w.c.id)).status === to) seen.push(`${from}→${to}`);
+        await orm.em.fork().nativeUpdate(CaseSchema, w.c.id, { status: from });
+        const mark = w.s.published.length;
+        if (CASE_TRANSITIONS[from].includes(to)) {
+          await w.s.cases.setStatus(w.c.id, to, lena);
+          expect((await w.s.cases.get(w.c.id)).status, `${from}→${to}`).toBe(to);
+        } else {
+          await expect(w.s.cases.setStatus(w.c.id, to, lena), `${from}→${to}`).rejects.toMatchObject({ status: 409 });
+          expect((await w.s.cases.get(w.c.id)).status).toBe(from);
+          expect(w.s.published.slice(mark)).toHaveLength(0);
+        }
       }
     }
-    expect(seen).toHaveLength(all.length * (all.length - 1));
   });
-
-  it.todo("CasesService.setStatus refuses a move CASE_TRANSITIONS does not allow (e.g. closed → triage, resolved → self_serve) with 409, and emits nothing");
 });

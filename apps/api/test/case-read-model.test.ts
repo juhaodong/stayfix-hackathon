@@ -44,8 +44,8 @@ async function boiler() {
   await s.workflow.escalate({ caseId: c.id, selfServeFailed: true, selfServeRounds: 1, guestRequestedHuman: true }, concierge);
   await settle();
   const refunds = new RefundsService(orm.em, s.bus, s.conversations, s.cases, s.tickets, new DecidersService(orm.em));
-  const api = new CaseViewController(new CaseViewService(orm.em), orm.em, s.cases, s.workflow, s.conversations, s.relocation, s.bus, refunds);
-  const cases = new CasesController(s.cases, s.workflow, s.relocation, s.bus, refunds);
+  const api = new CaseViewController(new CaseViewService(orm.em), orm.em, s.cases, s.workflow, s.conversations, s.relocation, s.bus, refunds, s.closing);
+  const cases = new CasesController(s.cases, s.workflow, s.relocation, refunds, s.closing);
   return { s, settle, conv, c, api, cases };
 }
 

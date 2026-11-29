@@ -1,4 +1,4 @@
-import { Body, ConflictException, Controller, ForbiddenException, HttpCode, Param, Post } from "@nestjs/common";
+import { Body, Controller, ForbiddenException, HttpCode, Param, Post } from "@nestjs/common";
 import { RefundsService } from "../domain/refunds.service.js";
 import * as C from "@stayfix/contracts";
 import { CaseWorkflowService } from "../domain/case-workflow.service.js";
@@ -7,8 +7,7 @@ import { RelocationService } from "../domain/relocation.service.js";
 import { CurrentActor } from "./actor.js";
 import { parse } from "./zod.js";
 import { Access } from "./access.js";
-import { checked } from "../domain/case-lock.js";
-import { EventBus } from "../domain/event-bus.js";
+import { CaseClosingService } from "../domain/case-closing.service.js";
 
 @Controller("cases")
 export class CasesController {
@@ -16,8 +15,8 @@ export class CasesController {
     private readonly cases: CasesService,
     private readonly workflow: CaseWorkflowService,
     private readonly relocation: RelocationService,
-    private readonly bus: EventBus,
     private readonly refunds: RefundsService,
+    private readonly closing: CaseClosingService,
   ) {}
 
   /** Leave a timed hold as it is while the guest lives with it. */
@@ -42,14 +41,8 @@ export class CasesController {
   /** "Close without <guest>'s answer": offered after two hours with no answer to "is it fixed?", or after check-out. */
   @Post(":id/close-without-answer")
   @Access.owns("case")
-  async closeWithoutAnswer(@Param("id") id: string, @Body() body: unknown, @CurrentActor() actor: C.Actor) {
-    const { basedOn } = parse(C.BasedOn, body ?? {});
-    // Not while the guest's refund is undecided: the same rule as closing.
-    const why = await this.refunds.refundUndecided(id);
-    if (why) throw new ConflictException(why);
-    const closed = await checked(this.bus, id, basedOn, (uow) => this.workflow.closeWithoutAnswer(id, actor, new Date(), uow));
-    if (!closed) throw new ConflictException("Not yet: the guest was asked less than two hours ago, or answered");
-    return closed;
+  closeWithoutAnswer(@Param("id") id: string, @Body() body: unknown, @CurrentActor() actor: C.Actor) {
+    return this.closing.closeWithoutAnswer(id, parse(C.BasedOn, body ?? {}).basedOn, actor);
   }
 
   /** "No refund" or "Not a refund request" for the guest's money request. The colleague sends their sentence themselves. */

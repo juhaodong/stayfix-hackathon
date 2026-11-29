@@ -13,7 +13,7 @@ import { answerDecision, askDecision, REFUND_DECISION_MINUTES, toDecisionDto, wi
 import { EventBus, makeEvent, type Uow } from "./event-bus.js";
 import { addWorkingDays, euroInText, suggestedRefundEur } from "./money.js";
 import { actorStaffId } from "./people.js";
-import { refundUndecidedSince } from "./refund-ask.js";
+import { refundUndecidedSince, refundUndecidedWhy } from "./refund-ask.js";
 import { staysNow } from "./stays.js";
 import { TicketsService } from "./tickets.service.js";
 
@@ -225,11 +225,8 @@ export class RefundsService {
   }
 
   /** Why a case cannot be closed yet: its guest's refund is not decided. Null when it can. */
-  async refundUndecided(caseId: string): Promise<string | null> {
-    const em = this.em.fork();
-    const c = await em.findOne(CaseSchema, caseId, { populate: ["reservation"] });
-    if (!c?.reservation) return null;
-    return (await refundUndecidedSince(em, caseId)) ? `${firstName(c.reservation.guest.fullName)}'s refund is not decided yet.` : null;
+  refundUndecided(caseId: string): Promise<string | null> {
+    return refundUndecidedWhy(this.em.fork(), caseId);
   }
 
   /** The case's refunds, newest first. */

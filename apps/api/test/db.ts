@@ -13,6 +13,7 @@ import { CAST } from "../src/seed/cast.js";
 import { EventBus, DOMAIN_EVENT, isDeadlock } from "../src/domain/event-bus.js";
 import type { DomainEvent } from "@stayfix/contracts";
 import { CaseWorkflowService } from "../src/domain/case-workflow.service.js";
+import { CaseClosingService } from "../src/domain/case-closing.service.js";
 import { CasesService } from "../src/domain/cases.service.js";
 import { ConversationsService } from "../src/domain/conversations.service.js";
 import { OwnersService } from "../src/domain/owners.service.js";
@@ -155,7 +156,8 @@ export function services(orm: MikroORM) {
   const workflow = new CaseWorkflowService(orm.em, rec.bus, cases, tickets, conversations);
   const owners = new OwnersService(orm.em, rec.bus, tickets);
   const relocation = new RelocationService(orm.em, rec.bus, cases, conversations, tickets, workflow);
-  return { ...rec, conversations, cases, tickets, workflow, owners, relocation };
+  const closing = new CaseClosingService(rec.bus, cases, workflow);
+  return { ...rec, conversations, cases, tickets, workflow, owners, relocation, closing };
 }
 
 export const settle = (ms = 150) => new Promise((r) => setTimeout(r, ms));

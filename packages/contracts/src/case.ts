@@ -17,6 +17,16 @@ export const CaseStatus = z.enum([
 ]);
 export type CaseStatus = z.infer<typeof CaseStatus>;
 
+/** Allowed case status moves; the api enforces it. */
+export const CASE_TRANSITIONS: Record<CaseStatus, readonly CaseStatus[]> = {
+  triage: ["self_serve", "escalated", "in_progress", "resolved", "closed"],
+  self_serve: ["triage", "escalated", "in_progress", "resolved", "closed"],
+  escalated: ["in_progress", "resolved", "closed"],
+  in_progress: ["escalated", "resolved", "closed"],
+  resolved: ["escalated", "in_progress", "closed"],
+  closed: ["escalated", "in_progress", "resolved"],
+};
+
 export const Severity = z.enum(["low", "medium", "high", "critical"]);
 export type Severity = z.infer<typeof Severity>;
 
