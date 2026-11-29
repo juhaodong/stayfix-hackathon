@@ -209,16 +209,18 @@ export class AssistantService {
         const said = thread
           .filter((m) => m.audience === "everyone")
           .slice(-20)
-          .map((m) => `${m.role === "guest" ? "Guest" : m.role === "agent" ? "Fixie" : (m.author?.name.split(" ")[0] ?? "A colleague")}: ${m.text}`)
+          .map((m) => `${m.role === "guest" ? "Guest" : m.role === "agent" ? "Fixie" : m.role === "system" ? "StayFix" : (m.author?.name.split(" ")[0] ?? "A colleague")}: ${m.text}`)
           .join("\n");
+        // What the guest's app already shows about the work (the status line, the work's event lines): shared facts, safe to say.
+        const shown = await this.rooms.guestFacts(e.conversationId).catch(() => []);
         const out = await this.agents.mastra.getAgent("assistant").generate(
           [
             {
               role: "system",
               content:
-                "You are Fixie, in a guest's group chat with the team. Everyone reads your answer, the guest included. Answer only from the chat below. Never give amounts or prices, internal reasons, team names, surnames, phone numbers or e-mail addresses, door codes or Wi-Fi passwords, and never promise a time or say someone is coming. Plain English, short, no exclamation marks. If the chat does not say it, say a colleague will look into it.",
+                "You are Fixie, in a guest's group chat with the team. Everyone reads your answer, the guest included. Answer only from the chat and what the guest's app shows below; a time listed there is a booked time you may share. Never give amounts or prices, internal reasons, team names, surnames, phone numbers or e-mail addresses, door codes or Wi-Fi passwords, and never promise a time or a visit that is not listed there. Plain English, short, no exclamation marks. If neither says it, say a colleague will look into it.",
             },
-            { role: "user", content: `The group chat so far:\n${said}\n\nAnswer the last message addressed to you (@Fixie).` },
+            { role: "user", content: `The group chat so far:\n${said}${shown.length ? `\n\nWhat the guest's app shows about the work now:\n${shown.join("\n")}` : ""}\n\nAnswer the last message addressed to you (@Fixie).` },
           ],
           { maxSteps: 1, toolChoice: "none", abortSignal: AbortSignal.timeout(TIMEOUT_MS), ...turnOptions() },
         );
