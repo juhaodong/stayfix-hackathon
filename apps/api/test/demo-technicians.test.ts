@@ -92,6 +92,15 @@ describe("demo technicians", () => {
     expect(await position(trip!.staffId)).toMatchObject({ lat: 52.4, lng: 13.3 });
   });
 
+  it("a trip's step never overwrites a position the person reported after the trip's last step", async () => {
+    const [trip] = await sim.start(new Date(), { steps: 1000, stepMs: 60_000 });
+    const job = await orm.em.fork().findOneOrFail(TicketSchema, { key: trip!.jobKey });
+    await locations.report(trip!.staffId, { lat: 52.4, lng: 13.3 });
+    expect(await locations.moveOnTrip(trip!.staffId, job.id, trip!.from, trip!.to)).toBe(false);
+    expect(await position(trip!.staffId)).toMatchObject({ lat: 52.4, lng: 13.3 });
+    expect(await locations.moveOnTrip(trip!.staffId, job.id, { lat: 52.4, lng: 13.3 }, trip!.to)).toBe(true);
+  });
+
   it("starting again (the console's Send technicians on their way) ends the trips still driving and starts them afresh", async () => {
     const first = await sim.start(new Date(), { steps: 1000, stepMs: 20 });
     await new Promise((r) => setTimeout(r, 100));

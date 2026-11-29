@@ -5,7 +5,7 @@ import type { Actor } from "@stayfix/contracts";
 import { DEMO_RESET } from "../domain/event-bus.js";
 import { StaffLocationService } from "../domain/staff-location.service.js";
 import { TicketsService } from "../domain/tickets.service.js";
-import { BuildingSchema, PersonSchema, StaffLocationSchema, TicketSchema, UnitSchema } from "../entities/index.js";
+import { BuildingSchema, PersonSchema, TicketSchema, UnitSchema } from "../entities/index.js";
 import { env } from "../env.js";
 import { CAST } from "./cast.js";
 import { DEMO } from "./demo.js";
@@ -137,10 +137,10 @@ export class DemoTechniciansService implements OnModuleDestroy {
       step++;
       const last = step >= pace.steps;
       const next = along(trip, step, pace.steps);
-      void this.stillOurs(trip.staffId, jobId, wrote)
-        .then(async (ours) => {
-          if (!ours) return this.end(trip.staffId, timer);
-          await this.locations.report(trip.staffId, next);
+      void this.locations
+        .moveOnTrip(trip.staffId, jobId, wrote, next)
+        .then((moved) => {
+          if (!moved) return this.end(trip.staffId, timer);
           wrote = next;
           if (last) this.end(trip.staffId, timer);
         })
@@ -152,12 +152,6 @@ export class DemoTechniciansService implements OnModuleDestroy {
     }, pace.stepMs);
     timer.unref();
     this.timers.set(trip.staffId, timer);
-  }
-
-  /** The person has not taken over: still on the way to this trip's job, at the position the trip wrote last. */
-  private async stillOurs(staffId: string, jobId: string, wrote: Point): Promise<boolean> {
-    const row = await this.em.fork().findOne(StaffLocationSchema, { person: staffId });
-    return !!row && row.onTheWayTo === jobId && row.lat === wrote.lat && row.lng === wrote.lng;
   }
 
   private end(staffId: string, timer: NodeJS.Timeout): void {

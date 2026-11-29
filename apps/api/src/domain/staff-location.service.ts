@@ -135,6 +135,16 @@ export class StaffLocationService {
   }
 
   /**
+   * A demo trip's next position, in one statement: written only while the row is still on the way to
+   * `jobId` at `from`, the trip's last position. False when the person reported or tapped since (they took over).
+   */
+  async moveOnTrip(staffId: string, jobId: string, from: { lat: number; lng: number }, to: { lat: number; lng: number }, now = new Date()): Promise<boolean> {
+    const n = await this.em.fork().nativeUpdate(StaffLocationSchema, { person: staffId, onTheWayTo: jobId, lat: from.lat, lng: from.lng }, { lat: to.lat, lng: to.lng, at: now });
+    if (n > 0) this.moved(staffId);
+    return n > 0;
+  }
+
+  /**
    * "On my way" for one of their own accepted jobs: from now its guest sees where they are, until they start
    * the work, the job leaves them or is cancelled, or the time runs out. Only while they share their location.
    */
