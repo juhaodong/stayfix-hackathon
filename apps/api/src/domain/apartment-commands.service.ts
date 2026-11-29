@@ -8,6 +8,7 @@ import { EXTERNAL_TYPES } from "@stayfix/contracts";
 import { ConversationSchema, ReservationSchema, PersonSchema, TicketSchema, UnitBlockSchema, UnitSchema } from "../entities/index.js";
 import { currentSecret, logAccess, noteGivenToStay, setSecret, guestDoorCode } from "./access-codes.js";
 import { ConversationsService } from "./conversations.service.js";
+import { CODE_SLOT } from "./code-slots.js";
 import { EventBus, makeEvent } from "./event-bus.js";
 import { FloorPlansService } from "./floor-plans.service.js";
 import { newId } from "./ids.js";
@@ -107,8 +108,8 @@ export class ApartmentCommandsService {
         const conv = await em.findOne(ConversationSchema, { reservation: inHouse.id }, { orderBy: { createdAt: "desc" } });
         if (conv) {
           const first = inHouse.guest.fullName.split(" ")[0];
-          const text = `${first}, the ${SECRET_WORD[input.which]} has changed. The new one is **${input.code}**.`;
-          await this.conversations.post(conv.id, { role: "agent", text, audience: "everyone", ruleLine: true, filledValues: [first!, input.code] }, { type: "agent", agentId: "concierge" }, uow);
+          const text = `${first}, the ${SECRET_WORD[input.which]} has changed. The new one is **${CODE_SLOT[input.which]}**.`;
+          await this.conversations.post(conv.id, { role: "agent", text, audience: "everyone", ruleLine: true, filledValues: [first!, CODE_SLOT[input.which]] }, { type: "agent", agentId: "concierge" }, uow);
           await noteGivenToStay(em, { unitId: u.id, which: input.which, reservationId: inHouse.id, reservationCode: inHouse.externalId, how: "stay", at: now });
         }
       }

@@ -1,4 +1,4 @@
-import { Body, Controller, Param, Post, Res } from "@nestjs/common";
+import { Body, ConflictException, Controller, Param, Post, Res, UnprocessableEntityException } from "@nestjs/common";
 import { pipeUIMessageStreamToResponse } from "ai";
 import type { Response } from "express";
 import { z } from "zod";
@@ -19,23 +19,39 @@ const ChatRequest = z.object({
       }).loose(),
     )
     .min(1),
+  /** Only while Fixie answers: a colleague who took the chat gets nothing (409). The simulator sends it. */
+  whileFixieAnswers: z.boolean().optional(),
 }).loose();
 
 const MAX_PHOTOS = 3;
+const TURNS_PER_WINDOW = 30;
+const TURN_WINDOW_MS = 60_000;
 
 @Controller("conversations")
 export class ChatController {
+  private readonly turns = new Map<string, number[]>();
+
   constructor(private readonly chat: ChatService) {}
+
+  private countTurn(conversationId: string): void {
+    const now = Date.now();
+    for (const [id, at] of this.turns) if (at.at(-1)! <= now - TURN_WINDOW_MS) this.turns.delete(id);
+    const recent = (this.turns.get(conversationId) ?? []).filter((at) => at > now - TURN_WINDOW_MS);
+    if (recent.length >= TURNS_PER_WINDOW) throw new UnprocessableEntityException("Too many messages in a minute: wait a moment and send it again");
+    this.turns.set(conversationId, [...recent, now]);
+  }
 
   @Post(":id/chat")
   @Access.owns("conversation")
   @Access.guestOf("the guest's own conversation, by its id; a conversation without a guest is refused")
   async turn(@Param("id") id: string, @Body() body: unknown, @Res() res: Response) {
-    const { messages } = parse(ChatRequest, body);
+    const { messages, whileFixieAnswers } = parse(ChatRequest, body);
+    this.countTurn(id);
     if (await this.chat.isTeamConversation(id)) {
       res.status(404).json({ message: "This conversation has no guest: it belongs to a team case" });
       return;
     }
+    if (whileFixieAnswers && !(await this.chat.fixieAnswers(id))) throw new ConflictException("A colleague is answering this chat now");
     const last = [...messages].reverse().find((m) => m.role === "user");
     const text = last?.parts.flatMap((p) => (p.type === "text" && p.text ? [p.text] : [])).join("\n").trim() ?? "";
     // Photos come as file parts with data URLs (useChat's `files`).

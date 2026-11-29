@@ -11,6 +11,9 @@ import { maskSecrets } from "../domain/mask.js";
  * and the shared mailbox, as the agents and the console read them. Ranked by how many of the question's
  * words the latest revision has; without words, the newest entries of the place. Codes are masked.
  */
+/** Entries with one of these tags are about owners or past guests: the team's, never the concierge's. */
+const TEAM_ONLY_TAGS = new Set(["owner", "history", "internal"]);
+
 @Injectable()
 export class KnowledgeService {
   constructor(private readonly em: EntityManager) {}
@@ -22,7 +25,7 @@ export class KnowledgeService {
     return [{ id: u.id, layer: "unit" }, ...(p ? [{ id: p.id, layer: "property" }, { id: (p.city as { id: string }).id, layer: "city" }] : [])];
   }
 
-  /** For the concierge: published, marked for the automatic replies, about this stay's apartment. */
+  /** For the concierge: published, marked for the automatic replies, about this stay's apartment, none about owners or past guests. */
   async forStay(reservationId: string, question: string, limit = 3): Promise<KnowledgeHit[]> {
     const r = await this.em.fork().findOne(ReservationSchema, reservationId, { populate: ["unit", "unit.building"] });
     if (!r) return [];
@@ -53,7 +56,8 @@ export class KnowledgeService {
       ...(about.length ? { $and: about } : {}),
     });
     if (!entries.length) return [];
-    const latest = await em.find(KnowledgeRevisionSchema, { $or: entries.map((e) => ({ entry: e.id, revision: e.latestRevision })) }, { orderBy: { createdAt: "desc" } });
+    const revisions = await em.find(KnowledgeRevisionSchema, { $or: entries.map((e) => ({ entry: e.id, revision: e.latestRevision })) }, { orderBy: { createdAt: "desc" } });
+    const latest = opts.guestSafe ? revisions.filter((r) => !r.tags.some((t) => TEAM_ONLY_TAGS.has(t))) : revisions;
     const words = question.toLowerCase().match(/[\p{L}\d]{3,}/gu) ?? [];
     const score = (t: string) => words.reduce((n, w) => n + (t.toLowerCase().includes(w) ? 1 : 0), 0);
     const ranked = latest.map((r) => ({ r, s: score(`${r.title} ${r.tags.join(" ")} ${r.bodyMarkdown}`) })).sort((a, b) => b.s - a.s || b.r.createdAt.getTime() - a.r.createdAt.getTime());

@@ -3,13 +3,14 @@ import { firstName } from "../domain/names.js";
 import { EntityManager } from "@mikro-orm/postgresql";
 import { Injectable, Logger, NotFoundException, Optional } from "@nestjs/common";
 import { EventEmitter2 } from "@nestjs/event-emitter";
-import type { DomainEvent, FixieActivity, GuestCaseView, GuestOnTheWay, GuestChip, GuestPresence, GuestSnapshot, GuestStreamEvent, Message } from "@stayfix/contracts";
+import type { DomainEvent, FixieActivity, GuestCaseView, GuestOnTheWay, GuestChip, GuestPresence, GuestSnapshot, GuestStreamEvent, GuestMessage, Message } from "@stayfix/contracts";
 import { concatMap, EMPTY, filter, from, fromEvent, map, merge, mergeMap, share, type Observable } from "rxjs";
 import { FIXIE_ACTIVITY } from "../assistant/fixie-activity.js";
 import { CaseWorkflowService } from "../domain/case-workflow.service.js";
 import { CasesService } from "../domain/cases.service.js";
 import { ConversationsService } from "../domain/conversations.service.js";
 import { DEMO_RESET, DOMAIN_EVENT } from "../domain/event-bus.js";
+import { fillCodeSlots, hasCodeSlot, stayCodesOf } from "../domain/code-slots.js";
 import { toMessageDto } from "../domain/mappers.js";
 import { CaseSchema, ConversationSchema, EventSchema, MessageSchema, TicketSchema, type Conversation } from "../entities/index.js";
 import { GuestDelivery } from "../translate/guest-delivery.js";
@@ -142,7 +143,7 @@ export class StreamService {
     const presence = await this.presenceOf(conv);
     return {
       conversationId,
-      messages: messages.map((m) => this.out().message(forGuest(m))),
+      messages: await this.withCodes(conversationId, messages.map((m) => this.out().message(forGuest(m)))),
       case: latest ? await this.guestCase(latest.id, lang, presence, messages) : null,
       presence,
       language: lang,
@@ -152,6 +153,12 @@ export class StreamService {
   async conversationOf(e: DomainEvent): Promise<string | null> {
     if ("conversationId" in e) return e.conversationId;
     return "caseId" in e && e.caseId ? this.conversationOfCase(e.caseId) : null;
+  }
+
+  private async withCodes(conversationId: string, messages: GuestMessage[]): Promise<GuestMessage[]> {
+    if (!messages.some((m) => hasCodeSlot(m.text))) return messages;
+    const codes = await stayCodesOf(this.em.fork(), conversationId);
+    return messages.map((m) => (hasCodeSlot(m.text) ? { ...m, text: fillCodeSlots(m.text, codes) } : m));
   }
 
   private out(): GuestDelivery {
@@ -241,7 +248,9 @@ export class StreamService {
         if (e.role !== "guest") await this.delivery?.deliverMessage(e.messageId);
         const m = await this.em.fork().findOne(MessageSchema, e.messageId);
         // The row decides too, not only the event: only a message to everyone ever reaches the guest.
-        return m && m.audience === "everyone" ? { type: "message", message: this.out().message(forGuest(toMessageDto(m))) } : null;
+        if (!m || m.audience !== "everyone") return null;
+        const [message] = await this.withCodes(e.conversationId, [this.out().message(forGuest(toMessageDto(m)))]);
+        return { type: "message", message: message! };
       }
       case "conversation.members_changed":
       case "conversation.mode_changed": {

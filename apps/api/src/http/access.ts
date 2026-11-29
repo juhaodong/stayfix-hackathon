@@ -388,14 +388,15 @@ export class AccessService {
   /** What of `items` a partner's person may see (proposals: with only their cases as evidence). */
   async keep<T>(partner: Partner, kind: Kept, items: T[]): Promise<T[]> {
     if (!partner) return items;
-    const of = (x: T) => x as unknown as { id: string; caseIds?: string[] };
+    const of = (x: T) => x as unknown as { id: string; caseIds?: string[]; headline?: string };
     if (kind === "manager") return items.filter((x) => inside(partner, of(x).id));
     if (kind === "proposal") {
       const managers = await this.managersOf("case", [...new Set(items.flatMap((x) => of(x).caseIds ?? []))]);
       return items.flatMap((x) => {
         const caseIds = (of(x).caseIds ?? []).filter((id) => inside(partner, managers.get(id)));
-        // `finding` is written from every manager's cases: a partner reads only how many are theirs.
-        return caseIds.length ? [{ ...x, caseIds, finding: `Seen in ${caseIds.length === 1 ? "one" : caseIds.length} of your cases.` }] : [];
+        // `finding` and the headline's count are written from every manager's cases: a partner reads only how many are theirs.
+        const headline = of(x).headline?.replace(/^\d+ guests\b/, `${caseIds.length} of your guests`);
+        return caseIds.length ? [{ ...x, caseIds, ...(headline !== undefined ? { headline } : {}), finding: `Seen in ${caseIds.length === 1 ? "one" : caseIds.length} of your cases.` }] : [];
       });
     }
     const managers = await this.managersOf(kind, items.map((x) => of(x).id));

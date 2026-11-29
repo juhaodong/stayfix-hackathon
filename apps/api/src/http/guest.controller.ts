@@ -24,12 +24,17 @@ const NEW_STAYS_PER_CALLER = 5;
 const NEW_STAYS_IN_ALL = 60;
 const NEW_STAY_WINDOW_MS = 10 * 60_000;
 const HANDOFF_TTL_MS = 10 * 60_000;
+/** Different stays one caller may open per window: a page or a phone keeps its own, nobody walks the ids. */
+const STAYS_PER_CALLER = 60;
+const STAYS_WINDOW_MS = 10 * 60_000;
 const BASE32 = "ABCDEFGHIJKLMNOPQRSTUVWXYZ234567";
 const handoffCode = () => Array.from(randomBytes(10), (b) => BASE32[b % 32]).join("");
 
 @Controller("guest")
 export class GuestController {
   private readonly made: { at: number; by: string }[] = [];
+  /** `caller reservation` → when that caller last opened it. */
+  private readonly opened = new Map<string, number>();
   /** Codes not yet used, in memory, at most two per conversation (the one on screen and the one before it): a restart only makes the guest scan a fresh one. */
   private readonly handoffs = new Map<string, { reservationId: string; conversationId: string; until: number }>();
 
@@ -43,8 +48,9 @@ export class GuestController {
 
   @Post("session")
   @Access.guest("the guest app's entry: finds the stay's conversation and gives its guest-safe view")
-  async session(@Body() body: unknown): Promise<C.GuestSession> {
+  async session(@Body() body: unknown, @Req() req: Request): Promise<C.GuestSession> {
     const input = parse(C.StartGuestSession, body ?? {});
+    this.countOpened(req.ip ?? "unknown", input.reservationId);
     const em = this.em.fork();
     const r = await em.findOne(ReservationSchema, input.reservationId);
     if (!r) throw new NotFoundException("No stay found for this guest");
@@ -60,6 +66,16 @@ export class GuestController {
     const session = signGuestToken(claims, "session");
     const url = signGuestToken(claims, "url");
     return { conversationId: conv.id, reservationId: r.id, stay: { ...stay, activeCase }, language, booking, token: session.token, tokenExpiresAt: session.expiresAt, urlToken: url.token };
+  }
+
+  private countOpened(by: string, reservationId: string): void {
+    const now = Date.now();
+    for (const [key, at] of this.opened) if (at <= now - STAYS_WINDOW_MS) this.opened.delete(key);
+    const key = `${by} ${reservationId}`;
+    if (!this.opened.has(key) && [...this.opened.keys()].filter((k) => k.startsWith(`${by} `)).length >= STAYS_PER_CALLER) {
+      throw new UnprocessableEntityException("Too many stays opened just now: try again in a few minutes");
+    }
+    this.opened.set(key, now);
   }
 
   @Post("conversations/:id/handoff")

@@ -102,9 +102,9 @@ it("a suggestion a partner reads keeps only their cases and no finding written f
   const arbio = await guestCase(s, "r1", "No hot water");
   const partner = await guestCase(s, "r3", "No hot water either");
   const access = new AccessService(orm.em);
-  const proposal = { id: "pps-000000000001", caseIds: [arbio.c.id, partner.c.id], finding: "In 2 of 2 cases the boiler showed F28." };
+  const proposal = { id: "pps-000000000001", caseIds: [arbio.c.id, partner.c.id], headline: "2 guests had the same problem this month", finding: "In 2 of 2 cases the boiler showed F28." };
   const [kept] = await access.keep(["m_partner"], "proposal", [proposal]);
-  expect(kept).toMatchObject({ caseIds: [partner.c.id], finding: "Seen in one of your cases." });
+  expect(kept).toMatchObject({ caseIds: [partner.c.id], headline: "1 of your guests had the same problem this month", finding: "Seen in one of your cases." });
   expect(await access.keep(null, "proposal", [proposal])).toEqual([proposal]);
 });
 
