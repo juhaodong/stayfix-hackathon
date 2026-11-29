@@ -44,7 +44,7 @@ describe("hand-back", () => {
     const w = await escalated();
     await w.s.workflow.answerGuest(w.conv.id, { mode: "human", assigneeId: "lena" }, lena);
     expect((await w.s.conversations.get(w.conv.id)).mode).toBe("human");
-    const reaction = new HandBackReaction(orm.em, w.s.conversations, w.s.workflow);
+    const reaction = new HandBackReaction(orm.em, w.s.bus, w.s.conversations, w.s.workflow);
     await w.s.workflow.resolve({ caseId: w.c.id, guestConfirmed: false }, lena);
     const e = statusChanged(w.s.published, w.c.id, "resolved");
     const mark = w.s.published.length;
@@ -97,7 +97,7 @@ describe("follow-up times", () => {
     const { opened } = await w.s.workflow.dispatch(w.c.id, dispatcher);
     const check = opened.find((t) => t.playbookStep === "precheck_next_arrival")!;
     expect(check).toBeDefined();
-    const reaction = new FollowUpTimesReaction(orm.em, w.s.tickets);
+    const reaction = new FollowUpTimesReaction(w.s.bus, w.s.tickets);
     await w.s.tickets.assign(w.fix.id, { assignee: "Tom Weber" }, tom);
     const eta = new Date(Date.now() + 26 * 3_600_000);
     await w.s.tickets.setEta(w.fix.id, { eta: eta.toISOString() }, tom);

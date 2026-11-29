@@ -14,7 +14,7 @@ import type { EventEmitter2 } from "@nestjs/event-emitter";
 import type { CaseWorkflowService } from "../domain/case-workflow.service.js";
 import type { CasesService } from "../domain/cases.service.js";
 import type { ConversationsService } from "../domain/conversations.service.js";
-import { DOMAIN_EVENT } from "../domain/event-bus.js";
+import { DOMAIN_EVENT, EventBus } from "../domain/event-bus.js";
 import type { TicketsService } from "../domain/tickets.service.js";
 import { DispatcherReaction } from "../reactions/dispatcher.reaction.js";
 import { FollowUpTimesReaction } from "../reactions/follow-up-times.reaction.js";
@@ -36,12 +36,13 @@ export interface ListenerDeps {
 /** Listen on the bus like the api does. Returns `settle`: wait until every reaction so far has run. */
 export function wireDemoListeners({ orm, emitter, conversations, tickets, workflow }: ListenerDeps): () => Promise<void> {
   const board = new JobViewService(orm.em, conversations);
+  const bus = new EventBus(emitter, orm.em);
   const listeners = [
     new GuestStatusReaction(workflow),
     new DispatcherReaction(workflow),
-    new FollowUpTimesReaction(orm.em, tickets),
+    new FollowUpTimesReaction(bus, tickets),
     new HandoverReaction(workflow),
-    new HandBackReaction(orm.em, conversations, workflow),
+    new HandBackReaction(orm.em, bus, conversations, workflow),
     new JobRoomLinesReaction(orm.em, conversations, board),
   ];
   const running: Promise<void>[] = [];

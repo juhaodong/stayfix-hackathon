@@ -106,11 +106,10 @@ export class DispatcherAgentService implements OnModuleDestroy {
       const scope = withdrawalScope(e);
       const changed = scope?.caseId ?? null;
       const withdrawn = scope ? await this.suggestions.withdrawBefore(scope.caseId, new Date(e.at), SYSTEM, scope) : 0;
-      if (!this.autoRun || !this.agents.hasModel) return;
-      // Whatever withdrew suggestions, whoever caused it (the dispatcher's own rules, a move accepted
-      // from a suggestion): the case is looked at again from the facts as they are now.
+      if (!this.autoRun || !this.agents.hasModel || isDispatcher(e.actor)) return;
+      // Whatever else withdrew suggestions (a person, a move accepted from a suggestion): the case is
+      // looked at again from the facts as they are now. The dispatcher's own events never schedule it.
       if (changed && withdrawn > 0) return this.schedule(changed);
-      if (isDispatcher(e.actor)) return;
       const caseId = await caseToLookAt(e, this.cases);
       if (caseId) this.schedule(caseId);
     } catch (err) {
