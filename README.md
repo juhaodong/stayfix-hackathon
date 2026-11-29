@@ -8,7 +8,8 @@ get jobs → the jobs keep themselves up to date → the guest always knows what
 
 ## Demo video
 
-> **TODO:** the 2-minute demo video goes here. The shot plan is in [`demo/SCRIPT.md`](demo/SCRIPT.md).
+- **2-minute demo:** _TODO: the link goes here._ The shot plan is in [`demo/SCRIPT.md`](demo/SCRIPT.md).
+- **Full walkthrough (10 min):** [watch on Loom](https://www.loom.com/share/b3dd68a9533e4986bdba0bd9cd42b99d)
 
 ## Contents
 
