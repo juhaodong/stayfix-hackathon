@@ -12,8 +12,8 @@ it("every marker's note names only its own room", () => {
     const shapes = { ...parsed, rooms: findRooms(parsed).rooms };
     for (const m of f.markers) {
       const room = placeOf(m, shapes, f.name).room?.toLowerCase();
-      // Outside any room (the entrance area) the note is the only place given; "for the living room" is a use, not a place.
       if (!room) continue;
+      // "for the living room" is a use, not a place.
       const named = ROOM_WORDS.filter((w) => new RegExp(`(?<!for the )\\b${w}\\b`, "i").test(m.note));
       const elsewhere = named.filter((w) => !room.includes(w));
       if (elsewhere.length) wrong.push(`${f.id} ${m.id} ${m.name}: in "${room}", note "${m.note}"`);
