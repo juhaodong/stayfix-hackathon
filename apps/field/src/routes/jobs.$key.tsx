@@ -38,7 +38,8 @@ function JobPage() {
 function Job({ job }: { job: JobDetail }) {
   const { data: place } = useQuery(placeQuery(job.key));
   const { data: list } = useQuery(jobsQuery());
-  const card = list?.jobs.find((j) => j.id === job.id);
+  const card = [...(list?.jobs ?? []), ...(list?.doneToday ?? [])].find((j) => j.id === job.id);
+  const open = job.status !== "done" && job.status !== "cancelled";
   const department = card?.department;
   const destination = place?.point ? `${place.point.lat},${place.point.lng}` : place ? place.address : job.place.buildingName ? `${job.place.buildingName}, ${job.place.city}` : null;
   const line = waitLine(job);
@@ -52,7 +53,7 @@ function Job({ job }: { job: JobDetail }) {
         <h1 className="text-lg font-semibold">{job.title}</h1>
         <span className="flex flex-wrap items-center gap-2">
           <JobStatus status={job.status} late={job.facts.late} phase={card?.phase} />
-          {job.facts.guestWaitingSince && <Status tone="attention">Guest waiting</Status>}
+          {open && job.facts.guestWaitingSince && <Status tone="attention">Guest waiting</Status>}
           {line && !card?.phase && <span className="text-sm text-muted-foreground">{line}</span>}
         </span>
       </header>
@@ -152,18 +153,20 @@ function Actions({ job }: { job: JobDetail }) {
 
   return (
     <div ref={root} className="flex flex-col gap-4">
-      <div className="flex flex-wrap gap-2">
-        {form === null && next && primary[next]}
-        {next === "start" && <QuietButton disabled={busy} onClick={() => setForm("way")}>Change the time</QuietButton>}
-        {(job.status === "in_progress" || job.status === "acknowledged") && <QuietButton disabled={busy} onClick={() => setForm("hold")}>On hold</QuietButton>}
-        {job.status === "in_progress" && !isExternal(who) && <QuietButton disabled={busy} onClick={() => setForm("estimate")}>Needs a cost OK</QuietButton>}
-        {open && form !== "report" && <QuietButton disabled={busy} onClick={() => setForm("report")}>Report a problem</QuietButton>}
-        {form === null && !job.visitEndedAt && (job.status === "in_progress" || (job.status === "blocked" && job.heldFrom === "in_progress")) && (
-          <QuietButton disabled={busy} sending={sending("leave")} onClick={() => run("leave", () => commands.endVisit(job.key))}>
-            Leave for now
-          </QuietButton>
-        )}
-      </div>
+      {form === null && (
+        <div className="flex flex-wrap gap-2">
+          {next && primary[next]}
+          {next === "start" && <QuietButton disabled={busy} onClick={() => setForm("way")}>Change the time</QuietButton>}
+          {(job.status === "in_progress" || job.status === "acknowledged") && <QuietButton disabled={busy} onClick={() => setForm("hold")}>On hold</QuietButton>}
+          {job.status === "in_progress" && !isExternal(who) && <QuietButton disabled={busy} onClick={() => setForm("estimate")}>Needs a cost OK</QuietButton>}
+          {open && <QuietButton disabled={busy} onClick={() => setForm("report")}>Report a problem</QuietButton>}
+          {!job.visitEndedAt && (job.status === "in_progress" || (job.status === "blocked" && job.heldFrom === "in_progress")) && (
+            <QuietButton disabled={busy} sending={sending("leave")} onClick={() => run("leave", () => commands.endVisit(job.key))}>
+              Leave for now
+            </QuietButton>
+          )}
+        </div>
+      )}
       {onMyWay && guest && <p className="text-sm text-muted-foreground">{`${guest} sees where you are until you start the work.`}</p>}
       {form === "way" && (
         <WayForm
@@ -197,7 +200,20 @@ function Actions({ job }: { job: JobDetail }) {
         />
       )}
       {form === "estimate" && <EstimateForm busy={busy} onCancel={close} onSend={(eur, note) => run("form", () => commands.estimate(job.key, eur, note))} />}
-      {form === "done" && <DoneForm guest={guest} busy={busy} onCancel={close} onSend={(note, photo) => run("form", () => commands.done(job.key, note, photo))} />}
+      {form === "done" && (
+        <DoneForm
+          guest={guest}
+          group={!!job.caseId}
+          busy={busy}
+          onCancel={close}
+          onSend={(note, photo) =>
+            run("form", async () => {
+              await commands.done(job.key, note, photo);
+              toast.success(guest ? `Done. ${guest} is asked whether it works now.` : "Done.");
+            })
+          }
+        />
+      )}
     </div>
   );
 }
@@ -376,8 +392,8 @@ const asDataUrl = (file: File) =>
     r.readAsDataURL(file);
   });
 
-/** "Mark it done?" with an optional note and photo for the team (the case group). */
-function DoneForm({ guest, busy, onSend, onCancel }: { guest: string | null; busy: boolean; onSend: (note?: string, photo?: string) => void; onCancel: () => void }) {
+/** "Mark it done?" with an optional note, and a photo for the case group when the job has one (`group`). */
+function DoneForm({ guest, group, busy, onSend, onCancel }: { guest: string | null; group: boolean; busy: boolean; onSend: (note?: string, photo?: string) => void; onCancel: () => void }) {
   const [note, setNote] = useState("");
   const [photo, setPhoto] = useState<string | null>(null);
   const [photoError, setPhotoError] = useState<string | null>(null);
@@ -394,6 +410,7 @@ function DoneForm({ guest, busy, onSend, onCancel }: { guest: string | null; bus
         <span className="text-sm text-muted-foreground">Note for the team (optional)</span>
         <textarea value={note} onChange={(e) => setNote(e.target.value)} rows={3} maxLength={2000} placeholder="What you did, what is left" className={cn(INPUT, "py-3")} />
       </label>
+      {group && (
       <div className="flex flex-wrap items-center gap-3">
         <label className={cn(quietLink("sm"), "cursor-pointer")}>
           <CameraIcon /> {photo ? "Another photo" : "Add a photo"}
@@ -402,8 +419,9 @@ function DoneForm({ guest, busy, onSend, onCancel }: { guest: string | null; bus
         {photo && <img src={photo} alt="Photo for the team" className="size-24 rounded-xl object-cover" />}
         {photoError && <span className="text-sm text-destructive">{photoError}</span>}
       </div>
+      )}
       <div className="flex gap-2">
-        <PrimaryButton sending={busy} onClick={() => onSend(note.trim() || undefined, photo ?? undefined)}>
+        <PrimaryButton sending={busy} onClick={() => onSend(note.trim() || undefined, (group && photo) || undefined)}>
           Mark done
         </PrimaryButton>
         <QuietButton onClick={onCancel}>Not yet</QuietButton>

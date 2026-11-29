@@ -67,7 +67,8 @@ export function JobStatus({ status, late, phase }: { status: TicketStatus; late?
   if (phase)
     return (
       <span className="flex gap-2">
-        <Status tone={phase.tone}>{phase.label}</Status>
+        {/* The done tone draws its own check. */}
+        <Status tone={phase.tone}>{phase.tone === "done" ? phase.label.replace(/^✓\s*/, "") : phase.label}</Status>
         {late && phase.phase !== "on_hold" && <Status tone="hold">Late</Status>}
       </span>
     );
