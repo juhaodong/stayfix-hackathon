@@ -5,6 +5,7 @@ import type {
   DecideProposal,
   DecideSuggestion,
   DraftResult,
+  Insights,
   Me,
   OpenDraft,
   PatchDraft,
@@ -134,6 +135,12 @@ export const managersQuery = queryOptions({ queryKey: ["managers"], queryFn: () 
 // ── Teams ───────────────────────────────────────────────────────────────────────────────────
 
 /** GET /teams: each team with its people's `line`, the one `word` for its open work and its `tone`. A partner asks for their own. */
+export const insightsQuery = queryOptions({
+  queryKey: ["insights", ME.scope ?? "all"],
+  queryFn: () => api<Insights>(ME.scope ? `/insights?manager=${encodeURIComponent(ME.scope)}` : "/insights"),
+  retry: retryUnlessRefused,
+});
+
 export const teamsQuery = queryOptions({
   queryKey: ["teams", ME.scope ?? "all"],
   queryFn: () => api<Team[]>(ME.scope ? `/teams?manager=${encodeURIComponent(ME.scope)}` : "/teams"),

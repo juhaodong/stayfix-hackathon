@@ -13,6 +13,7 @@ import { Route as IndexRouteImport } from './routes/index'
 import { Route as ApartmentsRouteImport } from './routes/apartments'
 import { Route as BoardRouteImport } from './routes/board'
 import { Route as CasesRouteImport } from './routes/cases'
+import { Route as InsightsRouteImport } from './routes/insights'
 import { Route as PlaybooksRouteImport } from './routes/playbooks'
 import { Route as TeamsRouteImport } from './routes/teams'
 import { Route as ApartmentsCodeRouteImport } from './routes/apartments.$code'
@@ -42,6 +43,11 @@ const BoardRoute = BoardRouteImport.update({
 const CasesRoute = CasesRouteImport.update({
   id: '/cases',
   path: '/cases',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const InsightsRoute = InsightsRouteImport.update({
+  id: '/insights',
+  path: '/insights',
   getParentRoute: () => rootRouteImport,
 } as any)
 const PlaybooksRoute = PlaybooksRouteImport.update({
@@ -101,6 +107,7 @@ export interface FileRoutesByFullPath {
   '/apartments': typeof ApartmentsRouteWithChildren
   '/board': typeof BoardRoute
   '/cases': typeof CasesRoute
+  '/insights': typeof InsightsRoute
   '/playbooks': typeof PlaybooksRouteWithChildren
   '/teams': typeof TeamsRoute
   '/apartments/$code': typeof ApartmentsCodeRoute
@@ -117,6 +124,7 @@ export interface FileRoutesByTo {
   '/apartments': typeof ApartmentsRouteWithChildren
   '/board': typeof BoardRoute
   '/cases': typeof CasesRoute
+  '/insights': typeof InsightsRoute
   '/playbooks': typeof PlaybooksRouteWithChildren
   '/teams': typeof TeamsRoute
   '/apartments/$code': typeof ApartmentsCodeRoute
@@ -134,6 +142,7 @@ export interface FileRoutesById {
   '/apartments': typeof ApartmentsRouteWithChildren
   '/board': typeof BoardRoute
   '/cases': typeof CasesRoute
+  '/insights': typeof InsightsRoute
   '/playbooks': typeof PlaybooksRouteWithChildren
   '/teams': typeof TeamsRoute
   '/apartments/$code': typeof ApartmentsCodeRoute
@@ -152,6 +161,7 @@ export interface FileRouteTypes {
     | '/apartments'
     | '/board'
     | '/cases'
+    | '/insights'
     | '/playbooks'
     | '/teams'
     | '/apartments/$code'
@@ -168,6 +178,7 @@ export interface FileRouteTypes {
     | '/apartments'
     | '/board'
     | '/cases'
+    | '/insights'
     | '/playbooks'
     | '/teams'
     | '/apartments/$code'
@@ -184,6 +195,7 @@ export interface FileRouteTypes {
     | '/apartments'
     | '/board'
     | '/cases'
+    | '/insights'
     | '/playbooks'
     | '/teams'
     | '/apartments/$code'
@@ -201,6 +213,7 @@ export interface RootRouteChildren {
   ApartmentsRoute: typeof ApartmentsRouteWithChildren
   BoardRoute: typeof BoardRoute
   CasesRoute: typeof CasesRoute
+  InsightsRoute: typeof InsightsRoute
   PlaybooksRoute: typeof PlaybooksRouteWithChildren
   TeamsRoute: typeof TeamsRoute
   CasesConversationIdRoute: typeof CasesConversationIdRoute
@@ -236,6 +249,13 @@ declare module '@tanstack/react-router' {
       path: '/cases'
       fullPath: '/cases'
       preLoaderRoute: typeof CasesRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/insights': {
+      id: '/insights'
+      path: '/insights'
+      fullPath: '/insights'
+      preLoaderRoute: typeof InsightsRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/playbooks': {
@@ -346,6 +366,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApartmentsRoute: ApartmentsRouteWithChildren,
   BoardRoute: BoardRoute,
   CasesRoute: CasesRoute,
+  InsightsRoute: InsightsRoute,
   PlaybooksRoute: PlaybooksRouteWithChildren,
   TeamsRoute: TeamsRoute,
   CasesConversationIdRoute: CasesConversationIdRoute,

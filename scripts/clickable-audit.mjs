@@ -168,6 +168,7 @@ const STATES = DESIGN
   { name: "a playbook", who: LENA, url: PLAYBOOK && `/playbooks/${PLAYBOOK}`, scope: LEFT },
   { name: "a suggested change to a playbook", who: LENA, url: PROPOSAL && `/playbooks/proposals/${PROPOSAL}`, scope: LEFT },
   { name: "Teams", who: LENA, url: "/teams", scope: LEFT },
+  { name: "Insights", who: LENA, url: "/insights", scope: LEFT },
   // Menus and dialogs.
   {
     name: "menu: who reads the message",

@@ -2,6 +2,7 @@ import { Module } from "@nestjs/common";
 import { ApartmentsService } from "./apartments.service.js";
 import { ApartmentViewService } from "./apartment-view/service.js";
 import { ApartmentFilesReadService } from "./apartment-files.service.js";
+import { InsightsService } from "./insights.service.js";
 import { JobViewService } from "./job-view.js";
 import { CaseViewService } from "./case-view/service.js";
 import { RoomFactsService } from "./room-facts.service.js";
@@ -17,6 +18,7 @@ import { CompanyNames } from "./company-names.js";
 @Module({
   providers: [
     JobViewService,
+    InsightsService,
     RoomFactsService,
     OwnerPortalService,
     FloorPlanViewService,
@@ -30,6 +32,6 @@ import { CompanyNames } from "./company-names.js";
     CompanyNames,
     KnowledgeService,
   ],
-  exports: [FloorPlanViewService, JobViewService, RoomFactsService, OwnerPortalService, ApartmentsService, ApartmentViewService, ApartmentFilesReadService, CaseViewService, TeamsService, AssistantFactsService, PeopleService, KnowledgeService],
+  exports: [FloorPlanViewService, JobViewService, InsightsService, RoomFactsService, OwnerPortalService, ApartmentsService, ApartmentViewService, ApartmentFilesReadService, CaseViewService, TeamsService, AssistantFactsService, PeopleService, KnowledgeService],
 })
 export class ReadModule {}

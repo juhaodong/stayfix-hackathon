@@ -34,6 +34,7 @@ import { AttachmentsController } from "../src/http/attachments.controller.js";
 import { BoardController } from "../src/http/board.controller.js";
 import { CasesController } from "../src/http/cases.controller.js";
 import { CaseViewController } from "../src/http/case-view.controller.js";
+import { InsightsController } from "../src/http/insights.controller.js";
 import { ConversationsController } from "../src/http/conversations.controller.js";
 import { GuestController } from "../src/http/guest.controller.js";
 import { OwnersController } from "../src/http/owners.controller.js";
@@ -176,7 +177,7 @@ beforeAll(async () => {
       DispatcherModule,
       LearningModule,
     ],
-    controllers: [BoardController, JobsController, CasesController, CaseViewController, ConversationsController, ApartmentsController, AttachmentsController, OwnersController],
+    controllers: [BoardController, JobsController, CasesController, CaseViewController, ConversationsController, ApartmentsController, AttachmentsController, OwnersController, InsightsController],
     providers: [...HTTP_GLOBALS],
   })(TestApp);
   const moduleRef = await Test.createTestingModule({ imports: [TestApp] }).compile();
@@ -335,6 +336,14 @@ describe("lists", () => {
     const tickets = ((await get(`/jobs`, KATRIN)).body as { jobs: { id: string }[] }).jobs;
     expect(tickets.map((t) => t.id)).toContain(munich.ticketId);
     expect(tickets.map((t) => t.id)).not.toContain(berlin.ticketId);
+    // Insights: Katrin's are Isar Homes' without asking; asking for Arbio's gives nothing.
+    const numbers = (body: Record<string, unknown>) => ({ ...body, from: undefined, to: undefined });
+    const isarInsights = await get(`/insights`, KATRIN);
+    expect(isarInsights.status).toBe(200);
+    expect(isarInsights.body.fixTime.count).toBeGreaterThan(0);
+    expect(numbers((await get(`/insights?manager=${ISAR}`, KATRIN)).body)).toEqual(numbers(isarInsights.body));
+    expect((await get(`/insights?manager=${ORGANISATION_ID}`, KATRIN)).body).toMatchObject({ fixieResolved: { closed: 0 }, fixTime: { count: 0 }, clusters: [], refunds: { count: 0 }, lateJobs: { total: 0 } });
+    expect(JSON.stringify(isarInsights.body)).not.toMatch(ARBIO_TEXT);
     // Lena: everything, partner cases included.
     const lena = ((await get(`/cases?scope=all`, LENA)).body as { items: { caseId: string }[] }).items;
     expect(lena.map((c) => c.caseId)).toEqual(expect.arrayContaining([berlin.caseId, munich.caseId]));

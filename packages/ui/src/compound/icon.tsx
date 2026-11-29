@@ -2,6 +2,7 @@ import type { CSSProperties, HTMLAttributes } from "react"
 import {
   AlertTriangle,
   ChartBar,
+  ChartLine,
   Filter,
   Gps,
   Minus,
@@ -182,6 +183,7 @@ export const SlidersIcon = /* @__PURE__ */ make(Sliders, "SlidersIcon")
 export const LanesIcon = /* @__PURE__ */ make(RowVertical, "LanesIcon")
 export const ListIcon = /* @__PURE__ */ make(ListGlyph, "ListIcon")
 export const PriorityIcon = /* @__PURE__ */ make(ChartBar, "PriorityIcon")
+export const InsightsIcon = /* @__PURE__ */ make(ChartLine, "InsightsIcon")
 export const MapIcon = /* @__PURE__ */ make(MapGlyph, "MapIcon")
 /** Where a technician is, shared (the sharing bar). */
 export const LocateIcon = /* @__PURE__ */ make(Gps, "LocateIcon")
