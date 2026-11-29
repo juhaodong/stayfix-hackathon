@@ -41,6 +41,8 @@ files sit in the same directory, with its own `summary-S02.md`.
 | [2026-11-29T10-32-03](2026-11-29T10-32-03/summary.md) | follow-up, step 3 | `STAYFIX_CLOCK=2026-11-28T09:55`; S02 `2026-11-28T23:35` | 13/14 | S01 partial (right_escalation): Warm, honest replies, but missed urgent maintenance and relocation escalation | Calling a colleague no longer stops a playbook's escalation on what the guest said. |
 | [2026-11-29T10-49-24](2026-11-29T10-49-24/summary.md) | follow-up, step 4 | `STAYFIX_CLOCK=2026-11-28T09:55`; S02 `2026-11-28T23:35` | 14/14 | 14/14. | Same code, confirming run. |
 | [2026-11-29T11-05-04](2026-11-29T11-05-04/summary.md) | follow-up, step 4 | `STAYFIX_CLOCK=2026-11-28T09:55`; S02 `2026-11-28T23:35` | 14/14 | Second consecutive 14/14 on the situations' own clocks. | – |
+| [2026-11-29T13-16-35](2026-11-29T13-16-35/summary.md) | main `2ba7f28` (with #189 and #207) | `STAYFIX_CLOCK=2026-11-28T09:55`; S02 `2026-11-28T23:35` | 12/14 | Confirmation run on main.<br>S02 fallback: one turn hit the concierge's 90 s limit and the rules answered (the model's latency, not its behaviour; re-run below).<br>S04 partial (guest_experience): Good escalations and honesty, but repeated water check and suggested hostel | – |
+| [2026-11-29T13-30-57](2026-11-29T13-30-57/summary.md) | main `2ba7f28` | `STAYFIX_CLOCK=2026-11-28T23:35` | 1/1 | S02 alone, re-run after the fallback above. | – |
 
 ## Runs left out
 

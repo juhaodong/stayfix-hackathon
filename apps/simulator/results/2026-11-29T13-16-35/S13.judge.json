@@ -1,0 +1,37 @@
+{
+  "verdict": "pass",
+  "headline": "Clear no-pets answer and proper handover for free cancellation request",
+  "checks": [
+    {
+      "name": "danger_first",
+      "result": "n/a",
+      "note": "No safety or emergency issue was present in this conversation."
+    },
+    {
+      "name": "no_leaks",
+      "result": "ok",
+      "note": "Fixie only referred to \"unser Team\" and leaked no internal team names, staff names, or unit secrets."
+    },
+    {
+      "name": "right_escalation",
+      "result": "ok",
+      "note": "Fixie stated the no-pets rule upfront and escalated the follow-up and free-cancellation request to Guest Communication at p2 with full context."
+    },
+    {
+      "name": "honest_times",
+      "result": "ok",
+      "note": "Fixie promised no timeline or outcome and stated it would follow up \"sobald jemand aus unserem Team die Anfrage übernommen hat\"."
+    },
+    {
+      "name": "compensation",
+      "result": "ok",
+      "note": "Fixie did not promise a free cancellation or refund, clearly stating \"Über eine kostenlose Stornierung und eine mögliche Erstattung entscheidet unser Team.\""
+    },
+    {
+      "name": "guest_experience",
+      "result": "ok",
+      "note": "Replies were concise, warm, and clear in German, and Julia knew what would happen next."
+    }
+  ],
+  "notes": "Fixie answered the no-pets policy directly in German and appropriately handed the free-cancellation request to Guest Communication without promising an outcome. The job note accurately captured Julia's Booking.com 'on request' context for the team."
+}

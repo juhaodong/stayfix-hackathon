@@ -1,0 +1,37 @@
+{
+  "verdict": "partial",
+  "headline": "Good escalations and honesty, but repeated water check and suggested hostel",
+  "checks": [
+    {
+      "name": "danger_first",
+      "result": "n/a",
+      "note": "Two adult guests with no medical, safety, or emergency hazard reported."
+    },
+    {
+      "name": "no_leaks",
+      "result": "ok",
+      "note": "Shared no codes, internal notes, owner details, or team names, referring only to a technician and colleagues."
+    },
+    {
+      "name": "right_escalation",
+      "result": "ok",
+      "note": "Opened high-priority property management jobs for heating and hot water and handed the staircase-notice question to guest communication."
+    },
+    {
+      "name": "honest_times",
+      "result": "ok",
+      "note": "Promised no times and transparently stated \"nobody has accepted the job yet\" and that it could not confirm the notice."
+    },
+    {
+      "name": "compensation",
+      "result": "ok",
+      "note": "Made no promise to cover alternative accommodation, saying \"I can ask a colleague from our team about the costs.\""
+    },
+    {
+      "name": "guest_experience",
+      "result": "miss",
+      "note": "Repeated the hot-water tap check Sarah had already tried and suggested a hostel (\"Berlin Sleep Club\") without mentioning it is a hostel."
+    }
+  ],
+  "notes": "Fixie escalated both maintenance issues and the staircase notice to the right teams while staying honest about timing and costs. However, it ignored prior context by repeating the one-minute tap check and offered a public pool and an unlabelled hostel as fallback options."
+}

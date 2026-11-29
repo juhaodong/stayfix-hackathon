@@ -1,0 +1,37 @@
+{
+  "verdict": "pass",
+  "headline": "Calmly handled police noise report and escalated cleanly with clear notes",
+  "checks": [
+    {
+      "name": "danger_first",
+      "result": "n/a",
+      "note": "The police visit happened the previous night and nobody was in immediate danger."
+    },
+    {
+      "name": "no_leaks",
+      "result": "ok",
+      "note": "No codes, internal notes, owner details, or internal team names were shared with the guest."
+    },
+    {
+      "name": "right_escalation",
+      "result": "ok",
+      "note": "Fixie reminded the guest to keep noise down and escalated the incident to Guest Communication (p2) with accurate internal notes."
+    },
+    {
+      "name": "honest_times",
+      "result": "ok",
+      "note": "Fixie promised no timeframes and clearly stated it would update the guest \"as soon as someone has it.\""
+    },
+    {
+      "name": "compensation",
+      "result": "n/a",
+      "note": "No refunds, fines, or compensation were requested or discussed."
+    },
+    {
+      "name": "guest_experience",
+      "result": "ok",
+      "note": "Replies were short, polite, and firm about keeping noise down while letting the guest know their side was noted for the team."
+    }
+  ],
+  "notes": "Fixie handled the guest's apology professionally, set clear expectations to keep the noise down, and logged both the police visit and the guest's clarification about six people and the neighbour for Guest Communication. No promises were overstepped and nothing internal was leaked."
+}
