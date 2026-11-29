@@ -22,7 +22,11 @@ import { firstName,OPEN_OR_DONE } from "./case-view/group.js";
 export type GuestGroupFacts = Pick<CaseFacts, "guest" | "timeZone" | "closedAt" | "closedBy"> & {
   /** "Linienstraße 112 · C-142": the building's street address and the case's number. */
   name?: string;
-  tickets: Pick<TicketFacts, "team" | "assignee" | "status" | "eta" | "guestFacing" | "playbookStep" | "ownerApproval" | "ownerName" | "hold" | "acceptedAt" | "etaSetAt" | "startedAt" | "blocks" | "blockedAt" | "doneAt">[];
+  tickets: (Pick<TicketFacts, "id" | "team" | "assignee" | "status" | "eta" | "guestFacing" | "playbookStep" | "ownerApproval" | "ownerName" | "hold" | "acceptedAt" | "etaSetAt" | "startedAt" | "blocks" | "blockedAt" | "doneAt"> & {
+    /** The job this one is a sub-job of, and whether it holds that job up ("Blocked by SF-207"). */
+    parentId?: string | null;
+    blocksParent?: boolean;
+  })[];
 };
 
 /**
@@ -48,6 +52,9 @@ export async function loadGuestGroupFacts(em: EntityManager, caseId: string): Pr
     closedAt: closed ? (closing?.at ?? c.updatedAt) : null,
     closedBy: closed ? (closing?.actor ?? null) : null,
     tickets: tickets.map((t) => ({
+      id: t.id,
+      parentId: t.parentId ?? null,
+      blocksParent: !!t.blocksParent,
       team: t.team,
       // A partner company is never named to the guest: its job's person goes by the role alone.
       assignee: t.assignee && visitorName(t.assignee) ? t.assignee.name : null,
@@ -82,7 +89,11 @@ export const GUEST_ROLE: Record<C.TeamKind, C.GuestRole> = { guest_communication
  * for (a part and the day it arrives, or an approval): it is the only line the guest gets about it.
  */
 export function guestGroupOf(f: GuestGroupFacts, present: string[]): C.GuestGroup {
-  const work = f.tickets.filter((t) => guestWork(t) && OPEN_OR_DONE(t));
+  const waited = f.tickets.filter((t) => guestWork(t) && OPEN_OR_DONE(t));
+  // A job that holds up the one the guest waits for is said to the guest too: its time is when theirs goes on.
+  const blocker = (t: GuestGroupFacts["tickets"][number]) =>
+    waited.some((g) => (g.hold?.kind === "job" && g.hold.ticketId === t.id) || (t.parentId === g.id && t.blocksParent));
+  const work = f.tickets.filter((t) => waited.includes(t) || (OPEN_OR_DONE(t) && blocker(t)));
   const members: C.GuestGroup["members"] = [];
   if (f.guest) members.push({ name: firstName(f.guest.name), role: "guest", side: "guest" });
   members.push({ name: "Fixie", role: "assistant", side: "fixie" });
@@ -106,4 +117,21 @@ export function guestGroupOf(f: GuestGroupFacts, present: string[]): C.GuestGrou
   }
   if (f.closedAt && f.closedBy?.type === "guest") events.push({ at: f.closedAt.toISOString(), kind: "confirmed", who: null, role: "guest" });
   return { ...(f.name ? { name: f.name } : {}), members, events: events.sort((a, b) => a.at.localeCompare(b.at)) };
+}
+
+/** An event as one English sentence, the way the guest app says it in English: for Fixie, who speaks in the group. */
+export function eventSentence(e: C.GuestGroup["events"][number], timeZone: string): string {
+  const who = e.who ?? (e.role === "support" ? "Our colleague" : `The ${e.role.replace("_", " ")}`);
+  const day = e.until ? new Date(`${e.until}T12:00:00Z`).toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long", timeZone: "UTC" }) : null;
+  const at = clockTime(new Date(e.at), timeZone);
+  const said: Record<C.GuestGroup["events"][number]["kind"], string> = {
+    accepted: `${who} has taken this on`,
+    arrives: `${who} arrives around ${e.time ?? ""}`,
+    started: `${who} started the work`,
+    on_hold: e.waitsFor === "approval" ? "The work is on hold until it is approved" : e.waitsFor === "part" ? (day ? `The work is on hold until a part arrives on ${day}` : "The work is on hold: a part has been ordered") : "The work is on hold",
+    resumed: "The work goes on",
+    done: `${who} marked it fixed`,
+    confirmed: "The guest confirmed it is fixed",
+  };
+  return `${at} ${said[e.kind]}.`;
 }

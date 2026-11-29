@@ -8,6 +8,7 @@ import { OPEN_TICKET_STATUSES } from "@stayfix/contracts";
 import { ConversationsService } from "../domain/conversations.service.js";
 import { toMessageDto } from "../domain/mappers.js";
 import { CaseSchema, ConversationSchema, EventSchema, MessageSchema, TicketSchema, type Case, type Conversation, type Message } from "../entities/index.js";
+import { eventSentence, guestGroupOf, loadGuestGroupFacts } from "./guest-group.js";
 import { JobViewService } from "./job-view.js";
 import { notFixedMark } from "./case-view/sentences.js";
 import { answersGuest, firstUnanswered } from "../domain/answers.js";
@@ -37,6 +38,20 @@ export class RoomFactsService {
     const caseId = view.case?.id;
     const ids = caseId ? (await em.find(TicketSchema, { case: caseId }, { fields: ["id"], orderBy: { createdAt: "asc" } })).map((t) => t.id) : [];
     return { view, messages: messages.map(toMessageDto), tickets: await this.board.viewsOf(ids) };
+  }
+
+  /**
+   * What the guest can already see about the work of the conversation's latest case, in English:
+   * their status line and the group's event lines (the job they wait for and what holds it up).
+   * Guest-safe by construction: the same projection the guest app shows.
+   */
+  async guestFacts(conversationId: string): Promise<string[]> {
+    const em = this.em.fork();
+    const c = await em.findOne(CaseSchema, { conversation: conversationId, ...PROBLEM_CASES }, { orderBy: { createdAt: "desc" }, fields: ["id", "guestStatus"] });
+    if (!c) return [];
+    const facts = await loadGuestGroupFacts(em, c.id);
+    const events = facts ? guestGroupOf(facts, []).events.map((e) => eventSentence(e, facts.timeZone)) : [];
+    return [...(c.guestStatus ? [`The guest's status line: ${c.guestStatus}`] : []), ...events];
   }
 
   /**
