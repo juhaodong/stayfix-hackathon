@@ -5,7 +5,7 @@ import { EntityManager } from "@mikro-orm/postgresql";
 import { ForbiddenException, Injectable, NotFoundException } from "@nestjs/common";
 import { OPEN_TICKET_STATUSES } from "@stayfix/contracts";
 import type * as C from "@stayfix/contracts";
-import { maskNames, redact } from "../domain/privacy.js";
+import { redact } from "../domain/privacy.js";
 import { timeZoneOf } from "../domain/time.js";
 import { arrivesLater, staysNow, OFF_STATES } from "../domain/stays.js";
 import { HANDOVER_STEP, scopeUnitIds } from "../domain/tickets.service.js";
@@ -133,14 +133,28 @@ export class OwnerPortalService {
     const remindedAt = (t: Ticket) => t.ownerDecision?.remindedAt?.toISOString() ?? null;
     const caseIds = tickets.flatMap((t) => (t.case ? [t.case.id] : []));
     const cases = await em.find(CaseSchema, { id: { $in: caseIds } });
-    const messages = await em.find(MessageSchema, { conversation: { $in: cases.map((c) => c.conversation.id) }, role: "guest" }, { orderBy: MESSAGE_ORDER });
-    // Guests' names never reach the owner: in every field, the name of the guest of the ticket's own case.
-    const reservations = await em.find(ReservationSchema, { id: { $in: cases.flatMap((c) => (c.reservation ? [c.reservation.id] : [])) } });
+    const conversationIds = [...new Set(cases.map((c) => c.conversation.id))];
+    const messages = await em.find(MessageSchema, { conversation: { $in: conversationIds }, role: "guest" }, { orderBy: MESSAGE_ORDER });
+    const casesOfConversations = await em.find(CaseSchema, { conversation: { $in: conversationIds } }, { fields: ["id", "conversation", "createdAt"] });
+    const photosOf = (c: (typeof cases)[number]) => {
+      const others = casesOfConversations.filter((x) => x.conversation.id === c.conversation.id && x.id !== c.id);
+      const from = Math.max(0, ...others.filter((x) => x.createdAt < c.createdAt).map((x) => x.createdAt.getTime()));
+      const until = Math.min(Infinity, ...others.filter((x) => x.createdAt > c.createdAt).map((x) => x.createdAt.getTime()));
+      return messages
+        .filter((m) => m.conversation.id === c.conversation.id && m.createdAt.getTime() >= from && m.createdAt.getTime() < until)
+        .flatMap((m) => m.attachments ?? []);
+    };
+    // Guests' names never reach the owner: in every field, the name of the guest of the ticket's own case or reservation.
+    const reservationIdOf = (t: Ticket, c: (typeof cases)[number] | undefined) => c?.reservation?.id ?? (t.scope.kind === "reservation" ? t.scope.reservationId : null);
+    const reservations = await em.find(ReservationSchema, {
+      id: { $in: [...new Set(tickets.flatMap((t) => reservationIdOf(t, cases.find((x) => x.id === t.case?.id)) ?? []))] },
+    });
     return tickets.map((t) => {
       const c = cases.find((x) => x.id === t.case?.id);
-      const photos = c ? messages.filter((m) => m.conversation.id === c.conversation.id).flatMap((m) => m.attachments ?? []) : [];
-      const guest = c?.reservation ? (reservations.find((r) => r.id === c.reservation!.id)?.guest.fullName ?? null) : null;
-      const private_ = (text: string) => maskNames(text, [guest]);
+      const photos = c ? photosOf(c) : [];
+      const reservationId = reservationIdOf(t, c);
+      const guest = reservationId ? (reservations.find((r) => r.id === reservationId)?.guest.fullName ?? null) : null;
+      const private_ = (text: string) => redact(text, [guest]);
       const unit = units.find((u) => scopeUnitIds(t.scope).includes(u.id));
       const tz = timeZoneOf(unit?.city ?? "Berlin");
       const mine = events.filter((e) => "ticketId" in e && e.ticketId === t.id);

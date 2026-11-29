@@ -4,7 +4,7 @@ import { EntityManager } from "@mikro-orm/postgresql";
 import { Inject, Injectable, NotFoundException } from "@nestjs/common";
 import type * as C from "@stayfix/contracts";
 import { OPEN_TICKET_STATUSES } from "@stayfix/contracts";
-import { currentSecret } from "../../domain/access-codes.js";
+import { currentSecret, lastSecretChangeOf, secretKindsOf } from "../../domain/access-codes.js";
 import { HANDOVER_STEP } from "../../domain/case-workflow.service.js";
 import { loadTeams, shiftAt, type TeamView } from "../../domain/people.js";
 import { jobTeamOf, teamFor } from "../../domain/routing.js";
@@ -13,7 +13,6 @@ import { onDutyOf, WORKING } from "../../domain/staff-location.service.js";
 import { scopeUnitIds } from "../../domain/tickets.service.js";
 import { timeZoneOf } from "../../domain/time.js";
 import {
-  AccessCodeSchema,
   AccessLogSchema,
   CaseSchema,
   CitySchema,
@@ -429,13 +428,12 @@ export class ApartmentViewService {
     const em = this.em.fork();
     const u = await this.unit(em, code, query.manager);
     const tz = timeZoneOf(u.building.city);
-    const [log, changes, teams, kinds] = await Promise.all([
+    const [log, lastChange, teams, has] = await Promise.all([
       em.find(AccessLogSchema, { unit: u.id }, { orderBy: { at: "desc" }, limit: 20, populate: ["staff"] }),
-      em.find(AccessCodeSchema, { unit: u.id, by: { $ne: "seed" } }, { orderBy: { validFrom: "desc" }, limit: 5 }),
+      lastSecretChangeOf(em, u.id),
       loadTeams(em),
-      em.find(AccessCodeSchema, { unit: u.id }, { fields: ["which"] }),
+      secretKindsOf(em, u.id),
     ]);
-    const has = new Set(kinds.map((k) => k.which));
     const place = resolvedOf(u);
     const steps: C.ApartmentAccessView["steps"] = accessStepsOf(place).map((s) => ({
       title: s.title,
@@ -448,7 +446,6 @@ export class ApartmentViewService {
     const next = await em.findOne(ReservationSchema, { unit: u.id, checkInAt: { $gt: now }, lifecycleState: { $nin: ["cancelled"] } }, { orderBy: { checkInAt: "asc" } });
     const local = teamFor(teams, "property_management", u.building.city, u.manager.id);
     const duty = local ? onDutyIn(local, await this.duty(em, teams, now))?.name : undefined;
-    const lastChange = changes[0];
     const locks = place.checkInSteps.map((s) => s.lock);
     const lockWords = [...new Set(locks.filter((l) => l.classification === "primary").map((l) => l.brand ?? S.LOCK_WORD[l.type] ?? l.type))];
     const router = appliancesOfUnit(u).find((a) => a.kind === "router");
@@ -462,7 +459,7 @@ export class ApartmentViewService {
           value: sent && sentRows[0] ? `${sent.guest.fullName} · ${S.at(sentRows[0].at, tz)}` : "Not sent to a stay yet",
           more: next ? `· ${next.guest.fullName} gets it on ${S.weekdayDayMonth(next.checkInAt, tz)}, 08:00` : null,
         },
-        { label: "Last changed", value: lastChange ? `${S.at(lastChange.validFrom, tz)}` : "Not changed since it was set up", more: null },
+        { label: "Last changed", value: lastChange ? `${S.at(lastChange, tz)}` : "Not changed since it was set up", more: null },
         { label: "If it fails", value: `Playbook Locked out: Fixie walks the guest through it, then ${local?.name ?? "the local team"} goes there.${duty ? ` On duty: ${duty}.` : ""}` },
       ],
       wifi: { network: place.wifi?.ssid ?? "", router: [router?.model, router?.location ? router.location.toLowerCase() : null].filter(Boolean).join(", "), guestLine: "· Fixie may tell guests in the stay" },

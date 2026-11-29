@@ -1,10 +1,10 @@
 import { PLACE_POPULATE, guestUnitOf, resolvedOf, addressOf, lockIdsOf } from "./places.js";
-import { OFF_STATES } from "./stays.js";
+import { OFF_STATES, staysNow } from "./stays.js";
 import { currentSecret, noteGivenToStay, issueGuestCode } from "./access-codes.js";
 import { timeZoneOf } from "./time.js";
 import { LockMode } from "@mikro-orm/core";
 import { EntityManager } from "@mikro-orm/postgresql";
-import { BadRequestException, ConflictException, forwardRef, Inject, Injectable, Optional } from "@nestjs/common";
+import { BadRequestException, ConflictException, forwardRef, Inject, Injectable, Optional, UnprocessableEntityException } from "@nestjs/common";
 import { OPEN_TICKET_STATUSES } from "@stayfix/contracts";
 import type * as C from "@stayfix/contracts";
 import { CaseSchema, MessageSchema, ReservationSchema, TicketSchema, UnitBlockSchema, UnitSchema, type Unit } from "../entities/index.js";
@@ -126,6 +126,7 @@ export class RelocationService {
       if (c.status === "resolved" || c.status === "closed") throw new ConflictException("This case is already closed");
       if (!c.reservation) throw new BadRequestException("This case has no guest to move");
       const r = await em.findOneOrFail(ReservationSchema, c.reservation.id, { lockMode: LockMode.PESSIMISTIC_WRITE });
+      if (!staysNow(r, now)) throw new UnprocessableEntityException("This guest isn't staying now: only a guest in house can be moved");
       const option = (await this.options(caseId, now, em)).find((o) => o.unitId === input.unitId);
       if (!option) throw new ConflictException("That apartment isn't free for the rest of this stay any more");
       const to = await em.findOneOrFail(UnitSchema, input.unitId, { populate: PLACE_POPULATE });

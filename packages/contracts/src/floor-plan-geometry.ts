@@ -266,16 +266,21 @@ export function placeOf(marker: { x: number; y: number; anchor: MarkerAnchor | n
   return { floor, room: room?.name ?? null, anchor, landmark };
 }
 
+/** Letters and digits only, lower-case: "12.34/56" → "123456", "Kreuz 2024!" → "kreuz2024". */
+export const alphanumericOnly = (s: string) => s.replace(/[^\p{L}\p{N}]+/gu, "").toLowerCase();
+
 /**
  * Whether a text a person reads on the plan is free of codes (no code is ever written on the
- * plan): no run of 4–8 digits (also split by spaces or dashes) and none of the apartment's codes, the
- * current ones or any it had. Pure.
+ * plan): no run of 4–8 digits (also split by spaces, dashes, dots, slashes or any other separator) and
+ * none of the apartment's codes, the current ones or any it had, compared on letters and digits only. Pure.
  */
 export function codeFree(text: string, codes: readonly string[]): boolean {
-  // "12 34 56", "12-34-56": digits split by spaces or dashes are one run.
-  if (/(^|\D)\d{4,8}(\D|$)/.test(text.replace(/(\d)[\s-]+(?=\d)/g, "$1"))) return false;
-  const flat = text.replace(/\s+/g, "").toLowerCase();
-  return !codes.some((c) => c.length >= 3 && flat.includes(c.replace(/\s+/g, "").toLowerCase()));
+  if (/(^|\D)\d{4,8}(\D|$)/.test(text.replace(/(\d)[^\p{L}\p{N}]+(?=\d)/gu, "$1"))) return false;
+  const flat = alphanumericOnly(text);
+  return !codes.some((c) => {
+    const code = alphanumericOnly(c);
+    return code.length >= 3 && flat.includes(code);
+  });
 }
 
 /** "Shoe cabinet" → "shoe cabinet"; an abbreviation stays as it is ("WC"). */

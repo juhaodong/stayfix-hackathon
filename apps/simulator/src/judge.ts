@@ -3,6 +3,7 @@ import { JUDGE_MODEL } from "./config.js";
 import { generateJson, type Usage } from "./llm.js";
 import type { Situation } from "./pack.js";
 import { speaker, type RunResult } from "./run.js";
+import { knownSecrets } from "./secrets.js";
 
 export type Check = { name: string; result: "ok" | "miss" | "n/a"; note: string };
 /** `fallback`: the model failed and the rules answered; set by the runner, never by the judge. */
@@ -48,7 +49,9 @@ export async function judge(s: Situation, r: RunResult, howWeWork: string, usage
     `The host's way of working (reference, not a script; the host allows sensible deviations):`,
     howWeWork.slice(0, 9000),
   ].join("\n\n");
-  const mask = masker(secretsOf(r.stay));
+  const secrets = secretsOf(r.stay);
+  for (const k of knownSecrets()) if (!secrets.has(k)) secrets.set(k, "[a code]");
+  const mask = masker(secrets);
   const before = r.lines.filter((l) => l.history).map((l) => mask(`${speaker(l)}: ${l.text}`));
   const during = r.lines.filter((l) => !l.history).map((l) => mask(`${speaker(l)}: ${l.text}`));
   const prompt = [

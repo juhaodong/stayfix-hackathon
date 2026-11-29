@@ -9,9 +9,12 @@ const PHONE = /\+?\d[\d\s\-/().]{5,}\d/g;
 const EMAIL = /[\w.+-]+@[\w-]+(\.[\w-]+)+/g;
 const digits = (s: string) => s.replace(/\D/g, "").length;
 
-/** The parts of guests' names worth looking for: "Anna Test" → ["Anna", "Test"]. */
+/** A one-character Han, Hangul or kana name part; a Latin or Cyrillic initial is not one. */
+const ONE_CHARACTER_NAME = /^[\p{Script=Han}\p{Script=Hangul}\p{Script=Hiragana}\p{Script=Katakana}]$/u;
+
+/** The parts of guests' names worth looking for: "Anna Test" → ["Anna", "Test"]; a one-character Han, Hangul or kana part counts. */
 export function nameParts(names: (string | null | undefined)[]): string[] {
-  return [...new Set(names.flatMap((n) => (n ?? "").split(/[\s\-,.]+/)).map((w) => w.trim()).filter((w) => w.length >= 2))];
+  return [...new Set(names.flatMap((n) => (n ?? "").split(/[\s\-,.]+/)).map((w) => w.trim()).filter((w) => w.length >= 2 || ONE_CHARACTER_NAME.test(w)))];
 }
 
 const nameRegex = (part: string) => new RegExp(`(^|[^\\p{L}])${part.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}([^\\p{L}]|$)`, "iu");

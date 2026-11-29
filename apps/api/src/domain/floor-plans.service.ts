@@ -68,6 +68,19 @@ export class FloorPlansService {
     if (texts.some((t) => t && !C.codeFree(t, codes))) throw new BadRequestException(NO_CODES);
   }
 
+  /** Whether a text on a plan the apartment sees (its own floors and its building's) carries this code. */
+  async planCarries(em: EntityManager, unitId: string, code: string): Promise<boolean> {
+    const unit = await em.findOneOrFail(UnitSchema, unitId, { fields: ["building"] });
+    const floors = await em.find(FloorPlanSchema, { $or: [{ unit: unitId }, { building: unit.building.id }] });
+    const markers = floors.length ? await em.find(PlanMarkerSchema, { floor: { $in: floors.map((f) => f.id) } }) : [];
+    const texts = [
+      ...floors.flatMap((f) => [f.name, ...f.shapes.rooms.map((r) => r.name), ...f.shapes.furniture.map((x) => x.name), ...f.shapes.openings.flatMap((o) => (o.name ? [o.name] : []))]),
+      ...markers.flatMap((m) => [m.name, m.note, ...m.aliases]),
+    ];
+    const flat = C.alphanumericOnly(code);
+    return flat.length >= 3 && texts.some((t) => t && C.alphanumericOnly(t).includes(flat));
+  }
+
   private async changed(uow: Uow, floor: FloorPlan, actor: C.Actor, change: "floor_plan" | "marker"): Promise<void> {
     for (const unitId of await this.unitsOf(uow.em, floor)) uow.emit(makeEvent("unit.changed", actor, { unitId, change, floorId: floor.id }));
   }

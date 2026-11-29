@@ -15,7 +15,10 @@ import { timeZoneOf } from "../domain/time.js";
 import { RelocationService } from "../domain/relocation.service.js";
 import { ACCEPTED_PREFIX, SuggestionsService, withdrawalScope } from "../domain/suggestions.service.js";
 import { TicketsService } from "../domain/tickets.service.js";
-import { DecisionSchema, EventSchema } from "../entities/index.js";
+import { everySecretOf } from "../domain/access-codes.js";
+import { maskNames } from "../domain/privacy.js";
+import { DecisionSchema, EventSchema, ReservationSchema } from "../entities/index.js";
+import { withoutAccess } from "../read/assistant-facts.service.js";
 import { ApartmentsService } from "../read/apartments.service.js";
 import { env } from "../env.js";
 import { DISPATCHER } from "../reactions/dispatcher.reaction.js";
@@ -205,7 +208,11 @@ export class DispatcherAgentService implements OnModuleDestroy {
       // Fixie's team-only lines about jobs say what the events say: left out like system lines.
       .filter((m) => m.role !== "system" && !(m.audience !== "everyone" && m.author?.id === FIXIE_MEMBER.id))
       .slice(-8);
-    const events = await this.em.fork().find(EventSchema, { caseId }, { orderBy: { at: "desc" }, limit: 25 });
+    const em = this.em.fork();
+    const stay = c.reservationId ? await em.findOne(ReservationSchema, c.reservationId, { fields: ["unit", "guest"] }) : null;
+    const secrets = (await everySecretOf(em, [...new Set([c.unitId, ...(stay ? [stay.unit.id] : [])])])).filter((x) => x.length >= 4).sort((a, b) => b.length - a.length);
+    const said = (text: string) => maskNames(withoutAccess(text, secrets), [stay?.guest.fullName]);
+    const events = await em.find(EventSchema, { caseId }, { orderBy: { at: "desc" }, limit: 25 });
     const pending = await this.suggestions.list({ caseId });
     const withdrawn = pending.filter((s) => s.status === "stale");
     const proposed = pending.filter((s) => s.status !== "stale");
@@ -241,7 +248,7 @@ export class DispatcherAgentService implements OnModuleDestroy {
       `Case ${c.id}: ${c.summary} (playbook ${playbook.id}, severity ${c.severity}, status ${c.status})`,
       `Apartment ${ctx.unit.idReference} in ${ctx.building.name}, ${ctx.building.city}`,
       ctx.reservation
-        ? `The guest in house: ${ctx.reservation.guest.fullName}, ${ctx.reservation.guest.composition.numberOfGuests} guests, checks out ${at(ctx.reservation.checkOutAt)}`
+        ? `The guest in house: ${ctx.reservation.guest.composition.numberOfGuests} guests, checks out ${at(ctx.reservation.checkOutAt)}`
         : moved
           ? `The guest was moved to another apartment: nobody stays in this one now. The work left here is for the next guests.`
           : `No guest: a team found this problem (team case)`,
@@ -259,7 +266,7 @@ export class DispatcherAgentService implements OnModuleDestroy {
       ...(refunds.length ? refunds.map((d) => `- ${d.title}: ${refundState(d)}${d.decidedAt ? ` at ${at(d.decidedAt.toISOString())}` : ""}. ${d.reason}`) : ["- none"]),
       ``,
       `Conversation (latest last):`,
-      ...messages.map((m) => `- ${m.role}: ${m.text.replace(/\s+/g, " ").slice(0, 300)}${m.attachments.length ? ` [sent ${m.attachments.length} photo(s)]` : ""}`),
+      ...messages.map((m) => `- ${m.role}: ${said(m.text).replace(/\s+/g, " ").slice(0, 300)}${m.attachments.length ? ` [sent ${m.attachments.length} photo(s)]` : ""}`),
       ``,
       `Events on this case (latest first):`,
       ...events.map(eventLine),
