@@ -3,7 +3,7 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuRadioGroup, DropdownMenu
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { createFileRoute, redirect, useNavigate } from "@tanstack/react-router";
 import { CheckIcon, ChevronDownIcon } from "@stayfix/ui/compound/icon";
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 
 import { BoardError, BoardLoading } from "@/components/board/states";
 import { demoQuery, useLoadDemoSituations } from "@/components/demo-menu";
@@ -97,11 +97,17 @@ function Cases() {
   const rows = data ? rowsOf(data) : [];
   const isOpen = (r: GroupRow) => !panel.fixie && ("caseId" in r.open ? panel.case === r.open.caseId : panel.chat === r.open.conversationId);
   const open = (r: GroupRow) => ("caseId" in r.open ? panel.openCase(r.open.caseId) : panel.openChat(r.open.conversationId));
-  // An empty list beside an open case is a read caught mid-change (a reset, an import): read again, show it loading.
-  const doubtful = !!data && rows.length === 0 && !!(panel.case || panel.chat) && !filter && !search.teamId;
+  // An empty list beside an open case may be a read caught mid-change (a reset, an import): it is read
+  // once more, loading meanwhile; still empty after that, it is empty (the open case is a stale link).
+  const emptyBeside = !!data && rows.length === 0 && !!(panel.case || panel.chat) && !filter && !search.teamId;
+  const [recheckFrom, setRecheckFrom] = useState<number | null>(null);
+  const doubtful = emptyBeside && (recheckFrom === null || dataUpdatedAt <= recheckFrom);
   useEffect(() => {
-    if (doubtful) void refetch();
-  }, [doubtful, refetch]);
+    if (!emptyBeside) return setRecheckFrom(null);
+    if (recheckFrom !== null) return;
+    setRecheckFrom(dataUpdatedAt);
+    void refetch();
+  }, [emptyBeside, recheckFrom, dataUpdatedAt, refetch]);
   const nothing = data && rows.length === 0 && !doubtful;
 
   return (
@@ -164,7 +170,7 @@ function Cases() {
       )}
       {/* The menu names the filter (or "No such team"); the page says only that there is nothing. */}
       {nothing && <div className="px-10">{filter || search.teamId ? <EmptyState mark={<CheckIcon />} title="None right now" body="No case under this filter." /> : <NoCases />}</div>}
-      {data && !nothing && <GroupList rows={rows} me={ME.id} isOpen={isOpen} onOpen={open} />}
+      {data && !nothing && !doubtful && <GroupList rows={rows} me={ME.id} isOpen={isOpen} onOpen={open} />}
     </>
   );
 }
