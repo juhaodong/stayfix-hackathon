@@ -31,7 +31,6 @@ export class FieldReportService {
     return this.bus.run(async (u) => {
       const job = await u.em.findOne(TicketSchema, byIdOrKey(idOrKey), { populate: ["case", "case.conversation"] });
       if (!job) throw new NotFoundException(`No job ${idOrKey}`);
-      // The note is said in the case group's done line (the move's reason); the photo goes with its own line.
       if (job.case && photos.length) {
         await this.conversations.post(job.case.conversation.id, { role: "staff", text: `Photo of the finished work (${job.key} · ${job.title})`, audience: "team", photos }, actor, u);
       }

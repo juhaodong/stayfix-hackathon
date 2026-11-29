@@ -237,7 +237,6 @@ describe("an employee", () => {
 describe("marking a job done", () => {
   const PHOTO = `data:image/png;base64,${Buffer.from("\x89PNG\r\n\x1a\n0000").toString("base64")}`;
   it("with a note and a photo: a team line with the photo in the case group, and the note on the move", async () => {
-    // The note itself is said by the case group's done line (job-room-lines, done-note-once.test.ts).
     const r = await call("POST", `/jobs/${olena.jobKey}/move`, olena.who, { to: "done", note: "Fridge defrosted, towels restocked.", photo: PHOTO });
     expect(r.status).toBe(200);
     const em = orm.em.fork();
