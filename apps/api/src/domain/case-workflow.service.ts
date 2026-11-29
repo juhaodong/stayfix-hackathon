@@ -475,8 +475,9 @@ export class CaseWorkflowService {
       const c = await uow.em.findOneOrFail(CaseSchema, target.id, { lockMode: LockMode.PESSIMISTIC_WRITE, refresh: true });
       if (c.status !== checked) return false;
       await this.resolve({ caseId: c.id, guestConfirmed: true }, actor, uow);
-      // Never escalated: an urgent hand-over raised while the guest still tried the steps is no longer needed, unless someone took it.
-      if (checked === "triage" || checked === "self_serve") {
+      // Never escalated: an urgent hand-over raised while the guest still tried the steps is no longer needed, unless someone took it
+      // or it also carries a money request still undecided (one hand-over per case keeps the strongest kind).
+      if ((checked === "triage" || checked === "self_serve") && !(await moneyUndecided(uow.em, c.id))) {
         const silent = await uow.em.find(TicketSchema, { case: c.id, playbookStep: HANDOVER_STEP, handoverKind: "urgent", status: { $in: OPEN_TICKET_STATUSES }, assignee: null });
         for (const t of silent) await this.tickets.changeStatus(t.id, { to: "cancelled", reason: "The guest says it works now; nobody had taken the urgent hand-over." }, actor, uow);
       }
@@ -950,7 +951,8 @@ export class CaseWorkflowService {
     if (!with_.length || !c.conversationId) return;
     const open = await uow.em.find(CaseSchema, { conversation: c.conversationId, playbookId: { $in: with_ }, status: { $in: ["triage", "self_serve"] }, id: { $ne: c.id } });
     for (const sibling of open) {
-      await this.escalateOne({ caseId: sibling.id, selfServeFailed: raw.selfServeFailed, selfServeRounds: raw.selfServeRounds, guestRequestedHuman: false, note: `Escalated with "${c.summary}": the same supply.` }, actor, now, uow);
+      // The supply is down, whatever made the first case escalate: the sibling's own steps cannot help either.
+      await this.escalateOne({ caseId: sibling.id, selfServeFailed: true, selfServeRounds: Math.max(1, raw.selfServeRounds), guestRequestedHuman: false, note: `Escalated with "${c.summary}": the same supply.` }, actor, now, uow);
     }
   }
 
