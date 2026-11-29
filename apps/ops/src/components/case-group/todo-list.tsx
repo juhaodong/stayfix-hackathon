@@ -162,8 +162,10 @@ function TodoLine({ d, job, sub, teams, load, closed }: { d: PanelCase; job: Job
             {!job.assignee && <span className="text-muted-foreground">Nobody has it yet</span>}
             {job.eta && !job.phase?.when && <span className="text-muted-foreground tabular-nums">· {clock(job.eta)}</span>}
             {!closed && !need && (
-              <span className="invisible ml-auto flex items-center gap-2 group-hover/todo:visible group-focus-within/todo:visible has-[[aria-expanded=true]]:visible">
-                {assignMenu(<TextButton className="text-sm">{job.assigneeId === ME.id ? "Hand over" : "Change"}</TextButton>)}
+              <span className="ml-auto flex items-center gap-2">
+                <span className="invisible flex items-center group-hover/todo:visible group-focus-within/todo:visible has-[[aria-expanded=true]]:visible">
+                  {assignMenu(<TextButton className="text-sm">{job.assigneeId === ME.id ? "Hand over" : "Change"}</TextButton>)}
+                </span>
                 <TextButton className="text-sm" aria-expanded={timing} onClick={() => setTiming((x) => !x)}>
                   {job.eta ? "Time" : "Set time"}
                 </TextButton>
