@@ -1,4 +1,4 @@
-/** Done from the apartment with a note: the case group reads the note once, in the person's own done line. */
+/** A person's done reason (a field note or any other): the case group reads it once, in their done line. */
 import type { MikroORM } from "@mikro-orm/postgresql";
 import type { Actor } from "@stayfix/contracts";
 import { afterAll, beforeAll, beforeEach, expect, it } from "vitest";
@@ -9,6 +9,7 @@ import { createTeam, createTestOrm, equipmentOf, resetDb, services } from "./db.
 
 const concierge: Actor = { type: "agent", agentId: "concierge" };
 const tom: Actor = { type: "staff", staffId: "tom", name: "Tom Weber" };
+const PNG = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==";
 
 let orm: MikroORM;
 beforeAll(async () => {
@@ -28,7 +29,7 @@ beforeEach(async () => {
   await em.flush();
 });
 
-it("says a done note once, in the person's done line, not again as an “On …:” comment", async () => {
+async function underWay() {
   const s = services(orm);
   const settle = wireDemoListeners({ orm, emitter: s.emitter, conversations: s.conversations, tickets: s.tickets, workflow: s.workflow });
   const conv = await s.conversations.findOrStart({ reservationId: "r1", channel: "app_chat" });
@@ -41,8 +42,24 @@ it("says a done note once, in the person's done line, not again as an “On …:
   await s.tickets.changeStatus(fix.id, { to: "in_progress" }, tom);
   await settle();
   const before = (await s.conversations.messages(conv.id, { includeInternal: true })).length;
-  await new FieldReportService(s.bus, s.tickets, s.conversations).finish(fix.id, { note: "Replaced the ignition electrode" }, tom);
+  const added = async () => (await s.conversations.messages(conv.id, { includeInternal: true })).slice(before).filter((m) => m.internal);
+  return { s, settle, fix, added };
+}
+
+it("says a field done note once, in the person's done line; the photo goes with its own line", async () => {
+  const { s, settle, fix, added } = await underWay();
+  await new FieldReportService(s.bus, s.tickets, s.conversations).finish(fix.id, { note: "Replaced the ignition electrode", photo: PNG }, tom);
   await settle();
-  const lines = (await s.conversations.messages(conv.id, { includeInternal: true })).slice(before).filter((m) => m.internal).map((m) => m.text);
-  expect(lines).toEqual([`Done: Replaced the ignition electrode (${fix.key} · ${fix.title})`, `Tom Weber marked “${fix.title}” done.`]);
+  const lines = await added();
+  expect(lines.map((m) => [m.text, m.attachments.length])).toEqual([
+    [`Photo of the finished work (${fix.key} · ${fix.title})`, 1],
+    [`Tom Weber marked “${fix.title}” done: Replaced the ignition electrode.`, 0],
+  ]);
+});
+
+it("says the reason of any done by a person in their done line, not as an “On …:” comment", async () => {
+  const { s, settle, fix, added } = await underWay();
+  await s.tickets.changeStatus(fix.id, { to: "done", reason: "Told Anna the hot water is back" }, tom);
+  await settle();
+  expect((await added()).map((m) => m.text)).toEqual([`Tom Weber marked “${fix.title}” done: Told Anna the hot water is back.`]);
 });

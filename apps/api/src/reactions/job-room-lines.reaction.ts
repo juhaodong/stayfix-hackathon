@@ -100,9 +100,12 @@ export class JobRoomLinesReaction {
         return;
       }
       case "ticket.status_changed":
-        if (e.to === "done") await line(`${who?.name ?? team} marked ${job} done.`);
-        // Without a person the system blocked it (it waits for the owner; the owner's line says why).
         // A person's reason (written in the same command) is said in the same line.
+        if (e.to === "done") {
+          const reason = who ? (await this.blockReason(e.ticketId, Date.parse(e.at), e.actor))?.text : null;
+          await line(withNote(`${who?.name ?? team} marked ${job} done`, reason));
+        }
+        // Without a person the system blocked it (it waits for the owner; the owner's line says why).
         else if (e.to === "blocked") {
           const reason = who ? (await this.blockReason(e.ticketId, Date.parse(e.at), e.actor))?.text : null;
           await line(who ? withNote(`${who.name} marked ${job} blocked`, reason) : `${job} is on hold.`);
@@ -116,7 +119,7 @@ export class JobRoomLinesReaction {
         return;
       }
       case "ticket.comment":
-        // The reason of a block was said with the block (one line); a done note, in the person's own done line.
+        // The reason of a block or done was said with the move (one line).
         if (who && (await this.isMoveReason(e))) return;
         // People's own words, in their own name. System and agent notes (and what Fixie suggested,
         // when a person accepts it) stay on the ticket, except the system's OK on a cost within the
@@ -137,7 +140,7 @@ export class JobRoomLinesReaction {
   }
 
   /**
-   * The reason a person gave with a block: their comment written in the same command (changeStatus
+   * The reason a person gave with a block or done: their comment written in the same command (changeStatus
    * emits it right after the status, within milliseconds), not a later comment of theirs.
    */
   private async blockReason(ticketId: string, at: number, actor: Actor): Promise<{ id: string; text: string } | null> {
