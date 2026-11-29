@@ -1,5 +1,7 @@
 import { StayTimesService } from "./stay-times.service.js";
 import { ApartmentCommandsService } from "./apartment-commands.service.js";
+import { FixieRulesService } from "./fixie-rules.service.js";
+import { ApartmentDevicesService } from "./apartment-devices.service.js";
 import { ApartmentFilesService } from "./apartment-files.service.js";
 import { FloorPlansService } from "./floor-plans.service.js";
 import { Global, Module } from "@nestjs/common";
@@ -22,7 +24,7 @@ import { RefundsService } from "./refunds.service.js";
 /** Domain services. Every write goes through here and leaves a DomainEvent. */
 @Global()
 @Module({
-  providers: [EventBus, TicketsService, CasesService, ConversationsService, CaseWorkflowService, SuggestionsService, OwnersService, RelocationService, StaffLocationService, ApartmentCommandsService, ApartmentFilesService, FloorPlansService, FieldReportService, VisitsService, NewStayService, StayTimesService, RefundsService, CaseClosingService, DevicesService],
-  exports: [EventBus, TicketsService, CasesService, ConversationsService, CaseWorkflowService, SuggestionsService, OwnersService, RelocationService, StaffLocationService, ApartmentCommandsService, ApartmentFilesService, FloorPlansService, FieldReportService, VisitsService, NewStayService, StayTimesService, RefundsService, CaseClosingService, DevicesService],
+  providers: [EventBus, TicketsService, CasesService, ConversationsService, CaseWorkflowService, SuggestionsService, OwnersService, RelocationService, StaffLocationService, ApartmentCommandsService, ApartmentFilesService, FloorPlansService, FieldReportService, VisitsService, NewStayService, StayTimesService, RefundsService, CaseClosingService, DevicesService, FixieRulesService, ApartmentDevicesService],
+  exports: [EventBus, TicketsService, CasesService, ConversationsService, CaseWorkflowService, SuggestionsService, OwnersService, RelocationService, StaffLocationService, ApartmentCommandsService, ApartmentFilesService, FloorPlansService, FieldReportService, VisitsService, NewStayService, StayTimesService, RefundsService, CaseClosingService, DevicesService, FixieRulesService, ApartmentDevicesService],
 })
 export class DomainModule {}

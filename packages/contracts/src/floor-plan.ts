@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { DeviceKind } from "./fixie-permissions.js";
 import { ApplianceKind } from "./property.js";
 
 /**
@@ -314,7 +315,10 @@ export type PlanPart = z.infer<typeof PlanPart>;
 /** A web page Fixie read in a search, on a team note. Untrusted third-party content. */
 export const WebSourcePart = z.object({ type: z.literal("web"), title: z.string(), url: z.string(), fetchedAt: z.iso.datetime() });
 export type WebSourcePart = z.infer<typeof WebSourcePart>;
-export const MessagePart = z.discriminatedUnion("type", [PlanPart, WebSourcePart]);
+/** Fixie set a device for the guest: the chat draws it (the blinds open or closed) and says it in one line. */
+export const DevicePart = z.object({ type: z.literal("device"), kind: DeviceKind, name: z.string(), state: z.string() });
+export type DevicePart = z.infer<typeof DevicePart>;
+export const MessagePart = z.discriminatedUnion("type", [PlanPart, WebSourcePart, DevicePart]);
 export type MessagePart = z.infer<typeof MessagePart>;
 
 /**

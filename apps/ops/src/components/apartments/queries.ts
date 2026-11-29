@@ -1,4 +1,5 @@
-import type { BoardQuery, CaseList, FloorPlanEditView, FloorPlanView, ApartmentAccessView, ApartmentFilesView, ApartmentCalendar, ApartmentDetailsView, ApartmentRow, ApartmentTeamsView, ApartmentView, CityOption } from "@stayfix/contracts";
+import type {
+  ApartmentFixieView, BoardQuery, CaseList, FloorPlanEditView, FloorPlanView, ApartmentAccessView, ApartmentFilesView, ApartmentCalendar, ApartmentDetailsView, ApartmentRow, ApartmentTeamsView, ApartmentView, CityOption } from "@stayfix/contracts";
 import { queryOptions } from "@tanstack/react-query";
 
 import { api, retryWhileUnreachable } from "@/lib/api";
@@ -23,6 +24,7 @@ export const apartmentCalendarQuery = (code: string) => queryOptions({ queryKey:
 export const apartmentTeamsQuery = (code: string) => queryOptions({ queryKey: ["apartment", code, "teams"], ...read<ApartmentTeamsView>(`/apartments/${code}/teams`) });
 export const apartmentDetailsQuery = (code: string) => queryOptions({ queryKey: ["apartment", code, "details"], ...read<ApartmentDetailsView>(`/apartments/${code}/details`) });
 export const apartmentAccessQuery = (code: string) => queryOptions({ queryKey: ["apartment", code, "access"], ...read<ApartmentAccessView>(`/apartments/${code}/access`) });
+export const apartmentFixieQuery = (code: string) => queryOptions({ queryKey: ["apartment", code, "fixie"], ...read<ApartmentFixieView>(`/apartments/${code}/fixie`) });
 export const apartmentFilesQuery = (code: string) => queryOptions({ queryKey: ["apartment", code, "files"], ...read<ApartmentFilesView>(`/apartments/${code}/files`) });
 /** The apartment's floor plan: its floors and the building's, every marker (team only). */
 export const apartmentPlanQuery = (code: string) => queryOptions({ queryKey: ["apartment", code, "plan"], ...read<FloorPlanView>(`/apartments/${code}/plan`) });

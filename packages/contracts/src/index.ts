@@ -31,3 +31,4 @@ export * from "./calls.js";
 export * from "./stay-times.js";
 export * from "./door.js";
 export * from "./insights.js";
+export * from "./fixie-permissions.js";

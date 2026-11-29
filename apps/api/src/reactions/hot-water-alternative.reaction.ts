@@ -11,6 +11,7 @@ import { turnOptions } from "../agents/turn-options.js";
 import { CaseWorkflowService } from "../domain/case-workflow.service.js";
 import { ConversationsService } from "../domain/conversations.service.js";
 import { DOMAIN_EVENT, EventBus } from "../domain/event-bus.js";
+import { fixieRulesOfStay } from "../domain/places.js";
 import { staysNow } from "../domain/stays.js";
 import { timeZoneOf } from "../domain/time.js";
 import { CaseSchema, ConversationSchema, MessageSchema, TicketSchema } from "../entities/index.js";
@@ -53,6 +54,9 @@ export class HotWaterAlternativeReaction {
       const c = t?.case;
       if (!t || !c || !c.reservation || t.status !== "blocked" || !t.guestFacing || !playbookIds.includes(c.playbookId ?? "")) return;
       if (t.hold?.kind !== "part" || !staysNow(c.reservation, new Date())) return;
+      // Fixie writes first here and names places nearby: the apartment must allow both.
+      const rules = await fixieRulesOfStay(em, c.reservation.id);
+      if (!rules.permissions.message_first.on || !rules.permissions.nearby_places.on) return;
       const arrives = t.hold.arrives;
       if (arrives && arrives <= localDate(new Date(), timeZoneOf(c.unit.city))) return;
       const claim = await this.claim(c.id);

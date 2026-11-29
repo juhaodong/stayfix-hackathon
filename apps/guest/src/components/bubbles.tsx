@@ -9,6 +9,7 @@ import { API_URL } from "@/lib/api";
 import { t, type Key } from "@/lib/i18n";
 import type { UIMessage } from "ai";
 
+import { DeviceCard } from "./device-card";
 import { PlanCard } from "./plan-card";
 
 export function Bubble({
@@ -127,6 +128,7 @@ export function labelOf(m: Pick<Message, "role" | "author" | "isAutomation">, ro
 export function StoredBubble({ m, labelled = true, roles, accent }: { m: Message; labelled?: boolean; roles?: Map<string, GuestRole>; accent?: string | null }) {
   // Team-only lines never reach the guest; a visible system line is a notice (a building notice).
   if (m.role === "system") return m.internal ? null : <NoticeLine text={m.text} />;
+  const device = m.parts?.find((p) => p.type === "device");
   return (
     <Bubble
       from={m.role === "guest" ? "guest" : m.role === "staff" ? "staff" : "agent"}
@@ -137,10 +139,13 @@ export function StoredBubble({ m, labelled = true, roles, accent }: { m: Message
       photos={m.attachments.map((a) => `${API_URL}/attachments/${a.id}`)}
       after={m.parts?.map((p) => (p.type === "plan" ? <PlanCard key={p.markerId} conversationId={m.conversationId} markerId={p.markerId} /> : null))}
     >
-      {m.text ? <ChatText text={m.text} /> : null}
+      {device ? <DeviceCard part={device} fresh={Date.now() - Date.parse(m.createdAt) < FRESH_MS} /> : m.text ? <ChatText text={m.text} /> : null}
     </Bubble>
   );
 }
+
+/** A device card plays its animation only on a message this new; older ones are drawn as they ended. */
+const FRESH_MS = 15_000;
 
 /** A useChat message still streaming: the text so far (tool traffic never reaches the guest). */
 export function LiveBubble({ m, labelled = true, accent }: { m: UIMessage; labelled?: boolean; accent?: string | null }) {

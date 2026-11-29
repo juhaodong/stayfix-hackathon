@@ -7,7 +7,7 @@ import { LOCK_EVENTS, type LockJob } from "@stayfix/playbook";
 import { CasesService } from "../domain/cases.service.js";
 import { ConversationsService } from "../domain/conversations.service.js";
 import { DOMAIN_EVENT, EventBus, makeEvent } from "../domain/event-bus.js";
-import { guestUnitOf, UNIT_PLACE, unitTimeZone } from "../domain/places.js";
+import { fixieRulesOfStay, fixieRulesOfUnit, guestUnitOf, UNIT_PLACE, unitTimeZone } from "../domain/places.js";
 import { doorCodeWindowOpen, OFF_STATES } from "../domain/stays.js";
 import { clockTime } from "../domain/time.js";
 import { TicketsService } from "../domain/tickets.service.js";
@@ -87,7 +87,7 @@ export class LockEventsReaction {
     const text = LOCK_EVENTS.welcome({ firstName: r.guest.firstName, wifiName: unit.wifi.ssid || null, checkOutTime: r.checkOutTime || (unit.checkOutTime ?? null) });
     const at = clockTime(new Date(), unitTimeZone(r.unit));
     await this.conversations.post(conv.id, { role: "agent", text: LOCK_EVENTS.checkedInNote(r.guest.firstName, at), audience: "team", author: FIXIE_MEMBER }, concierge);
-    if (conv.mode !== "agent") return;
+    if (conv.mode !== "agent" || !fixieRulesOfUnit(r.unit).permissions.message_first.on) return;
     await this.conversations.post(conv.id, { role: "agent", text, audience: "everyone", ruleLine: true, filledValues: [r.guest.firstName, ...(unit.wifi.ssid ? [unit.wifi.ssid] : [])] }, concierge);
   }
 
@@ -104,7 +104,9 @@ export class LockEventsReaction {
       const r = await em.findOneOrFail(ReservationSchema, reservationId, { fields: ["guest"] });
       const first = r.guest.firstName;
       await this.cases.open({ conversationId: conv.id, playbookId: rule.playbookId, summary: rule.summary }, concierge, uow);
-      if (conv.mode !== "agent") {
+      // Fixie writes first only where the apartment lets it; else the team reads it, as when a colleague answers.
+      const writesFirst = (await fixieRulesOfStay(em, reservationId)).permissions.message_first.on;
+      if (conv.mode !== "agent" || !writesFirst) {
         await this.conversations.post(conv.id, { role: "agent", text: `${first}'s code failed ${rule.count} times in ${rule.withinMinutes} minutes at the door.`, audience: "team", author: FIXIE_MEMBER }, concierge, uow);
         return;
       }

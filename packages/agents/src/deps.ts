@@ -3,6 +3,7 @@ import type { OpsViewer } from "./tools/scope.js";
 import type { OutsideWorldPlace, OutsideWorldSearchLog } from "./tools/outside-world/look-up.js";
 import type { TavilyClient } from "./tools/outside-world/tavily.js";
 import type {
+  DeviceKind,
   ApartmentDetail,
   ApartmentSummary,
   FileHit,
@@ -85,6 +86,10 @@ export interface ConciergeDeps {
   visitAction?(scope: ConversationScope, action: VisitAction): Promise<{ guestMessage: string; replies?: QuickReply[] } | null>;
   whereIs(scope: ConversationScope, input: { kind?: MarkerKind; words: string }): Promise<WhereIsResult>;
   /** The stay's check-in and check-out and what the plan allows around them. Absent: Fixie changes no times. */
+  /** Sets one of the apartment's devices for the guest; done: the chat already shows it. Not done: `guestMessage` when a colleague was asked. */
+  setDevice?(scope: ConversationScope, input: { kind: DeviceKind; state: string }): Promise<{ done: boolean; guestMessage: string | null; reason?: string }>;
+  /** Opens the stay's own door remotely; not opened: `guestMessage` when a colleague was asked. */
+  openDoor?(scope: ConversationScope): Promise<{ opened: boolean; guestMessage: string | null; reason?: string }>;
   stayTimes?(scope: ConversationScope): Promise<StayTimesNow>;
   /** Move the check-in or check-out within what the plan allows; the cleaning and the door code follow. */
   changeStayTimes?(scope: ConversationScope, input: { change: StayTimeChange; date?: string; time: string; confirmed?: boolean }): Promise<StayTimesResult>;

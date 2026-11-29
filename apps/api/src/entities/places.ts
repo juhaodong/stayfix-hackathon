@@ -7,7 +7,9 @@ import type {
   ApplianceKind,
   ApartmentFileKind,
   BuildingProfile,
+  Device,
   Equipment,
+  FixieLayer,
   FloorShapes,
   HouseRules,
   MarkerAnchor,
@@ -33,6 +35,8 @@ const layer = {
   parent: p.string().nullable(),
   nearby: p.json<Nearby[]>().default([]),
   operationalInfo: p.json<OperationalInfo>().nullable(),
+  /** What Fixie may do here on its own; absent keys come from the layer above (`fixieRulesOf`). */
+  fixie: p.json<FixieLayer>().nullable(),
 };
 
 /** A city: the top layer, the city picker, a map's centre, the time zone. */
@@ -161,6 +165,8 @@ export const UnitSchema = defineEntity({
     pointOfContacts: p.json<PointOfContact[]>().default([]),
     otherDetails: p.json<Record<string, unknown>>().nullable(),
     equipmentAndAmenities: p.json<Equipment[]>().default([]),
+    /** Smart devices Fixie can set for the guest. */
+    devices: p.json<Device[]>().default([]),
     links: p.json<unknown[]>().default([]),
     customFieldValues: p.json<Record<string, unknown>>(),
     createdAt: p.datetime(),

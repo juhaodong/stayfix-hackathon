@@ -9,6 +9,11 @@ import { useSyncExternalStore } from "react";
 export type UiLang = "en" | "de" | "fr" | "es" | "it";
 
 const en = {
+  "device.blindsOpen": "Blinds open",
+  "device.blindsClosed": "Blinds closed",
+  "device.lightsOn": "Lights on",
+  "device.lightsOff": "Lights off",
+  "device.heating": "Heating set to {temp} °C",
   "composer.fixie": "Ask Fixie anything…",
   "composer.person": "Message {name}…",
   "need.title": "Need help?",
@@ -218,6 +223,11 @@ export type Key = keyof typeof en;
 type Dict = Record<Key, string>;
 
 const de: Partial<Dict> = {
+  "device.blindsOpen": "Jalousien offen",
+  "device.blindsClosed": "Jalousien geschlossen",
+  "device.lightsOn": "Licht an",
+  "device.lightsOff": "Licht aus",
+  "device.heating": "Heizung auf {temp} °C gestellt",
   "composer.fixie": "Fragen Sie Fixie…",
   "composer.person": "Nachricht an {name}…",
   "need.title": "Brauchen Sie Hilfe?",
@@ -424,6 +434,11 @@ const de: Partial<Dict> = {
 };
 
 const fr: Partial<Dict> = {
+  "device.blindsOpen": "Stores ouverts",
+  "device.blindsClosed": "Stores fermés",
+  "device.lightsOn": "Lumières allumées",
+  "device.lightsOff": "Lumières éteintes",
+  "device.heating": "Chauffage réglé sur {temp} °C",
   "composer.fixie": "Demandez à Fixie…",
   "composer.person": "Écrire à {name}…",
   "need.title": "Besoin d'aide ?",
@@ -561,6 +576,11 @@ const fr: Partial<Dict> = {
 };
 
 const es: Partial<Dict> = {
+  "device.blindsOpen": "Persianas abiertas",
+  "device.blindsClosed": "Persianas cerradas",
+  "device.lightsOn": "Luces encendidas",
+  "device.lightsOff": "Luces apagadas",
+  "device.heating": "Calefacción a {temp} °C",
   "composer.fixie": "Pregunte a Fixie…",
   "composer.person": "Escribir a {name}…",
   "need.title": "¿Necesita ayuda?",
@@ -767,6 +787,11 @@ const es: Partial<Dict> = {
 };
 
 const it: Partial<Dict> = {
+  "device.blindsOpen": "Tapparelle aperte",
+  "device.blindsClosed": "Tapparelle chiuse",
+  "device.lightsOn": "Luci accese",
+  "device.lightsOff": "Luci spente",
+  "device.heating": "Riscaldamento a {temp} °C",
   "composer.fixie": "Chieda a Fixie…",
   "composer.person": "Scrivi a {name}…",
   "need.title": "Serve aiuto?",

@@ -1,9 +1,9 @@
-import { appliancesOfUnit } from "../domain/places.js";
+import { appliancesOfUnit, fixieRulesOfUnit } from "../domain/places.js";
 import { approvalOf } from "../domain/decisions.js";
 import { MESSAGE_ORDER } from "../domain/message-order.js";
 import { EntityManager } from "@mikro-orm/postgresql";
 import { ForbiddenException, Injectable, NotFoundException } from "@nestjs/common";
-import { OPEN_TICKET_STATUSES } from "@stayfix/contracts";
+import { DEVICE_PERMISSION, FIXIE_PERMISSION_GROUPS, FIXIE_PERMISSION_LABEL, OPEN_TICKET_STATUSES } from "@stayfix/contracts";
 import type * as C from "@stayfix/contracts";
 import { redact } from "../domain/privacy.js";
 import { timeZoneOf } from "../domain/time.js";
@@ -42,7 +42,7 @@ export class OwnerPortalService {
     const em = this.em.fork();
     const o = await em.findOne(OwnerSchema, ownerId);
     if (!o) throw new NotFoundException(`No owner ${ownerId}`);
-    const units = await em.find(UnitSchema, { owner: ownerId }, { populate: ["building", "manager"], orderBy: { idReference: "asc" } });
+    const units = await em.find(UnitSchema, { owner: ownerId }, { populate: ["building", "building.property", "manager"], orderBy: { idReference: "asc" } });
     const unitIds = new Set(units.map((u) => u.id));
     const stays = await em.find(ReservationSchema, { unit: { $in: [...unitIds] }, lifecycleState: { $nin: OFF_STATES } }, { orderBy: { checkInAt: "asc" } });
 
@@ -100,6 +100,7 @@ export class OwnerPortalService {
           open: tickets
             .filter((t) => OPEN_TICKET_STATUSES.includes(t.status) && scopeUnitIds(t.scope).includes(u.id))
             .map((t) => ({ key: t.key, title: viewOf.get(t.id)!.title, status: t.status })),
+          fixie: fixieForOwner(fixieRulesOfUnit(u)),
         };
       }),
       awaitingApproval: views.filter((v) => v.approval?.status === "pending" && v.approval.ownerId === ownerId),
@@ -250,3 +251,12 @@ function askedByOf(est: Extract<Ev, { type: "ticket.cost_estimated" }> | null): 
 }
 
 const ownerUnitOf = (u: Unit) => ({ id: u.id, code: u.idReference, name: u.name, city: u.city, building: u.building, manager: u.manager, appliances: appliancesOfUnit(u) });
+
+/** What Fixie may do in the apartment, for the owner's card: by group, devices only the ones it has. */
+function fixieForOwner(rules: C.FixieRules): NonNullable<C.OwnerUnitView["fixie"]> {
+  const has = new Set(rules.devices.map((d) => DEVICE_PERMISSION[d.kind]));
+  return FIXIE_PERMISSION_GROUPS.map((g) => ({
+    group: g.title,
+    items: g.permissions.filter((p) => !p.startsWith("device_") || has.has(p)).map((p) => ({ label: FIXIE_PERMISSION_LABEL[p], on: rules.permissions[p].on })),
+  })).filter((g) => g.items.length > 0);
+}

@@ -211,6 +211,8 @@ export const EVENT_SUBJECT = {
   "lock.battery_low": "unit",
   "lock.status_changed": "unit",
   "reservation.checked_in": "reservation",
+  "unit.fixie_changed": "unit",
+  "device.set": "conversation",
   "playbook.proposal_changed": "platform",
   "playbook.published": "platform",
 } as const satisfies Record<DomainEvent["type"], Exclude<Owned, "proposal"> | "platform">;

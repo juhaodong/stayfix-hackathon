@@ -1,4 +1,4 @@
-import type { AccessSecret, ApartmentCodeReveal, ChangeAccessCode, PatchApartmentFile, PlanFloor, PlanMarker, PlanUnderlay } from "@stayfix/contracts";
+import type { AccessSecret, ApartmentCodeReveal, ChangeAccessCode, PatchApartmentFile, PatchApartmentFixie, PlanFloor, PlanMarker, PlanUnderlay } from "@stayfix/contracts";
 import { cn } from "@stayfix/ui/lib/utils";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
@@ -9,7 +9,8 @@ import { CalendarTab } from "@/components/apartments/detail-calendar";
 import { ApartmentHeader, FactStrip } from "@/components/apartments/detail-header";
 import { AccessPage, ChangeCodeDialog, DetailsPage, TeamsTable } from "@/components/apartments/detail-tabs";
 import { FilesTab, FileViewer, readUpload } from "@/components/apartments/files-tab";
-import { apartmentAccessQuery, apartmentCalendarQuery, apartmentFilesQuery, apartmentDetailsQuery, apartmentPlanEditQuery, apartmentPlanQuery, apartmentTeamsQuery, apartmentViewQuery } from "@/components/apartments/queries";
+import { FixieTab } from "@/components/apartments/fixie-tab";
+import { apartmentAccessQuery, apartmentCalendarQuery, apartmentFilesQuery, apartmentFixieQuery, apartmentDetailsQuery, apartmentPlanEditQuery, apartmentPlanQuery, apartmentTeamsQuery, apartmentViewQuery } from "@/components/apartments/queries";
 import type { EditorCommands } from "@/components/apartments/plan-editor";
 import { PlanTab, type PlanCommands } from "@/components/apartments/plan-tab";
 import { FOCUS_RING } from "@/components/shell/buttons";
@@ -20,11 +21,12 @@ import { useNow } from "@/lib/use-now";
 
 import { Failed, Loading } from "./-ref/ref-page";
 
-type Tab = "plan" | "files" | "access" | "details" | "teams" | "cases" | "work" | "calendar";
+type Tab = "plan" | "files" | "access" | "fixie" | "details" | "teams" | "cases" | "work" | "calendar";
 const TABS: { id: Tab; label: string }[] = [
   { id: "plan", label: "Plan" },
   { id: "files", label: "Files" },
   { id: "access", label: "Access" },
+  { id: "fixie", label: "Fixie" },
   { id: "details", label: "Details" },
   { id: "teams", label: "Teams" },
   { id: "cases", label: "Open cases" },
@@ -65,6 +67,7 @@ function Apartment() {
   const access = useQuery({ ...apartmentAccessQuery(code), enabled: tab === "access" });
   const details = useQuery({ ...apartmentDetailsQuery(code), enabled: tab === "details" });
   const files = useQuery({ ...apartmentFilesQuery(code), enabled: tab === "files" });
+  const fixie = useQuery({ ...apartmentFixieQuery(code), enabled: tab === "fixie" });
   const [viewing, setViewing] = useState<{ file: { id: string; title: string; mediaType: string }; page?: number | null } | null>(null);
   const plan = useQuery({ ...apartmentPlanQuery(code), enabled: tab === "plan" });
   // The drawing editor's read, only once someone opens Drawing (it carries the tracing underlay).
@@ -80,6 +83,10 @@ function Apartment() {
   const change = async (input: ChangeAccessCode) => {
     await send("POST", `/apartments/${code}/access/codes`, input);
     await qc.invalidateQueries({ queryKey: ["apartment", code] });
+  };
+  const patchFixie = async (patch: PatchApartmentFixie) => {
+    await send("PATCH", `/apartments/${code}/fixie`, patch);
+    await qc.invalidateQueries({ queryKey: ["apartment", code, "fixie"] });
   };
   const refetchFiles = () => qc.invalidateQueries({ queryKey: ["apartment", code, "files"] });
   const uploadFiles = async (list: File[]) => {
@@ -172,6 +179,7 @@ function Apartment() {
             onOpenCase={(id) => panel.openCase(id)}
           />
         )}
+        {tab === "fixie" && fixie.data && <FixieTab view={fixie.data} onSet={(permission, on) => patchFixie({ permission, on })} onRefundMax={(refundMaxEur) => patchFixie({ refundMaxEur })} />}
         {tab === "teams" && teams.data && <TeamsTable view={teams.data} />}
         {tab === "cases" && <OpenCasesTab place={{ code, buildingId: v.place.buildingId ?? null }} now={now} onOpenCase={(id) => panel.openCase(id)} />}
         {tab === "work" && <MaintenanceTab place={{ code, buildingId: v.place.buildingId ?? null }} now={now} onOpenCase={(id) => panel.openCase(id)} />}
