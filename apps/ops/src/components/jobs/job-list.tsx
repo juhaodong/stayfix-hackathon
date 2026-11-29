@@ -10,7 +10,7 @@ import { Status } from "@/components/shell/status";
 import { firstName } from "@/lib/format";
 
 import { StateIcon } from "./job-card";
-import { byUrgency, COLUMNS, groupsOf, holdChip, personName, since, type GroupBy } from "./jobs";
+import { byUrgency, holdChip, personName, since } from "./jobs";
 
 export type SubJobsShown = "nested" | "rows" | "hidden";
 
@@ -18,17 +18,15 @@ export type SubJobsShown = "nested" | "rows" | "hidden";
 export type CaseInfo = { guestName: string | null; handler: { kind: "fixie" } | { kind: "needs_someone" } | { kind: "person"; name: string } | null };
 
 /**
- * The Board as a list. Flat (`groupBy` none): one group per state (To do, Accepted, In progress, On
- * hold). By case: each case is a row with its jobs nested under it on a tree line, the most urgent case
- * first; a job with no case (the imported plan) is a row of its own among them. By team: one group per
- * team. Done today is folded at the end. A sub-job sits under its parent with a tree line
- * whatever its own state, unless `subJobs` puts it on its own row ("↳ SF-199") or hides it.
+ * The Board as a list: each case is a row with its jobs nested under it on a tree line, the most urgent
+ * case first; a job with no case (the imported plan) is a row of its own among them. Done today is
+ * folded at the end. A sub-job sits under its parent with a tree line whatever its own state, unless
+ * `subJobs` puts it on its own row ("↳ SF-199") or hides it.
  */
 export function JobList({
   jobs,
   doneToday,
   subJobs,
-  groupBy,
   cases,
   now,
   openCaseId,
@@ -40,7 +38,6 @@ export function JobList({
   jobs: Job[];
   doneToday: Job[];
   subJobs: SubJobsShown;
-  groupBy: GroupBy;
   cases: Map<string, CaseInfo>;
   now: Date;
   openCaseId?: string;
@@ -50,7 +47,7 @@ export function JobList({
   takingId: string | null;
 }) {
   const [doneOpen, setDoneOpen] = useState(false);
-    const all = [...jobs, ...doneToday];
+  const all = [...jobs, ...doneToday];
   const byId = new Map(all.map((j) => [j.id, j]));
   const nestedChild = (j: Job) => {
     const parent = j.parent && byId.get(j.parent.id);
@@ -59,70 +56,53 @@ export function JobList({
   const shown = (j: Job) => !(subJobs === "hidden" && j.parent);
   const top = (list: Job[]) => list.filter((j) => shown(j) && !nestedChild(j)).sort(byUrgency);
   const children = (p: Job) => (subJobs === "nested" ? all.filter((c) => c.parent?.id === p.id && (p.status !== "done" || c.status === "done")) : []);
-  const tree = (list: Job[], depth: number, rails: boolean[], inCase = false, ruled = true): ReactNode[] =>
+  const tree = (list: Job[], depth: number, rails: boolean[], inCase = false): ReactNode[] =>
     list.flatMap((j, i) => {
       const last = i === list.length - 1;
       const line = depth > 0 ? { depth, last, rails } : undefined;
       const kids = children(j);
       return [
-        <Row key={j.id} j={j} now={now} inCase={inCase} ruled={ruled} line={line} open={!!j.case && openCaseId === j.case.id} onOpen={onOpen} onTake={onTake} taking={takingId === j.id} showParent={subJobs === "rows"} />,
-        ...tree(kids, depth + 1, depth > 0 ? [...rails, !last] : rails, inCase, ruled),
+        <Row key={j.id} j={j} now={now} inCase={inCase} line={line} open={!!j.case && openCaseId === j.case.id} onOpen={onOpen} onTake={onTake} taking={takingId === j.id} showParent={subJobs === "rows"} />,
+        ...tree(kids, depth + 1, depth > 0 ? [...rails, !last] : rails, inCase),
       ];
     });
-  const rows = (list: Job[]) => tree(top(list), 0, []);
   const done = doneToday.length > 0 && (
     <section aria-label="Done today" className="flex flex-col">
       <Fold open={doneOpen} onToggle={() => setDoneOpen((x) => !x)} label="Done today" count={doneToday.length} />
-      {doneOpen && rows(doneToday)}
+      {doneOpen &&
+        top(doneToday).map((j) => (
+          <div key={j.id} className="flex flex-col border-b border-border">
+            {tree([j], 0, [])}
+          </div>
+        ))}
     </section>
   );
 
-  if (groupBy === "case") {
-    const byCase = new Map<string, Job[]>();
-    const loose: Job[] = [];
-    for (const j of jobs) {
-      if (j.case) byCase.set(j.case.id, [...(byCase.get(j.case.id) ?? []), j]);
-      else loose.push(j);
-    }
-    const doneOf = (caseId: string) => doneToday.filter((d) => d.case?.id === caseId && !d.parent).length;
-    const items = [
-      ...[...byCase.entries()].map(([id, list]) => ({ kind: "case" as const, id, list: top(list), first: top(list)[0] ?? list[0]! })),
-      ...top(loose).map((j) => ({ kind: "job" as const, id: j.id, list: [j], first: j })),
-    ].sort((a, b) => byUrgency(a.first, b.first));
-    return (
-      <div className="@container flex flex-col">
-        {items.map((item) => {
-          if (item.kind === "job") return <section key={item.id} aria-label={item.first.key} className="flex flex-col border-b border-border">{tree([item.first], 0, [], false, false)}</section>;
-          const c = item.first.case!;
-          const open = openCaseId === c.id;
-          return (
-            <section key={item.id} aria-label={`${item.first.place.label} · ${c.key}`} className="flex flex-col border-b border-border">
-              <CaseRow caseKey={c.key} topic={c.title} place={item.first.place.label} jobs={item.list} done={doneOf(c.id)} info={cases.get(c.id)} open={open} onOpen={() => onOpenCase(c.id)} />
-              {tree(item.list, 1, [], true, false)}
-            </section>
-          );
-        })}
-        {done}
-      </div>
-    );
+  const byCase = new Map<string, Job[]>();
+  const loose: Job[] = [];
+  for (const j of jobs) {
+    if (j.case) byCase.set(j.case.id, [...(byCase.get(j.case.id) ?? []), j]);
+    else loose.push(j);
   }
-
-  const sections =
-    groupBy === "team"
-      ? groupsOf(jobs, "team").map((g) => ({ key: g.key, label: g.name, list: g.jobs, icon: null }))
-      : COLUMNS.map((col) => ({ key: col.status, label: col.label, list: jobs.filter((j) => j.status === col.status), icon: <StateIcon status={col.status} /> }));
+  const progressOf = (c: NonNullable<Job["case"]>, open: Job[]) => {
+    if (c.jobs) return c.jobs;
+    const done = doneToday.filter((d) => d.case?.id === c.id).length;
+    return { done, total: done + open.length };
+  };
+  const items = [
+    ...[...byCase.entries()].map(([id, list]) => ({ kind: "case" as const, id, list: top(list), first: top(list)[0] ?? list[0]! })),
+    ...top(loose).map((j) => ({ kind: "job" as const, id: j.id, list: [j], first: j })),
+  ].sort((a, b) => byUrgency(a.first, b.first));
   return (
-    <div className="@container flex flex-col gap-1">
-      {sections.map(({ key, label, list, icon }) => {
-        if (!list.length) return null;
+    <div className="@container flex flex-col">
+      {items.map((item) => {
+        if (item.kind === "job") return <section key={item.id} aria-label={item.first.key} className="flex flex-col border-b border-border">{tree([item.first], 0, [])}</section>;
+        const c = item.first.case!;
+        const open = openCaseId === c.id;
         return (
-          <section key={key} aria-label={label} className="flex flex-col">
-            <h3 className="mt-2 flex h-10 items-center gap-2 rounded-xl bg-muted px-3 text-sm">
-              {icon}
-              <span className="font-semibold">{label}</span>
-              <span className="text-muted-foreground">{top(list).length}</span>
-            </h3>
-            {rows(list)}
+          <section key={item.id} aria-label={`${item.first.place.label} · ${c.key}`} className="flex flex-col border-b border-border">
+            <CaseRow caseKey={c.key} topic={c.title} place={item.first.place.label} jobs={item.list} progress={progressOf(c, jobs.filter((j) => j.case?.id === c.id))} info={cases.get(c.id)} open={open} onOpen={() => onOpenCase(c.id)} />
+            {tree(item.list, 1, [], true)}
           </section>
         );
       })}
@@ -150,7 +130,7 @@ function caseState(jobs: Job[]): TicketStatus {
   return "todo";
 }
 
-export const ROW = cn("group relative grid min-h-11 cursor-pointer grid-cols-[20px_84px_20px_minmax(0,1fr)_auto] items-center gap-2 border-border pr-3 text-sm hover:bg-muted/60 aria-[current=true]:bg-muted", FOCUS_RING);
+export const ROW = cn("group relative grid min-h-11 cursor-pointer grid-cols-[20px_84px_20px_minmax(0,1fr)_auto] items-center gap-2 pr-3 text-sm hover:bg-muted/60 aria-[current=true]:bg-muted", FOCUS_RING);
 const INDENT = 24;
 export const rowStart = (depth: number) => ({ paddingLeft: 12 + depth * INDENT });
 
@@ -200,7 +180,7 @@ function Assignee({ name, face }: { name: string; face: ReactNode }) {
 export const NOBODY = <span aria-hidden="true" className="size-6 shrink-0 rounded-full border border-dashed border-input" />;
 
 /** A case as a row like its jobs': its number, its state, the topic and guest; how many jobs are done and who handles it. It opens the case. */
-function CaseRow({ caseKey, topic, place, jobs, done, info, open, onOpen }: { caseKey: string; topic: string; place: string; jobs: Job[]; done: number; info: CaseInfo | undefined; open: boolean; onOpen: () => void }) {
+function CaseRow({ caseKey, topic, place, jobs, progress, info, open, onOpen }: { caseKey: string; topic: string; place: string; jobs: Job[]; progress: { done: number; total: number }; info: CaseInfo | undefined; open: boolean; onOpen: () => void }) {
   const urgent = [...jobs].sort(byUrgency)[0];
   const handler = info?.handler;
   return (
@@ -221,7 +201,7 @@ function CaseRow({ caseKey, topic, place, jobs, done, info, open, onOpen }: { ca
         <span className="shrink-0 whitespace-nowrap text-muted-foreground @max-3xl:hidden">{[info?.guestName && firstName(info.guestName), place].filter(Boolean).join(" · ")}</span>
       </span>
       <span className="flex items-center gap-3 whitespace-nowrap text-muted-foreground">
-        <Progress done={done} total={done + jobs.length} />
+        <Progress done={progress.done} total={progress.total} />
         {handler?.kind === "needs_someone" ? (
           <span className="flex w-44 items-center gap-2 overflow-hidden @max-3xl:w-auto">
             {NOBODY}
@@ -243,7 +223,7 @@ function CaseRow({ caseKey, topic, place, jobs, done, info, open, onOpen }: { ca
   );
 }
 
-function Row({ j, now, line, inCase = false, ruled, open, onOpen, onTake, taking, showParent = false }: { j: Job; now: Date; line?: { depth: number; last: boolean; rails: boolean[] }; inCase?: boolean; ruled: boolean; open: boolean; onOpen: (j: Job) => void; onTake: (j: Job) => void; taking: boolean; showParent?: boolean }) {
+function Row({ j, now, line, inCase = false, open, onOpen, onTake, taking, showParent = false }: { j: Job; now: Date; line?: { depth: number; last: boolean; rails: boolean[] }; inCase?: boolean; open: boolean; onOpen: (j: Job) => void; onTake: (j: Job) => void; taking: boolean; showParent?: boolean }) {
   const who = personName(j);
   const Dept = j.department === "housekeeping" ? BroomIcon : RepairIcon;
   const subsDone = j.subJobs?.filter((s) => s.status === "done").length ?? 0;
@@ -256,7 +236,7 @@ function Row({ j, now, line, inCase = false, ruled, open, onOpen, onTake, taking
       aria-current={open || undefined}
       onClick={() => onOpen(j)}
       onKeyDown={(e) => (e.key === "Enter" || e.key === " ") && (e.preventDefault(), onOpen(j))}
-      className={cn(ROW, ruled && "border-b")}
+      className={ROW}
       style={rowStart(line?.depth ?? 0)}
     >
       {line && <TreeLine {...line} />}

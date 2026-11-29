@@ -39,14 +39,15 @@ import { useReadFailure } from "@/lib/reach";
 import { useNow } from "@/lib/use-now";
 
 /**
- * Board: every job of the cases, made like a work board. Two modes in its top bar: Lanes (the
- * job states as columns; not grouped by default, or grouped by team or case under Display) and Map
+ * Board: every job of the cases, made like a work board. Three modes in its top bar: List (each case
+ * with its jobs nested under it), Lanes (the job states as columns; not grouped by default, or grouped
+ * by team or case under Display) and Map
  * (the same jobs on a drawing of one city, with the technicians who share where they are). A card
  * opens its case in the right panel, the same panel Cases uses; the right side is a rail until then.
  * A `/board` link with a ticket or one team's cases lands on Cases.
  */
 type Mode = "list" | "lanes" | "map";
-/** `group`: a link to the board grouped by team or case (it wins over what this browser kept). */
+/** `group`: a link to the lanes grouped by team or case (it wins over what this browser kept). */
 /** `kind`: which jobs of the cleaning and repair plan: repairs (the default), cleanings, or both. */
 type Kind = "repairs" | "cleanings" | "all";
 type Search = { ticket?: string; teamId?: string; mode?: Mode; city?: string; building?: string; group?: GroupBy; kind?: Kind };
@@ -83,7 +84,7 @@ const GROUP_LABEL: Record<GroupBy, string> = { none: "No grouping", team: "Group
 
 /** What a person chose for the board, kept in this browser. */
 type Prefs = { groupBy: GroupBy; panel: boolean; technicians: boolean; mode: Mode; subJobs: SubJobsShown };
-const PREFS_KEY = "stayfix.board.v2";
+const PREFS_KEY = "stayfix.board";
 function readPrefs(): Prefs {
   const fallback: Prefs = { groupBy: "case", panel: true, technicians: true, mode: "list", subJobs: "nested" };
   try {
@@ -286,7 +287,7 @@ function Board() {
             Clear filters
           </QuietButton>
         )}
-        {mode !== "map" && (
+        {mode === "lanes" && (
           <DropdownMenu>
             <DropdownMenuTrigger render={<button type="button" aria-label={`Display: ${GROUP_LABEL[groupBy]}`} title={`Display: ${GROUP_LABEL[groupBy]}`} className={compact ? IB : cn(QB, "gap-2")} />}>
               <SlidersIcon style={ICON_16} />
@@ -314,9 +315,18 @@ function Board() {
                   Case
                 </DropdownMenuRadioItem>
               </DropdownMenuRadioGroup>
-              <DropdownMenuSeparator />
-              <DropdownMenuLabel className="text-sm text-muted-foreground">Sub-jobs</DropdownMenuLabel>
+            </DropdownMenuContent>
+          </DropdownMenu>
+        )}
+        {mode === "list" && (
+          <DropdownMenu>
+            <DropdownMenuTrigger render={<button type="button" aria-label="Display" title="Display" className={compact ? IB : cn(QB, "gap-2")} />}>
+              <SlidersIcon style={ICON_16} />
+              {!compact && "Display"}
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end" className="min-w-48">
               <DropdownMenuRadioGroup value={prefs.subJobs} onValueChange={(v) => setPrefs({ subJobs: v as SubJobsShown })}>
+                <DropdownMenuLabel className="text-sm text-muted-foreground">Sub-jobs</DropdownMenuLabel>
                 <DropdownMenuRadioItem value="nested" className="text-base">
                   Nested under the parent
                 </DropdownMenuRadioItem>
@@ -356,7 +366,7 @@ function Board() {
             {all.length === 0 && done.length === 0 ? (
               <EmptyState mark={<CheckIcon />} title={scope === "mine" ? "No open jobs for you" : "No open jobs"} body="New work shows up here as soon as a case needs a team." />
             ) : (
-              <JobList jobs={jobs} doneToday={done} subJobs={prefs.subJobs} groupBy={groupBy} cases={caseInfo} now={now} openCaseId={panel.case} onOpen={open} onOpenCase={(id) => panel.openCase(id)} onTake={take} takingId={takingId} />
+              <JobList jobs={jobs} doneToday={done} subJobs={prefs.subJobs} cases={caseInfo} now={now} openCaseId={panel.case} onOpen={open} onOpenCase={(id) => panel.openCase(id)} onTake={take} takingId={takingId} />
             )}
           </div>
         )}
