@@ -5,6 +5,7 @@ import { CalendarIcon, ChatIcon } from "@stayfix/ui/compound/icon";
 import { cn } from "@stayfix/ui/lib/utils";
 
 import { DemoBar } from "@/components/demo-bar";
+import { FRAME_ID } from "@/components/overlay";
 import { TryOnPhone } from "@/components/try-on-phone";
 
 import { setLanguage, useT } from "@/lib/i18n";
@@ -63,6 +64,7 @@ function RootLayout() {
         {/* The phone column stays where it is; the QR panel sits beside it, outside the flow. */}
         <div className="relative w-full max-w-[420px]">
           <div
+            id={FRAME_ID}
             className={cn(
               "relative flex w-full max-w-[420px] flex-col overflow-hidden bg-background sm:rounded-4xl sm:border",
               onStart ? "h-dvh sm:h-[min(860px,calc(100dvh-2rem))]" : "h-[calc(100dvh-2.5rem)] sm:h-[min(860px,calc(100dvh-4rem))]",

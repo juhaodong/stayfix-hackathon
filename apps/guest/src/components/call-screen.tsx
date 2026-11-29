@@ -7,6 +7,7 @@ import type { CallSpeaker, GuestRole, Message } from "@stayfix/contracts";
 import { useEffect, useRef, useState } from "react";
 
 import { StoredBubble } from "@/components/bubbles";
+import { Overlay } from "@/components/overlay";
 
 import { currentLanguage, useT } from "@/lib/i18n";
 import type { GuestCall } from "@/lib/use-call";
@@ -64,8 +65,8 @@ export function CallScreen({ call }: { call: GuestCall }) {
                   ? t("call.speaking")
                   : t("call.listening");
   return (
-    <div role="dialog" aria-modal="true" aria-label={t("call.start")} className="fixed inset-0 z-50 flex bg-background animate-in fade-in sm:items-center sm:justify-center">
-      <div className="flex h-full w-full flex-col px-6 pt-16 pb-8 sm:h-[min(860px,calc(100dvh-4rem))] sm:max-w-[420px] sm:rounded-4xl sm:border sm:bg-background sm:pt-12">
+    <Overlay aria-label={t("call.start")} className="flex bg-background animate-in fade-in">
+      <div className="flex h-full w-full flex-col px-6 pt-16 pb-8 sm:pt-12">
         <div className="flex flex-col items-center gap-4 text-center">
           {state === "human" && person ? (
             <PersonAvatar name={person.name} className="size-24 text-lg" />
@@ -103,7 +104,7 @@ export function CallScreen({ call }: { call: GuestCall }) {
           )}
         </div>
       </div>
-    </div>
+    </Overlay>
   );
 }
 

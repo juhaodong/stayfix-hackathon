@@ -3,8 +3,8 @@ import { CloseIcon, ExpandIcon } from "@stayfix/ui/compound/icon";
 import { markerIcon, PlanDrawing, roomBox } from "@stayfix/ui/compound/floor-plan";
 import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
-import { createPortal } from "react-dom";
 
+import { Overlay } from "@/components/overlay";
 import { API_URL, ApiError, api, retryWhileUnreachable, withGuestToken } from "@/lib/api";
 import { t } from "@/lib/i18n";
 import { renewGuestTokens } from "@/lib/session";
@@ -51,9 +51,8 @@ export function PlanCard({ conversationId, markerId }: { conversationId: string;
           </span>
         </span>
       </button>
-      {open &&
-        createPortal(
-        <div role="dialog" aria-modal="true" aria-label={c.marker.name} className="fixed inset-0 z-50 flex flex-col bg-background pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)]">
+      {open && (
+        <Overlay aria-label={c.marker.name} className="flex flex-col bg-background pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)]">
           <div className="flex items-center gap-3 px-4 py-3">
             <button type="button" aria-label={t("plan.close")} onClick={() => setOpen(false)} className="grid size-9 cursor-pointer place-items-center rounded-lg border border-input">
               <CloseIcon />
@@ -80,9 +79,8 @@ export function PlanCard({ conversationId, markerId }: { conversationId: string;
               {c.marker.note && <span>{c.marker.note}</span>}
             </span>
           </div>
-        </div>,
-          document.body,
-        )}
+        </Overlay>
+      )}
     </>
   );
 }
