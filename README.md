@@ -23,6 +23,7 @@ get jobs → the jobs keep themselves up to date → the guest always knows what
 - [Lifecycles](#lifecycles): [case](#case), [job](#job-ticket), [stay](#stay)
 - [Event flow, end to end](#event-flow-end-to-end)
 - [Agents](#agents)
+- [Partner technologies](#partner-technologies)
 - [Security and privacy](#security-and-privacy)
 - [EU AI Act](#eu-ai-act)
 - [Testing](#testing)
@@ -152,7 +153,7 @@ refund path of its own), book a technician, share door, key box and Wi-Fi codes,
 (off by default), set the heating, lights and blinds, suggest places nearby, message the guest first.
 Without the permission for a late check-out, a booking, a device, a nearby place or the door, Fixie hands
 the guest to a colleague; without `share_codes` Fixie simply has no codes, and without `message_first` it
-does not write first and the team gets a line instead. Only a
+does not write first (for failed codes the team gets a line instead). Only a
 lead of the apartment's manager changes them; each change is a `unit.fixie_changed` event. Separately,
 each apartment file has a "Fixie may use" switch (a contract never).
 
@@ -661,6 +662,17 @@ Rules that hold for all of them:
 - **Models**: any `provider/model` string. `STAYFIX_MODEL` (live: Gemini), `STAYFIX_TRANSLATE_MODEL`
   (a fast model, also used for call summaries), `STAYFIX_PHONE_MODEL`; models answer without a thinking
   phase unless `STAYFIX_THINKING=on`.
+
+## Partner technologies
+
+How StayFix uses each partner's technology: what, why, how it is wired, what to try live, and the gaps.
+
+| Partner | What it does in StayFix | Details |
+|---------|-------------------------|---------|
+| Google DeepMind Gemini | Every agent on the live deployment: Fixie in chat and on calls, the copilot, the dispatcher, the translator, call summaries, the playbook learner; photos; the simulator's guest and judge | [docs/partners/gemini.md](docs/partners/gemini.md) |
+| Gradium | Voice calls with Fixie: streaming speech-to-text and text-to-speech, barge-in, EU endpoint; codes spoken, masked in storage | [docs/partners/gradium.md](docs/partners/gradium.md) |
+| Tavily | Fixie's and the copilot's look-up of the area around the apartment: outages, places nearby, opening hours; only postcode and city leave | [docs/partners/tavily.md](docs/partners/tavily.md) |
+| Aikido Security | Security review on every pull request and of the repository; 198 findings triaged, fixes with regression tests | [docs/partners/aikido.md](docs/partners/aikido.md) |
 
 ## Security and privacy
 
