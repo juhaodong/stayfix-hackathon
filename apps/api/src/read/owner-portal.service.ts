@@ -9,7 +9,7 @@ import { redact } from "../domain/privacy.js";
 import { timeZoneOf } from "../domain/time.js";
 import { arrivesLater, staysNow, OFF_STATES } from "../domain/stays.js";
 import { HANDOVER_STEP, scopeUnitIds } from "../domain/tickets.service.js";
-import { CaseSchema, DecisionSchema, EventSchema, MessageSchema, OwnerSchema, ReservationSchema, TeamSchema, TicketSchema, UnitSchema, type Ticket, type Unit } from "../entities/index.js";
+import { CaseSchema, EventSchema, MessageSchema, OwnerSchema, ReservationSchema, TeamSchema, TicketSchema, UnitSchema, type Ticket, type Unit } from "../entities/index.js";
 import { getPlaybook } from "@stayfix/playbook";
 import { askedByTeamOf, dateAt, dayAt, historyOf, movedLine, onHoldOf, outcomeOf, when } from "./owner-sentences.js";
 import { loadTeams } from "../domain/people.js";
@@ -30,13 +30,12 @@ type Ev = C.DomainEvent;
 export class OwnerPortalService {
   constructor(private readonly em: EntityManager) {}
 
-  /** The mock sign-in's list: who, their apartments' names and how many asks wait for them, nothing more (no email, no approval limit: anyone can ask it). */
+  /** The mock sign-in's list: who and their apartments' names, nothing more (no email, no limit, no work: anyone can ask it). */
   async owners(): Promise<C.OwnerListItem[]> {
     const em = this.em.fork();
     const rows = await em.find(OwnerSchema, { id: { $ne: "o_unknown" } }, { orderBy: { name: "asc" } });
     const units = await em.find(UnitSchema, { owner: { $in: rows.map((o) => o.id) } }, { fields: ["name", "owner"], orderBy: { name: "asc" } });
-    const asks = await em.find(DecisionSchema, { kind: "owner_cost", status: "open", deciderId: { $in: rows.map((o) => o.id) } }, { fields: ["deciderId"] });
-    return rows.map((o) => ({ id: o.id, name: o.name, apartments: units.filter((u) => u.owner.id === o.id).map((u) => u.name), waiting: asks.filter((d) => d.deciderId === o.id).length }));
+    return rows.map((o) => ({ id: o.id, name: o.name, apartments: units.filter((u) => u.owner.id === o.id).map((u) => u.name) }));
   }
 
   async overview(ownerId: string, now = new Date()): Promise<C.OwnerOverview> {

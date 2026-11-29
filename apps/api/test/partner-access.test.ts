@@ -351,10 +351,10 @@ describe("lists", () => {
     expect((await get(`/managers`, LENA)).body).toHaveLength(2);
   });
 
-  it("the owner portal's sign-in list says who, their apartments' names and how many repairs wait, nothing more", async () => {
+  it("the owner portal's sign-in list says who, and their apartments' names, nothing more", async () => {
     const owners = (await get(`/owners`, {})).body as Record<string, unknown>[];
     expect(owners.length).toBeGreaterThan(0);
-    for (const o of owners) expect(Object.keys(o).sort()).toEqual(["apartments", "id", "name", "waiting"]);
+    for (const o of owners) expect(Object.keys(o).sort()).toEqual(["apartments", "id", "name"]);
   });
 
   it("a proposal shows Katrin only her own cases as evidence", async () => {
