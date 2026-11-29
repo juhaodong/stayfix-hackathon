@@ -77,7 +77,7 @@ function ParallelPage() {
           {!reduced && <span className="rounded-md bg-muted px-2 font-medium tabular-nums leading-6">×{speed}</span>}
         </div>
       </header>
-      <ul className="grid min-h-0 flex-1 grid-cols-4 grid-rows-4 gap-3 lg:grid-cols-5 lg:grid-rows-3">
+      <ul className="grid min-h-0 flex-1 grid-cols-4 grid-rows-4 gap-3 lg:grid-cols-7 lg:grid-rows-2">
         {situations.map((s, i) => (
           <Tile key={s.id} s={s} t={replayOf(clock, i)} speed={speed} />
         ))}
