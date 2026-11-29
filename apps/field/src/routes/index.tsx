@@ -6,7 +6,7 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 
 import { JobStatus, PageTitle, ROW, Status } from "@/components/ui";
 import { jobsQuery } from "@/lib/api";
-import { plannedLine, split, waitLine } from "@/lib/jobs";
+import { isoDate, plannedLine, split, waitLine, whenOf, type When } from "@/lib/jobs";
 import { isExternal, useMe } from "@/lib/session";
 
 export const Route = createFileRoute("/")({ component: Jobs });
@@ -31,11 +31,41 @@ function Jobs() {
       )}
       {data && (
         <>
-          <List title="Yours" empty="Nothing of yours is open." jobs={mine} />
+          <Mine jobs={mine} />
           {!(isExternal(who) && takeable.length === 0) && <List title="Your team can take" empty="Nothing for your team to take." jobs={takeable} />}
         </>
       )}
     </div>
+  );
+}
+
+const WHEN_TITLE: Record<When, string> = { overdue: "Overdue", today: "Today", later: "Coming up" };
+
+/** My open jobs by when they are due: overdue, today (or no day yet), coming up; in the list's order within each. */
+function Mine({ jobs }: { jobs: JobCard[] }) {
+  const today = isoDate(new Date());
+  const groups = (["overdue", "today", "later"] as const).map((w) => ({ w, jobs: jobs.filter((j) => whenOf(j, today) === w) })).filter((g) => g.jobs.length > 0);
+  return (
+    <section className="flex flex-col gap-4">
+      <h2 className="px-2 text-base font-semibold">
+        Yours <span className="font-normal text-muted-foreground">{jobs.length}</span>
+      </h2>
+      {jobs.length === 0 && <p className="px-2 text-sm text-muted-foreground">Nothing of yours is open.</p>}
+      {groups.map((g) => (
+        <div key={g.w} className="flex flex-col gap-2">
+          <h3 className="px-2 text-sm font-medium text-muted-foreground">
+            {WHEN_TITLE[g.w]} <span className="font-normal">{g.jobs.length}</span>
+          </h3>
+          <ul className="m-0 flex list-none flex-col gap-2 p-0">
+            {g.jobs.map((j) => (
+              <li key={j.id}>
+                <JobRow job={j} />
+              </li>
+            ))}
+          </ul>
+        </div>
+      ))}
+    </section>
   );
 }
 

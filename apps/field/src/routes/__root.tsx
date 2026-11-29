@@ -1,6 +1,7 @@
 import { BoardIcon, CalendarIcon, UserIcon } from "@stayfix/ui/compound/icon";
 import { PersonAvatar } from "@stayfix/ui/compound/person-avatar";
 import { cn } from "@stayfix/ui/lib/utils";
+import type { SignInPerson } from "@stayfix/contracts";
 import { useQuery } from "@tanstack/react-query";
 import { createRootRoute, Link, Outlet, useRouterState } from "@tanstack/react-router";
 import { useEffect, type ReactNode } from "react";
@@ -63,6 +64,13 @@ function Tab({ to, icon, label, active }: { to: "/" | "/day" | "/me"; icon: Reac
   );
 }
 
+/** Who signs in, by what they do: the outside partners first (the field app is theirs), then the office. */
+const GROUPS: { type: SignInPerson["type"]; title: string; line: (team: string | null) => string }[] = [
+  { type: "Technician", title: "Technicians", line: (team) => (team ? `Technician · works for ${team}` : "Technician") },
+  { type: "Cleaner", title: "Cleaners", line: (team) => (team ? `Cleaner · ${team}` : "Cleaner") },
+  { type: "Employee", title: "Office", line: (team) => team ?? "Colleague" },
+];
+
 function SignIn() {
   const { data: list, error } = useQuery({ ...peopleQuery(), retry: true });
   const people = list ?? [];
@@ -75,19 +83,29 @@ function SignIn() {
     <div className="mx-auto flex min-h-dvh max-w-xl flex-col gap-6 bg-background px-6 pt-12 pb-8">
       <PageTitle title="StayFix field app" line="Who are you? Your jobs, your day and your location follow this choice." />
       {error && !list && <p className="text-sm text-destructive">Can't reach the server. Trying again…</p>}
-      <ul className="m-0 flex list-none flex-col gap-2 p-0">
-        {people.map((p) => (
-          <li key={p.id}>
-            <button type="button" onClick={() => signIn(p)} className={cn(ROW, "w-full cursor-pointer text-left")}>
-              <PersonAvatar name={p.name} className="size-10" />
-              <span className="flex flex-col">
-                <span className="text-base font-medium">{p.name}</span>
-                <span className="text-sm text-muted-foreground">{p.team ?? p.type}</span>
-              </span>
-            </button>
-          </li>
-        ))}
-      </ul>
+      {!list && !error && <p className="text-sm text-muted-foreground">Loading who can sign in…</p>}
+      {GROUPS.map((g) => {
+        const inIt = people.filter((p) => p.type === g.type);
+        if (!inIt.length) return null;
+        return (
+          <section key={g.type} className="flex flex-col gap-2">
+            <h2 className="text-sm font-medium text-muted-foreground">{g.title}</h2>
+            <ul className="m-0 flex list-none flex-col gap-2 p-0">
+              {inIt.map((p) => (
+                <li key={p.id}>
+                  <button type="button" onClick={() => signIn(p)} className={cn(ROW, "w-full cursor-pointer text-left")}>
+                    <PersonAvatar name={p.name} className="size-10" />
+                    <span className="flex flex-col">
+                      <span className="text-base font-medium">{p.name}</span>
+                      <span className="text-sm text-muted-foreground">{g.line(p.team)}</span>
+                    </span>
+                  </button>
+                </li>
+              ))}
+            </ul>
+          </section>
+        );
+      })}
     </div>
   );
 }

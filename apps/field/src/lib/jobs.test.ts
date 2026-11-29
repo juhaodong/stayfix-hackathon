@@ -1,7 +1,7 @@
 import type { DomainEvent, JobCard } from "@stayfix/contracts";
 import { describe, expect, it } from "vitest";
 
-import { gaveTimeThemselves, isoDate, nextStep, split, waitLine } from "./jobs";
+import { gaveTimeThemselves, isoDate, nextStep, split, waitLine, whenOf } from "./jobs";
 
 const card = (o: Partial<JobCard> & { key: string }): JobCard => ({
   id: `job-${o.key}`,
@@ -72,5 +72,20 @@ describe("who gave the time", () => {
     expect(gaveTimeThemselves([eta({ type: "staff", staffId: "tech", name: "Kowalczyk" })], "tech")).toBe(true);
     expect(gaveTimeThemselves([eta({ type: "staff", staffId: "tech", name: "Kowalczyk" }), eta({ type: "staff", staffId: "lena", name: "Lena" })], "tech")).toBe(false);
     expect(gaveTimeThemselves([], "tech")).toBe(false);
+  });
+});
+
+describe("when a job of mine is", () => {
+  const job = (o: { scheduledDate?: string | null; dueAt?: string | null; visit?: { start: string; end: string; entry: null } | null }) => ({ scheduledDate: null, dueAt: null, visit: null, ...o });
+  it("goes by the planned day, else the visit, else the due time; no day at all is today", () => {
+    expect(whenOf(job({ scheduledDate: "2026-11-28" }), "2026-11-29")).toBe("overdue");
+    expect(whenOf(job({ scheduledDate: "2026-11-29" }), "2026-11-29")).toBe("today");
+    expect(whenOf(job({ scheduledDate: "2026-12-01" }), "2026-11-29")).toBe("later");
+    expect(whenOf(job({ visit: { start: "2026-12-02T09:00:00", end: "2026-12-02T10:00:00", entry: null } }), "2026-11-29")).toBe("later");
+    expect(whenOf(job({}), "2026-11-29")).toBe("today");
+  });
+
+  it("a done job has no wait line", () => {
+    expect(waitLine({ status: "done", dueAt: "2026-11-29T10:30:00.000Z", facts: { late: false, onHold: null } })).toBeNull();
   });
 });
