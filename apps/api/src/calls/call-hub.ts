@@ -5,7 +5,7 @@ import { SAMPLE_RATE, type Speech, type SttStream, type TtsStream } from "./spee
 import { BARGE_IN_WORDS, Phrases, Turns } from "./turns.js";
 
 export const AGENT_NAME = "Fixie";
-export const GREETING = "Hi, this is Fixie, Arbio's digital assistant. This call is transcribed so our team can help you, and it isn't recorded. How can I help?";
+export const GREETING = "Hi, this is Fixie, Arbio's digital assistant. This call is transcribed so our team can help you. How can I help?";
 /** What Fixie says while it looks something up, in turn so it never sounds like a loop. */
 export const FILLERS = ["Let me check that for you.", "Just a second, I'm looking it up.", "Okay, let me see what I can do.", "One moment while I check."];
 /** Said once when the answer is still not there a while after the filler. */
