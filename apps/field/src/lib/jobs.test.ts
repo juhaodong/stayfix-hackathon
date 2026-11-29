@@ -1,7 +1,7 @@
-import type { JobCard } from "@stayfix/contracts";
+import type { DomainEvent, JobCard } from "@stayfix/contracts";
 import { describe, expect, it } from "vitest";
 
-import { isoDate, nextStep, split, waitLine } from "./jobs";
+import { gaveTimeThemselves, isoDate, nextStep, split, waitLine } from "./jobs";
 
 const card = (o: Partial<JobCard> & { key: string }): JobCard => ({
   id: `job-${o.key}`,
@@ -56,7 +56,6 @@ describe("the next step", () => {
     expect(nextStep({ status: "todo" }, true, false, false)).toBe("on_my_way");
     expect(nextStep({ status: "acknowledged" }, true, false, false)).toBe("on_my_way");
     expect(nextStep({ status: "acknowledged" }, true, false, true)).toBe("start");
-    expect(nextStep({ status: "acknowledged", eta: "2026-11-29T07:12:00.000Z" }, true, false, false)).toBe("start");
     expect(nextStep({ status: "in_progress" }, true, false, false)).toBe("done");
     expect(nextStep({ status: "blocked" }, true, false, false)).toBe("resume");
     expect(nextStep({ status: "done" }, true, false, false)).toBeNull();
@@ -64,5 +63,14 @@ describe("the next step", () => {
 
   it("asks the day by its local date", () => {
     expect(isoDate(new Date(2026, 10, 8, 23, 30))).toBe("2026-11-08");
+  });
+});
+
+describe("who gave the time", () => {
+  const eta = (actor: DomainEvent["actor"]) => ({ id: "evt-1", at: "2026-11-29T06:40:00.000Z", actor, type: "ticket.eta_set", ticketId: "job-1", eta: "2026-11-29T07:12:00.000Z" }) as unknown as DomainEvent;
+  it("their own On my way counts, a colleague's booked visit does not", () => {
+    expect(gaveTimeThemselves([eta({ type: "staff", staffId: "tech", name: "Kowalczyk" })], "tech")).toBe(true);
+    expect(gaveTimeThemselves([eta({ type: "staff", staffId: "tech", name: "Kowalczyk" }), eta({ type: "staff", staffId: "lena", name: "Lena" })], "tech")).toBe(false);
+    expect(gaveTimeThemselves([], "tech")).toBe(false);
   });
 });
