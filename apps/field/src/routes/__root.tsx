@@ -1,5 +1,7 @@
 import { BoardIcon, CalendarIcon, UserIcon } from "@stayfix/ui/compound/icon";
 import { PersonAvatar } from "@stayfix/ui/compound/person-avatar";
+import { PhoneFrame, TryOnPhone } from "@stayfix/ui/compound/phone-frame";
+import { Toaster } from "@stayfix/ui/core/components/ui/sonner";
 import { cn } from "@stayfix/ui/lib/utils";
 import type { SignInPerson } from "@stayfix/contracts";
 import { useQuery } from "@tanstack/react-query";
@@ -26,8 +28,13 @@ export const Route = createRootRoute({
 function Root() {
   const who = useMe();
   const asked = askedFor();
-  if (!who || (asked && asked !== who.id)) return <SignIn />;
-  return <SignedIn />;
+  return (
+    <PhoneFrame aside={<TryOnPhone url={`${window.location.origin}/`} line="Scan to open the field app on your phone." />}>
+      {!who || (asked && asked !== who.id) ? <SignIn /> : <SignedIn />}
+      {/* Toasts sit in the frame on a wide screen, above the tab bar. */}
+      <Toaster className="toaster group sm:!absolute" offset={{ bottom: 80 }} mobileOffset={{ bottom: 80 }} />
+    </PhoneFrame>
+  );
 }
 
 function SignedIn() {
@@ -36,7 +43,7 @@ function SignedIn() {
   const path = useRouterState({ select: (s) => s.location.pathname });
   const chat = path.endsWith("/chat");
   return (
-    <div className="mx-auto flex h-dvh max-w-xl flex-col bg-background">
+    <div className="flex min-h-0 flex-1 flex-col bg-background">
       <main className={cn("min-h-0 flex-1", chat ? "flex flex-col" : "overflow-y-auto")}>
         <Outlet />
       </main>
@@ -80,7 +87,7 @@ function SignIn() {
     if (found) signIn(found);
   }, [asked, list]); // eslint-disable-line react-hooks/exhaustive-deps
   return (
-    <div className="mx-auto flex min-h-dvh max-w-xl flex-col gap-6 bg-background px-6 pt-12 pb-8">
+    <div className="flex min-h-0 flex-1 flex-col gap-6 overflow-y-auto bg-background px-6 pt-12 pb-8">
       <PageTitle title="StayFix field app" line="Who are you? Your jobs, your day and your location follow this choice." />
       {error && !list && <p className="text-sm text-destructive">Can't reach the server. Trying again…</p>}
       {!list && !error && <p className="text-sm text-muted-foreground">Loading who can sign in…</p>}
