@@ -205,6 +205,12 @@ export const EVENT_SUBJECT = {
   "reservation.relocated": "case",
   "reservation.times_changed": "case",
   "unit.changed": "unit",
+  // A building's gate or door names no apartment (unitId null): only the platform's people hear it.
+  "lock.unlocked": "reservation",
+  "lock.code_failed": "reservation",
+  "lock.battery_low": "unit",
+  "lock.status_changed": "unit",
+  "reservation.checked_in": "reservation",
   "playbook.proposal_changed": "platform",
   "playbook.published": "platform",
 } as const satisfies Record<DomainEvent["type"], Exclude<Owned, "proposal"> | "platform">;

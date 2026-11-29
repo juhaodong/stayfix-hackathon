@@ -8,6 +8,8 @@ import { ConversationsService } from "../domain/conversations.service.js";
 import { DEMO_RESET } from "../domain/event-bus.js";
 import { OwnersService } from "../domain/owners.service.js";
 import { TicketsService } from "../domain/tickets.service.js";
+import { DevicesService } from "../domain/devices.service.js";
+import { LockScene, lockSceneEvents } from "./lock-scenes.js";
 import { env } from "../env.js";
 import { seedBase } from "./base.js";
 import { seedStory } from "./story.js";
@@ -51,7 +53,23 @@ export class DemoController {
     private readonly workflow: CaseWorkflowService,
     private readonly owners: OwnersService,
     private readonly emitter: EventEmitter2,
+    private readonly devices: DevicesService,
   ) {}
+
+  /**
+   * The console's demo buttons for Anna's door, and the simulator's and replays' hook: sends the
+   * scene's vendor events through `POST /devices/events`' own path, one after another.
+   */
+  @Post("lock-events")
+  @Access.platform("sends a lock vendor's events for the demo's apartment")
+  @HttpCode(200)
+  async lockEvents(@Body() body: unknown): Promise<{ scene: LockScene; stored: number }> {
+    if (!env.demoReset) throw new ForbiddenException("Demo data is off here");
+    const { scene } = parse(z.object({ scene: LockScene }), body);
+    let stored = 0;
+    for (const e of lockSceneEvents(scene)) if ((await this.devices.ingest(e)).stored) stored++;
+    return { scene, stored };
+  }
 
   @Post("reset")
   @Access.platform("puts the whole demo back, every manager's data")

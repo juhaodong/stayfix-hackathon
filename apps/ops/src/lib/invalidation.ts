@@ -69,6 +69,11 @@ export const INVALIDATES: Record<DomainEvent["type"], readonly string[]> = {
   "reservation.relocated": CASE,
   "reservation.times_changed": CASE,
   "unit.changed": UNIT,
+  "lock.unlocked": UNIT,
+  "lock.code_failed": UNIT,
+  "lock.battery_low": UNIT,
+  "lock.status_changed": UNIT,
+  "reservation.checked_in": CASE,
   "playbook.proposal_changed": PLAYBOOK,
   "playbook.published": PLAYBOOK,
 };

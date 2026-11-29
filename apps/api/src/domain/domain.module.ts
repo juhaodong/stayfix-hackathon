@@ -16,12 +16,13 @@ import { TicketsService } from "./tickets.service.js";
 import { NewStayService } from "./new-stay.js";
 import { VisitsService } from "./visits/visits.service.js";
 import { CaseClosingService } from "./case-closing.service.js";
+import { DevicesService } from "./devices.service.js";
 import { RefundsService } from "./refunds.service.js";
 
 /** Domain services. Every write goes through here and leaves a DomainEvent. */
 @Global()
 @Module({
-  providers: [EventBus, TicketsService, CasesService, ConversationsService, CaseWorkflowService, SuggestionsService, OwnersService, RelocationService, StaffLocationService, ApartmentCommandsService, ApartmentFilesService, FloorPlansService, FieldReportService, VisitsService, NewStayService, StayTimesService, RefundsService, CaseClosingService],
-  exports: [EventBus, TicketsService, CasesService, ConversationsService, CaseWorkflowService, SuggestionsService, OwnersService, RelocationService, StaffLocationService, ApartmentCommandsService, ApartmentFilesService, FloorPlansService, FieldReportService, VisitsService, NewStayService, StayTimesService, RefundsService, CaseClosingService],
+  providers: [EventBus, TicketsService, CasesService, ConversationsService, CaseWorkflowService, SuggestionsService, OwnersService, RelocationService, StaffLocationService, ApartmentCommandsService, ApartmentFilesService, FloorPlansService, FieldReportService, VisitsService, NewStayService, StayTimesService, RefundsService, CaseClosingService, DevicesService],
+  exports: [EventBus, TicketsService, CasesService, ConversationsService, CaseWorkflowService, SuggestionsService, OwnersService, RelocationService, StaffLocationService, ApartmentCommandsService, ApartmentFilesService, FloorPlansService, FieldReportService, VisitsService, NewStayService, StayTimesService, RefundsService, CaseClosingService, DevicesService],
 })
 export class DomainModule {}

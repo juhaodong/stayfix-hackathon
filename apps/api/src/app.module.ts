@@ -35,6 +35,7 @@ import { OwnersController } from "./http/owners.controller.js";
 import { ConversationsController } from "./http/conversations.controller.js";
 import { GuestController } from "./http/guest.controller.js";
 import { JobsController } from "./http/jobs.controller.js";
+import { DevicesController } from "./http/devices.controller.js";
 import { ApiErrorFilter } from "./http/error.filter.js";
 import { IdempotencyInterceptor } from "./http/idempotency.js";
 import config from "./mikro-orm.config.js";
@@ -75,6 +76,6 @@ export const HTTP_GLOBALS = [
   // A lookup that finds nothing answers 404, never 500: the fronts retry only what is a failure.
   // A change sent again ("Try again") with the same Idempotency-Key is answered, not done twice.
   providers: [SlaSweeper, LocationSweeper, UnderlaySweeper, VisitSweeper, ...HTTP_GLOBALS],
-  controllers: [ApartmentsController, FilesController, FloorPlansController, OwnersController, AttachmentsController, DemoController, HealthController, MeLocationController, PeopleController, InsightsController, KnowledgeController, BoardController, JobsController, CasesController, CaseViewController, ConversationsController, GuestController],
+  controllers: [ApartmentsController, FilesController, FloorPlansController, OwnersController, AttachmentsController, DemoController, HealthController, MeLocationController, PeopleController, InsightsController, KnowledgeController, BoardController, JobsController, CasesController, CaseViewController, ConversationsController, GuestController, DevicesController],
 })
 export class AppModule {}

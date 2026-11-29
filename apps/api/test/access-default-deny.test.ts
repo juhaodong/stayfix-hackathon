@@ -84,6 +84,7 @@ async function guardSays(route: Route, headers: Record<string, string>): Promise
 const GUEST_ROUTES = [
   "AttachmentsController.get",
   "ChatController.turn",
+  "DevicesController.door",
   "FloorPlansController.guestCard",
   "FloorPlansController.guestCardPhoto",
   "GuestController.handoff",
