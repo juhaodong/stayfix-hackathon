@@ -69,7 +69,7 @@ function Cases() {
   const q: BoardQuery = search.teamId ? { ...base, teamId: search.teamId } : base;
   const clearTeam = () => void navigate({ search: (s) => ({ ...s, teamId: undefined }) });
   // A new scope or team keeps the last list on screen until its own arrives: never an empty list in between.
-  const { data, dataUpdatedAt, error, refetch, isFetching, failureCount, failureReason } = useQuery({ ...boardCasesQuery(q), placeholderData: keepPreviousData });
+  const { data, dataUpdatedAt, error, refetch, isFetching, isRefetchError, failureCount, failureReason } = useQuery({ ...boardCasesQuery(q), placeholderData: keepPreviousData });
   // the server or the stream down is said once, by the shell; the board says its own only
   // when its own read fails while the rest is fine. Nothing to show yet: it keeps trying by itself.
   const read = useReadFailure({ failureCount, failureReason, dataUpdatedAt });
@@ -98,10 +98,11 @@ function Cases() {
   const isOpen = (r: GroupRow) => !panel.fixie && ("caseId" in r.open ? panel.case === r.open.caseId : panel.chat === r.open.conversationId);
   const open = (r: GroupRow) => ("caseId" in r.open ? panel.openCase(r.open.caseId) : panel.openChat(r.open.conversationId));
   // An empty list beside an open case may be a read caught mid-change (a reset, an import): it is read
-  // once more, loading meanwhile; still empty after that, it is empty (the open case is a stale link).
+  // once more, loading meanwhile; still empty after that, or that read failed, it is empty (the open
+  // case is a stale link).
   const emptyBeside = !!data && rows.length === 0 && !!(panel.case || panel.chat) && !filter && !search.teamId;
   const [recheckFrom, setRecheckFrom] = useState<number | null>(null);
-  const doubtful = emptyBeside && (recheckFrom === null || dataUpdatedAt <= recheckFrom);
+  const doubtful = emptyBeside && !isRefetchError && (recheckFrom === null || dataUpdatedAt <= recheckFrom);
   useEffect(() => {
     if (!emptyBeside) return setRecheckFrom(null);
     if (recheckFrom !== null) return;

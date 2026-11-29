@@ -1,4 +1,3 @@
-import { RotateLeftIcon } from "@stayfix/ui/compound/icon";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -9,10 +8,9 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@stayfix/ui/core/components/ui/alert-dialog";
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@stayfix/ui/core/components/ui/dropdown-menu";
-import { cn } from "@stayfix/ui/lib/utils";
+import { DropdownMenuItem, DropdownMenuSub, DropdownMenuSubContent, DropdownMenuSubTrigger } from "@stayfix/ui/core/components/ui/dropdown-menu";
 import { queryOptions, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { toast } from "sonner";
 
 import { actionFailed, api, API_URL, FIXTURES } from "@/lib/api";
@@ -47,20 +45,22 @@ const WORDS: Record<Choice, { item: string; title: string; body: string; action:
   },
 };
 
-/** The one place to reset the demo, on a demo deployment only: a clean world, or one with the demo's situations. */
 /** What a reset or an import brings is taken as known: no toast or chime per case (`stayfix:quiet-alerts`). */
 const quietAlerts = () => window.dispatchEvent(new CustomEvent("stayfix:quiet-alerts", { detail: { ms: 30_000 } }));
 
-export function DemoMenu({ className }: { className?: string }) {
+/**
+ * The demo's resets, on a demo deployment only: a clean world, or one with the demo's situations.
+ * `menu` is the "Demo" submenu for the person menu, `dialog` its confirmation, rendered outside that
+ * menu (the menu closes before the dialog opens, so the dialog is never behind it).
+ */
+export function useDemoMenu({ closeMenu }: { closeMenu: () => void }): { menu: ReactNode; dialog: ReactNode } {
   const { data: demo } = useQuery(demoQuery);
   const qc = useQueryClient();
-  const [menuOpen, setMenuOpen] = useState(false);
   const [confirm, setConfirm] = useState<Choice | null>(null);
   const [busy, setBusy] = useState(false);
-  if (!demo) return null;
-  // The menu closes before the dialog opens, so the dialog is never behind it.
+  if (!demo) return { menu: null, dialog: null };
   const ask = (choice: Choice) => {
-    setMenuOpen(false);
+    closeMenu();
     window.setTimeout(() => setConfirm(choice), 150);
   };
   const run = async (choice: Choice) => {
@@ -79,41 +79,39 @@ export function DemoMenu({ className }: { className?: string }) {
       setConfirm(null);
     }
   };
-  return (
-    <>
-      <AlertDialog open={!!confirm} onOpenChange={(open) => !open && !busy && setConfirm(null)}>
-        <AlertDialogContent className="text-base">
-          <AlertDialogHeader>
-            <AlertDialogTitle className="text-lg font-bold">{confirm && WORDS[confirm].title}</AlertDialogTitle>
-            <AlertDialogDescription className="text-base">{confirm && WORDS[confirm].body}</AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel className="h-11 rounded-xl px-5 text-base" disabled={busy}>
-              Cancel
-            </AlertDialogCancel>
-            {/* A destructive confirmation: the one place the red is allowed besides an error. */}
-            <AlertDialogAction variant="destructive" className="h-11 rounded-xl px-5 text-base" onClick={() => confirm && void run(confirm)} disabled={busy}>
-              {busy ? "Resetting…" : confirm && WORDS[confirm].action}
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
-      <DropdownMenu open={menuOpen} onOpenChange={setMenuOpen}>
-        <DropdownMenuTrigger render={<button type="button" className={cn(className)} />}>
-          <RotateLeftIcon />
-          Demo
-        </DropdownMenuTrigger>
-        <DropdownMenuContent side="top" align="start" className="min-w-64 text-base">
-          <DropdownMenuItem onClick={() => ask("clean")} className="text-base">
-            {WORDS.clean.item}
-          </DropdownMenuItem>
-          <DropdownMenuItem onClick={() => ask("situations")} className="text-base">
-            {WORDS.situations.item}
-          </DropdownMenuItem>
-        </DropdownMenuContent>
-      </DropdownMenu>
-    </>
+  const menu = (
+    <DropdownMenuSub>
+      <DropdownMenuSubTrigger className="text-base">Demo</DropdownMenuSubTrigger>
+      <DropdownMenuSubContent className="min-w-64 text-base">
+        <DropdownMenuItem onClick={() => ask("clean")} className="text-base">
+          {WORDS.clean.item}
+        </DropdownMenuItem>
+        <DropdownMenuItem onClick={() => ask("situations")} className="text-base">
+          {WORDS.situations.item}
+        </DropdownMenuItem>
+      </DropdownMenuSubContent>
+    </DropdownMenuSub>
   );
+  const dialog = (
+    <AlertDialog open={!!confirm} onOpenChange={(open) => !open && !busy && setConfirm(null)}>
+      <AlertDialogContent className="text-base">
+        <AlertDialogHeader>
+          <AlertDialogTitle className="text-lg font-bold">{confirm && WORDS[confirm].title}</AlertDialogTitle>
+          <AlertDialogDescription className="text-base">{confirm && WORDS[confirm].body}</AlertDialogDescription>
+        </AlertDialogHeader>
+        <AlertDialogFooter>
+          <AlertDialogCancel className="h-11 rounded-xl px-5 text-base" disabled={busy}>
+            Cancel
+          </AlertDialogCancel>
+          {/* A destructive confirmation: the one place the red is allowed besides an error. */}
+          <AlertDialogAction variant="destructive" className="h-11 rounded-xl px-5 text-base" onClick={() => confirm && void run(confirm)} disabled={busy}>
+            {busy ? "Resetting…" : confirm && WORDS[confirm].action}
+          </AlertDialogAction>
+        </AlertDialogFooter>
+      </AlertDialogContent>
+    </AlertDialog>
+  );
+  return { menu, dialog };
 }
 
 /** "Load demo situations" where there is nothing yet: the demo's situations added, no reset first. */
