@@ -4,14 +4,14 @@ import { Injectable, NotFoundException } from "@nestjs/common";
 import type * as C from "@stayfix/contracts";
 import { FIXIE_MEMBER, OPEN_TICKET_STATUSES } from "@stayfix/contracts";
 import { fill, settlingPlaybook, type Playbook } from "@stayfix/playbook";
-import { ConversationSchema, MessageSchema, ReservationSchema, type Reservation } from "../entities/index.js";
+import { ConversationSchema, MessageSchema, ReservationSchema, TicketSchema, type Reservation } from "../entities/index.js";
 import { moveGuestCodes } from "./access-codes.js";
 import { CasesService } from "./cases.service.js";
 import { ConversationsService } from "./conversations.service.js";
 import { EventBus, makeEvent, type Uow } from "./event-bus.js";
 import { cleaningJobOn, clock, earliestCheckIn, latestCheckOut, minutes } from "./guest-booking.js";
 import { UNIT_PLACE, doorKindOf, unitTimeZone } from "./places.js";
-import { isOff, localInstant } from "./stays.js";
+import { isOff, localInstant, NO_NIGHTS } from "./stays.js";
 import { clockTime } from "./time.js";
 import { TicketsService } from "./tickets.service.js";
 
@@ -21,6 +21,7 @@ const CONFIRM_WITHIN_MS = 60 * 60_000;
 const CODE_GRACE_MS = 60 * 60_000;
 const HHMM = /^([01]\d|2[0-3]):[0-5]\d$/;
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
+const PEST_CONTROL_STEP = "pest_control";
 const CHANGES: C.StayTimeChange[] = ["early_check_out", "late_check_out", "early_check_in"];
 const TOPIC: Record<C.StayTimeChange, string> = { early_check_out: "Early check-out", late_check_out: "Late check-out", early_check_in: "Early check-in" };
 
@@ -93,8 +94,10 @@ export class StayTimesService {
         if (input.date !== undefined && input.date !== r.departureDate) return no("a later check-out is on the departure day only; staying another night is a new booking.");
         if (minutes(input.time) <= minutes(r.checkOutTime)) return no(`that is not later than the booked check-out (${r.checkOutTime}).`);
         const limit = await latestCheckOut(em, r);
-        if (minutes(input.time) > minutes(allowed.latestCheckOut))
-          return no(lines.reasons?.[limit.why] ?? "a check-out that late is not possible.");
+        if (minutes(input.time) > minutes(allowed.latestCheckOut)) {
+          const declined = no(lines.reasons?.[limit.why] ?? "a check-out that late is not possible.");
+          return lines.offerLuggage ? { ...declined, guestMessage: `${declined.guestMessage} ${lines.offerLuggage}` } : declined;
+        }
         const leaveAt = localInstant(r.departureDate, input.time, tz);
         if (leaveAt.getTime() <= at.getTime()) return no("that time has already passed.");
         cleaning = await this.moveCleaning(em, r, { date: r.departureDate, time: input.time }, "Moved with the guest's later check-out", actor, uow, limit.cleanBy);
@@ -142,6 +145,7 @@ export class StayTimesService {
       checkOut: { date: r.departureDate, time: r.checkOutTime },
       latestCheckOut: latestOpen,
       earliestCheckIn: over || at.getTime() >= r.checkInAt.getTime() ? null : (await earliestCheckIn(em, r)).from,
+      bookedAgainOn: (await em.findOne(ReservationSchema, { unit: r.unit.id, arrivalDate: { $gte: r.departureDate }, id: { $ne: r.id }, lifecycleState: { $nin: NO_NIGHTS } }, { orderBy: { arrivalDate: "asc" }, fields: ["arrivalDate"] }))?.arrivalDate ?? null,
       fixieMay: CHANGES.filter((c) => !!settlingPlaybook(c)),
     };
   }
@@ -150,6 +154,8 @@ export class StayTimesService {
   private async moveCleaning(em: EntityManager, r: Reservation, leave: C.LocalSlot, reason: string, actor: C.Actor, uow: Uow, cleanBy: string | null = null): Promise<string | null> {
     const job = await cleaningJobOn(em, r.unit, r.departureDate);
     if (!job?.scheduledTime || !OPEN_TICKET_STATUSES.includes(job.status)) return null;
+    // Pests: the apartment is treated before anyone cleans it, so the cleaning keeps its time.
+    if (await em.count(TicketSchema, { scope: { unitId: r.unit.id }, playbookStep: PEST_CONTROL_STEP, status: { $in: OPEN_TICKET_STATUSES } })) return `The cleaning ${job.key} stays at ${job.scheduledTime}: pest control comes first.`;
     const gap = Math.max(0, minutes(job.scheduledTime) - minutes(r.checkOutTime));
     const later = leave.date === r.departureDate && minutes(job.scheduledTime) >= minutes(leave.time) && leave.time > r.checkOutTime;
     const latestStart = Math.min(cleanBy ? minutes(cleanBy) : Infinity, 23 * 60 + 59);

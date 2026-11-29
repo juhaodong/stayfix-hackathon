@@ -25,6 +25,7 @@ export const earlyCheckin: Playbook = {
     guestLines: {
       confirmed: "Done: your {what} is now {date} at {time}. There is no charge for this.",
       notPossible: "I can't move it to that time: {reason}",
+      offerLuggage: "If it helps, I can find a place nearby to leave your luggage until you go.",
       reasons: {
         next_guest: "the next guests arrive that day, and the apartment has to be cleaned for them first.",
         house_rules: "this apartment does not allow a check-out that late.",

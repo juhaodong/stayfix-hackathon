@@ -589,6 +589,7 @@ export class TicketsService {
       if (t.playbookStep !== HANDOVER_STEP || t.handoverKind === input.kind) return;
       t.handoverKind = input.kind;
       t.title = input.title;
+      t.description = /^Why: .*$/m.test(t.description) ? t.description.replace(/^Why: .*$/m, () => `Why: ${input.reason}`) : `${t.description}\n\nWhy: ${input.reason}`;
       emit(makeEvent("ticket.comment", actor, { ...keys(t), text: input.reason, internal: true, handoverKind: input.kind }));
     });
   }

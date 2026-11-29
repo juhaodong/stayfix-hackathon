@@ -418,13 +418,18 @@ export class CaseWorkflowService {
     const dangerAsked = danger && (await this.guestCaseView(danger.id)).stage === "confirm" ? danger : null;
     let target = asked ?? (danger ? dangerAsked : (open[0] ?? null));
     // Two ordinary problems open: the one asked about, else the one at its confirm stage, else the one the
-    // guest's words name; still unclear, nothing closes and Fixie asks which.
+    // guest's words name, else the one whose steps the guest answers; still unclear, nothing closes and Fixie asks which.
     if (!asked && !danger && open.length > 1) {
       const views = await Promise.all(open.map(async (c) => ({ c, view: await this.guestCaseView(c.id) })));
       const atConfirm = views.filter((v) => v.view.stage === "confirm");
       const said = (await this.lastGuestText(conversationId)) ?? "";
       const named = open.filter((c) => c.playbookId && c.playbookId !== FALLBACK_PLAYBOOK_ID && matchedWords(getPlaybook(c.playbookId) ?? playbookFor(c.playbookId), said).length);
-      const pick = atConfirm.length === 1 ? atConfirm[0]!.c : named.length === 1 ? named[0]! : null;
+      // The steps Fixie gave in the reply right before the guest's message: the guest answers those.
+      const guestSaidSince = (at: Date) => em.count(MessageSchema, { conversation: conversationId, role: "guest", audience: "everyone", createdAt: { $gt: at } });
+      const answeredSteps = (
+        await Promise.all(open.map(async (c) => ((c.status === "triage" || c.status === "self_serve") && c.stepsHandedAt && (await guestSaidSince(c.stepsHandedAt)) === 1 ? [c] : [])))
+      ).flat();
+      const pick = atConfirm.length === 1 ? atConfirm[0]!.c : named.length === 1 ? named[0]! : answeredSteps.length === 1 ? answeredSteps[0]! : null;
       if (!pick) {
         const which = open.map((c) => getPlaybook(c.playbookId)?.title ?? c.summary).join(" or ");
         return { ...(await this.guestCaseView(open[0]!.id)), refused: `Nothing was closed: two problems are open (${which}). Ask the guest, in their words, which one works now.` };
@@ -1021,7 +1026,8 @@ export class CaseWorkflowService {
           continue;
         }
         const ticket = this.instantiate(template, c, unitIds, vars);
-        opened.push(await this.tickets.create({ ...ticket, description: `${ticket.description}\n\nWhy:\n${why}` }, actor, uow));
+        const dueAt = dueBeforeArrival(template, facts.now, facts.nextCheckIn);
+        opened.push(await this.tickets.create({ ...ticket, description: `${ticket.description}\n\nWhy:\n${why}` }, actor, uow, dueAt ? { dueAt } : {}));
       }
 
       // The guest asked for a person, or it is a danger: whatever the playbook sends, guest comms
@@ -1069,11 +1075,16 @@ export class CaseWorkflowService {
     // Money is recorded on the case whoever is already in the room: it stays until decided.
     if (kind === "money") uow.emit(makeEvent("case.refund_requested", actor, { caseId: c.id }));
     const prior = await uow.em.findOne(TicketSchema, { case: c.id, playbookStep: HANDOVER_STEP });
+    const priority = kind === "urgent" ? "p1" : "p2";
     if (prior && OPEN_TICKET_STATUSES.includes(prior.status)) {
       if (PERSON_CALL_RANK[kind] > PERSON_CALL_RANK[prior.handoverKind ?? "asked_for_person"]) await this.tickets.setHandoverKind(prior.id, { kind, title, reason }, actor, uow);
+      if (priority === "p1" && prior.priority !== "p1") await this.tickets.changePriority(prior.id, { to: "p1", reason: `Urgent: ${reason}` }, actor, uow);
       return null;
     }
-    if (prior) return this.tickets.reopen(prior.id, { reason: `the guest needs a person again: ${reason}`, slaMinutes: HANDOVER_SLA_MINUTES, handover: { kind, title } }, actor, uow);
+    if (prior) {
+      const reopened = await this.tickets.reopen(prior.id, { reason: `the guest needs a person again: ${reason}`, slaMinutes: HANDOVER_SLA_MINUTES, handover: { kind, title } }, actor, uow);
+      return priority === "p1" && reopened.priority !== "p1" ? this.tickets.changePriority(prior.id, { to: "p1" }, actor, uow) : reopened;
+    }
     return this.tickets.create(
       {
         caseId: c.id,
@@ -1081,7 +1092,7 @@ export class CaseWorkflowService {
         description: `Take over the chat and answer the guest yourself.\n\nWhy: ${reason}${note ? `\n\nAgent's note: ${note}` : ""}`,
         team: "guest_communication",
         scope: { kind: "reservation", reservationId: c.reservation.id, unitId: c.unit.id },
-        priority: "p2",
+        priority,
         slaMinutes: HANDOVER_SLA_MINUTES,
         playbookStep: HANDOVER_STEP,
         guestFacing: false,

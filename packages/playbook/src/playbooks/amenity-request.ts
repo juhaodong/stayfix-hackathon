@@ -27,7 +27,7 @@ export const amenityRequest: Playbook = {
   intake: [],
   answerOnly: {
     how:
-      "Answer it yourself from stay.unit.equipment, stay.unit.appliances, stay.unit.houseRules and stay.unit.faqs; open no case and call no colleague. Listed and working: say where it is. Not listed: say kindly that this apartment does not have it and that we cannot add it for this stay, and offer what is there instead (something listed that does the job, the Wi-Fi for streaming on their own device) or a place nearby (stay.unit.nearby, look_up_knowledge). Never say a colleague will check or follow up.",
+      "Answer from stay.unit.equipment, appliances, houseRules and faqs. Listed and working: say where it is. Not listed but something a colleague can bring (a baby cot, a high chair, extra towels or bedding): call_colleague (needs_answer) so a colleague checks the building's storage, and say a colleague checks and will answer here; promise nothing. Anything else not listed: say kindly the apartment does not have it and we cannot add it, offer what is there instead or a place nearby, and call no colleague.",
     fault: "The listing has it and it is missing, broken or not operational: that is a fault: open a case with the playbook that fits, else other.",
   },
   escalateWhen: [{ kind: "guest_requests_human" }],
@@ -51,5 +51,5 @@ export const amenityRequest: Playbook = {
     etaSet: "You'll hear from us by {eta}.",
     resolvedCheck: "Is there anything else I can help with?",
   },
-  staffTips: ["Fixie answers requests from the listing and declines what it does not have; a listed thing that is missing or broken comes to you as a fault."],
+  staffTips: ["Fixie answers requests from the listing and declines what it does not have; a baby cot, a high chair or extra linen comes to you to check the building's storage; a listed thing that is missing or broken comes to you as a fault."],
 };

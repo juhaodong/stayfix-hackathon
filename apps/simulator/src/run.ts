@@ -52,7 +52,7 @@ const visible = (m: GuestMessage) => !m.internal && (!m.audience || m.audience =
 export async function runSituation(args: { driver: GuestDriver; opts: Options; api: Api; pack: Pack; situation: Situation; dir: string }): Promise<RunResult> {
   const { driver, opts, api, pack, situation: s, dir } = args;
   const started = Date.now();
-  const startedAt = new Date(started).toISOString();
+  const startedAt = new Date(await api.serverNow()).toISOString();
   const result: RunResult = {
     id: s.id,
     title: s.title,
@@ -161,7 +161,9 @@ export async function runSituation(args: { driver: GuestDriver; opts: Options; a
     result.lines = snap.messages.filter(visible).map((m) => toLine(m, startedAt));
     result.caseView = snap.case;
     result.presence = snap.presence;
-    if (snap.case) result.jobs = await api.jobsOfCase(snap.case.caseId).catch(() => []);
+    const cases = new Set([...(snap.case ? [snap.case.caseId] : []), ...(await api.casesWithJobs(conversationId).catch(() => []))]);
+    const jobs = (await Promise.all([...cases].map((id) => api.jobsOfCase(id).catch(() => [])))).flat();
+    result.jobs = jobs.filter((j) => j.caseId === snap.case?.caseId || !j.createdAt || j.createdAt >= startedAt);
     const team = await api.teamLines(conversationId, startedAt).catch(() => []);
     result.teamLines = team.map((m) => `${m.author?.name ?? m.role}: ${m.text}`);
     result.fallbacks = team.filter((m) => FALLBACK_NOTE.test(m.text)).map((m) => m.text.replace(FALLBACK_NOTE, ""));

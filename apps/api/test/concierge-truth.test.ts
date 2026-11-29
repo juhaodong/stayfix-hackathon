@@ -241,13 +241,13 @@ describe("money is a person's decision, at once", () => {
     const scope = { conversationId: conv.id, reservationId: "r1" };
     const kind = async () => (await s.tickets.list({ caseId: c.id })).find((t) => t.team === "guest_communication")!;
     await s.workflow.callPerson(scope, { kind: "needs_answer", reason: "Anna asks when the technician comes; there is no time yet." }, agent);
-    expect(await kind()).toMatchObject({ handoverKind: "needs_answer", title: "Anna is waiting for an answer (U1)" });
+    expect(await kind()).toMatchObject({ handoverKind: "needs_answer", title: "Anna is waiting for an answer (U1)", priority: "p2" });
     expect(await notes(s, conv.id)).toContain("Fixie added Lena Meyer: Anna asks when the technician comes; there is no time yet.");
     await s.workflow.callPerson(scope, { kind: "money", reason: "Anna asks for compensation for the cold showers." }, agent);
     expect(await kind()).toMatchObject({ handoverKind: "money", title: "Anna asks for a refund (U1)" });
     expect((await notes(s, conv.id)).at(-1)).toBe("Anna asks for compensation for the cold showers.");
     await s.workflow.callPerson(scope, { kind: "urgent", reason: "Anna says her baby needs a bath now; nobody has accepted the job yet." }, agent);
-    expect(await kind()).toMatchObject({ handoverKind: "urgent", title: "Anna says it is urgent (U1)" });
+    expect(await kind()).toMatchObject({ handoverKind: "urgent", title: "Anna says it is urgent (U1)", priority: "p1", description: expect.stringContaining("Why: Anna says her baby needs a bath now; nobody has accepted the job yet.") });
     const again = await s.workflow.callPerson(scope, { kind: "asked_for_person", reason: "Anna asks for a person." }, agent);
     expect(await kind()).toMatchObject({ handoverKind: "urgent" });
     expect(again.alreadyAsked).toBe(true);
