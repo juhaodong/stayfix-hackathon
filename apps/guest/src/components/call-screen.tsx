@@ -64,42 +64,44 @@ export function CallScreen({ call }: { call: GuestCall }) {
                   ? t("call.speaking")
                   : t("call.listening");
   return (
-    <div role="dialog" aria-modal="true" aria-label={t("call.start")} className="fixed inset-0 z-50 flex flex-col bg-background px-6 pt-16 pb-8 animate-in fade-in">
-      <div className="flex flex-col items-center gap-4 text-center">
-        {state === "human" && person ? (
-          <PersonAvatar name={person.name} className="size-24 text-lg" />
-        ) : (
-          <FixieMark className={cn("size-24", call.agentSpeaking && "animate-pulse")} />
-        )}
-        <div>
-          <h1 className="text-lg font-semibold">{state === "human" && person ? person.name.split(" ")[0] : "Fixie"}</h1>
-          <p className="mt-1 text-base text-muted-foreground" aria-live="polite">
-            {status}
-          </p>
-          {live && <p className="mt-1 text-sm text-muted-foreground tabular-nums">{clock(seconds)}</p>}
-          {currentLanguage() !== "en" && call.phase === "connecting" && <p className="mt-2 text-sm text-muted-foreground">{t("call.inEnglish")}</p>}
+    <div role="dialog" aria-modal="true" aria-label={t("call.start")} className="fixed inset-0 z-50 flex bg-background animate-in fade-in sm:items-center sm:justify-center">
+      <div className="flex h-full w-full flex-col px-6 pt-16 pb-8 sm:h-[min(860px,calc(100dvh-4rem))] sm:max-w-[420px] sm:rounded-4xl sm:border sm:bg-background sm:pt-12">
+        <div className="flex flex-col items-center gap-4 text-center">
+          {state === "human" && person ? (
+            <PersonAvatar name={person.name} className="size-24 text-lg" />
+          ) : (
+            <FixieMark className={cn("size-24", call.agentSpeaking && "animate-pulse")} />
+          )}
+          <div>
+            <h1 className="text-lg font-semibold">{state === "human" && person ? person.name.split(" ")[0] : "Fixie"}</h1>
+            <p className="mt-1 text-base text-muted-foreground" aria-live="polite">
+              {status}
+            </p>
+            {live && <p className="mt-1 text-sm text-muted-foreground tabular-nums">{clock(seconds)}</p>}
+            {currentLanguage() !== "en" && call.phase === "connecting" && <p className="mt-2 text-sm text-muted-foreground">{t("call.inEnglish")}</p>}
+          </div>
         </div>
-      </div>
 
-      <Transcript call={call} />
+        <Transcript call={call} />
 
-      <div className="mt-8 flex items-center justify-center gap-4">
-        {live ? (
-          <>
-            <Button variant="outline" size="lg" className="h-11 rounded-xl px-4" aria-pressed={call.muted} onClick={() => call.setMuted(!call.muted)}>
-              <MicrophoneIcon />
-              {call.muted ? t("call.unmute") : t("call.mute")}
+        <div className="mt-8 flex items-center justify-center gap-4">
+          {live ? (
+            <>
+              <Button variant="outline" size="lg" className="h-11 rounded-xl px-4" aria-pressed={call.muted} onClick={() => call.setMuted(!call.muted)}>
+                <MicrophoneIcon />
+                {call.muted ? t("call.unmute") : t("call.mute")}
+              </Button>
+              <Button size="lg" className="h-11 rounded-xl px-4" onClick={call.hangUp}>
+                <PhoneIcon />
+                {t("call.hangUp")}
+              </Button>
+            </>
+          ) : (
+            <Button size="lg" className="h-11 rounded-xl px-4" onClick={call.dismiss}>
+              {t("call.close")}
             </Button>
-            <Button size="lg" className="h-11 rounded-xl px-4" onClick={call.hangUp}>
-              <PhoneIcon />
-              {t("call.hangUp")}
-            </Button>
-          </>
-        ) : (
-          <Button size="lg" className="h-11 rounded-xl px-4" onClick={call.dismiss}>
-            {t("call.close")}
-          </Button>
-        )}
+          )}
+        </div>
       </div>
     </div>
   );
@@ -152,7 +154,8 @@ function Transcript({ call }: { call: GuestCall }) {
   }, [lines.length, last?.text]);
   return (
     <div ref={box} aria-live="polite" className="mt-8 flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto">
-      <div className="flex-1" />
+      {/* On a phone the lines gather above the controls; in the column on a larger screen they follow the status. */}
+      <div className="flex-1 sm:hidden" />
       {lines.map((l, i) => {
         const guest = l.speaker === "guest";
         const older = i < lines.length - 3;
