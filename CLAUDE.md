@@ -13,6 +13,7 @@ Setup and deploy: `README.md`. UI rules: `DESIGN.md` (wins over anything else ab
 | `apps/ops` | Ops console: Cases (group list + one case), Board (jobs as lanes or on a map), Apartments, Playbooks, Teams. Port 5174 | same |
 | `apps/owner` | Owner portal: their apartments, repairs waiting for their OK. Mock sign-in (`?owner=<owner person id>`). Port 5175 | same |
 | `apps/field` | Field app (phone) for employees, cleaners and technicians: my jobs, "on my way", report a problem, the case's group, my day. Mock sign-in (`GET /people`, `?staff=<person id>`). Port 5176 | same |
+| `apps/simulator` | AI-played guests run the pack's situations through the guest app, a judge scores each run; kept runs in `apps/simulator/results/` | Node, Playwright |
 | `apps/api` | The only backend: domain, event log, REST + SSE, agents' tools (`src/agents`). Port 3000 | NestJS, MikroORM (`defineEntity`), Postgres 17 |
 | `packages/contracts` | Zod schemas and domain event types shared by everything | zod 4 |
 | `packages/playbook` | The ontology: one playbook per kind of problem (intake, self-help steps, escalation, job templates, guest wording, staff tips) | TypeScript data |
@@ -44,29 +45,47 @@ names or contacts.
   the manager's limit for the stay and by a lead above it.
 - Nothing changes a case or job except a **DomainEvent** (`packages/contracts/src/events.ts`), stored
   append-only in `domain_event`. Timelines, the room's team lines and the guest's status line read that log.
-- Ticket status moves follow `TICKET_TRANSITIONS` in `@stayfix/contracts`. Every surface names a job by
-  `jobPhase` (`contracts/job-phase.ts`); a hold carries what it waits for (`Hold`: part, job, owner, other).
+- Ticket status moves follow `TICKET_TRANSITIONS`, case status moves `CASE_TRANSITIONS` (both in
+  `@stayfix/contracts`); `CasesService.setStatus` refuses any other with 409. A person closes, closes
+  without the guest's answer or reopens a case through `CaseClosingService`: the refund-undecided
+  guard runs inside that transaction, under the stay's and the case's locks (`domain/case-lock.ts`).
+- Every surface names a job by `jobPhase` (`contracts/job-phase.ts`); a hold carries what it waits for
+  (`Hold`: part, job, owner, other).
 - Every domain event type has a row in `EVENT_SUBJECT` (`http/access.ts`); a test checks the table.
+- **What Fixie may do** on its own (`contracts/fixie-permissions.ts`: permissions, a refund ceiling,
+  devices) is set per layer (the `fixie` column, the unit's own wins) and read for a stay by the agents'
+  tools (`FixieRulesService.ofStay`); a lead of one of the manager's teams changes it
+  (`unit.fixie_changed`).
+- Smart locks report through `POST /devices/events` (a vendor's event, idempotent by its id) as
+  `lock.*` events; `reactions/lock-events.reaction.ts` does what `LOCK_EVENTS` in the playbook says
+  (check-in and welcome, failed codes, battery and offline jobs). A code's value never passes through.
 
 ## api conventions
 
 - `EventBus.run(work)` is one transaction: services write and `emit()`; events are stored in the same
   transaction and published on the in-process channel `domain` after commit. Services take an optional
   `uow` to join a caller's transaction.
-- `TicketsService`, `CasesService`, `ConversationsService`, `CaseWorkflowService` are the writers.
-  Every command takes an `Actor`. Writes lock the row (`PESSIMISTIC_WRITE`).
+- The domain services in `apps/api/src/domain` write (`TicketsService`, `CasesService`,
+  `ConversationsService`, `CaseWorkflowService`, `CaseClosingService`, `RefundsService`, `OwnersService`,
+  `RelocationService`, `StayTimesService`, `DevicesService`, …), always through `EventBus.run` or a
+  caller's `uow`. Every command takes an `Actor`. Writes lock the row (`PESSIMISTIC_WRITE`); where a
+  command locks both, the stay comes before the case.
 - Reactions live in `apps/api/src/reactions` (`@OnEvent(DOMAIN_EVENT, { async: true })`), derive from
-  current state (re-read under a lock), and never trigger themselves.
+  current state (re-read under a lock, in one transaction), and never trigger themselves. A few
+  listeners sit with their module instead (chat, assistant, translation, the dispatcher agent); the
+  dispatcher agent never schedules a run on its own events.
 - HTTP controllers (`apps/api/src/http`) are thin: `parse(schema, body)` + one service call. The caller
   is `@CurrentActor()`.
-- Errors have one body: `{ error: { code, message, issues? } }` with codes `invalid_input` 400,
-  `unauthorized` 401, `not_found` 404, `conflict` 409, `refused` 422, `idempotency_mismatch` 422,
-  `internal` 500.
+- Errors have one body: `{ error: { code, message, issues? } }` with codes (`ApiErrorCode`)
+  `invalid_input` 400, `unauthorized` 401, `forbidden` 403, `not_found` 404, `conflict` 409,
+  `too_large` 413, `refused` 422, `idempotency_mismatch` 422, `too_many_requests` 429, `internal` 500,
+  `unavailable` 502/503.
 - The read side (`apps/api/src/read`) is queries only: `facts` → pure case views (`read/case-view/`,
   every sentence a template in `sentences.ts`) → thin services.
 - Live updates are SSE (`apps/api/src/stream`): `/stream/ops` (every event with its refs) and
   `/stream/conversations/:id?audience=guest|staff`. The guest audience gets `GuestStreamEvent` only.
-- Entities are one file per aggregate in `apps/api/src/entities/`, imported through `entities/index.ts`.
+- Entities are one file per aggregate in `apps/api/src/entities/`, imported through `entities/index.ts`
+  (the learning tables are defined in `learning/entities.ts` and re-exported there).
   Change a table → edit the entity → `pnpm db:migration` → commit the migration. Never edit an applied
   migration.
 - `apps/api/src/env.ts` is the only place that reads `process.env` in the api. Front ends use `VITE_*`.
@@ -86,10 +105,12 @@ Sign-in is mocked: the console sends `x-staff-id` / `x-staff-name`, the owner po
 - Cleaners and technicians sign in too but are external partners: only routes marked `Access.external`
   answer them, and only for their own jobs, those jobs' cases and apartments; a door code only while
   their job there is on. Everything else is 404.
-- Who may decide (`http/deciders.ts`): a lead of a team of the manager, within that manager. Guest
+- Who may decide (`domain/deciders.ts`): a lead of a team of the manager, within that manager. Guest
   Communication refunds within the manager's limit; above it only leads of Guest Experience and FinOps decide.
 - Messages carry `audience`: `everyone`, `team` or `private` (with `privateTo`). Only `everyone` ever
-  reaches the guest. Write `audience`, never `internal`.
+  reaches the guest. Write `audience`, never `internal`. Ticket comments are another thing: they carry
+  `internal` (team only) and never reach the guest; a comment that is not internal reaches the job's
+  assignee (an owner's note on a decision is one).
 - Door codes and Wi-Fi passwords live only in `access_code` (an apartment's own) and `lock_access_code`
   (a reservation's code on a smart lock), sealed with AES-256-GCM (`domain/secret-box.ts`, key
   `STAYFIX_SECRET_KEY`), read and written only via `domain/access-codes.ts`; never in an event, log or
@@ -146,4 +167,10 @@ pnpm 10, Node ≥ 22.17. One lockfile at the root.
 - The MikroORM CLI loads `src/mikro-orm.config.ts` through `tsx`.
 - `routeTree.gen.ts` is generated by the TanStack Router plugin and committed so `tsc` works first.
 - The seed moves every time by whole weeks so the pack's snapshot (`data/_meta.json`, a Saturday) lands in the current week.
+- `STAYFIX_CLOCK` (`2026-11-28T09:55`, local to the pack's zone) starts the api's clock there and lets it
+  run on (`clock.ts`); refused on the live service.
+- Demo-only behaviour sits behind `DEMO_RESET` (on unless `off`): `POST /demo/*` (reset to the story,
+  import the frozen situations from `data/stayfix/replays`, lock scenes), the console's Demo submenu
+  in the person menu, and the guest app's demo door. Every demo world has one repair waiting for an
+  owner's OK (`seed/owner-ask.ts`).
 - Secrets never touch git. `.env` at the repo root (copy `.env.example`).
