@@ -15,6 +15,8 @@ export const OwnerUnitView = z.object({
   city: z.string(),
   /** Occupied tonight, or free; never who. */
   occupied: z.boolean(),
+  /** When the current stay's code first opened a door (`reservation.checked_in`); never who. */
+  checkedInAt: z.iso.datetime().nullable().default(null),
   managedBy: z.string(),
   nextArrival: z.iso.datetime().nullable(),
   openIssues: z.number().int(),

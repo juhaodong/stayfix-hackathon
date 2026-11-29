@@ -27,6 +27,8 @@ export const LOCK_EVENTS = {
       `Welcome in, ${f.firstName}!${f.wifiName ? ` Wi-Fi: “${f.wifiName}”, the password is under “See how to get in”.` : ""}`,
       `${f.checkOutTime ? `Check-out is until ${f.checkOutTime}. ` : ""}Write to me here if anything isn't right.`,
     ].join("\n"),
+  /** The team's line in the room when the stay checks in. */
+  checkedInNote: (firstName: string, at: string) => `${firstName} checked in at ${at}: their code opened the door.`,
   /** A battery at or below this level opens the battery job. */
   batteryLowAt: 20,
   batteryJob: {

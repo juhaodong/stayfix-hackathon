@@ -36,7 +36,7 @@ export function ApartmentCard({ u, me }: { u: OwnerUnitView; me?: SignedIn }) {
         <div className="mt-auto flex flex-col gap-1">
           <p className="flex items-start gap-2">
             {u.occupied ? <UserIcon className="shrink-0 text-muted-foreground" /> : <DoorIcon className="shrink-0 text-muted-foreground" />}
-            <span className="leading-6">{u.note ?? (u.occupied ? "Guests in" : "Free tonight")}</span>
+            <span className="leading-6">{u.note ?? (u.occupied ? (u.checkedInAt ? `Guests checked in ${dateAt(u.checkedInAt, u.timeZone)}` : "Guests in") : "Free tonight")}</span>
           </p>
           <p className="text-muted-foreground">{u.nextArrival ? `Next arrival ${dateAt(u.nextArrival, u.timeZone)}` : "No arrival booked"}</p>
           {/* Its own line: the arrival with its time and the count never squeeze each other on a narrow card. */}
