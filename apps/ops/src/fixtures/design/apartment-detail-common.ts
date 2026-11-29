@@ -161,6 +161,10 @@ export const ACCESS: ApartmentAccessView = {
     { label: "If it fails", value: "Playbook Locked out: Fixie walks the guest through it, then Local team Berlin goes there. On duty: Aylin Demir." },
   ],
   wifi: { network: "Stay-BER-KRZ-101", router: "FRITZ!Box 7590 on the hallway shelf", guestLine: "· Fixie may tell guests in the stay" },
+  locks: [
+    { where: "Courtyard gate", locked: true, open: false, batteryLevel: 92, online: true, updated: "Sat 28 Nov, 09:58" },
+    { where: "Apartment door", locked: false, open: true, batteryLevel: 88, online: true, updated: "today, 15:12" },
+  ],
   changes: [
     { text: "Keybox code changed by Aylin Demir", when: "· Tue 24 Nov, 13:10" },
     { text: "Street door code shown to Lena Meyer", when: "· today, 09:12 · every Show is logged" },

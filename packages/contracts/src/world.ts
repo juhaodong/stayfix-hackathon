@@ -283,6 +283,8 @@ export const SmartLockDevice = z.object({
   status: z.string(),
   batteryLevel: z.number().nullable(),
   lockState: z.string().nullable(),
+  /** "open" or "closed"; absent in the pack, where every door starts closed. */
+  doorState: z.string().nullable().optional(),
   lastSeenAt: z.iso.datetime({ offset: true }).nullable(),
 });
 export type SmartLockDevice = z.infer<typeof SmartLockDevice>;

@@ -275,7 +275,7 @@ export async function seedBase(orm: MikroORM, { restartKeys = true, now = new Da
   }
 
   // Locks and every reservation's codes on them.
-  for (const { resourceId, ...d } of pack.locks.devices) em.create(SmartLockSchema, { ...d, id: resourceId, lastSeenAt: atOrNull(d.lastSeenAt) });
+  for (const { resourceId, ...d } of pack.locks.devices) em.create(SmartLockSchema, { ...d, id: resourceId, doorState: d.doorState ?? "closed", lastSeenAt: atOrNull(d.lastSeenAt) });
   for (const a of pack.locks.accessCodes)
     setLockCode(em, { id: a.resourceId, lockId: a.smartLockResourceId, reservationId: a.reservationResourceId, code: a.code, validFrom: at(a.validFrom), validUntil: at(a.validUntil), status: a.status });
 

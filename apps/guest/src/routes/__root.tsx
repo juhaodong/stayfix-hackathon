@@ -1,7 +1,7 @@
 import { useQuery, useQueryClient, type QueryClient } from "@tanstack/react-query";
 import { useEffect } from "react";
 import { createRootRouteWithContext, Link, Navigate, Outlet, useRouterState } from "@tanstack/react-router";
-import { CalendarIcon, ChatIcon } from "@stayfix/ui/compound/icon";
+import { CalendarIcon, ChatIcon, HomeIcon } from "@stayfix/ui/compound/icon";
 import { cn } from "@stayfix/ui/lib/utils";
 
 import { DemoBar } from "@/components/demo-bar";
@@ -72,9 +72,10 @@ function RootLayout() {
               <Outlet />
             </main>
             {!onStart && (
-              <nav className="grid grid-cols-2 border-t bg-background pt-2 pb-3 text-sm">
+              <nav className="grid grid-cols-3 border-t bg-background pt-2 pb-3 text-sm">
                 <Tab to="/" icon={<CalendarIcon />} label={t("tab.reservation")} />
                 <Tab to="/chat" icon={<ChatIcon />} label={t("tab.messages")} />
+                <Tab to="/home" icon={<HomeIcon />} label={t("tab.home")} />
               </nav>
             )}
           </div>

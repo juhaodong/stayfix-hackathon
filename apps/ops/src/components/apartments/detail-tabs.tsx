@@ -479,6 +479,23 @@ export function AccessPage({ view, onShow, onChange }: { view: ApartmentAccessVi
             ]}
           />
         </section>
+        {view.locks.length > 0 && (
+          <section className="grid content-start gap-3">
+            <SectionHead title="Smart locks" />
+            <Facts
+              labelWidth={140}
+              rows={view.locks.map((l) => ({
+                label: l.where,
+                value: (
+                  <>
+                    {[l.online ? null : "Offline", l.locked ? "Locked" : "Unlocked", l.open ? "door open" : "door closed", l.batteryLevel != null ? `battery ${l.batteryLevel}%` : null].filter(Boolean).join(", ")}
+                    {l.updated && <span className="text-muted-foreground"> · {l.updated}</span>}
+                  </>
+                ),
+              }))}
+            />
+          </section>
+        )}
         <AccessChanges changes={view.changes} />
       </div>
     </div>

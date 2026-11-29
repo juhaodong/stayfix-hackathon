@@ -5,6 +5,7 @@ import type { ExecutionContext } from "@nestjs/common";
 import type { DomainEvent, LockVendorEvent } from "@stayfix/contracts";
 import { LOCK_EVENTS } from "@stayfix/playbook";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
+import { guestDoorCode } from "../src/domain/access-codes.js";
 import { DevicesService } from "../src/domain/devices.service.js";
 import { CaseSchema, EventSchema, MessageSchema, ReservationSchema, SmartLockSchema, TicketSchema, UnitSchema } from "../src/entities/index.js";
 import { OwnerPortalService } from "../src/read/owner-portal.service.js";
@@ -195,10 +196,48 @@ describe("lock jobs", () => {
 
 describe("the guest app's door", () => {
   it("opens with the conversation's own stay's code on its apartment's door: Anna is checked in and welcomed", async () => {
-    expect(await w.devices.guestDoor(w.conv.id, { action: "open" })).toEqual({ stored: true });
+    expect(await w.devices.guestDoor(w.conv.id, { action: "open" })).toMatchObject({ stored: true, lock: { locked: false, open: true } });
     await w.quiet();
     expect(w.typed("lock.unlocked")).toMatchObject([{ lockId: ANNA_LOCK, reservationId: DEMO.anna.reservationId, method: "code" }]);
+    expect(w.typed("door.opened")).toMatchObject([{ lockId: ANNA_LOCK, reservationId: DEMO.anna.reservationId }]);
     expect(w.typed("reservation.checked_in")).toHaveLength(1);
+  });
+
+  it("unlock, open, close and lock: each a lock event, the lock's state follows, the first unlock checks Anna in once", async () => {
+    expect((await w.devices.guestDoor(w.conv.id, { action: "unlock" })).lock).toMatchObject({ locked: false, open: false });
+    expect((await w.devices.guestDoor(w.conv.id, { action: "open" })).lock).toMatchObject({ locked: false, open: true });
+    expect((await w.devices.guestDoor(w.conv.id, { action: "close" })).lock).toMatchObject({ locked: false, open: false });
+    expect((await w.devices.guestDoor(w.conv.id, { action: "lock" })).lock).toMatchObject({ locked: true, open: false });
+    await w.quiet();
+    expect(w.s.published.filter((e) => ["lock.unlocked", "door.opened", "door.closed", "lock.locked"].includes(e.type)).map((e) => e.type)).toEqual(["lock.unlocked", "door.opened", "door.closed", "lock.locked"]);
+    expect(w.typed("reservation.checked_in")).toHaveLength(1);
+    expect(await orm.em.fork().findOneOrFail(SmartLockSchema, ANNA_LOCK)).toMatchObject({ lockState: "locked", doorState: "closed" });
+  });
+
+  it("locking an open door closes it first", async () => {
+    await w.devices.guestDoor(w.conv.id, { action: "open" });
+    expect((await w.devices.guestDoor(w.conv.id, { action: "lock" })).lock).toMatchObject({ locked: true, open: false });
+    expect(w.typed("door.closed")).toHaveLength(1);
+  });
+
+  it("no lock or door event carries the stay's code", async () => {
+    for (const action of ["unlock", "open", "close", "lock", "wrong_code"] as const) await w.devices.guestDoor(w.conv.id, { action });
+    await w.quiet();
+    const code = await guestDoorCode(orm.em.fork(), { id: DEMO.anna.reservationId, unitId: (await orm.em.fork().findOneOrFail(ReservationSchema, DEMO.anna.reservationId)).unit.id });
+    expect(code).toMatch(/^\d+$/);
+    const stored = await orm.em.fork().find(EventSchema, { type: { $in: ["lock.unlocked", "lock.locked", "door.opened", "door.closed", "lock.code_failed"] } } as never);
+    expect(stored.length).toBeGreaterThanOrEqual(5);
+    expect(JSON.stringify(stored.map((e) => e.payload))).not.toContain(code!);
+  });
+
+  it("Home shows Anna's lock as it last reported and her apartment's devices, never a code", async () => {
+    const before = await w.devices.guestHome(w.conv.id);
+    expect(before.lock).toMatchObject({ locked: true, open: false, online: true });
+    expect(before.devices.map((d) => d.kind).sort()).toEqual(["blinds", "heating"]);
+    expect(before.devices.every((d) => d.state === null)).toBe(true);
+    await w.send([vendor({ id: "v-door-1", type: "door.opened" })]);
+    expect((await w.devices.guestHome(w.conv.id)).lock).toMatchObject({ open: true });
+    expect(JSON.stringify(before)).not.toMatch(/\b\d{6}\b/);
   });
 
   it("three wrong codes from the app get Fixie's ask", async () => {
@@ -211,8 +250,9 @@ describe("the guest app's door", () => {
     await expect(w.devices.guestDoor("cnv-000000000000", { action: "open" })).rejects.toMatchObject({ status: 404 });
   });
 
-  it("the route answers only the guest session of that conversation (or a colleague)", () => {
+  it("the routes answer only the guest session of that conversation (or a colleague)", () => {
     expect(Reflect.getMetadata(ACCESS, DevicesController.prototype.door)).toEqual([expect.objectContaining({ how: "guest", conversation: expect.any(Function) })]);
+    expect(Reflect.getMetadata(ACCESS, DevicesController.prototype.home)).toEqual([expect.objectContaining({ how: "guest", conversation: expect.any(Function) })]);
   });
 });
 

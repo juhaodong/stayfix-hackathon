@@ -1,4 +1,5 @@
 import { DoorKind } from "./door.js";
+import { DeviceKind } from "./fixie-permissions.js";
 import { z } from "zod";
 import { GuestChip } from "./conversation.js";
 import { GuestGroup, GuestRole } from "./group.js";
@@ -278,3 +279,23 @@ export const GuestSession = z.object({
   language: z.string().optional(),
 });
 export type GuestSession = z.infer<typeof GuestSession>;
+
+/** The guest's apartment door lock, as it last reported (`GET /devices/conversations/:id/home`); never a code. */
+export const GuestLock = z.object({
+  name: z.string(),
+  locked: z.boolean(),
+  open: z.boolean(),
+  batteryLevel: z.number().int().nullable(),
+  online: z.boolean(),
+  updatedAt: z.iso.datetime().nullable(),
+});
+export type GuestLock = z.infer<typeof GuestLock>;
+
+/** The guest app's Home tab: what their apartment has (its own smart lock, its devices), or a key box. */
+export const GuestHome = z.object({
+  lock: GuestLock.nullable(),
+  /** `state`: the last one set ("open", "on", "21"), null before anyone set it. */
+  devices: z.array(z.object({ id: z.string(), kind: DeviceKind, name: z.string(), state: z.string().nullable() })),
+  keybox: z.boolean(),
+});
+export type GuestHome = z.infer<typeof GuestHome>;

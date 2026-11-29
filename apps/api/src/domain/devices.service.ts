@@ -3,12 +3,12 @@ import { EntityManager } from "@mikro-orm/postgresql";
 import { randomUUID } from "node:crypto";
 import { Injectable, NotFoundException, UnprocessableEntityException } from "@nestjs/common";
 import type * as C from "@stayfix/contracts";
-import { ConversationSchema, EventSchema, LockAccessCodeSchema, ReservationSchema, SmartLockSchema, UnitSchema, type Unit } from "../entities/index.js";
+import { ConversationSchema, EventSchema, LockAccessCodeSchema, ReservationSchema, SmartLockSchema, UnitSchema, type SmartLock, type Unit } from "../entities/index.js";
 import { EventBus, makeEvent } from "./event-bus.js";
-import { lockIdsOf, PLACE_POPULATE, unitTimeZone } from "./places.js";
+import { fixieRulesOfUnit, guestUnitOf, lockIdsOf, PLACE_POPULATE, UNIT_PLACE, unitTimeZone } from "./places.js";
 import { doorCodeWindowOpen, OFF_STATES } from "./stays.js";
 
-export const LOCK_EVENT_TYPES = ["lock.unlocked", "lock.code_failed", "lock.battery_low", "lock.status_changed"] as const satisfies C.DomainEventType[];
+export const LOCK_EVENT_TYPES = ["lock.unlocked", "lock.locked", "door.opened", "door.closed", "lock.code_failed", "lock.battery_low", "lock.status_changed"] as const satisfies C.DomainEventType[];
 
 const DEVICE: C.Actor = { type: "system" };
 
@@ -56,6 +56,15 @@ export class DevicesService {
           e = makeEvent("lock.unlocked", DEVICE, { ...at, reservationId: code?.reservationId ?? null, method: input.method });
           break;
         }
+        case "lock.locked":
+          lock.lockState = "locked";
+          e = makeEvent("lock.locked", DEVICE, { ...at, reservationId: place.unitId ? await this.stayWithCode(em, place.unitId, now) : null });
+          break;
+        case "door.opened":
+        case "door.closed":
+          lock.doorState = input.type === "door.opened" ? "open" : "closed";
+          e = makeEvent(input.type, DEVICE, { ...at, reservationId: place.unitId ? await this.stayWithCode(em, place.unitId, now) : null });
+          break;
         case "lock.code_failed":
           e = makeEvent("lock.code_failed", DEVICE, { ...at, reservationId: place.unitId ? await this.stayWithCode(em, place.unitId, now) : null });
           break;
@@ -79,22 +88,46 @@ export class DevicesService {
   }
 
   /**
-   * The guest app's door (a demo deployment's stand-in for the real keypad): the vendor event their
+   * The guest app's lock (a demo deployment's stand-in for the real keypad and handle): the vendor events their
    * apartment's own lock would send, for the conversation's stay and its own code on that lock only.
    */
-  async guestDoor(conversationId: string, input: C.GuestDoorAction): Promise<{ stored: boolean }> {
+  async guestDoor(conversationId: string, input: C.GuestDoorAction): Promise<{ stored: boolean; lock: C.GuestLock }> {
+    const { r, lock } = await this.ownLock(conversationId);
+    if (!lock) throw new UnprocessableEntityException("This apartment's door has no smart lock");
+    const code = await this.em.fork().findOne(LockAccessCodeSchema, { reservationId: r.id, lock: lock.id }, { fields: ["id"] });
+    const unlocks = input.action === "unlock" || (input.action === "open" && lock.lockState !== "unlocked");
+    if (unlocks && !code) throw new UnprocessableEntityException("This stay has no code on the apartment's door");
+    const send = (type: C.LockVendorEvent["type"], extra: Partial<C.LockVendorEvent> = {}) => this.ingest({ id: `guest-${randomUUID()}`, provider: lock.provider, deviceId: lock.externalId, method: "code", type, ...extra });
+    let stored = false;
+    if (input.action === "wrong_code") stored = (await send("lock.code_failed")).stored;
+    if (unlocks) stored = (await send("lock.unlocked", { accessCodeId: code!.id })).stored;
+    if (input.action === "open") stored = (await send("door.opened")).stored;
+    if (input.action === "close" || (input.action === "lock" && lock.doorState === "open")) stored = (await send("door.closed")).stored;
+    if (input.action === "lock") stored = (await send("lock.locked")).stored;
+    const now = await this.em.fork().findOneOrFail(SmartLockSchema, lock.id);
+    return { stored, lock: guestLockOf(now) };
+  }
+
+  /** The guest's Home tab: their apartment's own smart lock and its devices, as last reported; never a code. */
+  async guestHome(conversationId: string): Promise<C.GuestHome> {
+    const { r, lock } = await this.ownLock(conversationId);
+    const devices = fixieRulesOfUnit(r.unit).devices;
+    const sets = devices.length ? await this.em.fork().find(EventSchema, { type: "device.set", payload: { unitId: r.unit.id } } as never, { orderBy: { at: "desc" }, limit: 200 }) : [];
+    const stateOf = (id: string) => (sets.find((e) => (e.payload as { deviceId?: string }).deviceId === id)?.payload as { state?: string } | undefined)?.state ?? null;
+    return {
+      lock: lock ? guestLockOf(lock) : null,
+      devices: devices.map((d) => ({ id: d.id, kind: d.kind, name: d.name, state: stateOf(d.id) })),
+      keybox: guestUnitOf(r.unit, { wifi: null, door: null }).access.door === "key_box",
+    };
+  }
+
+  private async ownLock(conversationId: string) {
     const em = this.em.fork();
     const conv = await em.findOne(ConversationSchema, conversationId, { fields: ["reservation"] });
-    const r = conv?.reservation ? await em.findOne(ReservationSchema, conv.reservation.id, { populate: ["unit", ...PLACE_POPULATE.map((p) => `unit.${p}` as const)] }) : null;
+    const r = conv?.reservation ? await em.findOne(ReservationSchema, conv.reservation.id, { populate: UNIT_PLACE }) : null;
     if (!r) throw new NotFoundException("No stay found for this guest");
     const own = (r.unit.accessInfo.checkInSteps ?? []).flatMap((s) => (s.lock.smartLockResourceId ? [s.lock.smartLockResourceId] : []))[0];
-    const lock = own ? await em.findOne(SmartLockSchema, own) : null;
-    if (!lock) throw new UnprocessableEntityException("This apartment's door has no smart lock");
-    const code = await em.findOne(LockAccessCodeSchema, { reservationId: r.id, lock: lock.id }, { fields: ["id"] });
-    if (input.action === "open" && !code) throw new UnprocessableEntityException("This stay has no code on the apartment's door");
-    const base = { id: `guest-${randomUUID()}`, provider: lock.provider, deviceId: lock.externalId, method: "code" as const };
-    const sent = await this.ingest(input.action === "open" ? { ...base, type: "lock.unlocked", accessCodeId: code!.id } : { ...base, type: "lock.code_failed" });
-    return { stored: sent.stored };
+    return { r, lock: own ? await em.findOne(SmartLockSchema, own) : null };
   }
 
   /**
@@ -122,4 +155,15 @@ export class DevicesService {
     const stays = await em.find(ReservationSchema, { unit: unitId, lifecycleState: { $nin: OFF_STATES }, checkOutAt: { $gt: now } }, { populate: ["unit", ...PLACE_POPULATE.map((p) => `unit.${p}` as const)], orderBy: { checkInAt: "asc" } });
     return stays.find((r) => doorCodeWindowOpen(r, now, unitTimeZone(r.unit)))?.id ?? null;
   }
+}
+
+export function guestLockOf(l: SmartLock): C.GuestLock {
+  return {
+    name: l.name,
+    locked: l.lockState !== "unlocked",
+    open: l.doorState === "open",
+    batteryLevel: l.batteryLevel ?? null,
+    online: l.status !== "offline",
+    updatedAt: l.lastSeenAt?.toISOString() ?? null,
+  };
 }

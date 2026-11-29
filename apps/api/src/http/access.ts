@@ -207,6 +207,9 @@ export const EVENT_SUBJECT = {
   "unit.changed": "unit",
   // A building's gate or door names no apartment (unitId null): only the platform's people hear it.
   "lock.unlocked": "reservation",
+  "lock.locked": "reservation",
+  "door.opened": "reservation",
+  "door.closed": "reservation",
   "lock.code_failed": "reservation",
   "lock.battery_low": "unit",
   "lock.status_changed": "unit",
