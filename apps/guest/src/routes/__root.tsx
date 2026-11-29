@@ -2,11 +2,9 @@ import { useQuery, useQueryClient, type QueryClient } from "@tanstack/react-quer
 import { useEffect } from "react";
 import { createRootRouteWithContext, Link, Navigate, Outlet, useRouterState } from "@tanstack/react-router";
 import { CalendarIcon, ChatIcon, HomeIcon } from "@stayfix/ui/compound/icon";
-import { cn } from "@stayfix/ui/lib/utils";
+import { PhoneFrame, TryOnPhone } from "@stayfix/ui/compound/phone-frame";
 
 import { DemoBar } from "@/components/demo-bar";
-import { FRAME_ID } from "@/components/overlay";
-import { TryOnPhone } from "@/components/try-on-phone";
 
 import { setLanguage, useT } from "@/lib/i18n";
 import { useOutboxRunner } from "@/lib/outbox";
@@ -59,31 +57,22 @@ function RootLayout() {
   return (
     <>
       <OutboxRunner />
-      <div className="flex min-h-dvh flex-col items-center justify-center bg-muted/40">
-        {!onStart && <DemoBar />}
-        {/* The phone column stays where it is; the QR panel sits beside it, outside the flow. */}
-        <div className="relative w-full max-w-[420px]">
-          <div
-            id={FRAME_ID}
-            className={cn(
-              "relative flex w-full max-w-[420px] flex-col overflow-hidden bg-background sm:rounded-4xl sm:border",
-              onStart ? "h-dvh sm:h-[min(860px,calc(100dvh-2rem))]" : "h-[calc(100dvh-2.5rem)] sm:h-[min(860px,calc(100dvh-4rem))]",
-            )}
-          >
-            <main className="flex-1 overflow-y-auto">
-              <Outlet />
-            </main>
-            {!onStart && (
-              <nav className="grid grid-cols-3 border-t bg-background pt-2 pb-3 text-sm">
-                <Tab to="/" icon={<CalendarIcon />} label={t("tab.reservation")} />
-                <Tab to="/chat" icon={<ChatIcon />} label={t("tab.messages")} />
-                <Tab to="/home" icon={<HomeIcon />} label={t("tab.home")} />
-              </nav>
-            )}
-          </div>
-          {(onStart || session) && <TryOnPhone className="absolute top-1/2 left-full ml-20 -translate-y-1/2" />}
-        </div>
-      </div>
+      <PhoneFrame
+        top={!onStart && <DemoBar />}
+        aside={(onStart || session) && <TryOnPhone url={`${window.location.origin}/`} line="Scan to try StayFix as a new guest on your phone." />}
+        frameClassName={onStart ? undefined : "h-[calc(100dvh-2.5rem)] sm:h-[min(860px,calc(100dvh-4rem))]"}
+      >
+        <main className="flex-1 overflow-y-auto">
+          <Outlet />
+        </main>
+        {!onStart && (
+          <nav className="grid grid-cols-3 border-t bg-background pt-2 pb-3 text-sm">
+            <Tab to="/" icon={<CalendarIcon />} label={t("tab.reservation")} />
+            <Tab to="/chat" icon={<ChatIcon />} label={t("tab.messages")} />
+            <Tab to="/home" icon={<HomeIcon />} label={t("tab.home")} />
+          </nav>
+        )}
+      </PhoneFrame>
     </>
   );
 }

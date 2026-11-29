@@ -7,7 +7,7 @@ import type { CallSpeaker, GuestRole, Message } from "@stayfix/contracts";
 import { useEffect, useRef, useState } from "react";
 
 import { StoredBubble } from "@/components/bubbles";
-import { Overlay } from "@/components/overlay";
+import { Overlay } from "@stayfix/ui/compound/phone-frame";
 
 import { currentLanguage, useT } from "@/lib/i18n";
 import type { GuestCall } from "@/lib/use-call";

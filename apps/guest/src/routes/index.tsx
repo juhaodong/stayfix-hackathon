@@ -7,7 +7,7 @@ import { ChevronDownIcon, CloseIcon, KeyIcon } from "@stayfix/ui/compound/icon";
 import { useState, type ReactNode } from "react";
 
 import { NeedHelp } from "@/components/need-help";
-import { Overlay } from "@/components/overlay";
+import { Overlay } from "@stayfix/ui/compound/phone-frame";
 import { StayGone } from "@/components/stay-gone";
 import { CantReach, StaleLine } from "@/components/unreachable";
 import { channelOf } from "@/lib/channel";
