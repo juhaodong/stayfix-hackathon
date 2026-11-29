@@ -63,7 +63,7 @@ export function DemoDoor({ conversationId }: { conversationId: string }) {
           type="button"
           disabled={busy}
           onClick={() => void press("wrong_code")}
-          className="min-h-11 shrink-0 cursor-pointer text-sm text-muted-foreground underline underline-offset-2 outline-none hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50 disabled:opacity-60"
+          className="inline-flex h-11 shrink-0 cursor-pointer items-center rounded-xl border border-border px-4 text-sm font-medium outline-none hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring/50 disabled:opacity-60"
         >
           {t("door.wrong")}
         </button>

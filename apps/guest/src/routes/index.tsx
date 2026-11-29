@@ -51,7 +51,7 @@ function Reservation({ session, staleSince }: { session: GuestSession; staleSinc
     void navigate({ to: "/chat" });
   };
   const codesShown = !!(stay.unit.access.code || stay.unit.access.keyboxCode);
-  const door = useDemoDoor() && stay.unit.access.type === "smart_lock" && !!stay.unit.access.code;
+  const door = useDemoDoor() && stay.unit.access.door === "smart_lock" && !!stay.unit.access.code;
 
   return (
     <div className="flex flex-col px-6 pt-8 pb-8">

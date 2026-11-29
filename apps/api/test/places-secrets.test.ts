@@ -228,9 +228,9 @@ describe("the seed", () => {
       for (const step of u.accessInfo.checkInSteps) expect(step.lock.defaultCode).toBeNull();
     }
     expect(await em.count(AccessCodeSchema, { which: "wifi" })).toBe(18);
-    // A keypad's code is the apartment's: Kanalblick's building door (its six apartments) and two Lindenhof demo
-    // apartments' own doors; every other door opens with its stay's own code.
-    expect(await em.count(AccessCodeSchema, { which: "door" })).toBe(8);
+    // A keypad's code is the apartment's: Kanalblick's building door (its six apartments); every other door
+    // opens with its stay's own code.
+    expect(await em.count(AccessCodeSchema, { which: "door" })).toBe(6);
     expect(await currentSecret(em, KANALBLICK_LOFT, "door")).toBe("4471");
     expect(await em.count(LockAccessCodeSchema, {})).toBeGreaterThan(0);
     const anna = await em.findOneOrFail(ReservationSchema, ANNA);
