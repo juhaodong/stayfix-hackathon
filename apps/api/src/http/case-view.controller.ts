@@ -1,4 +1,4 @@
-import { Body,Controller,Delete,Get,NotFoundException,Optional,Param,Post,Query } from "@nestjs/common";
+import { Body,Controller,Delete,Get,NotFoundException,Optional,Param,Post,Query,UnprocessableEntityException } from "@nestjs/common";
 import { EntityManager } from "@mikro-orm/postgresql";
 import * as C from "@stayfix/contracts";
 import { z } from "zod";
@@ -187,9 +187,10 @@ export class CaseViewController {
     const conv = await this.conversationOf(id);
     if (body && typeof body === "object" && "staffId" in body) {
       const { staffId } = parse(AddMember, withoutHint(body));
-      const staff = await this.em.fork().findOne(PersonSchema, staffId);
-      if (!staff) throw new NotFoundException(`Who is ${staffId}? Pick a colleague.`);
-      return this.conversations.setMember(conv, { id: staff.id, name: staff.name }, true, actor);
+      if (!(await this.em.fork().count(PersonSchema, staffId))) throw new NotFoundException(`Who is ${staffId}? Pick a colleague.`);
+      const member = await this.conversations.joinable(conv, staffId);
+      if (!member) throw new UnprocessableEntityException("Only someone of this case's teams can be added.");
+      return this.conversations.setMember(conv, member, true, actor);
     }
     return this.room.join(conv, undefined, actor);
   }

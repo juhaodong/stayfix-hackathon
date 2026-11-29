@@ -1,6 +1,7 @@
 import { createServer, type Server } from "node:http";
 import type { AddressInfo } from "node:net";
 import type { MikroORM } from "@mikro-orm/postgresql";
+import { ORGANISATION_ID } from "@stayfix/contracts";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import WebSocket from "ws";
 import { CallHub } from "../src/calls/call-hub.js";
@@ -12,7 +13,10 @@ import type { ChatService } from "../src/chat/chat.service.js";
 import { KnowledgeEntrySchema, KnowledgeRevisionSchema } from "../src/entities/index.js";
 import { GuestController } from "../src/http/guest.controller.js";
 import { KnowledgeService } from "../src/read/knowledge.service.js";
-import { createTestOrm, resetDb } from "./db.js";
+import { IdempotencyInterceptor } from "../src/http/idempotency.js";
+import { signGuestToken } from "../src/domain/guest-token.js";
+import { lastValueFrom, of } from "rxjs";
+import { createTeam, createTestOrm, resetDb, services } from "./db.js";
 import { FakeSpeech } from "./fake-speech.js";
 
 let orm: MikroORM;
@@ -95,4 +99,37 @@ describe("call socket limits", () => {
     const code = await new Promise<number>((r) => ws.on("close", (c) => r(c)));
     expect(code).toBe(1008);
   });
+});
+
+it("only Fixie, the room's people, the case's teams and whoever has a job on it can be added", async () => {
+  const em = orm.em.fork();
+  await createTeam(em, { id: "t_partner", kind: "property_management", name: "Partner Maintenance", city: "Berlin", manager: "m_partner", people: [{ id: "katrin", name: "Katrin Huber" }], leadId: "katrin", onDutyId: null, about: null });
+  await createTeam(em, { id: "t_arbio", kind: "guest_communication", name: "Guest Communication", city: "Berlin", manager: ORGANISATION_ID, people: [{ id: "lena", name: "Lena Meyer" }], leadId: "lena", onDutyId: null, about: null });
+  await em.flush();
+  const s = services(orm);
+  const conv = await s.conversations.findOrStart({ reservationId: "r1", channel: "app_chat" });
+  expect(await s.conversations.joinable(conv.id, "fixie")).toMatchObject({ id: "fixie" });
+  expect(await s.conversations.joinable(conv.id, "lena")).toEqual({ id: "lena", name: "Lena Meyer" });
+  expect(await s.conversations.joinable(conv.id, "katrin")).toBeNull();
+  expect(await s.conversations.joinable(conv.id, "nobody")).toBeNull();
+});
+
+it("an idempotency key is one guest's or one address's, never every anonymous caller's", async () => {
+  const i = new IdempotencyInterceptor();
+  const ctx = (headers: Record<string, string>, ip: string) =>
+    ({
+      getType: () => "http",
+      getClass: () => class {},
+      getHandler: () => function h() {},
+      switchToHttp: () => ({ getRequest: () => ({ method: "POST", path: "/x", body: {}, ip, header: (n: string) => ({ "idempotency-key": "k", ...headers })[n] }) }),
+    }) as never;
+  let runs = 0;
+  const next = { handle: () => of({ n: ++runs }) };
+  const token = (conversationId: string) => signGuestToken({ conversationId, reservationId: "rsv-000000000001" }, "session").token;
+  expect(await lastValueFrom(i.intercept(ctx({}, "1.1.1.1"), next))).toEqual({ n: 1 });
+  expect(await lastValueFrom(i.intercept(ctx({}, "2.2.2.2"), next))).toEqual({ n: 2 });
+  expect(await lastValueFrom(i.intercept(ctx({ "x-guest-token": token("cnv-a") }, "1.1.1.1"), next))).toEqual({ n: 3 });
+  expect(await lastValueFrom(i.intercept(ctx({ "x-guest-token": token("cnv-a") }, "3.3.3.3"), next))).toEqual({ n: 3 });
+  expect(await lastValueFrom(i.intercept(ctx({ "x-guest-token": token("cnv-b") }, "1.1.1.1"), next))).toEqual({ n: 4 });
+  i.onModuleDestroy();
 });
