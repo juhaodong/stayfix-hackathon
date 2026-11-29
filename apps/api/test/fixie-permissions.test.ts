@@ -159,7 +159,7 @@ describe("devices", () => {
     expect(r).toMatchObject({ done: true });
     expect(s.published.filter((e) => e.type === "device.set")).toMatchObject([{ kind: "blinds", state: "open", unitId: "u1", deviceId: "dev-1" }]);
     const shown = await orm.em.fork().find(MessageSchema, { conversation: scope.conversationId, audience: "everyone" });
-    expect(shown.find((m) => m.parts?.some((p) => p.type === "device"))).toMatchObject({ text: "Blinds open", parts: [{ type: "device", kind: "blinds", state: "open" }] });
+    expect(shown.find((m) => m.parts?.some((p) => p.type === "device"))).toMatchObject({ text: "Blinds open", ruleLine: true, parts: [{ type: "device", kind: "blinds", state: "open" }] });
   });
 
   it("off: nothing is set; a colleague is asked", async () => {
@@ -221,6 +221,8 @@ describe("a device's state", () => {
     expect(deviceState("heating", "21")).toBe("21");
     expect(deviceState("heating", "21abc")).toBeNull();
     expect(deviceState("heating", "21.5")).toBeNull();
+    expect(deviceState("heating", "0x15")).toBeNull();
+    expect(deviceState("heating", "21.0")).toBeNull();
     expect(deviceState("heating", "30")).toBeNull();
     expect(deviceState("blinds", " Open ")).toBe("open");
     expect(deviceState("lights", "dim")).toBeNull();

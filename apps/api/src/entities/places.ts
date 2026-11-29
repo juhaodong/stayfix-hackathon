@@ -35,9 +35,10 @@ const layer = {
   parent: p.string().nullable(),
   nearby: p.json<Nearby[]>().default([]),
   operationalInfo: p.json<OperationalInfo>().nullable(),
-  /** What Fixie may do here on its own; absent keys come from the layer above (`fixieRulesOf`). */
-  fixie: p.json<FixieLayer>().nullable(),
 };
+
+/** What Fixie may do here on its own; absent keys come from the layer above (`fixieRulesOf`). Not on a city. */
+const fixie = p.json<FixieLayer>().nullable();
 
 /** A city: the top layer, the city picker, a map's centre, the time zone. */
 export const CitySchema = defineEntity({
@@ -65,6 +66,7 @@ export const PropertySchema = defineEntity({
     /** The pack's `resourceId` (`prp-…`). */
     id: p.string().primary(),
     ...layer,
+    fixie,
     city: () => p.manyToOne(CitySchema).eager(),
     sku: p.string(),
     profile: p.json<PropertyProfile>(),
@@ -99,6 +101,7 @@ export const BuildingSchema = defineEntity({
     /** The pack's `resourceId` (`bld-…`). */
     id: p.string().primary(),
     ...layer,
+    fixie,
     property: () => p.manyToOne(PropertySchema).eager(),
     /** What people call it: the property's name and the building's own ("Lindenhof, back building"). */
     name: p.string(),
@@ -136,6 +139,7 @@ export const UnitSchema = defineEntity({
     /** The pack's `resourceId` (`unt-…`). */
     id: p.string().primary(),
     ...layer,
+    fixie,
     /** The listing's reference (`LST-7304`): what the console's links and the plan use. */
     idReference: p.string().unique(),
     sku: p.string(),
