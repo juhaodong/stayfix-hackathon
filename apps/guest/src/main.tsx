@@ -9,6 +9,8 @@ import { ThemeProvider } from "@stayfix/ui/compound/theme-provider";
 import { Toaster } from "@stayfix/ui/core/components/ui/sonner";
 import { TooltipProvider } from "@stayfix/ui/core/components/ui/tooltip";
 
+import { SHOWCASE_PATHS } from "@/lib/showcase";
+
 import { routeTree } from "./routeTree.gen";
 
 // The same refusal at start as in vite.config.ts: a production bundle built some other way never opens the design harness.
@@ -35,7 +37,7 @@ declare module "@tanstack/react-router" {
 
 createRoot(document.getElementById("root")!).render(
   <StrictMode>
-    <ThemeProvider attribute="class" storageKey="stayfix-guest-theme" defaultTheme="system" enableSystem disableTransitionOnChange>
+    <ThemeProvider attribute="class" storageKey="stayfix-guest-theme" defaultTheme="system" enableSystem disableTransitionOnChange forcedTheme={SHOWCASE_PATHS.has(location.pathname) ? "light" : undefined}>
       <QueryClientProvider client={queryClient}>
         <TooltipProvider>
           <RouterProvider router={router} />

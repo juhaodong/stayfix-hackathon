@@ -1,0 +1,55 @@
+import { StayFixMark } from "@stayfix/ui/compound/brand";
+import { createFileRoute } from "@tanstack/react-router";
+import qrcode from "qrcode-generator";
+import { useMemo } from "react";
+
+export const Route = createFileRoute("/qr")({ component: QrPage });
+
+const KOWALCZYK = "b70fe5232d0d2703da973a5d";
+const APPS = [
+  { label: "Guest app", url: "https://stayfix-guest.vercel.app" },
+  { label: "Ops console", url: "https://stayfix-ops.vercel.app" },
+  { label: "Owner portal", url: "https://stayfix-owner.vercel.app" },
+  { label: "Field app", url: `https://stayfix-field.vercel.app/?staff=${KOWALCZYK}` },
+];
+
+/** A full-screen card for a screen recording: one QR code per live app. */
+function QrPage() {
+  return (
+    <div className="flex min-h-dvh flex-col items-center justify-center gap-16 bg-background px-10 py-12 text-foreground">
+      <div className="flex flex-col items-center gap-6">
+        <div className="flex items-center gap-4">
+          <StayFixMark className="size-10 lg:size-14" />
+          <span className="text-3xl font-bold lg:text-5xl">StayFix</span>
+        </div>
+        <h1 className="text-4xl font-bold lg:text-7xl">Use it now</h1>
+      </div>
+      <ul className="grid grid-cols-2 gap-x-8 gap-y-10 lg:gap-x-16 lg:gap-y-12 lg:grid-cols-4">
+        {APPS.map((a) => (
+          <li key={a.url} className="flex flex-col items-center gap-4">
+            <Qr url={a.url} label={a.label} />
+            <span className="text-lg font-semibold lg:text-4xl">{a.label}</span>
+            <span className="text-sm text-muted-foreground lg:text-2xl">{new URL(a.url).host}</span>
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
+function Qr({ url, label }: { url: string; label: string }) {
+  const svg = useMemo(() => {
+    const qr = qrcode(0, "M");
+    qr.addData(url);
+    qr.make();
+    return qr.createSvgTag({ cellSize: 8, margin: 0, scalable: true });
+  }, [url]);
+  return (
+    <div
+      role="img"
+      aria-label={`QR code for the ${label}`}
+      className="size-36 rounded-2xl border bg-white p-3 lg:size-[min(19vw,320px)] lg:p-5 [&>svg]:size-full"
+      dangerouslySetInnerHTML={{ __html: svg }}
+    />
+  );
+}

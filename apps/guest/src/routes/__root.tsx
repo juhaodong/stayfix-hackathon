@@ -9,6 +9,7 @@ import { PhoneHandoff } from "@/components/phone-handoff";
 
 import { setLanguage, useT } from "@/lib/i18n";
 import { useOutboxRunner } from "@/lib/outbox";
+import { SHOWCASE_PATHS } from "@/lib/showcase";
 import { demoTarget, sessionQuery } from "@/lib/session";
 
 export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()({
@@ -48,9 +49,10 @@ function RootLayout() {
   const t = useT();
   // The design harness draws a phone alone: no shell, no session, no outbox.
   const design = useRouterState({ select: (s) => import.meta.env.VITE_FIXTURES === "1" && s.location.pathname.startsWith("/design/") });
+  const showcase = useRouterState({ select: (s) => SHOWCASE_PATHS.has(s.location.pathname) });
   const onStart = useRouterState({ select: (s) => s.location.pathname === "/start" });
-  const { data: session } = useQuery({ ...sessionQuery, enabled: !onStart && !design });
-  if (design) return <Outlet />;
+  const { data: session } = useQuery({ ...sessionQuery, enabled: !onStart && !design && !showcase });
+  if (design || showcase) return <Outlet />;
   // No stay chosen yet in this tab: the start page offers one.
   if (!onStart && !demoTarget()) return <Navigate to="/start" replace />;
   return (
