@@ -64,6 +64,15 @@ describe("reservation context", () => {
 });
 
 describe("escalate", () => {
+  it("one supply: a guest asking for a person escalates the sibling case too, with its own repair", async () => {
+    const water = await hotWaterCase("No hot water");
+    const conv = await conversations.findOrStart({ reservationId: "r1", channel: "app_chat" });
+    const heating = await cases.open({ conversationId: conv.id, playbookId: "no_heating", summary: "No heating" }, agent);
+    await workflow.escalate({ caseId: heating.id, selfServeFailed: false, selfServeRounds: 0, guestRequestedHuman: true }, agent);
+    expect((await cases.get(water.id)).status).toBe("escalated");
+    expect((await tickets.list({ caseId: water.id })).map((t) => t.playbookStep)).toContain("fix_boiler");
+  });
+
   it("a colleague called on a follow-up still escalates the work when the playbook says so", async () => {
     const water = await hotWaterCase("Any update? Every tap is still cold.");
     const conv = await conversations.findOrStart({ reservationId: "r1", channel: "app_chat" });
