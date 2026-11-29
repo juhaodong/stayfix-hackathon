@@ -1,5 +1,6 @@
 import { FixieMark } from "@stayfix/ui/compound/brand";
 import { CheckIcon } from "@stayfix/ui/compound/icon";
+import { Button } from "@stayfix/ui/core/components/ui/button";
 import { cn } from "@stayfix/ui/lib/utils";
 import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
@@ -8,9 +9,9 @@ type Line = { who: "guest" | "fixie" | "staff"; name?: string; text: string; at:
 type Situation = { id: string; title: string; language: string; verdict: "pass" | "partial" | "fail" | "fallback"; run: string; seconds: number; lines: Line[] };
 
 export const Route = createFileRoute("/parallel")({
-  validateSearch: (s: Record<string, unknown>): { speed?: number } => {
+  validateSearch: (s: Record<string, unknown>): { speed?: number; autoplay?: 1 } => {
     const speed = Number(s.speed);
-    return Number.isFinite(speed) && speed >= 1 && speed <= 60 ? { speed } : {};
+    return { ...(Number.isFinite(speed) && speed >= 1 && speed <= 60 ? { speed } : {}), ...(String(s.autoplay) === "1" ? { autoplay: 1 as const } : {}) };
   },
   loader: async () => (await import("@/showcase/replay.json")).default as { situations: Situation[] },
   component: ParallelPage,
@@ -26,9 +27,10 @@ const STAGGER_SECONDS = 0.4;
 /** Fixie's reply streams at this many words a second, ending when the reply was stored. */
 const WORDS_PER_SECOND = 25;
 
-type Clock = { wall: number; speed: number; reduced: boolean };
-/** Replay seconds of the tile at `index`: everything is over when motion is reduced. */
-const replayOf = (c: Clock, index: number) => (c.reduced ? Number.POSITIVE_INFINITY : (c.wall - index * STAGGER_SECONDS) * c.speed);
+type Clock = { wall: number; speed: number; reduced: boolean; started: boolean };
+/** Replay seconds of the tile at `index`: nothing before Start; everything over when motion is reduced. */
+const replayOf = (c: Clock, index: number) =>
+  !c.started ? Number.NEGATIVE_INFINITY : c.reduced ? Number.POSITIVE_INFINITY : (c.wall - index * STAGGER_SECONDS) * c.speed;
 
 function useReducedMotion(): boolean {
   const query = "(prefers-reduced-motion: reduce)";
@@ -42,25 +44,38 @@ function useReducedMotion(): boolean {
   return reduced;
 }
 
-/** Wall seconds since the page opened, starting over `loop` seconds later; still when motion is reduced. */
-function useWallClock(loop: number, still: boolean): number {
+/** Wall seconds since run `run` started, starting over `loop` seconds later; still before a run and when motion is reduced. */
+function useWallClock(loop: number, run: number | null, still: boolean): number {
   const [wall, setWall] = useState(0);
   useEffect(() => {
-    if (still) return;
+    setWall(0);
+    if (run === null || still) return;
     const started = performance.now();
     const id = setInterval(() => setWall(((performance.now() - started) / 1000) % loop), 50);
     return () => clearInterval(id);
-  }, [loop, still]);
+  }, [loop, run, still]);
   return wall;
 }
 
 /** A full-screen page for a screen recording: every situation of one judged simulator run, replayed side by side. */
 function ParallelPage() {
   const { situations } = Route.useLoaderData();
-  const speed = Route.useSearch().speed ?? DEFAULT_SPEED;
+  const search = Route.useSearch();
+  const speed = search.speed ?? DEFAULT_SPEED;
   const reduced = useReducedMotion();
+  // Each Start or Restart is a new run: the clock starts again from zero.
+  const [run, setRun] = useState<number | null>(search.autoplay ? 0 : null);
+  const start = () => setRun((r) => (r ?? 0) + 1);
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key.toLowerCase() === "r" && !e.metaKey && !e.ctrlKey && !e.altKey) setRun((r) => (r ?? 0) + 1);
+    };
+    addEventListener("keydown", onKey);
+    return () => removeEventListener("keydown", onKey);
+  }, []);
+  const started = run !== null;
   const loop = Math.max(...situations.map((s, i) => i * STAGGER_SECONDS + s.seconds / speed)) + HOLD_SECONDS;
-  const clock: Clock = { wall: useWallClock(loop, reduced), speed, reduced };
+  const clock: Clock = { wall: useWallClock(loop, run, reduced), speed, reduced, started };
   const passed = situations.filter((s, i) => replayOf(clock, i) >= s.seconds && s.verdict === "pass").length;
   const runDay = situations[0]?.run.slice(0, 10);
   return (
@@ -75,13 +90,27 @@ function ParallelPage() {
             Passed {passed} of {situations.length}
           </span>
           {!reduced && <span className="rounded-md bg-muted px-2 font-medium tabular-nums leading-6">×{speed}</span>}
+          {started && (
+            <Button variant="outline" onClick={start} title="Restart (R)">
+              Restart
+            </Button>
+          )}
         </div>
       </header>
-      <ul className="grid min-h-0 flex-1 grid-cols-4 grid-rows-4 gap-3 lg:grid-cols-7 lg:grid-rows-2">
-        {situations.map((s, i) => (
-          <Tile key={s.id} s={s} t={replayOf(clock, i)} speed={speed} />
-        ))}
-      </ul>
+      <div className="relative min-h-0 flex-1">
+        <ul className="grid h-full grid-cols-4 grid-rows-4 gap-3 lg:grid-cols-7 lg:grid-rows-2">
+          {situations.map((s, i) => (
+            <Tile key={s.id} s={s} t={replayOf(clock, i)} speed={speed} idle={!started} />
+          ))}
+        </ul>
+        {!started && (
+          <div className="absolute inset-0 flex items-center justify-center">
+            <Button size="lg" onClick={start} autoFocus title="Start (R)" className="h-14 rounded-xl px-8 text-lg">
+              Start the replay
+            </Button>
+          </div>
+        )}
+      </div>
     </div>
   );
 }
@@ -108,7 +137,7 @@ function frameOf(s: Situation, t: number, speed: number): { shown: Shown[]; typi
   return { shown, typing };
 }
 
-function Tile({ s, t, speed }: { s: Situation; t: number; speed: number }) {
+function Tile({ s, t, speed, idle }: { s: Situation; t: number; speed: number; idle: boolean }) {
   const { shown, typing } = frameOf(s, t, speed);
   const scroller = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => {
@@ -122,7 +151,7 @@ function Tile({ s, t, speed }: { s: Situation; t: number; speed: number }) {
         <span className="min-w-0 flex-1 truncate text-muted-foreground" title={s.title}>
           {s.title}
         </span>
-        <Verdict s={s} done={t >= s.seconds} />
+        <Verdict s={s} done={t >= s.seconds} idle={idle} />
       </div>
       <div ref={scroller} className="flex min-h-0 flex-1 flex-col overflow-y-hidden px-4 py-3 [mask-image:linear-gradient(to_bottom,transparent,black_32px)]">
         <div className="mt-auto flex flex-col gap-2">
@@ -174,7 +203,8 @@ function Typing() {
   );
 }
 
-function Verdict({ s, done }: { s: Situation; done: boolean }) {
+function Verdict({ s, done, idle }: { s: Situation; done: boolean; idle: boolean }) {
+  if (idle) return <span className="rounded-md bg-muted px-2 text-sm leading-6 text-muted-foreground">Ready</span>;
   if (!done) return <span className="rounded-md bg-muted px-2 text-sm leading-6 text-muted-foreground">Talking</span>;
   if (s.verdict === "pass")
     return (
