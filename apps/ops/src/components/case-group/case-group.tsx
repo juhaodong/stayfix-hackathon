@@ -5,7 +5,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent, type ReactNode, type RefObject } from "react";
 
-import { CaseLoading, PanelMessage } from "@/components/case/case-panel";
+import { CaseGone, CaseLoading, PanelMessage } from "@/components/case/case-panel";
 import { isClosed, useReopen } from "@/components/case/closed";
 import { Callout } from "@/components/case/fix-tab";
 import { PeopleMenu } from "@/components/case/people-menu";
@@ -72,7 +72,7 @@ export function CaseGroup({
   if (!d && read.failing) return <CantReach className={cn(WIDE_COLUMN, "flex flex-col items-start gap-2 pt-24")} server={read.serverDown} onRetry={() => void refetch()} />;
   // A refusal replaces the case only when there is nothing to show; it is not retried.
   // Not there, or another manager's (the api answers both alike): nothing of it is shown.
-  if (!d && error instanceof ApiError && error.status === 404) return <PanelMessage title="This case is not on your board." />;
+  if (!d && error instanceof ApiError && error.status === 404) return <CaseGone />;
   if (!d && error) return <PanelMessage title="This case did not load" body={reasonSentence(error.message)} />;
   if (!d) return <CaseLoading />;
   return <GroupView d={d} caseId={caseId} staleSince={staleSince} onClose={onClose} sharing={sharing} />;
