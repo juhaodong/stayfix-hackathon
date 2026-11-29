@@ -51,6 +51,7 @@ async function get(path, who) {
   if (!res.ok) throw new Error(`GET ${path} answered ${res.status}`);
   return res.json();
 }
+const getOr = (path, who, fallback) => get(path, who).catch(() => fallback);
 
 // ---- Which cases show what: found by what they are, never by id. ----
 const DESIGN = args.design ? args.design.split(",").filter(Boolean) : null;
@@ -61,7 +62,7 @@ const list = DESIGN ? { items: [] } : await get("/cases?scope=all", JONAS);
 const cards = list.items.filter((c) => c.group !== "closed" && !c.conversationId);
 const details = [];
 for (const c of cards) {
-  const [view, fix, docs] = await Promise.all([get(`/cases/${c.caseId}`, JONAS), get(`/cases/${c.caseId}/work`, JONAS), get(`/cases/${c.caseId}/documents`, JONAS)]);
+  const [view, fix, docs] = await Promise.all([get(`/cases/${c.caseId}`, JONAS), get(`/cases/${c.caseId}/work`, JONAS), getOr(`/cases/${c.caseId}/documents`, JONAS, { documents: [] })]);
   details.push({ card: view.card, closed: view.closed, moved: !!view.guest?.nowIn, fix, documents: docs.documents });
 }
 const pick = (test) => details.find(test)?.card.caseId ?? null;

@@ -83,7 +83,7 @@ const GROUP_LABEL: Record<GroupBy, string> = { none: "No grouping", team: "Group
 
 /** What a person chose for the board, kept in this browser. */
 type Prefs = { groupBy: GroupBy; panel: boolean; technicians: boolean; mode: Mode; subJobs: SubJobsShown };
-const PREFS_KEY = "stayfix.board";
+const PREFS_KEY = "stayfix.board.v2";
 function readPrefs(): Prefs {
   const fallback: Prefs = { groupBy: "case", panel: true, technicians: true, mode: "list", subJobs: "nested" };
   try {
@@ -160,7 +160,10 @@ function Board() {
     board
       ? [...board.needsYou, ...(board.waitingForOthers ?? []), ...board.onTrack].map((c) => [
           c.caseId,
-          { guestName: c.guestName, needsSomeone: c.handler?.state === "needs_someone", handler: c.handler?.state === "needs_someone" ? "Needs someone" : c.handler?.state === "fixie" ? "Fixie" : (c.handler?.person?.name.split(" ")[0] ?? null) },
+          {
+            guestName: c.guestName,
+            handler: c.handler?.state === "needs_someone" ? { kind: "needs_someone" } : c.handler?.state === "fixie" ? { kind: "fixie" } : c.handler?.person ? { kind: "person", name: c.handler.person.name } : null,
+          },
         ])
       : [],
   );
@@ -256,22 +259,6 @@ function Board() {
             </button>
           ))}
         </div>
-        {mode !== "map" && (
-          <div role="tablist" aria-label="Group the jobs" className="inline-flex h-9 gap-[2px] rounded-xl bg-muted p-[2px]">
-            {(["case", "none"] as const).map((g) => (
-              <button
-                key={g}
-                type="button"
-                role="tab"
-                aria-selected={groupBy === g || (g === "none" && groupBy === "team")}
-                onClick={() => (setPrefs({ groupBy: g }), search.group && void navigate({ search: (x) => ({ ...x, group: undefined }) }))}
-                className={SEG}
-              >
-                {g === "case" ? "By case" : "Flat"}
-              </button>
-            ))}
-          </div>
-        )}
         <span className="flex-1" />
         {compact && !searching && !filters.text ? null : searching || filters.text ? (
           <div className="relative w-56">
