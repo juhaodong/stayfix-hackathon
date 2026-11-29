@@ -194,7 +194,7 @@ const TD = "border-b border-border p-3 align-middle";
 /** The open case: its key as a status mark, then who it waits for (a whole building's says so). */
 /**
  * The apartments as one flat table, as the api sorts them (by address): Apartment · Address · Owner ·
- * Managed by · Next 7 nights · Maintenance (7 days) · Open cases. A row opens the apartment; a count
+ * Managed by · Next 7 nights · Work · 7d (maintenance in the next 7 days) · Open cases. A row opens the apartment; a count
  * opens it on that tab.
  */
 export function ApartmentTable({ rows, onOpen }: { rows: ApartmentRow[]; onOpen?: (r: ApartmentRow, section?: "work" | "cases") => void }) {
@@ -218,9 +218,8 @@ export function ApartmentTable({ rows, onOpen }: { rows: ApartmentRow[]; onOpen?
           <th className={TH}>Owner</th>
           <th className={TH}>Managed by</th>
           <th className={TH}>Next 7 nights</th>
-          <th className={TH}>
-            Maintenance
-            <div>7 days</div>
+          <th className={TH} title="Maintenance jobs in the next 7 days">
+            Work · 7d
           </th>
           <th className={TH}>Open cases</th>
           <th className={TH} aria-label="Open" />
