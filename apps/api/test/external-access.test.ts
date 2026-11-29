@@ -157,6 +157,7 @@ describe.each([
     const view = JobsView.parse(r.body);
     expect(view.jobs.map((j) => j.key)).toEqual([x.jobKey]);
     expect([...view.jobs, ...view.doneToday].every((j) => j.person?.id === x.id)).toBe(true);
+    expect([...view.jobs, ...view.doneToday].every((j) => j.case?.jobs === undefined)).toBe(true);
     expect(view.technicians).toEqual([]);
   });
 
