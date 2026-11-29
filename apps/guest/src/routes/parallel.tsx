@@ -66,12 +66,11 @@ function ParallelPage() {
   const search = Route.useSearch();
   const speed = search.speed ?? DEFAULT_SPEED;
   const reduced = useReducedMotion();
-  // Each Start or Restart is a new run: the clock starts again from zero.
   const [run, setRun] = useState<number | null>(search.autoplay ? 0 : null);
   const start = () => setRun((r) => (r ?? 0) + 1);
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (e.key.toLowerCase() === "r" && !e.metaKey && !e.ctrlKey && !e.altKey) setRun((r) => (r ?? 0) + 1);
+      if (e.key.toLowerCase() === "r" && !e.repeat && !e.metaKey && !e.ctrlKey && !e.altKey) setRun((r) => (r ?? 0) + 1);
     };
     addEventListener("keydown", onKey);
     return () => removeEventListener("keydown", onKey);

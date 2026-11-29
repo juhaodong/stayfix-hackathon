@@ -19,6 +19,9 @@ type ChatData =
   /** The reply in flight is dropped: a danger came in, its safety messages arrive on the stream. */
   | { type: "data-drop-reply"; data: Record<string, never> };
 
+/** How often a shown page reads the conversation again besides its stream. */
+const RECHECK_MS = 30_000;
+
 type PresenceNote = { at: string; text: string; who: string | null; joined: boolean };
 
 /**
@@ -44,8 +47,6 @@ function placeNotes(notes: PresenceNote[], thread: Message[]): { at: string; tex
  * - stored messages: snapshot on (re)connect + the guest stream (staff replies, follow-ups);
  * - the turn in flight: useChat's streaming reply, dropped once its stored copy arrives.
  */
-/** How often a shown page reads the conversation again besides its stream. */
-const RECHECK_MS = 30_000;
 
 export function useGuestConversation(conversationId: string) {
   const qc = useQueryClient();

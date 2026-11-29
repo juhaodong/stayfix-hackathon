@@ -32,6 +32,7 @@ TRANSLATE_MODEL=${STAYFIX_TRANSLATE_MODEL:-google/gemini-3.8-flash}
 secrets="DATABASE_URL=stayfix-database-url:latest,STAYFIX_SECRET_KEY=stayfix-secret-key:latest,GOOGLE_GENERATIVE_AI_API_KEY=stayfix-gemini-key:latest,DEMO_RESET_TOKEN=stayfix-demo-reset-token:latest,GRADIUM_API_KEY=stayfix-gradium-key:latest,TAVILY_API_KEY=stayfix-tavily-key:latest"
 
 # One instance with CPU always on: the api keeps its event channel, SSE clients and sweepers in process.
+# The console's stream check compares /health's boot id with its stream's, so it needs one instance per revision.
 gcloud run deploy "$SERVICE" --project "$PROJECT" --region "$REGION" --image "$IMAGE" \
   --port 3000 --cpu 1 --memory 1Gi --min-instances 1 --max-instances 1 --no-cpu-throttling \
   --concurrency 200 --timeout 3600 \
