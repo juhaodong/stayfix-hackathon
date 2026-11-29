@@ -116,8 +116,8 @@ export class JobRoomLinesReaction {
         return;
       }
       case "ticket.comment":
-        // The reason of a block was said with the block (one line).
-        if (who && (await this.isBlockReason(e))) return;
+        // The reason of a block was said with the block (one line); a done note, in the person's own done line.
+        if (who && (await this.isMoveReason(e))) return;
         // People's own words, in their own name. System and agent notes (and what Fixie suggested,
         // when a person accepts it) stay on the ticket, except the system's OK on a cost within the
         // owner's limit: Fixie's line, like the owner's approval.
@@ -146,8 +146,8 @@ export class JobRoomLinesReaction {
     return hit && hit.payload.type === "ticket.comment" ? { id: hit.id, text: hit.payload.text.trim() } : null;
   }
 
-  /** This comment is the reason a block of the same person just used (blockReason): said with the block. */
-  private async isBlockReason(e: Extract<TicketEvent, { type: "ticket.comment" }>): Promise<boolean> {
+  /** This comment is the reason a block or done of the same person just used (blockReason): said with the move. */
+  private async isMoveReason(e: Extract<TicketEvent, { type: "ticket.comment" }>): Promise<boolean> {
     if (e.text.startsWith(ACCEPTED_PREFIX)) return false;
     const at = Date.parse(e.at);
     const rows = await this.em.fork().find(
@@ -155,9 +155,9 @@ export class JobRoomLinesReaction {
       { ticketId: e.ticketId, type: "ticket.status_changed", at: { $gte: new Date(at - SAME_COMMAND_MS), $lte: new Date(at) } },
       { orderBy: { at: "desc" } },
     );
-    const block = rows.find((r) => r.payload.type === "ticket.status_changed" && r.payload.to === "blocked" && sameActor(r.actor, e.actor));
-    if (!block) return false;
-    return (await this.blockReason(e.ticketId, block.at.getTime(), block.actor))?.id === e.id;
+    const move = rows.find((r) => r.payload.type === "ticket.status_changed" && (r.payload.to === "blocked" || r.payload.to === "done") && sameActor(r.actor, e.actor));
+    if (!move) return false;
+    return (await this.blockReason(e.ticketId, move.at.getTime(), move.actor))?.id === e.id;
   }
 
   /** The room of a ticket's case: the guest's conversation, or a team case's own (JobView's `case` is null for team cases). */
