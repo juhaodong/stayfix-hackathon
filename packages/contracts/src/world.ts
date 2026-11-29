@@ -520,3 +520,10 @@ export const AUTOMATIC_MESSAGE = "Arbio (automatic message)";
 
 /** The organisation the pack is a snapshot of: the platform's own manager. */
 export const ORGANISATION_ID = "7f3c2a10-5b8e-4c61-9d2f-0a1b2c3d4e5f";
+
+/**
+ * Whose people may join a case's room (and so answer its guest): a team of a manager the room's
+ * apartments belong to, or the platform's guest communication, which answers every manager's guests.
+ */
+export const teamJoinsRooms = (team: { kind: string; managerId: string }, managers: Iterable<string>): boolean =>
+  new Set(managers).has(team.managerId) || (team.kind === "guest_communication" && team.managerId === ORGANISATION_ID);

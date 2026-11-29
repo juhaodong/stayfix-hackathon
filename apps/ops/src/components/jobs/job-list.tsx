@@ -16,7 +16,7 @@ import { byUrgency, holdChip, personName, since } from "./jobs";
 export type SubJobsShown = "nested" | "rows" | "hidden";
 
 /** Who handles a case and its guest, from the Cases list, for a case's row. */
-export type CaseInfo = { guestName: string | null; mine: boolean; handler: { kind: "fixie" } | { kind: "needs_someone" } | { kind: "person"; id: string | null; name: string } | null };
+export type CaseInfo = { guestName: string | null; mine: boolean; managerId: string; handler: { kind: "fixie" } | { kind: "needs_someone" } | { kind: "person"; id: string | null; name: string } | null };
 
 /** A case as the assign control addresses it: its handler is whoever answers its guest. */
 export type CaseRef = { id: string; key: string; conversationId: string };
@@ -230,13 +230,14 @@ const CELL = "flex w-44 items-center gap-2 overflow-hidden @max-3xl:w-auto";
  * Who has a row's job, or answers a case's guest. With `onAssign` it is the Assign menu's button:
  * choosing someone assigns from the row, and the row itself does not open.
  */
-function AssignCell({ label, team, teamId, currentId, onAssign, children }: { label: string; team: TeamKind; teamId?: string | null; currentId: string | null | undefined; onAssign?: (id: string, name: string) => void; children: ReactNode }) {
+function AssignCell({ label, team, teamId, managerId, currentId, onAssign, children }: { label: string; team: TeamKind; teamId?: string | null; managerId?: string | null; currentId: string | null | undefined; onAssign?: (id: string, name: string) => void; children: ReactNode }) {
   if (!onAssign) return <span className={CELL}>{children}</span>;
   return (
     <span className="contents" onClick={(e) => e.stopPropagation()} onKeyDown={(e) => e.stopPropagation()}>
       <AssignMenu
         team={team}
         teamId={teamId}
+        managerId={managerId}
         currentId={currentId}
         onAssign={onAssign}
         trigger={
@@ -293,7 +294,7 @@ function CaseRow({
       </span>
       <span className="flex items-center gap-3 whitespace-nowrap text-muted-foreground">
         <Progress done={progress.done} total={progress.total} />
-        <AssignCell label={`Who answers the guest of ${caseKey}`} team="guest_communication" currentId={handler?.kind === "person" ? handler.id : null} onAssign={onAssign}>
+        <AssignCell label={`Who answers the guest of ${caseKey}`} team="guest_communication" managerId={info?.managerId} currentId={handler?.kind === "person" ? handler.id : null} onAssign={onAssign}>
           {handler?.kind === "needs_someone" ? (
             <>
               {NOBODY}

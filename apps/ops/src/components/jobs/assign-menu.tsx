@@ -8,6 +8,7 @@ import { ME } from "@/lib/api";
 import { TEAM_LABEL } from "@/lib/format";
 import { teamsQuery } from "@/lib/queries-docs";
 
+import { crewsFor } from "./assign-crews";
 import { boardJobsQuery } from "./jobs";
 
 /** Open jobs per person, from the Board's own read (cached when the Board was open). */
@@ -21,8 +22,9 @@ export function useLoad(): Map<string, number> {
 export const loadWord = (n: number | undefined) => (!n ? "No open jobs" : n === 1 ? "1 open job" : `${n} open jobs`);
 
 /**
- * Who a job (or a case) can go to: "Take it" for the viewer unless it is theirs, then the team's
- * people, those the api suggests first with its line on when they are free, the others with their load.
+ * Who a job (or a case's guest) can go to: "Take it" for the viewer unless it is theirs, then the
+ * people of the teams `crewsFor` picks, those the api suggests first with its line on when they are
+ * free, the others with their load.
  */
 export function AssignMenu({
   trigger,
@@ -37,7 +39,7 @@ export function AssignMenu({
   team: TeamKind | null | undefined;
   /** The job's own team, when it is known. */
   teamId?: string | null;
-  /** The apartment's manager: their team of that kind, when several managers have one. */
+  /** A case's guest: the apartment's manager, whose room only some guest communication teams may join. */
   managerId?: string | null;
   currentId: string | null | undefined;
   candidates?: { id?: string; name: string; note: string }[];
@@ -45,12 +47,16 @@ export function AssignMenu({
 }) {
   const { data: teams } = useQuery(teamsQuery);
   const load = useLoad();
-  const ofKind = (teams ?? []).filter((t) => t.kind === team && t.people?.length);
-  const crew = ofKind.find((t) => teamId && t.id === teamId) ?? ofKind.find((t) => managerId && t.managerId === managerId) ?? ofKind[0];
-  const people = [
-    ...candidates.filter((p) => p.id).map((p) => ({ id: p.id!, name: p.name, note: p.note })),
-    ...(crew?.people ?? []).filter((p) => !candidates.some((c) => c.id === p.id)).map((p) => ({ id: p.id, name: p.name, note: loadWord(load.get(p.id)) })),
-  ].filter((p) => p.id !== ME.id);
+  const crews = crewsFor(teams ?? [], { team, teamId, managerId });
+  const seen = new Set(candidates.flatMap((c) => (c.id ? [c.id] : [])));
+  const groups = crews.map((crew, i) => ({
+    label: crews.length > 1 ? crew.name : team ? TEAM_LABEL[team] : "Team",
+    people: [
+      ...(i === 0 ? candidates.filter((p) => p.id).map((p) => ({ id: p.id!, name: p.name, note: p.note })) : []),
+      ...(crew.people ?? []).filter((p) => !seen.has(p.id) && (seen.add(p.id), true)).map((p) => ({ id: p.id, name: p.name, note: loadWord(load.get(p.id)) })),
+    ].filter((p) => p.id !== ME.id),
+  }));
+  if (!groups.length) groups.push({ label: team ? TEAM_LABEL[team] : "Team", people: [] });
   return (
     <DropdownMenu>
       <DropdownMenuTrigger render={trigger} />
@@ -64,23 +70,25 @@ export function AssignMenu({
             <DropdownMenuSeparator />
           </>
         )}
-        <DropdownMenuGroup>
-          <DropdownMenuLabel className="text-sm text-muted-foreground">{team ? TEAM_LABEL[team] : "Team"}</DropdownMenuLabel>
-          {people.length === 0 && (
-            <DropdownMenuItem disabled className="text-base">
-              Nobody else on the team
-            </DropdownMenuItem>
-          )}
-          {people.map((p) => (
-            <DropdownMenuItem key={p.id} className="flex items-center gap-2 text-base" onClick={() => onAssign(p.id, p.name)}>
-              <PersonAvatar name={p.name} className="size-5" />
-              <span className="shrink-0 whitespace-nowrap">{p.name}</span>
-              <span className="ml-auto min-w-0 truncate pl-2 text-right text-sm text-muted-foreground" title={p.note}>
-                {p.note}
-              </span>
-            </DropdownMenuItem>
-          ))}
-        </DropdownMenuGroup>
+        {groups.map((g) => (
+          <DropdownMenuGroup key={g.label}>
+            <DropdownMenuLabel className="text-sm text-muted-foreground">{g.label}</DropdownMenuLabel>
+            {g.people.length === 0 && (
+              <DropdownMenuItem disabled className="text-base">
+                Nobody else on the team
+              </DropdownMenuItem>
+            )}
+            {g.people.map((p) => (
+              <DropdownMenuItem key={p.id} className="flex items-center gap-2 text-base" onClick={() => onAssign(p.id, p.name)}>
+                <PersonAvatar name={p.name} className="size-5" />
+                <span className="shrink-0 whitespace-nowrap">{p.name}</span>
+                <span className="ml-auto min-w-0 truncate pl-2 text-right text-sm text-muted-foreground" title={p.note}>
+                  {p.note}
+                </span>
+              </DropdownMenuItem>
+            ))}
+          </DropdownMenuGroup>
+        ))}
       </DropdownMenuContent>
     </DropdownMenu>
   );

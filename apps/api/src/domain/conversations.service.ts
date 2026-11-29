@@ -2,7 +2,7 @@ import { LockMode } from "@mikro-orm/core";
 import { MESSAGE_ORDER } from "./message-order.js";
 import { EntityManager } from "@mikro-orm/postgresql";
 import { BadRequestException, Injectable, NotFoundException, UnprocessableEntityException } from "@nestjs/common";
-import { FIXIE_MEMBER, ORGANISATION_ID } from "@stayfix/contracts";
+import { FIXIE_MEMBER, teamJoinsRooms } from "@stayfix/contracts";
 import { guestLanguage } from "@stayfix/agents";
 import type * as C from "@stayfix/contracts";
 import { ApartmentFileSchema, AttachmentSchema, CaseSchema, ConversationMemberSchema, ConversationSchema, MessageSchema, PersonSchema, ReservationSchema, TicketSchema } from "../entities/index.js";
@@ -332,7 +332,7 @@ export class ConversationsService {
     const conv = await em.findOne(ConversationSchema, conversationId, { populate: ["reservation.unit"], fields: ["reservation.unit.manager"] });
     const managers = new Set([...cases.map((c) => c.unit.manager.id), ...(conv?.reservation ? [conv.reservation.unit.manager.id] : [])]);
     const teams = await loadTeams(em);
-    if (teams.some((t) => (managers.has(t.manager.id) || (t.kind === "guest_communication" && t.manager.id === ORGANISATION_ID)) && (t.people ?? []).some((p) => p.id === personId))) return member;
+    if (teams.some((t) => teamJoinsRooms({ kind: t.kind, managerId: t.manager.id }, managers) && (t.people ?? []).some((p) => p.id === personId))) return member;
     if (cases.length && (await em.count(TicketSchema, { case: { $in: cases.map((c) => c.id) }, assignee: personId }))) return member;
     return null;
   }
