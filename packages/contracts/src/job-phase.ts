@@ -164,7 +164,7 @@ export function jobPhase(job: JobPhaseInput, now: Date, timeZone: string): JobPh
   if (job.status === "acknowledged") {
     return { phase: "accepted", label: planned ? `Accepted · ${at(planned)}` : "Accepted", tone: "open", when: planned };
   }
-  return { phase: "booked", label: "Booked", tone: "open", when: planned };
+  return { phase: "booked", label: job.eta ? `Booked · ${at(job.eta)}` : "Booked", tone: "open", when: planned };
 }
 
 /** One thing a case waits for: "Haustechnik Kowalczyk to accept", "Part arrives Mon", "Your OK · refund €90". */
