@@ -5,6 +5,8 @@ import { cn } from "@stayfix/ui/lib/utils";
 import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 
+import { useTab } from "@/lib/tab";
+
 type Line = { who: "guest" | "fixie" | "staff"; name?: string; text: string; at: number };
 type Situation = { id: string; title: string; language: string; verdict: "pass" | "partial" | "fail" | "fallback"; run: string; seconds: number; lines: Line[] };
 
@@ -60,6 +62,7 @@ function useWallClock(loop: number, run: number | null, still: boolean): number 
 /** A full-screen page for a screen recording: every situation of one judged simulator run, replayed side by side. */
 function ParallelPage() {
   const { situations } = Route.useLoaderData();
+  useTab(`${situations.length} situations · StayFix`, "🧩");
   const search = Route.useSearch();
   const speed = search.speed ?? DEFAULT_SPEED;
   const reduced = useReducedMotion();
