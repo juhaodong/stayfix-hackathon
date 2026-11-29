@@ -8,6 +8,7 @@ import { outbox, type RoundEnd } from "./outbox";
 import { retryingRead, type ReadResult } from "./retry";
 import { setLanguage, t } from "./i18n";
 import type { PendingPhoto } from "./photo";
+import { streamMissed } from "./stream-health";
 
 type ChatData =
   | { type: "data-guest-stored"; data: { messageId: string } }
@@ -43,9 +44,16 @@ function placeNotes(notes: PresenceNote[], thread: Message[]): { at: string; tex
  * - stored messages: snapshot on (re)connect + the guest stream (staff replies, follow-ups);
  * - the turn in flight: useChat's streaming reply, dropped once its stored copy arrives.
  */
+/** How often a shown page reads the conversation again besides its stream. */
+const RECHECK_MS = 30_000;
+
 export function useGuestConversation(conversationId: string) {
   const qc = useQueryClient();
   const [stored, setStored] = useState<Map<string, Message>>(new Map());
+  const storedMap = useRef(stored);
+  storedMap.current = stored;
+  /** Set while a stream is open: reopens it when a snapshot shows it missed messages. */
+  const reopenStream = useRef<(() => void) | null>(null);
   const [caseView, setCaseView] = useState<GuestCaseView | null>(null);
   const [handedOff, setHandedOff] = useState(false);
   /** What the concierge is doing right now ("Checking your apartment…"), from the server. */
@@ -94,6 +102,9 @@ export function useGuestConversation(conversationId: string) {
       return e instanceof ApiError && e.status === 404 ? "gone" : "failed";
     }
     fresh.current = Date.now();
+    // Messages the open stream should have carried a while ago and did not: it is attached to a server
+    // that no longer sees what happens (an older deploy). A new stream reaches the current one.
+    if (streamMissed(snap.messages, storedMap.current, Date.now())) reopenStream.current?.();
     setLoaded(true);
     // A message tried before the thread was read is looked for after the newest one in it.
     outbox.settleAfter(conversationId, snap.messages.reduce<string | null>((max, m) => (!max || m.createdAt > max ? m.createdAt : max), null));
@@ -160,6 +171,12 @@ export function useGuestConversation(conversationId: string) {
         wait = Math.min(wait * 2, 30_000);
       };
       es.onmessage = onEvent;
+      reopenStream.current = () => {
+        if (stopped || !open) return;
+        es?.close();
+        open = false;
+        connect();
+      };
     };
     const onEvent = (ev: MessageEvent) => {
       fresh.current = Date.now();
@@ -196,7 +213,14 @@ export function useGuestConversation(conversationId: string) {
       }
     };
     connect();
+    // The page reads the conversation again now and then while it is shown: a stream that went quiet
+    // without an error (see `reopenStream`) is found out within a minute.
+    const recheck = setInterval(() => {
+      if (document.visibilityState === "visible") snapshot.now();
+    }, RECHECK_MS);
     return () => {
+      clearInterval(recheck);
+      reopenStream.current = null;
       stopped = true;
       snapshot.stop();
       clearTimeout(retry);
