@@ -139,6 +139,7 @@ const STATES = DESIGN
   { name: "Board: map", who: JONAS, url: "/board?mode=map", scope: LEFT },
   { name: "Apartments", who: LENA, url: "/apartments", scope: LEFT },
   { name: "an apartment", who: LENA, url: APARTMENT && `/apartments/${APARTMENT}`, scope: LEFT },
+  { name: "an apartment: what Fixie may do", who: JONAS, url: DESIGN ? null : "/apartments/LST-7304?section=fixie", scope: LEFT },
   // The floor plan and its drawing editor: Lindenhof Loft 31 (LST-7304) has a plan.
   { name: "an apartment's plan", who: JONAS, url: DESIGN ? null : "/apartments/LST-7304?section=plan", scope: LEFT },
   { name: "the plan's drawing editor", who: JONAS, url: DESIGN ? null : "/apartments/LST-7304?section=plan", prepare: drawing(), scope: LEFT },

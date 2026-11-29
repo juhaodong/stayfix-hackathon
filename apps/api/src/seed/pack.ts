@@ -17,6 +17,7 @@ import {
   BuildingRecord,
   ReservationRecord,
   SmartLocksFile,
+  Device,
   UnitRecord,
   TeamKind,
   type CheckInStep,
@@ -44,6 +45,7 @@ const DATA_FILES = [
   "stayfix/vacant_units.json",
   "stayfix/appliances.json",
   "stayfix/apartment_files.json",
+  "stayfix/devices.json",
 ] as const;
 type DataFile = (typeof DATA_FILES)[number];
 
@@ -141,6 +143,8 @@ const ApartmentFilesJson = z.object({
 });
 
 /** Every apartment's files written by our team (guides to its appliances, house rules, check-in, Wi-Fi, the building, emergencies), as pages of lines. */
+/** Smart devices Fixie can set, by apartment id (the pack has none). */
+export const readDevices = (): Record<string, Device[]> => z.record(z.string(), z.array(Device)).parse(file("stayfix/devices.json"));
 export const readApartmentFiles = () => ApartmentFilesJson.parse(file("stayfix/apartment_files.json")).files;
 
 export const readFloorPlans = (): unknown[] => [...(file("stayfix/floor_plans.json") as unknown[]), ...readVacant().floorPlans];

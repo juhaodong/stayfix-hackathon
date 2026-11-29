@@ -1,6 +1,7 @@
 import { Body, Controller, Delete, Get, HttpCode, Param, Patch, Post, Query } from "@nestjs/common";
 import * as C from "@stayfix/contracts";
 import { z } from "zod";
+import { FixieRulesService } from "../domain/fixie-rules.service.js";
 import { ApartmentCommandsService } from "../domain/apartment-commands.service.js";
 import { ApartmentsService } from "../read/apartments.service.js";
 import { ApartmentViewService } from "../read/apartment-view/service.js";
@@ -25,6 +26,7 @@ export class ApartmentsController {
     private readonly apartments: ApartmentsService,
     private readonly view: ApartmentViewService,
     private readonly commands: ApartmentCommandsService,
+    private readonly fixie: FixieRulesService,
   ) {}
 
   @Get("managers")
@@ -95,6 +97,21 @@ export class ApartmentsController {
   @HttpCode(204)
   async unblock(@Param("code") code: string, @Param("id") id: string, @CurrentActor() actor: C.Actor): Promise<void> {
     await this.commands.unblock(code, id, actor);
+  }
+
+  /** What Fixie may do in this apartment, where each value comes from, and who may change it. */
+  @Get("apartments/:code/fixie")
+  @Access.owns("unit", "code")
+  @Access.manager()
+  fixieRules(@Param("code") code: string, @CurrentActor() actor: C.Actor): Promise<C.ApartmentFixieView> {
+    return this.fixie.view(code, actor);
+  }
+
+  @Patch("apartments/:code/fixie")
+  @Access.owns("unit", "code")
+  @HttpCode(204)
+  async patchFixie(@Param("code") code: string, @Body() body: unknown, @CurrentActor() actor: C.Actor): Promise<void> {
+    await this.fixie.change(code, parse(C.PatchApartmentFixie, body), actor);
   }
 
   @Patch("apartments/:code/access")

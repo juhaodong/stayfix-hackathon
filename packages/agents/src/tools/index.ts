@@ -2,7 +2,7 @@ import { createTool } from "@mastra/core/tools";
 import { getPlaybook, PERSON_CALLS, playbooks, selfHelpSkipped } from "@stayfix/playbook";
 import { followedRules, withoutSelfHelp } from "../rules-followed.js";
 import { z } from "zod";
-import { KIND_WORDS, MarkerKind, StayTimeChange } from "@stayfix/contracts";
+import { DeviceKind, KIND_WORDS, MarkerKind, StayTimeChange } from "@stayfix/contracts";
 import type { AgentDeps } from "../deps.js";
 import { boundOf, scopeOf } from "./scope.js";
 
@@ -196,6 +196,25 @@ export function createConciergeTools(deps: AgentDeps["concierge"]) {
     execute: async (input, context) => (deps.changeStayTimes ? deps.changeStayTimes(scopeOf(context), input) : { changed: false, reason: "Not available.", guestMessage: "" }),
   });
 
+  const setDevice = createTool({
+    id: "set_device",
+    description:
+      "Set one of the apartment's smart devices for the guest while they stay, when they ask: blinds open or closed, lights on or off, heating a temperature from 16 to 26. done: the chat already shows it to the guest; add at most one short line. Not done: say guestMessage when there is one (a colleague was asked), otherwise say kindly that it is not possible here.",
+    inputSchema: z.object({
+      kind: DeviceKind,
+      state: z.string().describe('blinds: "open" or "closed"; lights: "on" or "off"; heating: the temperature in °C, e.g. "21"'),
+    }),
+    execute: async (input, context) => (deps.setDevice ? deps.setDevice(scopeOf(context), input) : { done: false, guestMessage: null, reason: "Not available." }),
+  });
+
+  const openDoor = createTool({
+    id: "open_door",
+    description:
+      "Open the apartment's door remotely for the guest during their stay, when they are at the door and cannot get in. opened: tell them it is open now. Not opened: say guestMessage when there is one (a colleague was asked); otherwise help them get in the usual way.",
+    inputSchema: z.object({}),
+    execute: async (_input, context) => (deps.openDoor ? deps.openDoor(scopeOf(context)) : { opened: false, guestMessage: null, reason: "Not available." }),
+  });
+
   // Keys are the names the model sees; keep them equal to the ids the prompt uses.
   return {
     look_up_apartment_file: lookUpApartmentFile,
@@ -215,6 +234,8 @@ export function createConciergeTools(deps: AgentDeps["concierge"]) {
     stay_times: stayTimes,
     change_stay_times: changeStayTimes,
     where_is: whereIs,
+    set_device: setDevice,
+    open_door: openDoor,
   };
 }
 

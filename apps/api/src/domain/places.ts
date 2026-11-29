@@ -1,8 +1,9 @@
 import type { EntityManager } from "@mikro-orm/postgresql";
-import { appliancesOf, resolveUnit, type AccessStep, type DoorKind, type Appliance, type BuildingView, type CheckInStep, type GuestSafeContext, type ResolvedUnit, type UnitView } from "@stayfix/contracts";
+import { appliancesOf, fixieRulesOf, resolveUnit, type AccessStep, type DoorKind, type Appliance, type BuildingView, type CheckInStep, type GuestSafeContext, type ResolvedUnit, type UnitView } from "@stayfix/contracts";
 import { newId } from "./ids.js";
 import { knownTimeZoneOf, timeZoneOf } from "./time.js";
-import { UnitSchema, type Building, type BuildingManagement, type City, type Property, type Unit } from "../entities/index.js";
+import type * as C from "@stayfix/contracts";
+import { ReservationSchema, UnitSchema, type Building, type BuildingManagement, type City, type Property, type Unit } from "../entities/index.js";
 
 /**
  * An apartment with what it inherits: its building, property and city are loaded with it and the layers
@@ -53,6 +54,17 @@ export function resolvedOf(u: Unit): ResolvedUnit {
     property: p ? { ...p, resourceId: p.id, layer: "property", profile: p.profile as unknown as { name: string } & Record<string, unknown> & { address: NonNullable<ResolvedUnit["address"]> } } : null,
     city: c ? { ...c, resourceId: c.id, layer: "city", city: c.name, country: c.country } : null,
   });
+}
+
+/** What Fixie may do in this apartment on its own. Needs the layers loaded (`PLACE_POPULATE`). */
+export function fixieRulesOfUnit(u: Unit): C.FixieRules {
+  return fixieRulesOf({ unit: u.fixie, building: (u.building as Building | null)?.fixie, property: propertyOf(u)?.fixie }, u.devices ?? []);
+}
+
+/** The rules of the apartment a stay is in; the defaults when the stay is not found. */
+export async function fixieRulesOfStay(em: EntityManager, reservationId: string): Promise<C.FixieRules> {
+  const r = await em.findOne(ReservationSchema, { id: reservationId }, { populate: UNIT_PLACE });
+  return r ? fixieRulesOfUnit(r.unit) : fixieRulesOf({});
 }
 
 /** The apartment's appliances as the playbooks read them. */

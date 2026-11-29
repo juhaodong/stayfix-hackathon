@@ -4,11 +4,11 @@ import { BadRequestException, Injectable, NotFoundException, Optional, Unprocess
 import * as C from "@stayfix/contracts";
 import { OPEN_TICKET_STATUSES } from "@stayfix/contracts";
 import { getPlaybook, type VisitSettings } from "@stayfix/playbook";
-import { AppointmentSchema, CaseSchema, PersonSchema, ReservationSchema, TicketSchema, type Appointment, type Reservation, type Ticket, type Unit } from "../../entities/index.js";
+import { AppointmentSchema, CaseSchema, ConversationSchema, PersonSchema, ReservationSchema, TicketSchema, type Appointment, type Reservation, type Ticket, type Unit } from "../../entities/index.js";
 import { CaseWorkflowService } from "../case-workflow.service.js";
 import { EventBus, makeEvent, type Uow } from "../event-bus.js";
 import { newId } from "../ids.js";
-import { addressOf, loadUnit, unitTimeZone } from "../places.js";
+import { addressOf, fixieRulesOfStay, loadUnit, unitTimeZone } from "../places.js";
 import { isOff } from "../stays.js";
 import { TicketsService } from "../tickets.service.js";
 import { guestIsIn, visitorName } from "./guest-visit.js";
@@ -173,6 +173,17 @@ export class VisitsService {
   }
 
   async pick(conversationId: string, index: number, actor: C.Actor): Promise<Say | null> {
+    // An apartment that does not let Fixie book a visit: the time the guest picked goes to a colleague.
+    const asked = await this.ofConversation(conversationId);
+    const stay = asked ? (await this.em.fork().findOne(ConversationSchema, conversationId))?.reservation?.id : undefined;
+    if (asked && stay && !(await fixieRulesOfStay(this.em.fork(), stay)).permissions.book_technician.on) {
+      const x = await this.ctx(this.em.fork(), asked.ticket.id);
+      const choice = asked.options?.[index];
+      const when = choice ? visitWhen(new Date(choice.start), new Date(choice.end), x.timeZone) : null;
+      const reason = `The guest picked a time for “${x.t.title}”${when ? ` (${when})` : ""}; Fixie may not book a visit in this apartment: book it with the technician.`;
+      const said = this.workflow ? (await this.workflow.callPerson({ conversationId, reservationId: stay }, { kind: "needs_answer", reason }, actor)).guestMessage : null;
+      return handedSay(said ?? null, null);
+    }
     return this.bus.run(async (u) => {
       const open = await this.ofConversation(conversationId, u.em);
       if (!open) return null;

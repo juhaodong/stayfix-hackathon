@@ -525,8 +525,8 @@ export class CaseWorkflowService {
     };
   }
 
-  /** What the guest-facing agent may know (see GuestSafeContext). */
-  async guestContext(scope: ConversationScope, now = new Date()): Promise<C.GuestSafeContext> {
+  /** What the guest-facing agent may know (see GuestSafeContext). `codes: false`: the apartment does not let Fixie share them. */
+  async guestContext(scope: ConversationScope, now = new Date(), opts: { codes?: boolean } = {}): Promise<C.GuestSafeContext> {
     const em = this.em.fork();
     const r = await em.findOneOrFail(ReservationSchema, scope.reservationId, { populate: UNIT_PLACE });
     const tz = unitTimeZone(r.unit);
@@ -543,11 +543,11 @@ export class CaseWorkflowService {
     // Only to a stay that is on now: from its check-in day to its check-out, never cancelled or checked out,
     // and the code valid for that stay: before check-in time, the one valid at check-in (a code changing at
     // the turnover is the new guest's), never one set for after they leave. The keybox code likewise.
-    const doorOpen = doorCodeWindowOpen(r, now, tz);
+    const doorOpen = opts.codes !== false && doorCodeWindowOpen(r, now, tz);
     const codesAt = now.getTime() < r.checkInAt.getTime() ? r.checkInAt : now;
     const door = doorOpen ? await guestDoorCode(em, { id: r.id, unitId: r.unit.id }, codesAt) : null;
     const keybox = doorOpen ? await currentSecret(em, r.unit.id, "keybox", codesAt) : null;
-    const wifi = staysNow(r, now) ? await currentSecret(em, r.unit.id, "wifi", now) : null;
+    const wifi = opts.codes !== false && staysNow(r, now) ? await currentSecret(em, r.unit.id, "wifi", now) : null;
     const given = { unitId: r.unit.id, reservationId: r.id, reservationCode: r.externalId, how: "stay" as const, at: now };
     if (door) await noteGivenToStay(em, { ...given, which: "door" });
     if (keybox) await noteGivenToStay(em, { ...given, which: "keybox" });

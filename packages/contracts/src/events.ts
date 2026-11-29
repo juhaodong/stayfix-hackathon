@@ -6,6 +6,7 @@ import { SuggestionStatus } from "./suggestion.js";
 import { Hold } from "./job-phase.js";
 import { Actor, HandoverKind, Priority, TicketScope, TicketStatus } from "./ticket.js";
 import { LocalSlot, StayTimeChange } from "./stay-times.js";
+import { DeviceKind, FixiePermission } from "./fixie-permissions.js";
 
 /**
  * Everything that happens is an event. Tickets, cases and conversations change only through
@@ -239,6 +240,27 @@ export const DomainEvent = z.discriminatedUnion("type", [
   z.object({ ...base, type: z.literal("lock.status_changed"), lockId: z.string(), vendorEventId: z.string(), unitId: z.string().nullable(), buildingId: z.string(), to: z.enum(["online", "offline"]) }),
   /** The stay's code opened a door for the first time: the guest has arrived. */
   z.object({ ...base, type: z.literal("reservation.checked_in"), reservationId: z.string(), unitId: z.string(), lockId: z.string() }),
+  /** What Fixie may do in an apartment changed: one permission (null: back to the building's or property's), or its refund maximum. */
+  z.object({
+    ...base,
+    type: z.literal("unit.fixie_changed"),
+    unitId: z.string(),
+    permission: FixiePermission.nullable(),
+    on: z.boolean().nullable(),
+    refundMaxEur: z.number().nullable().optional(),
+  }),
+  /** Fixie set one of the apartment's devices for the guest: the blinds open, the heating to 21 °C. */
+  z.object({
+    ...base,
+    type: z.literal("device.set"),
+    unitId: z.string(),
+    reservationId: z.string().nullable(),
+    conversationId: z.string().nullable(),
+    deviceId: z.string(),
+    kind: DeviceKind,
+    /** "open", "closed", "on", "off" or a temperature in °C ("21"). */
+    state: z.string(),
+  }),
   /** Fixie proposed a playbook or a change, or a person decided on one. */
   z.object({ ...base, type: z.literal("playbook.proposal_changed"), proposalId: z.string(), status: z.enum(["pending", "published", "dismissed"]) }),
   /** A playbook was published from a proposal: everything reads the new version from now on. */

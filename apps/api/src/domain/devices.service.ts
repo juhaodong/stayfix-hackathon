@@ -97,6 +97,26 @@ export class DevicesService {
     return { stored: sent.stored };
   }
 
+  /**
+   * Fixie opens the stay's own door remotely, for a guest who cannot get in: only the apartment's own
+   * smart lock, only while the stay's code would work. Recorded as `lock.unlocked` by app, never with a code.
+   */
+  async openForStay(reservationId: string, actor: C.Actor, now = new Date()): Promise<{ opened: boolean; reason?: string }> {
+    return this.bus.run(async ({ em, emit }) => {
+      const r = await em.findOne(ReservationSchema, reservationId, { populate: ["unit", ...PLACE_POPULATE.map((p) => `unit.${p}` as const)] });
+      if (!r) return { opened: false, reason: "No stay." };
+      if (!doorCodeWindowOpen(r, now, unitTimeZone(r.unit))) return { opened: false, reason: "Only during the stay." };
+      const own = (r.unit.accessInfo.checkInSteps ?? []).flatMap((s) => (s.lock.smartLockResourceId ? [s.lock.smartLockResourceId] : []))[0];
+      const lock = own ? await em.findOne(SmartLockSchema, own, { lockMode: LockMode.PESSIMISTIC_WRITE }) : null;
+      const place = lock ? await lockPlaceOf(em, lock.id) : null;
+      if (!lock || !place) return { opened: false, reason: "This apartment's door has no smart lock." };
+      lock.lockState = "unlocked";
+      lock.lastSeenAt = now;
+      emit(makeEvent("lock.unlocked", actor, { lockId: lock.id, vendorEventId: `fixie-${randomUUID()}`, ...place, reservationId: r.id, method: "app" }));
+      return { opened: true };
+    });
+  }
+
   /** The stay whose code works on the apartment's door now (`doorCodeWindowOpen`), if any. */
   private async stayWithCode(em: EntityManager, unitId: string, now: Date): Promise<string | null> {
     const stays = await em.find(ReservationSchema, { unit: unitId, lifecycleState: { $nin: OFF_STATES }, checkOutAt: { $gt: now } }, { populate: ["unit", ...PLACE_POPULATE.map((p) => `unit.${p}` as const)], orderBy: { checkInAt: "asc" } });

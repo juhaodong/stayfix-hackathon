@@ -66,7 +66,6 @@ function Choose({ gone }: { gone: boolean }) {
     <div className="flex flex-col gap-8 px-5 pt-8 pb-8">
       <header className="flex flex-col gap-1">
         <h1 className="font-heading text-2xl font-semibold tracking-tight">Try the guest app</h1>
-        <p className="text-sm text-muted-foreground">There is no sign-in: choose who you are. Fixie answers as it would a real guest.</p>
         {gone && (
           <p role="status" className="mt-2 rounded-xl bg-muted px-3 py-2 text-sm">
             The stay you had open is no longer here: the demo was reset. Choose who you are again.

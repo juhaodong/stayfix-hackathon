@@ -6,7 +6,7 @@ import { AttachmentSchema, ConversationMemberSchema, ConversationSchema, LockAcc
 import { issueGuestCode } from "./access-codes.js";
 import { ConversationsService } from "./conversations.service.js";
 import { newId } from "./ids.js";
-import { loadUnits, lockIdsOf, unitTimeZone } from "./places.js";
+import { fixieRulesOfStay, loadUnits, lockIdsOf, unitTimeZone } from "./places.js";
 import { localInstant, NO_NIGHTS } from "./stays.js";
 import { VACANT_DEMO_UNIT_IDS } from "../seed/pack.js";
 import { postWelcome } from "./welcome.js";
@@ -113,7 +113,7 @@ export class NewStayService {
     await em.flush();
     try {
       const conversation = await this.conversations.findOrStart({ reservationId: r.id, channel: "app_chat" });
-      await postWelcome(this.conversations, conversation.id, r, new Date(now.getTime() - 60_000));
+      if ((await fixieRulesOfStay(em, r.id)).permissions.message_first.on) await postWelcome(this.conversations, conversation.id, r, new Date(now.getTime() - 60_000));
     } catch (err) {
       await this.remove(r.id);
       throw err;

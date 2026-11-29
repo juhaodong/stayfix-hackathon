@@ -1,0 +1,15 @@
+{
+  "unt-a80ad179fd0b": [
+    { "id": "dev-a80ad179fd01", "kind": "heating", "name": "Thermostat in the living room" },
+    { "id": "dev-a80ad179fd02", "kind": "blinds", "name": "Living room blinds" }
+  ],
+  "unt-6afae923ccc8": [
+    { "id": "dev-6afae923cc01", "kind": "heating", "name": "Thermostat" },
+    { "id": "dev-6afae923cc02", "kind": "blinds", "name": "Bedroom blinds" },
+    { "id": "dev-6afae923cc03", "kind": "lights", "name": "Balcony lights" }
+  ],
+  "unt-7c8c5824772c": [
+    { "id": "dev-7c8c58247701", "kind": "heating", "name": "Thermostat" },
+    { "id": "dev-7c8c58247702", "kind": "blinds", "name": "Kids' room blinds" }
+  ]
+}

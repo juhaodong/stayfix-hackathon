@@ -29,6 +29,8 @@ export const OwnerUnitView = z.object({
   timeZone: z.string().optional(),
   /** What is open for this apartment, newest first: the same titles and states as "Recent work". */
   open: z.array(z.object({ key: z.string(), title: z.string(), status: TicketStatus })).optional(),
+  /** What Fixie may do here on its own, by group; devices only those the apartment has. Read only. */
+  fixie: z.array(z.object({ group: z.string(), items: z.array(z.object({ label: z.string(), on: z.boolean() })) })).optional(),
 });
 export type OwnerUnitView = z.infer<typeof OwnerUnitView>;
 

@@ -34,7 +34,7 @@ import {
 } from "../entities/index.js";
 import { seedApartmentFiles } from "./files.js";
 import { maskSecrets } from "../domain/mask.js";
-import { packClock, readFloorPlans, readPack, shiftDay, weeksShift, withoutCodes, ZONE_OF_COUNTRY, type Pack } from "./pack.js";
+import { packClock, readDevices, readFloorPlans, readPack, shiftDay, weeksShift, withoutCodes, ZONE_OF_COUNTRY, type Pack } from "./pack.js";
 
 /** A floor plan as the data writes it: an apartment's or a building's floor, with its markers. */
 const SeedFloor = z.object({
@@ -222,6 +222,7 @@ export async function seedBase(orm: MikroORM, { restartKeys = true, now = new Da
     const p = propertyOf(b.parent);
     return { b, p, c: cityOf(p.parent) };
   };
+  const devices = readDevices();
   for (const u of pack.units) {
     const { b, p, c } = layersOf(u);
     const ownerEmail = [...u.pointOfContacts, ...p.pointOfContacts].find((x) => x.type === "owner")?.email ?? "";
@@ -258,6 +259,7 @@ export async function seedBase(orm: MikroORM, { restartKeys = true, now = new Da
       pointOfContacts: u.pointOfContacts,
       otherDetails: u.otherDetails,
       equipmentAndAmenities: u.equipmentAndAmenities,
+      devices: devices[u.resourceId] ?? [],
       links: u.links,
       customFieldValues: u.customFieldValues,
       createdAt: at(u.createdAt),

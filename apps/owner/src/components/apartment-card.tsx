@@ -1,5 +1,5 @@
 import type { OwnerPlanView, OwnerUnitView } from "@stayfix/contracts";
-import { DoorIcon, MapPinIcon, RepairIcon, UserIcon } from "@stayfix/ui/compound/icon";
+import { CheckCircleIcon, DoorIcon, MapPinIcon, RepairIcon, UserIcon } from "@stayfix/ui/compound/icon";
 import { Card, CardContent } from "@stayfix/ui/core/components/ui/card";
 import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
@@ -17,6 +17,7 @@ import { dateAt, STATUS_WORD } from "./words";
  */
 export function ApartmentCard({ u, me }: { u: OwnerUnitView; me?: SignedIn }) {
   const [open, setOpen] = useState(false);
+  const [fixieOpen, setFixieOpen] = useState(false);
   const [planOpen, setPlanOpen] = useState(false);
   // The floor plan, read-only: the button shows only when there is one.
   const planQuery = useQuery({ queryKey: ["owner-plan", me?.id, u.code], queryFn: () => api<OwnerPlanView>(`/owners/${me!.id}/apartments/${u.code}/plan`, { as: me }), enabled: !!me, retry: retryWhileUnreachable });
@@ -60,6 +61,16 @@ export function ApartmentCard({ u, me }: { u: OwnerUnitView; me?: SignedIn }) {
               <MapPinIcon className="text-muted-foreground" /> Floor plan
             </button>
           )}
+          {(u.fixie?.length ?? 0) > 0 && (
+            <button
+              type="button"
+              aria-expanded={fixieOpen}
+              onClick={() => setFixieOpen(!fixieOpen)}
+              className="-ml-2 flex h-8 items-center gap-1 self-start rounded-lg px-2 whitespace-nowrap outline-none hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring/50"
+            >
+              <CheckCircleIcon className="text-muted-foreground" /> What Fixie may do here
+            </button>
+          )}
           {planQuery.isError && (
             <p className="flex items-center gap-2 text-muted-foreground">
               The floor plan didn't load.
@@ -67,6 +78,21 @@ export function ApartmentCard({ u, me }: { u: OwnerUnitView; me?: SignedIn }) {
                 Try again
               </button>
             </p>
+          )}
+          {fixieOpen && u.fixie && (
+            <dl className="m-0 flex flex-col gap-3 pt-2">
+              {u.fixie.map((g) => (
+                <div key={g.group} className="flex flex-col gap-1">
+                  <dt className="font-medium">{g.group}</dt>
+                  {g.items.map((i) => (
+                    <dd key={i.label} className="m-0 flex items-start justify-between gap-4">
+                      <span className="min-w-0">{i.label}</span>
+                      <span className="shrink-0 text-muted-foreground">{i.on ? "Yes" : "No, a colleague does it"}</span>
+                    </dd>
+                  ))}
+                </div>
+              ))}
+            </dl>
           )}
           {open && list.length > 0 && (
             <ul className="flex flex-col gap-2 pt-2">

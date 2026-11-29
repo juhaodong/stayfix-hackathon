@@ -1,8 +1,11 @@
 import { StayTimesService } from "../domain/stay-times.service.js";
+import { FixieRulesService } from "../domain/fixie-rules.service.js";
+import { ApartmentDevicesService } from "../domain/apartment-devices.service.js";
+import { DevicesService } from "../domain/devices.service.js";
 import { Inject, Injectable, NotFoundException, Optional } from "@nestjs/common";
 import type { MastraModelConfig } from "@mastra/core/llm";
 import { createStayfixMastra, NOT_OPENED_AFTER_MOVE, NOT_OPENED_ON_THANKS, onlyThanks, refusedAfterMove, shortTitle, truthful, type AgentDeps, type OpsDeps, type StayfixMastra } from "@stayfix/agents";
-import type { Actor, FileHit } from "@stayfix/contracts";
+import { fixieRulesOf, type Actor, type DeviceKind, type FileHit, type FixiePermission } from "@stayfix/contracts";
 import { FALLBACK_PLAYBOOK_ID, getPlaybook, isDanger } from "@stayfix/playbook";
 import { RefundsService } from "../domain/refunds.service.js";
 import { CaseWorkflowService } from "../domain/case-workflow.service.js";
@@ -78,6 +81,9 @@ export class AgentsService {
     @Optional() visits?: VisitsService,
     @Optional() conversations?: ConversationsService,
     @Optional() stayTimes?: StayTimesService,
+    @Optional() fixie?: FixieRulesService,
+    @Optional() devices?: ApartmentDevicesService,
+    @Optional() locks?: DevicesService,
   ) {
     const need = <T>(x: T | undefined): T => {
       if (!x) throw new Error("Not available here");
@@ -97,9 +103,16 @@ export class AgentsService {
       if (!c) throw new Error("No open case in this conversation. Call open_case first.");
       return c;
     };
+    // What this stay's apartment lets Fixie do (all but opening the door, when nobody set anything).
+    const may = async (scope: { reservationId: string }, what: FixiePermission) => (fixie ? await fixie.ofStay(scope.reservationId) : fixieRulesOf({})).permissions[what].on;
+    // Not allowed here: a colleague is asked, as for any guest who needs a person.
+    const handOver = async (scope: { conversationId: string; reservationId: string }, reason: string) => {
+      const r = await workflow.callPerson(scope, { kind: "needs_answer", reason }, concierge);
+      return r.guestMessage ? truthful(r.guestMessage, r.case).text : null;
+    };
     this.deps = {
       concierge: {
-        stayContext: (scope) => workflow.guestContext(scope),
+        stayContext: async (scope) => workflow.guestContext(scope, new Date(), { codes: await may(scope, "share_codes") }),
         openCase: async (scope, { confirmedInNewApartment, ...input }) => {
           // A prompt is not a guarantee: after a move because of this very problem, it is opened
           // again for the new apartment only on the guest's confirmation. Every other case opens as
@@ -166,10 +179,27 @@ export class AgentsService {
           return say ? { guestMessage: say.text, ...(say.replies ? { replies: say.replies } : {}) } : null;
         },
         whereIs: (scope, input) => need(floorPlans).whereIs(scope.reservationId, input),
+        ...(locks
+          ? {
+              openDoor: async (scope: { conversationId: string; reservationId: string }) => {
+                if (!(await may(scope, "open_door"))) return { opened: false, guestMessage: null, reason: "Fixie does not open this door remotely: help the guest get in the usual way." };
+                const r = await locks.openForStay(scope.reservationId, concierge);
+                return { opened: r.opened, guestMessage: null, ...(r.reason ? { reason: r.reason } : {}) };
+              },
+            }
+          : {}),
+        ...(devices ? { setDevice: (scope: { conversationId: string; reservationId: string }, input: { kind: DeviceKind; state: string }) => devices.set(scope, input, concierge) } : {}),
         ...(stayTimes
           ? {
-              stayTimes: (scope) => stayTimes.now(scope.conversationId),
-              changeStayTimes: (scope, input) => stayTimes.change(scope.conversationId, input, concierge),
+              stayTimes: async (scope) => {
+                const now = await stayTimes.now(scope.conversationId);
+                return (await may(scope, "late_check_out")) ? now : { ...now, fixieMay: now.fixieMay.filter((c) => c !== "late_check_out") };
+              },
+              changeStayTimes: async (scope, input) => {
+                if (input.change !== "late_check_out" || (await may(scope, "late_check_out"))) return stayTimes.change(scope.conversationId, input, concierge);
+                const said = await handOver(scope, `The guest asks to check out later (${input.date ?? "on the departure day"} ${input.time}); Fixie may not grant it in this apartment.`);
+                return { changed: false as const, reason: "A colleague decides a later check-out in this apartment.", guestMessage: said ?? "A colleague will answer here about checking out later." };
+              },
             }
           : {}),
       },
@@ -228,7 +258,11 @@ export class AgentsService {
         ? {
             outsideWorld: {
               client: outside.client,
-              place: (scope) => outside.place(scope.reservationId),
+              place: async (scope) => {
+                if (await may(scope, "nearby_places")) return outside.place(scope.reservationId);
+                await handOver(scope, "The guest asks about places nearby; Fixie may not suggest them in this apartment.");
+                return null;
+              },
               record: (scope, entry, agent) => outside.record(scope.conversationId, entry, { type: "agent", agentId: agent }),
             },
           }
