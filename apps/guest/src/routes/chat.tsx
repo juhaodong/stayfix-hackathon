@@ -22,7 +22,7 @@ import { threadChannel } from "@/lib/channel";
 import { sessionQuery } from "@/lib/session";
 import type { ThreadItem } from "@/lib/thread-news";
 import { answersRound, outbox, useOutbox } from "@/lib/outbox";
-import { t, tActivity, useT, type Key } from "@/lib/i18n";
+import { currentLanguage, t, tActivity, useT, type Key } from "@/lib/i18n";
 import { callsQuery, useCall } from "@/lib/use-call";
 import { useGuestConversation } from "@/lib/use-guest-conversation";
 
@@ -456,8 +456,14 @@ type GroupOf = NonNullable<GuestCaseView["group"]>;
 /** One work event in the guest's words and language: "Tom arrives around 17:22". */
 function eventLine(e: GroupOf["events"][number]): string {
   const who = e.who ?? t(`the.${e.role}` as Key);
+  if (e.kind === "on_hold" && e.waitsFor === "approval") return t("event.on_hold_approval");
+  if (e.kind === "on_hold" && e.waitsFor === "part") return e.until ? t("event.on_hold_part_day", { day: dayName(e.until) }) : t("event.on_hold_part");
   return t(`event.${e.kind}` as Key, { who, time: e.time ?? "" });
 }
+
+/** "Monday 30 November" for a YYYY-MM-DD, in the guest's language. */
+const dayName = (date: string) =>
+  new Date(`${date}T12:00:00Z`).toLocaleDateString(currentLanguage() === "en" ? "en-GB" : currentLanguage(), { weekday: "long", day: "numeric", month: "long", timeZone: "UTC" });
 
 function ChatSkeleton() {
   return (

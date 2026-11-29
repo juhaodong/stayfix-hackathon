@@ -112,10 +112,9 @@ it("walks the hot-water case through people's work; the guest sees only their st
   expect(lines).toContain(`The technician expects to arrive around ${etaLocal}.`);
   expect(lines).toContain("This is taking longer than we said. We're checking, and I'll write to you here.");
   expect(lines.at(-1)).toBe("The technician marked the boiler as fixed. Is the water hot now?");
-  // the work's news came as Fixie's messages too, the line's own sentences (time, delay).
-  const updates = guestSeen.flatMap((e) => (e.type === "message" && e.message.kind === "update" ? [e.message.text] : []));
-  expect(updates).toContain(`The technician expects to arrive around ${etaLocal}.`);
-  expect(updates).toContain("This is taking longer than we said. We're checking, and I'll write to you here.");
+  // The time is the group's event line; the delay has none, so it came as a system line (never Fixie).
+  const updates = guestSeen.flatMap((e) => (e.type === "message" && e.message.kind === "update" ? [[e.message.role, e.message.text]] : []));
+  expect(updates).toEqual([["system", "This is taking longer than we said. We're checking, and I'll write to you here."]]);
   const withEta = guestSeen.filter((e) => e.type === "case" && e.case.eta);
   expect(withEta.every((e) => e.type === "case" && e.case.eta === eta.toISOString())).toBe(true);
   // The concierge asks the guest to confirm, in the chat.

@@ -1,6 +1,6 @@
 /**
- * Every change of the guest's line that is news about the work is also Fixie's message in
- * the chat, once per change, whatever the mode; not at escalation, not a time a colleague just wrote.
+ * The guest's line follows every change of the work. The chat says a change only when no event line
+ * of the guest's group shows it, as a system line (never Fixie), once per change, whatever the mode.
  */
 import type { MikroORM } from "@mikro-orm/postgresql";
 import type { Actor, GuestStreamEvent, Message } from "@stayfix/contracts";
@@ -8,6 +8,7 @@ import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } 
 import { clockTime } from "../src/domain/time.js";
 import { TeamSchema, UnitSchema } from "../src/entities/index.js";
 import { CaseViewService } from "../src/read/case-view/service.js";
+import { guestGroupOf, loadGuestGroupFacts } from "../src/read/guest-group.js";
 import { workProgress } from "../src/domain/guest-view.js";
 import { wireDemoListeners } from "../src/seed/listeners.js";
 import { SlaSweeper } from "../src/sla/sla.sweeper.js";
@@ -70,22 +71,19 @@ async function hotWater() {
 }
 
 describe("the work's news in the chat", () => {
-  it("accept → time → new time → passes → on hold → back → started → done: each change once, with the line's sentence", async () => {
+  it("accept → time → new time → passes → on hold → back → started → done: the line follows each change; the chat says only what no event line shows", async () => {
     vi.useFakeTimers({ toFake: ["Date"], shouldAdvanceTime: true });
-    const { s, c, conv, fix, settle, visible, updates, line, sweeper, guestSeen, carried, stop } = await hotWater();
-    // Escalation: the line is set, the concierge says it in its own turn; no update bubble.
+    const { s, c, fix, settle, visible, updates, line, sweeper, guestSeen, carried, stop } = await hotWater();
+    // Escalation: the line is set, the concierge says it in its own turn; no update.
     expect(await updates()).toEqual([]);
 
-    const said: string[] = [];
+    const lines: string[] = [];
     const step = async (work: () => Promise<unknown>) => {
       await work();
       await settle();
-      const last = (await visible()).at(-1)!;
-      said.push(last.text);
-      expect(last.text).toBe(await line()); // the last thing in the chat is the line
-      return last;
+      lines.push((await line())!);
     };
-    // Given to someone, not accepted yet: the line changes, no bubble (the guest hears it once accepted).
+    // Given to someone, not accepted yet: the line changes, nothing in the chat.
     await s.tickets.assign(fix.id, { assignee: "Tom Weber" }, tom);
     await settle();
     // Passed to someone who has not accepted it: to do, the escalation's line, not "has your case".
@@ -93,8 +91,7 @@ describe("the work's news in the chat", () => {
     expect(await updates()).toEqual([]);
     await step(() => s.tickets.changeStatus(fix.id, { to: "acknowledged" }, tom));
     const eta = new Date(Date.now() + 30 * MIN);
-    const first = await step(() => s.tickets.setEta(fix.id, { eta: eta.toISOString() }, tom));
-    expect(first).toMatchObject({ role: "agent", audience: "everyone", kind: "update", author: null });
+    await step(() => s.tickets.setEta(fix.id, { eta: eta.toISOString() }, tom));
     const later = new Date(Date.now() + 50 * MIN);
     await step(() => s.tickets.setEta(fix.id, { eta: later.toISOString() }, tom));
     vi.setSystemTime(new Date(later.getTime() + MIN));
@@ -109,7 +106,7 @@ describe("the work's news in the chat", () => {
     await step(() => s.tickets.changeStatus(fix.id, { to: "blocked", reason: "Heat exchanger is cracked" }, tom));
     await step(() => s.tickets.changeStatus(fix.id, { to: "acknowledged" }, tom));
     await step(() => s.tickets.changeStatus(fix.id, { to: "in_progress" }, tom));
-    expect(said).toEqual([
+    expect(lines).toEqual([
       "A technician has taken your case.",
       `The technician expects to arrive around ${at(eta)}.`,
       `New time: around ${at(later)} (it was ${at(eta)}).`,
@@ -118,64 +115,68 @@ describe("the work's news in the chat", () => {
       "The technician is running late. We're checking with them, and I'll write to you here.",
       "The technician is working on it now.",
     ]);
-    expect((await updates()).map((m) => m.text)).toEqual(said);
+    // Taken, a time, on hold, started: the guest's event lines say them. Only "running late" has no
+    // event line: it is said once, as a system line (again only with something said between).
+    expect((await updates()).map((m) => [m.role, m.text])).toEqual([["system", "The technician is running late. We're checking with them, and I'll write to you here."]]);
+    expect((await visible()).filter((m) => m.role === "agent")).toEqual([]);
+    const group = guestGroupOf((await loadGuestGroupFacts(orm.em.fork(), c.id))!, []);
+    expect(group.events.map((e) => [e.kind, e.time ?? null])).toEqual([
+      ["accepted", null],
+      ["arrives", at(later)],
+      ["on_hold", null],
+      ["resumed", null],
+      ["started", null],
+    ]);
 
     // Done: the question, as before (the concierge has the conversation), not an update.
     await s.tickets.changeStatus(fix.id, { to: "done" }, tom);
     await settle();
     const last = (await visible()).at(-1)!;
-    expect(last).toMatchObject({ text: "The technician marked the boiler as fixed. Is the water hot now?" });
+    expect(last).toMatchObject({ role: "agent", text: "The technician marked the boiler as fixed. Is the water hot now?" });
     expect(last.kind).toBeUndefined();
 
-    // The guest's stream carried them as messages, and nothing of the team's.
-    // The guest's stream has carried everything up to the last message: wait on it, not on time.
+    // The guest's stream carried the system line, and nothing of the team's.
     await carried(last.id);
     stop();
     const streamed = guestSeen.flatMap((e) => (e.type === "message" ? [e.message] : []));
-    expect(streamed.filter((m) => m.kind === "update").map((m) => m.text)).toEqual(said);
+    expect(streamed.filter((m) => m.kind === "update").map((m) => m.text)).toEqual(["The technician is running late. We're checking with them, and I'll write to you here."]);
     const serialized = JSON.stringify(guestSeen);
     // the guest's group names the technician by first name and role ("Tom · technician"); never the surname or the reason.
     for (const secret of ["Maintenance Berlin", "property_management", "Weber", "0.4 bar", "Heat exchanger", "tom"]) expect(serialized, secret).not.toContain(secret);
-    // The assistant's own messages: no author (a member would join the room by speaking).
+    // A system line has no author (a member would join the room by speaking).
     expect((await updates()).every((m) => m.author === null)).toBe(true);
   });
 
-  it("a colleague answers and wrote the time first: no second bubble with that time; a hold is still said", async () => {
-    const { s, conv, fix, settle, visible, updates, line } = await hotWater();
+  it("a colleague answers: Fixie says nothing about the work; a hold is an event line with what it waits for", async () => {
+    const { s, c, conv, fix, settle, visible, updates, line } = await hotWater();
     await s.workflow.answerGuest(conv.id, { mode: "human", assigneeId: "lena" }, lena);
     await settle();
     await s.tickets.assign(fix.id, { assignee: "Tom Weber" }, tom);
     await s.tickets.changeStatus(fix.id, { to: "acknowledged" }, tom);
     await settle();
     const eta = new Date(Date.now() + 25 * MIN);
-    await s.conversations.post(conv.id, { role: "staff", text: `Good news, Anna: the technician will be with you around ${at(eta)}.`, audience: "everyone" }, lena);
     await s.tickets.setEta(fix.id, { eta: eta.toISOString() }, tom);
+    await s.tickets.changeStatus(fix.id, { to: "blocked", hold: { kind: "part", part: "Ignition electrode", orderedBy: null, arrives: "2026-12-07" } }, tom);
     await settle();
-    expect(await line()).toBe(`The technician expects to arrive around ${at(eta)}.`);
-    expect((await updates()).some((m) => m.text.includes(at(eta)))).toBe(false);
-    expect((await visible()).at(-1)!.role).toBe("staff");
-    // A different time is news again; a hold is always said. Mode is "human" throughout.
-    const later = new Date(Date.now() + 70 * MIN);
-    await s.tickets.setEta(fix.id, { eta: later.toISOString() }, tom);
-    await s.tickets.changeStatus(fix.id, { to: "blocked", reason: "Part on order" }, tom);
-    await settle();
-    // A colleague answers: the facts only, no promise Fixie cannot keep.
-    expect((await updates()).map((m) => m.text).slice(-2)).toEqual([`New time: around ${at(later)} (it was ${at(eta)}).`, "This is on hold for now. The time we gave you no longer holds."]);
+    // A colleague answers: the line says the facts only, no promise.
+    expect(await line()).toBe("A part is needed and arrives on Monday 7 December. The time we gave you no longer holds.");
     expect((await s.conversations.get(conv.id)).mode).toBe("human");
-    // Done after a takeover: the question is asked in the chat too, so its answers count.
+    expect((await visible()).filter((m) => m.role === "agent")).toEqual([]);
+    expect(await updates()).toEqual([]);
+    const group = guestGroupOf((await loadGuestGroupFacts(orm.em.fork(), c.id))!, []);
+    expect(group.events.at(-1)).toMatchObject({ kind: "on_hold", waitsFor: "part", until: "2026-12-07" });
+    expect(JSON.stringify(group)).not.toContain("Ignition");
+    // News no event line shows (the time given back) is a system line while the colleague answers.
+    await s.tickets.changeStatus(fix.id, { to: "acknowledged" }, tom);
+    await s.tickets.assign(fix.id, { assignee: null }, lena);
+    await settle();
+    expect((await updates()).map((m) => [m.role, m.author])).toEqual([["system", null]]);
+    expect((await visible()).filter((m) => m.role === "agent")).toEqual([]);
+    // Taken again and done: the question is asked in the chat too, so its answers count.
+    await s.tickets.take(fix.id, { assignee: "Tom Weber" }, tom);
     await s.tickets.changeStatus(fix.id, { to: "done" }, tom);
     await settle();
     expect((await visible()).at(-1)).toMatchObject({ role: "agent", text: "The technician marked the boiler as fixed. Is the water hot now?" });
-  });
-
-  it("a colleague's internal note with the time does not stop the bubble; nor does an old message", async () => {
-    const { s, conv, fix, settle, updates } = await hotWater();
-    const eta = new Date(Date.now() + 25 * MIN);
-    await s.conversations.post(conv.id, { role: "staff", text: `Tom said ${at(eta)}`, audience: "team" }, lena);
-    await s.tickets.assign(fix.id, { assignee: "Tom Weber" }, tom);
-    await s.tickets.setEta(fix.id, { eta: eta.toISOString() }, tom);
-    await settle();
-    expect((await updates()).map((m) => m.text)).toContain(`The technician expects to arrive around ${at(eta)}.`);
   });
 });
 
@@ -183,14 +184,14 @@ const WITHDRAWN = "The time we gave you no longer holds. I'll write to you here 
 const helga: Actor = { type: "owner", ownerId: "o1", name: "Helga Test" };
 
 describe("answers, withdrawn times, one click", () => {
-  it("a Fixie update is no answer: the guest who asked still waits on the board", async () => {
+  it("the work's news is no answer: the guest who asked still waits on the board", async () => {
     const { s, c, conv, fix, settle, updates } = await hotWater();
     await s.workflow.answerGuest(conv.id, { mode: "human", assigneeId: "lena" }, lena);
     await s.conversations.post(conv.id, { role: "staff", text: "Hi Anna, I'm Lena. I'm on it.", audience: "everyone" }, lena);
     await s.conversations.post(conv.id, { role: "guest", text: "Can they come after 3?", audience: "everyone" }, { type: "guest" });
     await s.tickets.take(fix.id, { assignee: "Tom Weber", eta: new Date(Date.now() + 40 * MIN).toISOString() }, tom);
     await settle();
-    expect((await updates()).length).toBeGreaterThan(0);
+    expect(await updates()).toEqual([]);
     const cb = new CaseViewService(orm.em);
     const detail = await cb.detail(c.id, { staffId: "lena", name: "Lena Meyer" });
     expect(detail.card.needsYou?.reason).toBe("guest_waiting");
@@ -261,21 +262,27 @@ describe("answers, withdrawn times, one click", () => {
     await settle();
     const hold = "This needs an approval before the work can go on. The time we gave you no longer holds. I'll write to you here when I know more.";
     expect(await line()).toBe(hold);
+    const held = guestGroupOf((await loadGuestGroupFacts(orm.em.fork(), c.id))!, []).events.at(-1);
+    expect(held).toMatchObject({ kind: "on_hold", waitsFor: "approval" });
     await s.owners.decide(fix.id, "o1", { approved: true, note: null }, helga);
     await settle();
     const approved = "The repair is approved. I'll tell you here when there is a time.";
     expect(await line()).toBe(approved);
-    expect((await updates()).map((m) => m.text).slice(-2)).toEqual([hold, approved]);
+    // The hold is the guest's event line ("until it is approved"); the approval has none, so it is a system line.
+    expect((await updates()).map((m) => [m.role, m.text])).toEqual([["system", approved]]);
+    const events = guestGroupOf((await loadGuestGroupFacts(orm.em.fork(), c.id))!, []).events;
+    expect(events.find((e) => e.kind === "on_hold")).not.toHaveProperty("waitsFor"); // over: the approval ended it
     expect((await s.workflow.guestCaseView(c.id)).progress).toBe("coming"); // the headline follows the line, not "Delayed"
   });
 
-  it("taking a job nobody has, with a time: one change, one message", async () => {
-    const { s, fix, settle, updates } = await hotWater();
-    await s.tickets.take(fix.id, { assignee: "Tom Weber", eta: new Date(Date.now() + 30 * MIN).toISOString() }, tom);
+  it("taking a job nobody has, with a time: the event lines say it, no message", async () => {
+    const { s, c, fix, settle, updates } = await hotWater();
+    const eta = new Date(Date.now() + 30 * MIN);
+    await s.tickets.take(fix.id, { assignee: "Tom Weber", eta: eta.toISOString() }, tom);
     await settle();
-    const texts = (await updates()).map((m) => m.text);
-    expect(texts).toHaveLength(1);
-    expect(texts[0]).toMatch(/^The technician expects to arrive around \d\d:\d\d\.$/);
+    expect(await updates()).toEqual([]);
+    const events = guestGroupOf((await loadGuestGroupFacts(orm.em.fork(), c.id))!, []).events;
+    expect(events.map((e) => [e.kind, e.time ?? null])).toEqual([["accepted", null], ["arrives", at(eta)]]);
     const timeline = (await s.tickets.timeline(fix.id)).map((e) => e.type);
     expect(timeline).toEqual(expect.arrayContaining(["ticket.assigned", "ticket.status_changed", "ticket.eta_set"]));
   });

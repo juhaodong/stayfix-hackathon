@@ -369,19 +369,21 @@ describe("the copilot reads what holds now for the job", () => {
 });
 
 describe("what the guest reads", () => {
-  it("a colleague answers: updates say facts only, and the same state is not said twice in another form", async () => {
+  it("a colleague answers: the line says facts only, and the same state is not set again in another form", async () => {
     const r = await room();
     await r.takeOver();
     await r.s.tickets.assign(r.fix!.id, { assignee: "Tom Weber" }, tom);
     await r.s.tickets.changeStatus(r.fix!.id, { to: "acknowledged" }, tom);
     await r.settle();
-    const said = (await r.visible()).filter((m) => m.kind === "update").map((m) => m.text);
-    expect(said.at(-1)).toBe("A technician has taken your case.");
-    // Handed back to Fixie, then an unrelated event: the news is not said again in its long form.
+    expect((await r.view()).guestStatus).toBe("A technician has taken your case.");
+    // Taken is the guest's event line: nothing said in the chat while the colleague answers.
+    expect((await r.visible()).filter((m) => m.kind === "update")).toEqual([]);
+    // Handed back to Fixie, then an unrelated event: the line keeps its short form.
     await r.s.workflow.answerGuest(r.conv.id, { mode: "agent", assigneeId: null }, lena);
     await r.s.tickets.changePriority(r.fix!.id, { to: "p1" }, lena);
     await r.settle();
-    expect((await r.visible()).filter((m) => m.kind === "update").map((m) => m.text)).toEqual(said);
+    expect((await r.view()).guestStatus).toBe("A technician has taken your case.");
+    expect((await r.visible()).filter((m) => m.kind === "update")).toEqual([]);
   });
 
   it("assigned but not accepted keeps the escalation's line", async () => {
@@ -426,8 +428,9 @@ describe("what the guest reads", () => {
     const helga: Actor = { type: "owner", ownerId: "o1", name: "Helga Weber" };
     await q.s.owners.decide(q.fix!.id, "o1", { approved: false, note: null }, helga);
     await q.settle();
-    const lines = (await q.visible()).filter((m) => m.kind === "update").map((m) => m.text);
-    expect(lines.filter((l) => l.includes("The time we gave you no longer holds."))).toHaveLength(1);
+    // The hold is an event line, so the chat never repeats it; the line says the time once, not again with the new reason.
+    expect((await q.visible()).filter((m) => m.text.includes("The time we gave you no longer holds."))).toEqual([]);
+    expect((await q.view()).guestStatus).not.toContain("The time we gave you no longer holds.");
   });
 
   it("no hold reason reaching the guest carries a name, a team, an amount or the word owner", async () => {

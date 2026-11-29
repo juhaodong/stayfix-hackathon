@@ -47,8 +47,10 @@ describe("a refund is a decision on the stay", () => {
     expect(await em.findOne(ReservationChargeSchema, { decisionId: d.id })).toMatchObject({ kind: "refund", amountCents: 4500, status: "pending" });
     const pay = await em.findOneOrFail(TicketSchema, { playbookStep: `pay_refund:${d.id}` });
     expect(pay).toMatchObject({ team: "guest_communication", title: "Pay refund €45 to Anna (Unit u1)" });
-    const said = await em.find(MessageSchema, { conversation: w.conv.id, audience: "everyone", role: "agent" });
-    expect(said.map((m) => m.text)).toContain("Anna, we are refunding €45 to the card you booked with. It reaches you within 5 working days.");
+    // A system line, never Fixie (a colleague may be answering), translated like any rule line.
+    expect(await em.find(MessageSchema, { conversation: w.conv.id, audience: "everyone", role: "agent" })).toEqual([]);
+    const said = await em.find(MessageSchema, { conversation: w.conv.id, audience: "everyone", role: "system" });
+    expect(said.map((m) => [m.text, m.ruleLine])).toContainEqual(["We are refunding €45 to the card you booked with. It reaches you within 5 working days.", true]);
     // Paying it marks the charge paid.
     await w.s.tickets.changeStatus(pay.id, { to: "done" }, lena);
     expect((await orm.em.fork().findOneOrFail(ReservationChargeSchema, { decisionId: d.id })).status).toBe("paid");
