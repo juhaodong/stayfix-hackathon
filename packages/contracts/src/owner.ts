@@ -36,6 +36,8 @@ export const OwnerTicketView = z.object({
   title: z.string(),
   description: z.string(),
   unitCode: z.string(),
+  /** The apartment's name ("Kanalblick Loft"); null for a building-wide job, which `unitCode` names by its address. */
+  unitName: z.string().nullable().default(null),
   status: TicketStatus,
   priority: Priority,
   costEstimateEur: z.number().int().nullable(),

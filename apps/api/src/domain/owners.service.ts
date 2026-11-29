@@ -104,8 +104,8 @@ export class OwnersService {
 
   /**
    * The owner approves or declines. Approved: the work goes on. Declined: it stays blocked, with their
-   * note. Either way a time given before the request is cleared while the work waits for this
-   * answer: the team sets a new one.
+   * note, which the job's assignee reads too. Either way a time given before the request is cleared
+   * while the work waits for this answer: the team sets a new one.
    */
   /** `decisionId`: the ask the owner answers; refused when the job now waits on another one. */
   async decide(ticketId: string, ownerId: string, input: C.DecideApproval, actor: C.Actor, decisionId?: string): Promise<C.Ticket> {
@@ -122,6 +122,8 @@ export class OwnersService {
       // corrected meanwhile (a new request).
       const clearEta = t.status === "blocked" && !!t.eta && (await this.etaBeforeBlock(u.em, t.id));
       let ticket = await this.tickets.answerOwner(t.id, { approved: input.approved, note }, actor, u, { clearEta });
+      // The note reaches whoever does the work (the field app reads comments that are not internal); never the guest.
+      if (note) ticket = await this.tickets.comment(ticket.id, { text: `The owner's note: “${note}”`, internal: false }, actor, u);
       if (input.approved) {
         if (ticket.status === "blocked") {
           // Back to where it was before it waited for the owner.
