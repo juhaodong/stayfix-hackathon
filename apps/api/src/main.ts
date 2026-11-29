@@ -1,4 +1,5 @@
 import "reflect-metadata";
+import "./start-clock.js";
 import type { NextFunction, Request, Response } from "express";
 import { NestFactory } from "@nestjs/core";
 import type { NestExpressApplication } from "@nestjs/platform-express";
