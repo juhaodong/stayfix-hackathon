@@ -293,6 +293,10 @@ describe("water: water flowing where it should not, anywhere in the message, is 
     "The heating is not working and water is coming through the ceiling",
     "Water is not stopping, it's coming through the ceiling",
     "there's no stopping it, water everywhere",
+    "water everywhere",
+    "it's wet everywhere",
+    "there is water on the floor everywhere",
+    "the bathroom is flooding",
     "I can't stop the water",
     "The bathroom is flooding and water is near the sockets",
     "The kitchen is under water",
@@ -329,6 +333,7 @@ describe("water: water flowing where it should not, anywhere in the message, is 
     ["A cable is hanging out of the wall", null],
     ["The noise is coming from the ceiling", null],
     ["There are ants everywhere in the kitchen", null],
+    ["The radiators are completely cold everywhere, and so is the water. Any update?", null],
     // Gone: the answer to "Has the water stopped?", never a new report.
     ["Yes, the water has stopped coming through the ceiling", null],
     ["Ja, es tropft nicht mehr von der Decke", null],

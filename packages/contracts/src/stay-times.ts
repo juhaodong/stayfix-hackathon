@@ -16,6 +16,8 @@ export interface StayTimesNow {
   latestCheckOut: string | null;
   /** The earliest check-in on the arrival day; null once the guest could have arrived. */
   earliestCheckIn: string | null;
+  /** How many more nights the apartment is free after the booked departure; null when nothing is booked after it. */
+  canStayNights: number | null;
   /** The changes Fixie may make alone, by the playbooks in force. */
   fixieMay: StayTimeChange[];
 }

@@ -26,7 +26,7 @@ export type GuestSession = {
   stay: { reservation: { code: string; guestName: string; language: string }; unit: Record<string, unknown> };
 };
 
-export type Job = { key?: string; title?: string; name?: string; team?: { name?: string } | string | null; teamName?: string; priority?: string; severity?: string; status?: string };
+export type Job = { key?: string; caseId?: string; title?: string; name?: string; team?: { name?: string } | string | null; teamName?: string; priority?: string; severity?: string; status?: string; createdAt?: string };
 
 export class Api {
   private readonly tokens = new Map<string, string>();
@@ -82,6 +82,21 @@ export class Api {
     const r = await this.call<Job[] | { jobs?: Job[]; items?: Job[] }>(`/cases/${caseId}/jobs`, {}, true);
     if (!r.body) return [];
     return Array.isArray(r.body) ? r.body : (r.body.jobs ?? r.body.items ?? []);
+  }
+
+  /** The api's own time (`/health`): a demo clock may set it apart from this machine's. */
+  async serverNow(): Promise<number> {
+    const r = await fetch(`${this.base}/health`).catch(() => null);
+    const at = r?.ok ? Date.parse(((await r.json()) as { at?: string }).at ?? "") : NaN;
+    return Number.isNaN(at) ? Date.now() : at;
+  }
+
+  /** Every case of the conversation that has a job on the Board: Fixie may open more than one in a chat. */
+  async casesWithJobs(conversationId: string): Promise<string[]> {
+    if (!this.staffId) return [];
+    const r = await this.call<{ jobs?: { case?: { id?: string; conversationId?: string } | null }[]; doneToday?: { case?: { id?: string; conversationId?: string } | null }[] }>(`/jobs`, {}, true);
+    const cards = [...(r.body?.jobs ?? []), ...(r.body?.doneToday ?? [])];
+    return [...new Set(cards.filter((j) => j.case?.conversationId === conversationId && j.case.id).map((j) => j.case!.id!))];
   }
 
   /** Team-only lines written at or after `since` (ISO time). */

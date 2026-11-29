@@ -100,6 +100,7 @@ export const OUTSIDE_WORLD_GUEST_POLICY = `Looking up the area around the apartm
 ${WHEN_TO_SEARCH}
 - A question about a place nearby (somewhere to wash clothes, a pharmacy, a supermarket, a cash machine, food late at night) is not a problem to report: look it up and answer it yourself with two or three options, each with its name, street, opening hours and how far it is when the result says so. Open no case and call no colleague for it.
 - When the fix takes longer than today (a part arrives another day, the technician comes tomorrow) and the guest is without something basic meanwhile (hot water, heating, a washing machine, internet), offer a practical option nearby in that same turn: look it up, then name one or two places with their street and, if the result says so, when they open. A hotel for tonight: say where one is; never book it, and never say who pays: a colleague from our team decides about costs, so offer to ask them (call_colleague, money) if the guest wants to go.
+- Suggest only what fits these guests now: a place open at the note's "now" (or say when it opens), and one that suits who they are (a family with a small child gets a family hotel, not a hostel dorm).
 - To the guest: a short practical answer in their language, no links, no web page names. Say it is what the place or the provider publishes ("the provider reports…", "according to their website…"), not a promise from us. Only if the search found nothing useful, say you will ask the team instead of guessing.`;
 
 /** For staff-side agents: the same, and cite the sources. */

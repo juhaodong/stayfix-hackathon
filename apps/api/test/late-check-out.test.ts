@@ -109,14 +109,14 @@ describe("a later check-out, decided by Fixie", () => {
     expect(await colleagueJobs()).toBe(0);
   });
 
-  it("the next guests arrive at 15:00: 13:00 is declined in guest words, no other time, no colleague; 12:30 is granted and the cleaning still ends by 15:00", async () => {
+  it("the next guests arrive at 15:00: 13:00 is declined in guest words with help for the luggage, no other time, no colleague; 12:30 is granted and the cleaning still ends by 15:00", async () => {
     await nextArrival("15:00");
     const clean = await cleaning("11:00");
     const { s, chat, prompts } = withModel([...ask("13:00"), ...ask("12:30")]);
     const conv = await s.conversations.findOrStart({ reservationId: "r1", channel: "app_chat" });
 
     const no = await drain(chat.turn(conv.id, "Können wir bis 13 Uhr bleiben?"));
-    expect(no).toBe("I can't move it to that time: the next guests arrive that day, and the apartment has to be cleaned for them first.");
+    expect(no).toBe("I can't move it to that time: the next guests arrive that day, and the apartment has to be cleaned for them first. If it helps, I can find a place nearby to leave your luggage until you go.");
     expect(lastResult(prompts[2])).toEqual({ changed: false, reason: "the next guests arrive that day, and the apartment has to be cleaned for them first.", guestMessage: no });
     expect((await reservation()).checkOutTime).toBe("10:00");
     expect(await job(clean)).toMatchObject({ scheduledTime: "11:00" });
@@ -130,6 +130,34 @@ describe("a later check-out, decided by Fixie", () => {
     expect(await colleagueJobs()).toBe(0);
   });
 
+  it("pest control open on the apartment: a later check-out is declined, the cleaning keeps its time", async () => {
+    const clean = await cleaning("11:00");
+    const s = services(orm);
+    await s.tickets.create({ caseId: null, title: "Pest control", description: "", team: "property_management", scope: { kind: "unit", unitId: "u1" }, priority: "p1", slaMinutes: null, playbookStep: "pest_control", guestFacing: false }, concierge);
+    const conv = await s.conversations.findOrStart({ reservationId: "r1", channel: "app_chat" });
+    const stayTimes = new StayTimesService(orm.em, s.bus, s.cases, s.tickets, s.conversations);
+    expect((await stayTimes.now(conv.id)).latestCheckOut).toBe("10:00");
+    expect(await stayTimes.change(conv.id, { change: "late_check_out", time: "13:00" }, concierge)).toMatchObject({
+      changed: false,
+      guestMessage: "I can't move it to that time: the apartment has to be treated before anyone can stay on. If it helps, I can find a place nearby to leave your luggage until you go.",
+    });
+    expect((await reservation()).checkOutTime).toBe("10:00");
+    expect(await job(clean)).toMatchObject({ scheduledTime: "11:00" });
+    expect(await colleagueJobs()).toBe(1);
+  });
+
+  it("more nights: the stay says how many nights are free after it, never a date", async () => {
+    await nextArrival("15:00");
+    const s = services(orm);
+    const conv = await s.conversations.findOrStart({ reservationId: "r1", channel: "app_chat" });
+    const stayTimes = new StayTimesService(orm.em, s.bus, s.cases, s.tickets, s.conversations);
+    const now = await stayTimes.now(conv.id);
+    expect(now.canStayNights).toBe(0);
+    expect(JSON.stringify(now)).not.toContain("r-next");
+    await orm.em.fork().nativeDelete(ReservationSchema, { id: "r-next" });
+    expect((await stayTimes.now(conv.id)).canStayNights).toBeNull();
+  });
+
   it("the apartment's own latest check-out, inherited from its property, limits it", async () => {
     const em = orm.em.fork();
     const p = await em.findOneOrFail(PropertySchema, "prp-000000000001");
@@ -138,21 +166,21 @@ describe("a later check-out, decided by Fixie", () => {
     const { s, chat } = withModel(ask("13:00"));
     const conv = await s.conversations.findOrStart({ reservationId: "r1", channel: "app_chat" });
     const text = await drain(chat.turn(conv.id, "Can we stay until 1 pm?"));
-    expect(text).toBe("I can't move it to that time: this apartment does not allow a check-out that late.");
+    expect(text).toBe("I can't move it to that time: this apartment does not allow a check-out that late. If it helps, I can find a place nearby to leave your luggage until you go.");
     expect((await reservation()).checkOutTime).toBe("10:00");
   });
 
-  it("no time to clean before the next check-in, or a cleaning already under way: declined, never handed over", async () => {
+  it("no time to clean before the next check-in, or a cleaning already under way: declined with help for the luggage, never handed over", async () => {
     await nextArrival("11:00");
     const s = services(orm);
     const conv = await s.conversations.findOrStart({ reservationId: "r1", channel: "app_chat" });
     const stayTimes = new StayTimesService(orm.em, s.bus, s.cases, s.tickets, s.conversations);
     expect((await stayTimes.now(conv.id)).latestCheckOut).toBe("10:00");
-    expect(await stayTimes.change(conv.id, { change: "late_check_out", time: "12:00" }, concierge)).toMatchObject({ changed: false, guestMessage: "I can't move it to that time: the next guests arrive that day, and the apartment has to be cleaned for them first." });
+    expect(await stayTimes.change(conv.id, { change: "late_check_out", time: "12:00" }, concierge)).toMatchObject({ changed: false, guestMessage: "I can't move it to that time: the next guests arrive that day, and the apartment has to be cleaned for them first. If it helps, I can find a place nearby to leave your luggage until you go." });
 
     await orm.em.fork().nativeDelete(ReservationSchema, { id: "r-next" });
     await cleaning("09:00", "in_progress");
-    expect(await stayTimes.change(conv.id, { change: "late_check_out", time: "12:00" }, concierge)).toMatchObject({ changed: false, guestMessage: "I can't move it to that time: the apartment's cleaning has already started." });
+    expect(await stayTimes.change(conv.id, { change: "late_check_out", time: "12:00" }, concierge)).toMatchObject({ changed: false, guestMessage: "I can't move it to that time: the apartment's cleaning has already started. If it helps, I can find a place nearby to leave your luggage until you go." });
     expect((await reservation()).checkOutTime).toBe("10:00");
     expect(await colleagueJobs()).toBe(0);
   });

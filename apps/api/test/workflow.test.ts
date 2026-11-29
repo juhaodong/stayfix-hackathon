@@ -64,6 +64,19 @@ describe("reservation context", () => {
 });
 
 describe("escalate", () => {
+  it("a job due before the next arrival is due before it from the start, not by its SLA", async () => {
+    const em = orm.em.fork();
+    const next = await em.findOneOrFail(ReservationSchema, "r_next");
+    next.checkInAt = new Date(Date.now() + 5 * HOUR);
+    await em.flush();
+    const conv = await conversations.findOrStart({ reservationId: "r1", channel: "app_chat" });
+    await conversations.post(conv.id, { role: "guest", text: "The smoke detector keeps beeping", audience: "everyone" }, { type: "guest" });
+    const c = await cases.open({ conversationId: conv.id, playbookId: "smoke_detector", summary: "Smoke detector beeping" }, agent);
+    await workflow.escalate({ caseId: c.id, selfServeFailed: true, selfServeRounds: 1, guestRequestedHuman: false }, agent);
+    const job = (await tickets.list({ caseId: c.id })).find((t) => t.playbookStep === "replace_detector")!;
+    expect(Math.abs(new Date(job.dueAt!).getTime() - (next.checkInAt.getTime() - HOUR))).toBeLessThan(60_000);
+  });
+
   it("keeps the guest in self-serve while no rule holds", async () => {
     const c = await hotWaterCase();
     const r = await workflow.escalate({ caseId: c.id, selfServeFailed: false, selfServeRounds: 0, guestRequestedHuman: false }, agent);
@@ -230,6 +243,22 @@ describe("two problems open at once", () => {
     await workflow.confirmByGuest(conv.id, agent);
     expect((await cases.get(water.id)).status).toBe("resolved");
     expect((await cases.get(wifi.id)).status).not.toBe("resolved");
+  });
+
+  it("closes the one whose steps the guest answers when the words name neither", async () => {
+    const water = await hotWaterCase();
+    const conv = await conversations.findOrStart({ reservationId: "r1", channel: "app_chat" });
+    await conversations.post(conv.id, { role: "guest", text: "And the Wi-Fi is down too", audience: "everyone" }, { type: "guest" });
+    const wifi = await cases.open({ conversationId: conv.id, playbookId: "wifi_down", summary: "Wi-Fi down" }, agent);
+    await cases.setStatus(wifi.id, "self_serve", agent);
+    await new Promise((r) => setTimeout(r, 5));
+    await cases.markStepsHanded(wifi.id, agent);
+    await new Promise((r) => setTimeout(r, 5));
+    await conversations.post(conv.id, { role: "guest", text: "That did it, thanks", audience: "everyone" }, { type: "guest" });
+    const r = await workflow.confirmByGuest(conv.id, agent);
+    expect(r.refused).toBeUndefined();
+    expect((await cases.get(wifi.id)).status).toBe("resolved");
+    expect((await cases.get(water.id)).status).not.toBe("resolved");
   });
 
   it("closes nothing and asks which when the guest's words name neither", async () => {

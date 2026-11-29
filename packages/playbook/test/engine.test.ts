@@ -204,6 +204,6 @@ describe("dueBeforeArrival", () => {
   });
   it("is set on every follow-up that must be done before the next arrival", () => {
     const beforeArrival = playbooks.flatMap((p) => p.tickets.filter((t) => t.dueBeforeNextArrivalMinutes !== undefined).map((t) => `${p.id}/${t.id}`));
-    expect(beforeArrival.sort()).toEqual(["lost_key/change_lock_code", "no_hot_water/precheck_next_arrival", "smoke_detector/replace_detector"]);
+    expect(beforeArrival.sort()).toEqual(["lost_key/change_lock_code", "no_hot_water/precheck_next_arrival", "pests/pest_control", "smoke_detector/replace_detector"]);
   });
 });

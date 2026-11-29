@@ -14,6 +14,7 @@ import { earlyCheckin } from "./playbooks/early-checkin.js";
 import { earlyCheckout } from "./playbooks/early-checkout.js";
 import { amenityRequest } from "./playbooks/amenity-request.js";
 import { smokeDetector } from "./playbooks/smoke-detector.js";
+import { pests } from "./playbooks/pests.js";
 import { gasSmell } from "./playbooks/gas-smell.js";
 import { waterLeak } from "./playbooks/water-leak.js";
 import { refundRequest } from "./playbooks/refund-request.js";
@@ -39,6 +40,7 @@ export const codePlaybooks: readonly Playbook[] = [
   noiseAtNight,
   liftOutOfOrder,
   smokeDetector,
+  pests,
   earlyCheckin,
   earlyCheckout,
   amenityRequest,
@@ -323,8 +325,8 @@ const FLOW = /^(leak|leck|drip|pour|flood|gush|seep|spurt|overflow|rising|rises|
 /** Words that flow only with water said in the message: run, läuft, come through / from / out of, kommt durch ("the noise comes from the ceiling" is no leak). */
 const RUN = /^(run|runs|running|ran|spray|läuft|laeuft|laufen|spritz)/;
 const FLOW_PHRASE = / (com(e|es|ing)|came) (in )?(through|from|out of|down) | (kommt|kommen|kam) (durch|aus|von|herein|rein|runter) /;
-/** It cannot be stopped, is everywhere, under water, overflowing, rising: a leak, wherever it is. */
-const STRONG = / (can not|ca not|cannot|could not|will not|wo not|does not|is not) stop | not stopping | no stopping | (under|underwater) water | underwater | everywhere | flood(ing|ed|s)? | unter wasser | überall | ueberall | hört nicht auf | hoert nicht auf | (lässt|laesst) sich nicht (stoppen|abstellen) | überschwemm\S* | (water|wasser) (is |ist )?(rising|steigt|gestiegen) | rising water /;
+/** It cannot be stopped, water everywhere, under water, overflowing, rising: a leak, wherever it is. */
+const STRONG = / (can not|ca not|cannot|could not|will not|wo not|does not|is not) stop | not stopping | no stopping | (under|underwater) water | underwater | (water|wasser|wet|nass) (\S+ ){0,3}(everywhere|überall|ueberall) | (everywhere|überall|ueberall) (\S+ ){0,3}(water|wasser|wet|nass) | flood(ing|ed|s)? | unter wasser | hört nicht auf | hoert nicht auf | (lässt|laesst) sich nicht (stoppen|abstellen) | überschwemm\S* | (water|wasser) (is |ist )?(rising|steigt|gestiegen) | rising water /;
 /** Running over: "the toilet is overflowing", "Die Badewanne läuft über". */
 const OVERFLOW = / overflow\w* | (läuft|laeuft|lief|laufen) (\S+ ){0,2}über | über(ge)?l[aä]uf\w* | ueber(ge)?lauf\w* /;
 const WATER = / (water|wet|wasser|nass|flood\S*|überschwemm\S*) /;

@@ -151,8 +151,9 @@ export interface StayTimesSettle {
    * `{possible}`: the latest check-out or earliest check-in the plan allows. `leaving`: how to leave,
    * by the apartment door's lock, after a check-out change (`{codeUntil}`: when the door code stops working).
    * `confirm`: the question before a change the guest must say yes to first (another day, or within the hour).
+   * `offerLuggage`: added to a check-out too late to allow, never another time.
    */
-  guestLines: { confirmed: string; notPossible: string; confirm?: string; leaving?: Record<DoorKind, string>; reasons?: Partial<Record<StayTimeLimit, string>> };
+  guestLines: { confirmed: string; notPossible: string; confirm?: string; offerLuggage?: string; leaving?: Record<DoorKind, string>; reasons?: Partial<Record<StayTimeLimit, string>> };
   /** The limits every change is checked against, local times (`HH:MM`). */
   plan?: StayPlan;
 }
@@ -162,7 +163,7 @@ export interface StayTimesSettle {
  * latest (its house rules, the unit's over its property's and city's), the cleaning before the next guest,
  * and a cleaning already under way.
  */
-export const STAY_TIME_LIMITS = ["next_guest", "cleaning", "house_rules", "plan"] as const;
+export const STAY_TIME_LIMITS = ["next_guest", "cleaning", "house_rules", "plan", "pests"] as const;
 export type StayTimeLimit = (typeof STAY_TIME_LIMITS)[number];
 
 export interface StayPlan {
