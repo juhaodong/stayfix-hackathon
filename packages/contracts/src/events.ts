@@ -21,6 +21,10 @@ const base = {
   at: z.iso.datetime(),
   actor: Actor,
 };
+/** How a lock was opened: a stay's code on the keypad, the vendor's app, a key, or from inside. */
+export const LockUnlockMethod = z.enum(["code", "app", "key", "manual"]);
+export type LockUnlockMethod = z.infer<typeof LockUnlockMethod>;
+
 const ticketKeys = { ticketId: z.string(), caseId: z.string().nullable() };
 
 export const DomainEvent = z.discriminatedUnion("type", [
@@ -223,6 +227,18 @@ export const DomainEvent = z.discriminatedUnion("type", [
     floorId: z.string().optional(),
     which: z.enum(["door", "keybox", "wifi"]).optional(),
   }),
+  /**
+   * What a smart lock reported (the vendor's webhook, `POST /devices/events`), one event per vendor
+   * event (`vendorEventId`). `unitId` is the apartment whose own door it is, null for a building's
+   * gate or door (`buildingId`). Never carries a code: an unlock says whose stay's code opened it.
+   */
+  z.object({ ...base, type: z.literal("lock.unlocked"), lockId: z.string(), vendorEventId: z.string(), unitId: z.string().nullable(), buildingId: z.string(), reservationId: z.string().nullable(), method: LockUnlockMethod }),
+  /** A code typed on the lock did not open it; `reservationId`: the stay due in the apartment then, if any. */
+  z.object({ ...base, type: z.literal("lock.code_failed"), lockId: z.string(), vendorEventId: z.string(), unitId: z.string().nullable(), buildingId: z.string(), reservationId: z.string().nullable() }),
+  z.object({ ...base, type: z.literal("lock.battery_low"), lockId: z.string(), vendorEventId: z.string(), unitId: z.string().nullable(), buildingId: z.string(), batteryLevel: z.number().int().min(0).max(100) }),
+  z.object({ ...base, type: z.literal("lock.status_changed"), lockId: z.string(), vendorEventId: z.string(), unitId: z.string().nullable(), buildingId: z.string(), to: z.enum(["online", "offline"]) }),
+  /** The stay's code opened a door for the first time: the guest has arrived. */
+  z.object({ ...base, type: z.literal("reservation.checked_in"), reservationId: z.string(), unitId: z.string(), lockId: z.string() }),
   /** Fixie proposed a playbook or a change, or a person decided on one. */
   z.object({ ...base, type: z.literal("playbook.proposal_changed"), proposalId: z.string(), status: z.enum(["pending", "published", "dismissed"]) }),
   /** A playbook was published from a proposal: everything reads the new version from now on. */

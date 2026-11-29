@@ -4,6 +4,7 @@ import { ConversationMode, MessageAudience } from "./conversation.js";
 import { TeamKind } from "./team.js";
 import { Hold } from "./job-phase.js";
 import { HandoverKind, Priority, TicketScope, TicketStatus } from "./ticket.js";
+import { LockUnlockMethod } from "./events.js";
 
 /** Inputs to the api's write endpoints. Validated in the browser and again in the api. */
 
@@ -151,3 +152,24 @@ export const TicketFilter = z.object({
   status: z.union([TicketStatus, z.literal("open")]).optional(),
 });
 export type TicketFilter = z.infer<typeof TicketFilter>;
+
+/**
+ * One event from a lock vendor's webhook (`POST /devices/events`). `id` is the vendor's own event id:
+ * the same id again changes nothing. `deviceId` is the vendor's id for the lock (`smart_locks.json`
+ * `externalId`); `accessCodeId` names the stay's code that opened it, never the code itself. Fields
+ * not listed here are dropped.
+ */
+export const LockVendorEvent = z.object({
+  id: z.string().trim().min(1).max(200),
+  provider: z.string().trim().min(1).max(100),
+  deviceId: z.string().trim().min(1).max(200),
+  type: z.enum(["lock.unlocked", "lock.code_failed", "lock.battery_low", "lock.offline", "lock.online"]),
+  accessCodeId: z.string().trim().min(1).max(200).optional(),
+  method: LockUnlockMethod.default("code"),
+  batteryLevel: z.number().int().min(0).max(100).optional(),
+});
+export type LockVendorEvent = z.infer<typeof LockVendorEvent>;
+
+/** The guest app's door on a demo deployment: their own stay's code opens their apartment's door, or a wrong code is typed. */
+export const GuestDoorAction = z.object({ action: z.enum(["open", "wrong_code"]) });
+export type GuestDoorAction = z.infer<typeof GuestDoorAction>;

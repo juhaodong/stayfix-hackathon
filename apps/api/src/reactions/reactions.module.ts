@@ -10,7 +10,8 @@ import { VisitReaction } from "./visit.reaction.js";
 import { ReadModule } from "../read/read.module.js";
 import { AgentsModule } from "../agents/agents.module.js";
 import { HotWaterAlternativeReaction } from "./hot-water-alternative.reaction.js";
+import { LockEventsReaction } from "./lock-events.reaction.js";
 
 /** Listeners that turn domain events into follow-up commands. Each must not trigger itself. */
-@Module({ imports: [ReadModule, AgentsModule], providers: [GuestStatusReaction, DispatcherReaction, FollowUpTimesReaction, HandoverReaction, HandBackReaction, JobRoomLinesReaction, HotWaterAlternativeReaction, VisitReaction, SubJobsReaction] })
+@Module({ imports: [ReadModule, AgentsModule], providers: [GuestStatusReaction, DispatcherReaction, FollowUpTimesReaction, HandoverReaction, HandBackReaction, JobRoomLinesReaction, HotWaterAlternativeReaction, VisitReaction, SubJobsReaction, LockEventsReaction] })
 export class ReactionsModule {}
