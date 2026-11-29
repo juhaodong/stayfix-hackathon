@@ -4,7 +4,7 @@ import { markerIcon, PlanDrawing, roomBox } from "@stayfix/ui/compound/floor-pla
 import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 
-import { Overlay } from "@/components/overlay";
+import { Overlay } from "@stayfix/ui/compound/phone-frame";
 import { API_URL, ApiError, api, retryWhileUnreachable, withGuestToken } from "@/lib/api";
 import { t } from "@/lib/i18n";
 import { renewGuestTokens } from "@/lib/session";
