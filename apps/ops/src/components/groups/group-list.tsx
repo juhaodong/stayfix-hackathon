@@ -179,8 +179,8 @@ function Row({ r, section, selected, unread, onOpen }: { r: GroupRow; section: S
   const job = h?.job && (section === "yours" || section === "team" || (section === "fixie" && !h.person)) ? h.job : null;
   const aside = [who, job].filter(Boolean).join(" · ");
   return (
-    // A row that opens the group (DESIGN.md §3.6): the whole row, its chevron, the open one keeps the grey.
-    <button type="button" aria-current={selected ? "true" : undefined} onClick={onOpen} className={cn(ROW_OPENS, "flex items-center gap-3 py-3 text-left")}>
+    // A row that opens the group (DESIGN.md §3.6), without a chevron: the open one keeps the grey, and the words use the right gutter.
+    <button type="button" data-row-opens="" aria-current={selected ? "true" : undefined} onClick={onOpen} className={cn(ROW_OPENS, "flex items-center gap-3 py-3 pr-3 text-left")}>
       <Mark guest={r.guest} muted={r.muted} />
       <span className="flex min-w-0 flex-1 flex-col gap-1">
         <span className="flex items-center gap-3">
@@ -206,7 +206,6 @@ function Row({ r, section, selected, unread, onOpen }: { r: GroupRow; section: S
           )}
         </span>
       </span>
-      <RowChevron />
     </button>
   );
 }

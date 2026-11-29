@@ -15,8 +15,9 @@
 // Inside a case (the decision, the steps, the room and its box), in Fixie's chat, on the
 // pages of the left panel that are not the board, in menus and dialogs it checks that
 //   1. every control (button, link, role=button) has one of the four shapes: filled, outlined, a link
-//      (underlined), or a row with a chevron; or is one of the named kinds that have their own
-//      convention (a tab, a sidebar page, a menu's item, a field, the panels' separator, a thumbnail);
+//      (underlined), or a row with a chevron (or marked `data-row-opens`); or is one of the named
+//      kinds that have their own convention (a tab, a sidebar page, a menu's item, a field, the
+//      panels' separator, a thumbnail);
 //   2. nothing that is not a control has the pointer cursor or an underline, and no click handler
 //      sits on something that is not a control;
 //   3. every control changes on hover and shows focus (a ring, or a field's darker border).
@@ -242,7 +243,7 @@ function inspect(scopeSelector) {
   }
   function shape(el) {
     const cs = getComputedStyle(el);
-    if (el.querySelector("[data-row-chevron]")) return "row";
+    if (el.querySelector("[data-row-chevron]") || el.hasAttribute("data-row-opens")) return "row";
     const sides = ["Top", "Right", "Bottom", "Left"].map((s) => parseFloat(cs[`border${s}Width`]) >= 1 && cs[`border${s}Style`] !== "none" && rgba(cs[`border${s}Color`])[3] >= 0.08);
     if (sides.every(Boolean)) return "outlined";
     const bg = rgba(cs.backgroundColor);

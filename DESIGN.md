@@ -88,7 +88,8 @@ Four shapes, in `apps/ops/src/components/shell/`:
   lists and bars. No bare-text actions.
 - **Link** (`LINK`): underlined foreground text, only to go to another object or page.
 - **Opening row** (`Row`, `ROW_OPENS`, `RowChevron`): the whole row is a button with hover and a
-  chevron; the open row keeps its background.
+  chevron; the open row keeps its background. The Cases list's rows go without the chevron
+  (`data-row-opens`) so the names get the width; their background says which case is open.
 
 Accent-coloured text is a status and never clickable. Every control has hover and a visible focus
 ring. Conventional controls (tabs, sidebar, menus, inputs, the split handle) keep their own look.
