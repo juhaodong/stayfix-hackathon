@@ -31,10 +31,8 @@ export async function latestCheckOut(em: EntityManager, r: Reservation): Promise
   const next = await em.findOne(ReservationSchema, { unit: r.unit.id, arrivalDate: r.departureDate, id: { $ne: r.id }, lifecycleState: { $nin: NO_NIGHTS } });
   const cleaning = (await cleaningJobOn(em, r.unit, r.departureDate))?.scheduledTime ?? null;
   let until = minutes(LATEST_CHECK_OUT);
-  if (next) {
-    until = Math.min(until, minutes(next.checkInTime) - CLEANING_MIN);
-    if (cleaning) until = Math.min(until, minutes(cleaning));
-  }
+  if (next) until = Math.min(until, minutes(next.checkInTime) - CLEANING_MIN);
+  if (cleaning) until = Math.min(until, minutes(cleaning));
   return { until: clock(Math.max(until, minutes(r.checkOutTime))), cleaningAt: cleaning ?? (next ? clock(minutes(next.checkInTime) - CLEANING_MIN) : null) };
 }
 

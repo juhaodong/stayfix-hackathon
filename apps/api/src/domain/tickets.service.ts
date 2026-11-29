@@ -6,8 +6,8 @@ import { EntityManager } from "@mikro-orm/postgresql";
 import { BadRequestException, ConflictException, ForbiddenException, Injectable, NotFoundException, UnprocessableEntityException } from "@nestjs/common";
 import { OPEN_TICKET_STATUSES, TICKET_TRANSITIONS, holdText } from "@stayfix/contracts";
 import type * as C from "@stayfix/contracts";
-import { CaseSchema, ConversationSchema, DecisionSchema, EventSchema, ReservationChargeSchema, ReservationSchema, PersonSchema, TeamMemberSchema, TicketSchema, UnitSchema, type Person, type Ticket } from "../entities/index.js";
-import { answerDecision, approvalOf, askDecision } from "./decisions.js";
+import { AppointmentSchema, CaseSchema, ConversationSchema, DecisionSchema, EventSchema, ReservationChargeSchema, ReservationSchema, PersonSchema, TeamMemberSchema, TicketSchema, UnitSchema, type Person, type Ticket } from "../entities/index.js";
+import { answerDecision, approvalOf, askDecision, withdrawDecision } from "./decisions.js";
 import { FALLBACK_PLAYBOOK_ID } from "@stayfix/playbook";
 import { CasesService } from "./cases.service.js";
 import { euroInText } from "./money.js";
@@ -46,6 +46,23 @@ async function managerOfTicket(em: EntityManager, t: Pick<Ticket, "scope">): Pro
   const unitId = scopeUnitIds(t.scope)[0];
   const unit = unitId ? await em.findOne(UnitSchema, unitId, { fields: ["manager"] }) : null;
   return unit?.manager.id ?? null;
+}
+
+/** A building's job names apartments of that building; a stay's job names the stay's apartment, now or before a move. */
+async function checkScope(em: EntityManager, scope: C.TicketScope): Promise<void> {
+  if (scope.kind === "reservation") {
+    const r = await em.findOne(ReservationSchema, scope.reservationId, { fields: ["unit"] });
+    if (!r) throw new BadRequestException("A stay's job is in the stay's apartment.");
+    if (r.unit.id !== scope.unitId) {
+      const moves = await em.find(EventSchema, { type: "reservation.relocated", payload: { reservationId: scope.reservationId } }, { fields: ["payload"] });
+      if (!moves.some((e) => e.payload.type === "reservation.relocated" && e.payload.fromUnitId === scope.unitId)) throw new BadRequestException("A stay's job is in the stay's apartment.");
+    }
+  }
+  if (scope.kind === "building") {
+    const ids = [...new Set(scope.unitIds)];
+    const inBuilding = ids.length ? await em.count(UnitSchema, { id: { $in: ids }, building: scope.buildingId }) : 0;
+    if (!ids.length || inBuilding !== ids.length) throw new BadRequestException("A building's job names apartments of that building.");
+  }
 }
 
 /** Tickets are addressed by id (job-…) or by key (SF-123). */
@@ -105,6 +122,13 @@ export async function guestReadsLate(em: EntityManager, ticketId: string): Promi
 
 const keys = (t: Ticket) => ({ ticketId: t.id, caseId: t.case?.id ?? null });
 
+/** A cancelled refund payment stays cancelled: its charge went with it. The system itself may (a demo reset). */
+function mayRevive(t: Ticket, actor: C.Actor) {
+  if (t.status === "cancelled" && t.playbookStep?.startsWith("pay_refund:") && actor.type !== "system") {
+    throw new UnprocessableEntityException(`${t.key} paid a refund that was cancelled: it does not come back.`);
+  }
+}
+
 @Injectable()
 export class TicketsService {
   constructor(
@@ -121,6 +145,7 @@ export class TicketsService {
   async create(input: Omit<C.CreateTicket, "parentId" | "blocksParent"> & Partial<Pick<C.CreateTicket, "parentId" | "blocksParent">>, actor: C.Actor, uow?: Uow, opts: { dueAt?: Date | null } = {}): Promise<C.Ticket> {
     return this.bus.within(uow, async (u) => {
       const { em, emit } = u;
+      await checkScope(em, input.scope);
       const parent = input.parentId ? await em.findOne(TicketSchema, byIdOrKey(input.parentId), { populate: ["case"] }) : null;
       if (input.parentId && !parent) throw new NotFoundException(`No job ${input.parentId}`);
       if (parent && !parent.case) throw new UnprocessableEntityException("A sub-job's parent must belong to a case.");
@@ -322,6 +347,11 @@ export class TicketsService {
       if (!TICKET_TRANSITIONS[from].includes(input.to)) {
         throw new BadRequestException(`Ticket ${t.key} can't go from ${from} to ${input.to}`);
       }
+      mayRevive(t, actor);
+      if (input.to === "in_progress" && actor.type !== "system") {
+        const visit = await em.findOne(AppointmentSchema, { ticket: t.id }, { fields: ["status"], refresh: true });
+        if (visit?.status === "missed") throw new UnprocessableEntityException("Nobody was in and the guest did not allow the key: a colleague books a new time first.");
+      }
       t.status = input.to;
       // Back from done or cancelled: an old time is no promise any more (as reopen does).
       if (from === "done" || from === "cancelled") {
@@ -406,6 +436,7 @@ export class TicketsService {
     return this.mutate(id, uow, (t, emit) => {
       if (t.status !== "done" && t.status !== "cancelled") return;
       const from = t.status;
+      mayRevive(t, actor);
       if (input.handover && t.playbookStep === HANDOVER_STEP) {
         t.handoverKind = input.handover.kind;
         t.title = input.handover.title;
@@ -476,7 +507,8 @@ export class TicketsService {
   }
 
   async changeScope(id: string, input: C.ChangeTicketScope, actor: C.Actor, uow?: Uow): Promise<C.Ticket> {
-    return this.mutate(id, uow, (t, emit) => {
+    return this.mutate(id, uow, async (t, emit, em) => {
+      await checkScope(em, input.scope);
       const from = t.scope;
       t.scope = input.scope;
       emit(makeEvent("ticket.scope_changed", actor, { ...keys(t), from, to: input.scope, reason: input.reason }));
@@ -582,6 +614,11 @@ export class TicketsService {
   async askOwner(id: string, ask: { ownerId: string; amountEur: number; reason: string; limitEur: number }, actor: C.Actor, uow?: Uow): Promise<C.Ticket> {
     return this.bus.within(uow, async ({ em, emit }) => {
       const t = await em.findOneOrFail(TicketSchema, byIdOrKey(id), { lockMode: LockMode.PESSIMISTIC_WRITE });
+      const before = t.ownerDecision ? await em.findOne(DecisionSchema, t.ownerDecision.id, { lockMode: LockMode.PESSIMISTIC_WRITE }) : null;
+      if (before?.status === "open") {
+        withdrawDecision(before);
+        emit(makeEvent("decision.withdrawn", actor, { decisionId: before.id, kind: before.kind, caseId: before.case?.id ?? null }));
+      }
       const d = askDecision(em, {
         kind: "owner_cost",
         caseId: t.case?.id ?? null,

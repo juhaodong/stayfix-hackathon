@@ -467,7 +467,14 @@ export class CaseWorkflowService {
         };
       }
     }
-    await this.resolve({ caseId: target.id, guestConfirmed: true }, actor);
+    const checked = target.status;
+    const resolved = await this.bus.run(async (uow) => {
+      const c = await uow.em.findOneOrFail(CaseSchema, target.id, { lockMode: LockMode.PESSIMISTIC_WRITE, refresh: true });
+      if (c.status !== checked) return false;
+      await this.resolve({ caseId: c.id, guestConfirmed: true }, actor, uow);
+      return true;
+    });
+    if (!resolved) return { ...(await this.guestCaseView(target.id)), refused: "Nothing was closed: the case changed a moment ago. Tell the guest a colleague from our team will check it." };
     return this.guestCaseView(target.id);
   }
 
@@ -535,10 +542,11 @@ export class CaseWorkflowService {
     // stays. The first time each is given to this stay, the access log says so (never the code).
     // Only to a stay that is on now: from its check-in day to its check-out, never cancelled or checked out,
     // and the code valid for that stay: before check-in time, the one valid at check-in (a code changing at
-    // the turnover is the new guest's), never one set for after they leave.
+    // the turnover is the new guest's), never one set for after they leave. The keybox code likewise.
     const doorOpen = doorCodeWindowOpen(r, now, tz);
-    const door = doorOpen ? await guestDoorCode(em, { id: r.id, unitId: r.unit.id }, now.getTime() < r.checkInAt.getTime() ? r.checkInAt : now) : null;
-    const keybox = doorOpen ? await currentSecret(em, r.unit.id, "keybox", now) : null;
+    const codesAt = now.getTime() < r.checkInAt.getTime() ? r.checkInAt : now;
+    const door = doorOpen ? await guestDoorCode(em, { id: r.id, unitId: r.unit.id }, codesAt) : null;
+    const keybox = doorOpen ? await currentSecret(em, r.unit.id, "keybox", codesAt) : null;
     const wifi = staysNow(r, now) ? await currentSecret(em, r.unit.id, "wifi", now) : null;
     const given = { unitId: r.unit.id, reservationId: r.id, reservationCode: r.externalId, how: "stay" as const, at: now };
     if (door) await noteGivenToStay(em, { ...given, which: "door" });
@@ -1291,8 +1299,8 @@ export class CaseWorkflowService {
 
   /**
    * Run a danger's unit of work; when it fails (the database, the escalation), the guest still gets
-   * the playbook's text in this turn: the safety message (then who answers, without a name) or its
-   * repeat, from the playbook with the country's numbers. It is stored if the database takes it now;
+   * the playbook's text in this turn: the safety message (then `unreachable`, which never says anyone
+   * was told) or its repeat, from the playbook with the country's numbers. It is stored if the database takes it now;
    * nothing retries it later. The error is logged.
    */
   private async withFallback(conv: Conversation, playbookId: string, lang: DangerLang, kind: "raise" | "repeat", work: () => Promise<DangerReply>): Promise<DangerReply> {
@@ -1304,7 +1312,7 @@ export class CaseWorkflowService {
       const t = p.danger!.texts[lang];
       const unit = conv.reservation!.unit;
       const safety = safetyMessage(t, this.dangerFacts(p, unit.building, appliancesOfUnit(unit), lang));
-      const texts = kind === "raise" ? [safety, nextMessage(t, null)] : [`${t.repeat}\n\n${safety}`];
+      const texts = kind === "raise" ? [safety, ...(t.unreachable ? [t.unreachable] : [])] : [`${t.repeat}\n\n${safety}`];
       const messages: DangerReply["messages"] = [];
       for (const text of texts) {
         const stored = await this.conversations.post(conv.id, { role: "agent", text, audience: "everyone", asWritten: true }, FIXIE_UPDATE).catch(() => null);
@@ -1570,16 +1578,16 @@ export class CaseWorkflowService {
   }
 
   /**
-   * The colleague has a job of the conversation's open case that is the work itself (not guest
+   * The colleague has a job of one of the conversation's open cases that is the work itself (not guest
    * communication's, not the hand-over): a technician in the case's group. What they write
    * to everyone is said in the group; it does not make them the one who answers the guest.
    */
   async worksOnCase(conversationId: string, actor: C.Actor): Promise<boolean> {
     if (actor.type !== "staff") return false;
     const em = this.em.fork();
-    const c = await em.findOne(CaseSchema, { conversation: conversationId, status: { $nin: ["resolved", "closed"] }, ...PROBLEM_CASES }, { orderBy: { createdAt: "desc" } });
-    if (!c) return false;
-    const jobs = await em.find(TicketSchema, { case: c.id, assignee: actorStaffId(actor) ?? "", team: { $ne: "guest_communication" }, status: { $ne: "cancelled" } }, { fields: ["id", "playbookStep"] });
+    const open = await em.find(CaseSchema, { conversation: conversationId, status: { $nin: ["resolved", "closed"] }, ...PROBLEM_CASES }, { fields: ["id"] });
+    if (!open.length) return false;
+    const jobs = await em.find(TicketSchema, { case: { $in: open.map((c) => c.id) }, assignee: actorStaffId(actor) ?? "", team: { $ne: "guest_communication" }, status: { $ne: "cancelled" } }, { fields: ["id", "playbookStep"] });
     return jobs.some((t) => t.playbookStep !== HANDOVER_STEP);
   }
 

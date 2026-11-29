@@ -239,6 +239,8 @@ export interface DangerTexts {
   person: string;
   /** When nobody is on duty. */
   noPerson: string;
+  /** After the safety message when the escalation failed: it never says anyone was told. */
+  unreachable?: string;
   /** The intake, asked one at a time, the first after the guest's next message. */
   intake: string[];
   /** Before the safety message when it is said again ("No, I still smell it"). */

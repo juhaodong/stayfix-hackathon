@@ -107,13 +107,15 @@ export class OwnersService {
    * note. Either way a time given before the request is cleared while the work waits for this
    * answer: the team sets a new one.
    */
-  async decide(ticketId: string, ownerId: string, input: C.DecideApproval, actor: C.Actor): Promise<C.Ticket> {
+  /** `decisionId`: the ask the owner answers; refused when the job now waits on another one. */
+  async decide(ticketId: string, ownerId: string, input: C.DecideApproval, actor: C.Actor, decisionId?: string): Promise<C.Ticket> {
     return this.bus.run(async (u) => {
       // Locked: whether the time is stale is decided on the row as it is when the decision is written.
       const t = await u.em.findOneOrFail(TicketSchema, ticketId.startsWith("SF-") ? { key: ticketId } : { id: ticketId }, { lockMode: LockMode.PESSIMISTIC_WRITE });
       const a = approvalOf(t);
       if (!a || a.ownerId !== ownerId) throw new ForbiddenException("This repair isn't waiting for you");
       if (a.status !== "pending") throw new ConflictException(`You already ${a.status} this`);
+      if (decisionId && a.decisionId !== decisionId) throw new ConflictException("This repair now waits for your answer on a newer price.");
       const note = input.note?.trim() || null;
       // The arrival time goes only when it is stale: the work is still blocked and the time was given
       // before it went into this block. A time set during the block stays, also when the price was

@@ -15,7 +15,7 @@ const ChatRequest = z.object({
         role: z.string(),
         /** A tapped quick reply's id; the text part is what the guest saw. */
         metadata: z.object({ chip: z.string().optional(), /** A visit's quick reply: "slot:1", "entry:key", "none". */ reply: z.string().max(32).optional() }).loose().optional(),
-        parts: z.array(z.object({ type: z.string(), text: z.string().optional(), mediaType: z.string().optional(), url: z.string().optional() }).loose()),
+        parts: z.array(z.object({ type: z.string(), text: z.string().max(4000).optional(), mediaType: z.string().optional(), url: z.string().optional() }).loose()),
       }).loose(),
     )
     .min(1),

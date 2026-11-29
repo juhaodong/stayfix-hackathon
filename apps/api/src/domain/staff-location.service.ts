@@ -3,7 +3,7 @@ import { BadRequestException, Injectable, NotFoundException, Optional, Unprocess
 import { EventEmitter2 } from "@nestjs/event-emitter";
 import type * as C from "@stayfix/contracts";
 import { ON_THE_WAY_AFTER_MS, ON_THE_WAY_MAX_MS, type DomainEvent } from "@stayfix/contracts";
-import { StaffLocationSchema, PersonSchema, TicketSchema, type Person, type Team, type Ticket } from "../entities/index.js";
+import { CaseSchema, StaffLocationSchema, PersonSchema, TicketSchema, type Person, type Team, type Ticket } from "../entities/index.js";
 import { loadTeams, staffName, withinHours } from "./people.js";
 import { doneInChat } from "./routing.js";
 import { DOMAIN_EVENT } from "./event-bus.js";
@@ -167,6 +167,8 @@ export class StaffLocationService {
   /** A case that is resolved or closed ends every "On my way" to its jobs: reopening it needs a new tap. */
   async endOnTheWayForCase(caseId: string): Promise<void> {
     const em = this.em.fork();
+    const kase = await em.findOne(CaseSchema, caseId, { fields: ["status"] });
+    if (kase?.status !== "resolved" && kase?.status !== "closed") return;
     const jobs = await em.find(TicketSchema, { case: caseId }, { fields: ["id"] });
     if (!jobs.length) return;
     const marks = await em.find(StaffLocationSchema, { onTheWayTo: { $in: jobs.map((j) => j.id) } });

@@ -15,7 +15,8 @@ const OPEN_STATUS = new Set<string>(OPEN_TICKET_STATUSES);
 /**
  * Events after which (some of) a case's pending suggestions no longer hold: the owner decided
  * (either way), an estimate was made or replaced, a job went into or out of blocked, was done or
- * cancelled or reopened, was taken or given back, got a time or a new one, the guest was moved.
+ * cancelled or reopened, was taken or given back, got a time or a new one, nobody was in for its
+ * visit, the guest was moved.
  * Returns the case. How much of it is withdrawn: withdrawalScope. A run that read the case before
  * any of them is not stored (changedSince). A case resolved or closed expires them (apart). Pure.
  */
@@ -33,6 +34,8 @@ export function staleningCase(e: C.DomainEvent): string | null {
     }
     case "reservation.relocated":
       return e.caseId;
+    case "appointment.missed":
+      return e.entered ? null : e.caseId;
     default:
       return null;
   }
@@ -65,6 +68,7 @@ export function withdrawalScope(e: C.DomainEvent): WithdrawalScope | null {
   if (e.type === "ticket.assigned") return { caseId, ticketId: e.ticketId, ...(e.assignee && byPerson ? { sameTeamWork: true } : {}) };
   if (e.type === "ticket.eta_set") return { caseId, ticketId: e.ticketId, moveIfGuestFacing: true, ...(byPerson ? { sameTeamWork: true } : {}) };
   if (e.type === "reservation.relocated") return { caseId, moveOnly: true };
+  if (e.type === "appointment.missed") return { caseId, ticketId: e.ticketId };
   return { caseId };
 }
 
@@ -103,6 +107,7 @@ const STALENING_TYPES: C.DomainEvent["type"][] = [
   "ticket.eta_set",
   "ticket.status_changed",
   "reservation.relocated",
+  "appointment.missed",
   "case.status_changed",
 ];
 
