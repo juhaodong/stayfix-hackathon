@@ -4,6 +4,7 @@
  */
 import type { MikroORM } from "@mikro-orm/postgresql";
 import { afterAll, beforeAll, expect, it } from "vitest";
+import { startClockAt } from "../src/clock.js";
 import { TicketSchema, UnitSchema } from "../src/entities/index.js";
 import { CaseViewService } from "../src/read/case-view/service.js";
 import { seedBase } from "../src/seed/base.js";
@@ -14,10 +15,16 @@ import { wireDemoListeners } from "../src/seed/listeners.js";
 import { createTestOrm, services } from "./db.js";
 
 let orm: MikroORM;
+let undoClock: () => void;
 beforeAll(async () => {
   orm = await createTestOrm();
+  // 22:00 in Berlin: the heater for a heating case is only opened at night (no_heating, 20:00–8:00).
+  const night = new Date();
+  night.setUTCHours(21, 0, 0, 0);
+  undoClock = startClockAt(night);
 });
 afterAll(async () => {
+  undoClock?.();
   await orm?.close();
 });
 
