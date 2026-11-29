@@ -2,7 +2,7 @@ import { randomInt } from "node:crypto";
 import { EntityManager } from "@mikro-orm/postgresql";
 import { Injectable } from "@nestjs/common";
 import type * as C from "@stayfix/contracts";
-import { AttachmentSchema, ConversationMemberSchema, ConversationSchema, LockAccessCodeSchema, MessageSchema, ReservationSchema, UnitBlockSchema } from "../entities/index.js";
+import { AttachmentSchema, ConversationMemberSchema, ConversationSchema, LockAccessCodeSchema, MessageSchema, ReservationSchema, UnitBlockSchema, type Reservation, type Unit } from "../entities/index.js";
 import { issueGuestCode } from "./access-codes.js";
 import { ConversationsService } from "./conversations.service.js";
 import { newId } from "./ids.js";
@@ -12,8 +12,6 @@ import { VACANT_DEMO_UNIT_IDS } from "../seed/pack.js";
 import { postWelcome } from "./welcome.js";
 
 const NIGHTS = 2;
-/** Lindenhof Loft 31, the video's story (seed/story.ts): a new guest never lands there. */
-const STORY_UNIT = "unt-a80ad179fd0b";
 const USUAL_CHECK_IN = "15:00";
 const CHECK_OUT = "11:00";
 const DAY_MS = 86_400_000;
@@ -27,12 +25,11 @@ const localHour = (d: Date, timeZone: string) => Number(new Intl.DateTimeFormat(
 const addDays = (date: string, days: number) => new Date(Date.parse(`${date}T12:00:00Z`) + days * DAY_MS).toISOString().slice(0, 10);
 
 /**
- * The demo's "new guest": a stay that starts today in an apartment free tonight and tomorrow (the demo
- * apartments kept free for this first, in their order; else alongside a stay: a demo stay), never the
- * story's apartment nor one out of use, for an
- * invented guest (or the name given), booked on a channel, with our automation's confirmation and
- * check-in message and a personal code on the apartment's smart locks. A demo reset wipes it with
- * everything else.
+ * The demo's "new guest": a stay that starts today in the first demo apartment kept free for new guests
+ * that is free tonight and tomorrow and not out of use, for an invented guest (or the name given), booked
+ * on a channel, with our automation's confirmation and check-in message and a personal code on the
+ * apartment's smart locks. Never a pack apartment, never a shared one: when all are taken, `full`.
+ * A demo reset wipes it with everything else.
  */
 @Injectable()
 export class NewStayService {
@@ -41,25 +38,28 @@ export class NewStayService {
     private readonly conversations: ConversationsService,
   ) {}
 
-  async create(input: { name?: string; channel?: C.ChannelName }, now = new Date()): Promise<{ reservationId: string } | null> {
+  async create(input: { name?: string; channel?: C.ChannelName }, now = new Date()): Promise<{ reservationId: string } | { full: true }> {
     const em = this.em.fork();
-    const units = await loadUnits(em);
-    const usable: typeof units = [];
-    const free: typeof units = [];
-    for (const u of units) {
-      if (u.id === STORY_UNIT) continue;
-      const today = localDate(now, unitTimeZone(u));
-      const last = addDays(today, NIGHTS - 1);
-      // An apartment out of use (a block over these days) never gets a guest, not even a demo one.
-      if (await em.count(UnitBlockSchema, { unit: u.id, removedAt: null, fromDay: { $lte: last }, toDay: { $gte: today } })) continue;
-      usable.push(u);
-      const taken = await em.count(ReservationSchema, { unit: u.id, lifecycleState: { $nin: NO_NIGHTS }, arrivalDate: { $lt: addDays(today, NIGHTS) }, departureDate: { $gt: today } });
-      if (!taken) free.push(u);
+    // One new guest at a time: two at the same moment would otherwise both find the same apartment free.
+    const r = await em.transactional(async (tx) => {
+      await tx.getConnection().execute("select pg_advisory_xact_lock(hashtext(?))", ["new-stay"], "all", tx.getTransactionContext());
+      return this.book(tx, input, now);
+    });
+    if (!r) return { full: true };
+    try {
+      const conversation = await this.conversations.findOrStart({ reservationId: r.id, channel: "app_chat" });
+      if ((await fixieRulesOfStay(em, r.id)).permissions.message_first.on) await postWelcome(this.conversations, conversation.id, r, new Date(now.getTime() - 60_000));
+    } catch (err) {
+      await this.remove(r.id);
+      throw err;
     }
-    // A demo apartment kept free first, so each new guest has a flat of their own; the pack's apartments
-    // are all let around its snapshot, so beyond those the demo stay shares one.
-    const vacant = VACANT_DEMO_UNIT_IDS.map((id) => free.find((u) => u.id === id)).find((u) => !!u);
-    const unit = vacant ?? (free.length ? pick(free) : usable.length ? pick(usable) : null);
+    return { reservationId: r.id };
+  }
+
+  /** The stay and its code in the first free demo apartment; null when every one is taken. */
+  private async book(em: EntityManager, input: { name?: string; channel?: C.ChannelName }, now: Date): Promise<Reservation | null> {
+    const units = await loadUnits(em);
+    const unit = await this.firstFree(em, VACANT_DEMO_UNIT_IDS.flatMap((id) => units.filter((u) => u.id === id)), now);
     if (!unit) return null;
     const zone = unitTimeZone(unit);
     const today = localDate(now, zone);
@@ -111,14 +111,17 @@ export class NewStayService {
     });
     await issueGuestCode(em, { reservationId: r.id, locks: lockIdsOf(unit), from: r.checkInAt, until: r.checkOutAt });
     await em.flush();
-    try {
-      const conversation = await this.conversations.findOrStart({ reservationId: r.id, channel: "app_chat" });
-      if ((await fixieRulesOfStay(em, r.id)).permissions.message_first.on) await postWelcome(this.conversations, conversation.id, r, new Date(now.getTime() - 60_000));
-    } catch (err) {
-      await this.remove(r.id);
-      throw err;
+    return r;
+  }
+
+  private async firstFree(em: EntityManager, units: Unit[], now: Date): Promise<Unit | null> {
+    for (const u of units) {
+      const today = localDate(now, unitTimeZone(u));
+      if (await em.count(UnitBlockSchema, { unit: u.id, removedAt: null, fromDay: { $lte: addDays(today, NIGHTS - 1) }, toDay: { $gte: today } })) continue;
+      if (await em.count(ReservationSchema, { unit: u.id, lifecycleState: { $nin: NO_NIGHTS }, arrivalDate: { $lt: addDays(today, NIGHTS) }, departureDate: { $gt: today } })) continue;
+      return u;
     }
-    return { reservationId: r.id };
+    return null;
   }
 
   /** Takes back a stay whose welcome failed: its code, its thread and the stay itself, so nothing half-made stays. */

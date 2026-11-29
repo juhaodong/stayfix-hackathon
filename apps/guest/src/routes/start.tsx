@@ -104,19 +104,24 @@ function Choose({ gone }: { gone: boolean }) {
   );
 }
 
+const FULL = "All demo apartments are taken right now. Try a prepared situation below, or come back after the next reset.";
+
 function NewGuest() {
   const [name, setName] = useState("");
   const [channel, setChannel] = useState<ChannelName | "">("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [full, setFull] = useState<string | null>(null);
   const create = async () => {
     setBusy(true);
     setError(null);
+    setFull(null);
     try {
       const made = await api<{ reservationId: string }>("/guest/new-stay", { method: "POST", body: JSON.stringify({ ...(name.trim() ? { name: name.trim() } : {}), ...(channel ? { channel } : {}) }) });
       enterStay(made.reservationId);
     } catch (e) {
-      setError(e instanceof ApiError && (e.status === 422 || e.status === 403) ? (e.said ?? "Not possible right now.") : "The new guest was not created. Try again.");
+      if (e instanceof ApiError && e.status === 409) setFull(e.said ?? FULL);
+      else setError(e instanceof ApiError && (e.status === 422 || e.status === 403) ? (e.said ?? "Not possible right now.") : "The new guest was not created. Try again.");
       setBusy(false);
     }
   };
@@ -147,6 +152,11 @@ function NewGuest() {
           </select>
         </label>
         {error && <p className="text-sm text-destructive">{error}</p>}
+        {full && (
+          <p role="status" className="rounded-xl bg-muted px-3 py-2 text-sm">
+            {full}
+          </p>
+        )}
         <Button type="submit" size="lg" className="h-12 rounded-xl text-base" disabled={busy}>
           {busy ? "Creating your stay…" : "Start"}
         </Button>

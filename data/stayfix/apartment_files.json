@@ -3190,6 +3190,2157 @@
           "Fuse box: Fuse box in the hallway."
         ]
       ]
+    },
+    {
+      "id": "afl-8d44b97833a0",
+      "unitId": "unt-503587f4f4de",
+      "kind": "manual",
+      "title": "Nespresso machine · Krups Inissia XN1001 · guide",
+      "applianceKind": null,
+      "pages": [
+        [
+          "Nespresso machine - Krups",
+          "Lindenhof Studio 22: Kitchen",
+          "Short guide written by the StayFix team for guests. The maker's full manual is with the host."
+        ],
+        [
+          "Make coffee: Fill the water tank, lift the lever, put a capsule in, close and press the small or big cup button.",
+          "Descale: Both buttons blink fast: it needs descaling; tell us."
+        ]
+      ]
+    },
+    {
+      "id": "afl-5fb876a9ae50",
+      "unitId": "unt-503587f4f4de",
+      "kind": "manual",
+      "title": "Induction hob · Bosch PIE631FB1E · guide",
+      "applianceKind": "oven",
+      "pages": [
+        [
+          "Induction hob - Bosch",
+          "Lindenhof Studio 22: Kitchen",
+          "Short guide written by the StayFix team for guests. The maker's full manual is with the host."
+        ],
+        [
+          "Switch on: Touch the power symbol, then the ring and set 1–9 on the slider.",
+          "Child lock: A key symbol means the child lock is on: hold the key symbol for 4 seconds.",
+          "Pans: Only magnetic pans work; a flashing 'U' means no suitable pan."
+        ]
+      ]
+    },
+    {
+      "id": "afl-87efb7c3a1fc",
+      "unitId": "unt-503587f4f4de",
+      "kind": "manual",
+      "title": "Smart TV · Samsung UE43CU7179U · guide",
+      "applianceKind": "tv",
+      "pages": [
+        [
+          "Smart TV - Samsung",
+          "Lindenhof Studio 22: Living room",
+          "Short guide written by the StayFix team for guests. The maker's full manual is with the host."
+        ],
+        [
+          "Netflix and YouTube: Press the home button on the remote and pick the app; sign in with your own account and sign out before you leave.",
+          "No picture: Press Source and choose TV or HDMI 1."
+        ]
+      ]
+    },
+    {
+      "id": "afl-fd77d7466601",
+      "unitId": "unt-503587f4f4de",
+      "kind": "house_rules",
+      "title": "House rules",
+      "applianceKind": null,
+      "pages": [
+        [
+          "House rules, Lindenhofer Straße 38, Berlin",
+          "Quiet hours from 22:00 to 6:00. No parties.",
+          "No smoking inside the apartment or in the staircase.",
+          "Check-out by 11:00.",
+          "Keys: Nothing to return, the door codes stop working at check-out.",
+          "Trash: Please take your trash to the bins in the courtyard."
+        ]
+      ]
+    },
+    {
+      "id": "afl-73ab57302f60",
+      "unitId": "unt-503587f4f4de",
+      "kind": "check_in",
+      "title": "Check-in guide",
+      "applianceKind": null,
+      "pages": [
+        [
+          "Check-in guide, Lindenhof Studio 22",
+          "Lindenhofer Straße 38, Berlin. Front building, 2nd floor, door on the right",
+          "The courtyard gate is the big wooden door next to the bakery; the front building is the first door on the left.",
+          "1. Courtyard gate: Enter your personal code on the keypad left of the big wooden gate, then press the key symbol. The small door in the gate opens.",
+          "2. Front building door: From the courtyard, the front building door is the first door on the left. It is open during the day. From 22:00 to 06:00 use your code on the small keypad.",
+          "3. Apartment door: Apartment 22. Type your personal code on the keypad next to the door and press the check mark; the lock turns by itself.",
+          "Your personal code and how to get in are on your reservation page and in the chat from the day you arrive. They are never written on this sheet."
+        ]
+      ]
+    },
+    {
+      "id": "afl-a6ea16c0c7d0",
+      "unitId": "unt-503587f4f4de",
+      "kind": "other",
+      "title": "Wi-Fi card",
+      "applianceKind": null,
+      "pages": [
+        [
+          "Wi-Fi, Lindenhof Studio 22",
+          "Network: Lindenhof-22",
+          "Router: On the shelf by the window",
+          "The password is on your reservation page and in the chat while you stay.",
+          "No internet: unplug the router for 10 seconds and wait two minutes."
+        ]
+      ]
+    },
+    {
+      "id": "afl-e118ab1fce2a",
+      "unitId": "unt-503587f4f4de",
+      "kind": "other",
+      "title": "Building and waste",
+      "applianceKind": null,
+      "pages": [
+        [
+          "About the building, Lindenhof, front building",
+          "Lindenhofer Straße 38, Berlin",
+          "District: Prenzlauer Berg",
+          "Entrance: The courtyard gate is the big wooden door next to the bakery; the front building is the first door on the left.",
+          "Waste: Yellow: packaging. Blue: paper. Brown: food waste. Black: everything else. Glass: containers at the corner of Kollwitzstraße.",
+          "Collection: Restmüll Tue, Bio Thu, Gelbe Tonne every second Fri",
+          "Bins: In the courtyard, right side, behind the bike stands."
+        ],
+        [
+          "Laundry: No washing machine. Laundromat Waschcafé 400 m."
+        ]
+      ]
+    },
+    {
+      "id": "afl-ada5296125ac",
+      "unitId": "unt-503587f4f4de",
+      "kind": "other",
+      "title": "Emergency sheet",
+      "applianceKind": null,
+      "pages": [
+        [
+          "In an emergency, Lindenhof Studio 22",
+          "Emergency (fire brigade, ambulance): 112",
+          "Police: 110",
+          "Gas: leave the apartment, then call 112 from outside",
+          "StayFix team, day and night: write in the chat, or call the number on your reservation page.",
+          "Emergency: Call 112. Fire extinguisher on every landing of the front building.",
+          "First aid kit: Kitchen, drawer under the sink.",
+          "Fuse box: Fuse box in the hallway."
+        ]
+      ]
+    },
+    {
+      "id": "afl-05783a156187",
+      "unitId": "unt-305201bcc2d3",
+      "kind": "manual",
+      "title": "Washing machine · Bosch Serie 6 WGG244A0 · guide",
+      "applianceKind": "washing_machine",
+      "pages": [
+        [
+          "Washing machine - Bosch",
+          "Lindenhof Courtyard 23: Bathroom",
+          "Short guide written by the StayFix team for guests. The maker's full manual is with the host."
+        ],
+        [
+          "Cotton 40: Everyday cotton, about 2 h 30. Full drum up to 9 kg.",
+          "Wool / hand wash: For wool and hand-wash labels: cold to 40 °C, 800 rpm, about 40 min. Up to 2 kg.",
+          "Quick 15': A light load of 2 kg, lightly soiled, in 15 minutes.",
+          "Detergent: Powder or liquid in compartment II at the front left; softener in the middle one.",
+          "Door: The door opens about 2 minutes after the programme ends."
+        ]
+      ]
+    },
+    {
+      "id": "afl-d6cf6206a197",
+      "unitId": "unt-305201bcc2d3",
+      "kind": "manual",
+      "title": "Dishwasher · Siemens iQ300 SN63HX36TE · guide",
+      "applianceKind": "washing_machine",
+      "pages": [
+        [
+          "Dishwasher - Siemens",
+          "Lindenhof Courtyard 23: Kitchen",
+          "Short guide written by the StayFix team for guests. The maker's full manual is with the host."
+        ],
+        [
+          "Eco 50: The everyday programme, about 3 h 15, cheapest on water and power.",
+          "Quick 45': Lightly soiled dishes in 45 minutes.",
+          "Tabs: Put one tab in the dispenser in the door; salt and rinse aid are filled."
+        ]
+      ]
+    },
+    {
+      "id": "afl-5ca251f560b8",
+      "unitId": "unt-305201bcc2d3",
+      "kind": "manual",
+      "title": "Induction hob · Bosch PIE631FB1E · guide",
+      "applianceKind": "oven",
+      "pages": [
+        [
+          "Induction hob - Bosch",
+          "Lindenhof Courtyard 23: Kitchen",
+          "Short guide written by the StayFix team for guests. The maker's full manual is with the host."
+        ],
+        [
+          "Switch on: Touch the power symbol, then the ring and set 1–9 on the slider.",
+          "Child lock: A key symbol means the child lock is on: hold the key symbol for 4 seconds.",
+          "Pans: Only magnetic pans work; a flashing 'U' means no suitable pan."
+        ]
+      ]
+    },
+    {
+      "id": "afl-b313f10ead2a",
+      "unitId": "unt-305201bcc2d3",
+      "kind": "manual",
+      "title": "Oven · Bosch HBA534BS0 · guide",
+      "applianceKind": "oven",
+      "pages": [
+        [
+          "Oven - Bosch",
+          "Lindenhof Courtyard 23: Kitchen",
+          "Short guide written by the StayFix team for guests. The maker's full manual is with the host."
+        ],
+        [
+          "Clock: If the display blinks 0:00, set the time first (touch the clock symbol), else it does not heat.",
+          "Hot air: 3D hot air for baking on one or two levels."
+        ]
+      ]
+    },
+    {
+      "id": "afl-648d1a6af166",
+      "unitId": "unt-305201bcc2d3",
+      "kind": "manual",
+      "title": "Filter coffee machine · Melitta Look V Timer · guide",
+      "applianceKind": null,
+      "pages": [
+        [
+          "Filter coffee machine - Melitta",
+          "Lindenhof Courtyard 23: Kitchen",
+          "Short guide written by the StayFix team for guests. The maker's full manual is with the host."
+        ],
+        [
+          "Make coffee: Filter size 1x4 in the cupboard above; about 8 spoons for a full jug."
+        ]
+      ]
+    },
+    {
+      "id": "afl-cb3a05de8ff0",
+      "unitId": "unt-305201bcc2d3",
+      "kind": "manual",
+      "title": "Smart TV · Samsung UE43CU7179U · guide",
+      "applianceKind": "tv",
+      "pages": [
+        [
+          "Smart TV - Samsung",
+          "Lindenhof Courtyard 23: Living room",
+          "Short guide written by the StayFix team for guests. The maker's full manual is with the host."
+        ],
+        [
+          "Netflix and YouTube: Press the home button on the remote and pick the app; sign in with your own account and sign out before you leave.",
+          "No picture: Press Source and choose TV or HDMI 1."
+        ]
+      ]
+    },
+    {
+      "id": "afl-e6bde96afcb8",
+      "unitId": "unt-305201bcc2d3",
+      "kind": "house_rules",
+      "title": "House rules",
+      "applianceKind": null,
+      "pages": [
+        [
+          "House rules, Lindenhofer Straße 38, Berlin",
+          "Quiet hours from 22:00 to 6:00. No parties.",
+          "No smoking inside the apartment or in the staircase.",
+          "Check-out by 11:00.",
+          "Keys: Nothing to return, the door codes stop working at check-out.",
+          "Trash: Please take your trash to the bins in the courtyard."
+        ]
+      ]
+    },
+    {
+      "id": "afl-9944856b7fe0",
+      "unitId": "unt-305201bcc2d3",
+      "kind": "check_in",
+      "title": "Check-in guide",
+      "applianceKind": null,
+      "pages": [
+        [
+          "Check-in guide, Lindenhof Courtyard 23",
+          "Lindenhofer Straße 38, Berlin. Front building, 2nd floor, middle door",
+          "The courtyard gate is the big wooden door next to the bakery; the front building is the first door on the left.",
+          "1. Courtyard gate: Enter your personal code on the keypad left of the big wooden gate, then press the key symbol. The small door in the gate opens.",
+          "2. Front building door: From the courtyard, the front building door is the first door on the left. It is open during the day. From 22:00 to 06:00 use your code on the small keypad.",
+          "3. Apartment door: Apartment 23. Type your personal code on the keypad next to the door and press the check mark; the lock turns by itself.",
+          "Your personal code and how to get in are on your reservation page and in the chat from the day you arrive. They are never written on this sheet."
+        ]
+      ]
+    },
+    {
+      "id": "afl-92dc4a3a94f7",
+      "unitId": "unt-305201bcc2d3",
+      "kind": "other",
+      "title": "Wi-Fi card",
+      "applianceKind": null,
+      "pages": [
+        [
+          "Wi-Fi, Lindenhof Courtyard 23",
+          "Network: Lindenhof-23",
+          "Router: Router in the hallway cupboard",
+          "The password is on your reservation page and in the chat while you stay.",
+          "No internet: unplug the router for 10 seconds and wait two minutes."
+        ]
+      ]
+    },
+    {
+      "id": "afl-4c7ec40da8dc",
+      "unitId": "unt-305201bcc2d3",
+      "kind": "other",
+      "title": "Building and waste",
+      "applianceKind": null,
+      "pages": [
+        [
+          "About the building, Lindenhof, front building",
+          "Lindenhofer Straße 38, Berlin",
+          "District: Prenzlauer Berg",
+          "Entrance: The courtyard gate is the big wooden door next to the bakery; the front building is the first door on the left.",
+          "Waste: Yellow: packaging. Blue: paper. Brown: food waste. Black: everything else. Glass: containers at the corner of Kollwitzstraße.",
+          "Collection: Restmüll Tue, Bio Thu, Gelbe Tonne every second Fri",
+          "Bins: In the courtyard, right side, behind the bike stands."
+        ],
+        [
+          "Laundry: Washing machine in the bathroom; drying rack in the hallway cupboard."
+        ]
+      ]
+    },
+    {
+      "id": "afl-ce1da09676d9",
+      "unitId": "unt-305201bcc2d3",
+      "kind": "other",
+      "title": "Emergency sheet",
+      "applianceKind": null,
+      "pages": [
+        [
+          "In an emergency, Lindenhof Courtyard 23",
+          "Emergency (fire brigade, ambulance): 112",
+          "Police: 110",
+          "Gas: leave the apartment, then call 112 from outside",
+          "StayFix team, day and night: write in the chat, or call the number on your reservation page.",
+          "Emergency: Call 112. Fire extinguisher on every landing of the front building.",
+          "First aid kit: Kitchen, drawer under the sink.",
+          "Fuse box: Fuse box in the hallway."
+        ]
+      ]
+    },
+    {
+      "id": "afl-3ceb4933f3d4",
+      "unitId": "unt-17c73389f92f",
+      "kind": "manual",
+      "title": "Nespresso machine · Krups Inissia XN1001 · guide",
+      "applianceKind": null,
+      "pages": [
+        [
+          "Nespresso machine - Krups",
+          "Wühlischhof Studio 12: Kitchen",
+          "Short guide written by the StayFix team for guests. The maker's full manual is with the host."
+        ],
+        [
+          "Make coffee: Fill the water tank, lift the lever, put a capsule in, close and press the small or big cup button.",
+          "Descale: Both buttons blink fast: it needs descaling; tell us."
+        ]
+      ]
+    },
+    {
+      "id": "afl-6ab822e86a85",
+      "unitId": "unt-17c73389f92f",
+      "kind": "manual",
+      "title": "Induction hob · Bosch PIE631FB1E · guide",
+      "applianceKind": "oven",
+      "pages": [
+        [
+          "Induction hob - Bosch",
+          "Wühlischhof Studio 12: Kitchen",
+          "Short guide written by the StayFix team for guests. The maker's full manual is with the host."
+        ],
+        [
+          "Switch on: Touch the power symbol, then the ring and set 1–9 on the slider.",
+          "Child lock: A key symbol means the child lock is on: hold the key symbol for 4 seconds.",
+          "Pans: Only magnetic pans work; a flashing 'U' means no suitable pan."
+        ]
+      ]
+    },
+    {
+      "id": "afl-666772eac7c8",
+      "unitId": "unt-17c73389f92f",
+      "kind": "manual",
+      "title": "Smart TV · Samsung UE43CU7179U · guide",
+      "applianceKind": "tv",
+      "pages": [
+        [
+          "Smart TV - Samsung",
+          "Wühlischhof Studio 12: Living room",
+          "Short guide written by the StayFix team for guests. The maker's full manual is with the host."
+        ],
+        [
+          "Netflix and YouTube: Press the home button on the remote and pick the app; sign in with your own account and sign out before you leave.",
+          "No picture: Press Source and choose TV or HDMI 1."
+        ]
+      ]
+    },
+    {
+      "id": "afl-7aec781a4d5e",
+      "unitId": "unt-17c73389f92f",
+      "kind": "house_rules",
+      "title": "House rules",
+      "applianceKind": null,
+      "pages": [
+        [
+          "House rules, Wühlischstraße 31, Berlin",
+          "Quiet hours from 22:00 to 6:00. No parties.",
+          "No smoking inside the apartment or in the staircase.",
+          "Check-out by 11:00.",
+          "Keys: Nothing to return, the door codes stop working at check-out.",
+          "Trash: Please take your trash to the bins before you leave."
+        ]
+      ]
+    },
+    {
+      "id": "afl-f48361db027f",
+      "unitId": "unt-17c73389f92f",
+      "kind": "check_in",
+      "title": "Check-in guide",
+      "applianceKind": null,
+      "pages": [
+        [
+          "Check-in guide, Wühlischhof Studio 12",
+          "Wühlischstraße 31, Berlin. 1st floor, door on the left",
+          "Building door on the street, keypad on the right of the bells.",
+          "1. Building door: Type your personal code on the keypad right of the bells and press the key symbol; the door buzzes open.",
+          "2. Apartment door: Apartment 12. Type your personal code on the keypad next to the door and press the check mark; the lock turns by itself.",
+          "Your personal code and how to get in are on your reservation page and in the chat from the day you arrive. They are never written on this sheet."
+        ]
+      ]
+    },
+    {
+      "id": "afl-d7cb0fa4c37e",
+      "unitId": "unt-17c73389f92f",
+      "kind": "other",
+      "title": "Wi-Fi card",
+      "applianceKind": null,
+      "pages": [
+        [
+          "Wi-Fi, Wühlischhof Studio 12",
+          "Network: Wuehlischhof-12",
+          "Router: On the shelf by the window",
+          "The password is on your reservation page and in the chat while you stay.",
+          "No internet: unplug the router for 10 seconds and wait two minutes."
+        ]
+      ]
+    },
+    {
+      "id": "afl-c64c469b8df4",
+      "unitId": "unt-17c73389f92f",
+      "kind": "other",
+      "title": "Building and waste",
+      "applianceKind": null,
+      "pages": [
+        [
+          "About the building, Wühlischhof",
+          "Wühlischstraße 31, Berlin",
+          "District: Friedrichshain",
+          "Entrance: Building door on the street, keypad on the right of the bells.",
+          "Waste: Yellow: packaging. Blue: paper. Brown: food waste. Black: everything else. Glass: containers at the corner.",
+          "Collection: Restmüll Mon, Bio Wed, Gelbe Tonne every second Thu",
+          "Bins: In the courtyard, left of the bike racks."
+        ],
+        [
+          "Laundry: No washing machine. Laundromat around the corner."
+        ]
+      ]
+    },
+    {
+      "id": "afl-4a6bd1a6d566",
+      "unitId": "unt-17c73389f92f",
+      "kind": "other",
+      "title": "Emergency sheet",
+      "applianceKind": null,
+      "pages": [
+        [
+          "In an emergency, Wühlischhof Studio 12",
+          "Emergency (fire brigade, ambulance): 112",
+          "Police: 110",
+          "Gas: leave the apartment, then call 112 from outside",
+          "StayFix team, day and night: write in the chat, or call the number on your reservation page.",
+          "Emergency: Call 112. Fire extinguisher on the ground floor by the stairs.",
+          "First aid kit: Kitchen, drawer under the sink.",
+          "Fuse box: Fuse box in the hallway."
+        ]
+      ]
+    },
+    {
+      "id": "afl-f7e2027282f8",
+      "unitId": "unt-9392fdcb4777",
+      "kind": "manual",
+      "title": "Washing machine · Bosch Serie 6 WGG244A0 · guide",
+      "applianceKind": "washing_machine",
+      "pages": [
+        [
+          "Washing machine - Bosch",
+          "Wühlischhof Courtyard 31: Bathroom",
+          "Short guide written by the StayFix team for guests. The maker's full manual is with the host."
+        ],
+        [
+          "Cotton 40: Everyday cotton, about 2 h 30. Full drum up to 9 kg.",
+          "Wool / hand wash: For wool and hand-wash labels: cold to 40 °C, 800 rpm, about 40 min. Up to 2 kg.",
+          "Quick 15': A light load of 2 kg, lightly soiled, in 15 minutes.",
+          "Detergent: Powder or liquid in compartment II at the front left; softener in the middle one.",
+          "Door: The door opens about 2 minutes after the programme ends."
+        ]
+      ]
+    },
+    {
+      "id": "afl-69d1af926a2d",
+      "unitId": "unt-9392fdcb4777",
+      "kind": "manual",
+      "title": "Dishwasher · Siemens iQ300 SN63HX36TE · guide",
+      "applianceKind": "washing_machine",
+      "pages": [
+        [
+          "Dishwasher - Siemens",
+          "Wühlischhof Courtyard 31: Kitchen",
+          "Short guide written by the StayFix team for guests. The maker's full manual is with the host."
+        ],
+        [
+          "Eco 50: The everyday programme, about 3 h 15, cheapest on water and power.",
+          "Quick 45': Lightly soiled dishes in 45 minutes.",
+          "Tabs: Put one tab in the dispenser in the door; salt and rinse aid are filled."
+        ]
+      ]
+    },
+    {
+      "id": "afl-11170a2ff78a",
+      "unitId": "unt-9392fdcb4777",
+      "kind": "manual",
+      "title": "Induction hob · Bosch PIE631FB1E · guide",
+      "applianceKind": "oven",
+      "pages": [
+        [
+          "Induction hob - Bosch",
+          "Wühlischhof Courtyard 31: Kitchen",
+          "Short guide written by the StayFix team for guests. The maker's full manual is with the host."
+        ],
+        [
+          "Switch on: Touch the power symbol, then the ring and set 1–9 on the slider.",
+          "Child lock: A key symbol means the child lock is on: hold the key symbol for 4 seconds.",
+          "Pans: Only magnetic pans work; a flashing 'U' means no suitable pan."
+        ]
+      ]
+    },
+    {
+      "id": "afl-3db6f9cf759f",
+      "unitId": "unt-9392fdcb4777",
+      "kind": "manual",
+      "title": "Oven · Bosch HBA534BS0 · guide",
+      "applianceKind": "oven",
+      "pages": [
+        [
+          "Oven - Bosch",
+          "Wühlischhof Courtyard 31: Kitchen",
+          "Short guide written by the StayFix team for guests. The maker's full manual is with the host."
+        ],
+        [
+          "Clock: If the display blinks 0:00, set the time first (touch the clock symbol), else it does not heat.",
+          "Hot air: 3D hot air for baking on one or two levels."
+        ]
+      ]
+    },
+    {
+      "id": "afl-c5fe006bc417",
+      "unitId": "unt-9392fdcb4777",
+      "kind": "manual",
+      "title": "Filter coffee machine · Melitta Look V Timer · guide",
+      "applianceKind": null,
+      "pages": [
+        [
+          "Filter coffee machine - Melitta",
+          "Wühlischhof Courtyard 31: Kitchen",
+          "Short guide written by the StayFix team for guests. The maker's full manual is with the host."
+        ],
+        [
+          "Make coffee: Filter size 1x4 in the cupboard above; about 8 spoons for a full jug."
+        ]
+      ]
+    },
+    {
+      "id": "afl-863e70ce1e56",
+      "unitId": "unt-9392fdcb4777",
+      "kind": "manual",
+      "title": "Smart TV · Samsung UE43CU7179U · guide",
+      "applianceKind": "tv",
+      "pages": [
+        [
+          "Smart TV - Samsung",
+          "Wühlischhof Courtyard 31: Living room",
+          "Short guide written by the StayFix team for guests. The maker's full manual is with the host."
+        ],
+        [
+          "Netflix and YouTube: Press the home button on the remote and pick the app; sign in with your own account and sign out before you leave.",
+          "No picture: Press Source and choose TV or HDMI 1."
+        ]
+      ]
+    },
+    {
+      "id": "afl-ccebd3a53ca6",
+      "unitId": "unt-9392fdcb4777",
+      "kind": "house_rules",
+      "title": "House rules",
+      "applianceKind": null,
+      "pages": [
+        [
+          "House rules, Wühlischstraße 31, Berlin",
+          "Quiet hours from 22:00 to 6:00. No parties.",
+          "No smoking inside the apartment or in the staircase.",
+          "Check-out by 11:00.",
+          "Keys: Nothing to return, the door codes stop working at check-out.",
+          "Trash: Please take your trash to the bins before you leave."
+        ]
+      ]
+    },
+    {
+      "id": "afl-8d2b3ce874a6",
+      "unitId": "unt-9392fdcb4777",
+      "kind": "check_in",
+      "title": "Check-in guide",
+      "applianceKind": null,
+      "pages": [
+        [
+          "Check-in guide, Wühlischhof Courtyard 31",
+          "Wühlischstraße 31, Berlin. 3rd floor, door on the right",
+          "Building door on the street, keypad on the right of the bells.",
+          "1. Building door: Type your personal code on the keypad right of the bells and press the key symbol; the door buzzes open.",
+          "2. Apartment door: Apartment 31. Type your personal code on the keypad next to the door and press the check mark; the lock turns by itself.",
+          "Your personal code and how to get in are on your reservation page and in the chat from the day you arrive. They are never written on this sheet."
+        ]
+      ]
+    },
+    {
+      "id": "afl-1e551d2228da",
+      "unitId": "unt-9392fdcb4777",
+      "kind": "other",
+      "title": "Wi-Fi card",
+      "applianceKind": null,
+      "pages": [
+        [
+          "Wi-Fi, Wühlischhof Courtyard 31",
+          "Network: Wuehlischhof-31",
+          "Router: Router in the hallway cupboard",
+          "The password is on your reservation page and in the chat while you stay.",
+          "No internet: unplug the router for 10 seconds and wait two minutes."
+        ]
+      ]
+    },
+    {
+      "id": "afl-bb36b80133b4",
+      "unitId": "unt-9392fdcb4777",
+      "kind": "other",
+      "title": "Building and waste",
+      "applianceKind": null,
+      "pages": [
+        [
+          "About the building, Wühlischhof",
+          "Wühlischstraße 31, Berlin",
+          "District: Friedrichshain",
+          "Entrance: Building door on the street, keypad on the right of the bells.",
+          "Waste: Yellow: packaging. Blue: paper. Brown: food waste. Black: everything else. Glass: containers at the corner.",
+          "Collection: Restmüll Mon, Bio Wed, Gelbe Tonne every second Thu",
+          "Bins: In the courtyard, left of the bike racks."
+        ],
+        [
+          "Laundry: Washing machine in the bathroom; drying rack in the hallway cupboard."
+        ]
+      ]
+    },
+    {
+      "id": "afl-b862badfbb40",
+      "unitId": "unt-9392fdcb4777",
+      "kind": "other",
+      "title": "Emergency sheet",
+      "applianceKind": null,
+      "pages": [
+        [
+          "In an emergency, Wühlischhof Courtyard 31",
+          "Emergency (fire brigade, ambulance): 112",
+          "Police: 110",
+          "Gas: leave the apartment, then call 112 from outside",
+          "StayFix team, day and night: write in the chat, or call the number on your reservation page.",
+          "Emergency: Call 112. Fire extinguisher on the ground floor by the stairs.",
+          "First aid kit: Kitchen, drawer under the sink.",
+          "Fuse box: Fuse box in the hallway."
+        ]
+      ]
+    },
+    {
+      "id": "afl-afc7642491ae",
+      "unitId": "unt-2caa8d4ede32",
+      "kind": "manual",
+      "title": "Washing machine · Miele WWD164 WCS · guide",
+      "applianceKind": "washing_machine",
+      "pages": [
+        [
+          "Washing machine - Miele",
+          "Bergmannhof Garden Flat 01: Kitchen, under the counter",
+          "Short guide written by the StayFix team for guests. The maker's full manual is with the host."
+        ],
+        [
+          "Cottons: 40 °C everyday cotton, about 2 h 40.",
+          "Woollens: Wool and hand-wash items, 30 °C at most, about 40 min, up to 2 kg.",
+          "QuickPowerWash: A full load clean in 49 minutes.",
+          "Detergent: TwinDos cartridges are fitted: nothing to add for a normal wash."
+        ]
+      ]
+    },
+    {
+      "id": "afl-6031ec6a4586",
+      "unitId": "unt-2caa8d4ede32",
+      "kind": "manual",
+      "title": "Dishwasher · Siemens iQ300 SN63HX36TE · guide",
+      "applianceKind": "washing_machine",
+      "pages": [
+        [
+          "Dishwasher - Siemens",
+          "Bergmannhof Garden Flat 01: Kitchen",
+          "Short guide written by the StayFix team for guests. The maker's full manual is with the host."
+        ],
+        [
+          "Eco 50: The everyday programme, about 3 h 15, cheapest on water and power.",
+          "Quick 45': Lightly soiled dishes in 45 minutes.",
+          "Tabs: Put one tab in the dispenser in the door; salt and rinse aid are filled."
+        ]
+      ]
+    },
+    {
+      "id": "afl-21dd113901dc",
+      "unitId": "unt-2caa8d4ede32",
+      "kind": "manual",
+      "title": "Induction hob · Bosch PIE631FB1E · guide",
+      "applianceKind": "oven",
+      "pages": [
+        [
+          "Induction hob - Bosch",
+          "Bergmannhof Garden Flat 01: Kitchen",
+          "Short guide written by the StayFix team for guests. The maker's full manual is with the host."
+        ],
+        [
+          "Switch on: Touch the power symbol, then the ring and set 1–9 on the slider.",
+          "Child lock: A key symbol means the child lock is on: hold the key symbol for 4 seconds.",
+          "Pans: Only magnetic pans work; a flashing 'U' means no suitable pan."
+        ]
+      ]
+    },
+    {
+      "id": "afl-83160e3a793e",
+      "unitId": "unt-2caa8d4ede32",
+      "kind": "manual",
+      "title": "Oven · Bosch HBA534BS0 · guide",
+      "applianceKind": "oven",
+      "pages": [
+        [
+          "Oven - Bosch",
+          "Bergmannhof Garden Flat 01: Kitchen",
+          "Short guide written by the StayFix team for guests. The maker's full manual is with the host."
+        ],
+        [
+          "Clock: If the display blinks 0:00, set the time first (touch the clock symbol), else it does not heat.",
+          "Hot air: 3D hot air for baking on one or two levels."
+        ]
+      ]
+    },
+    {
+      "id": "afl-c09af9ddc556",
+      "unitId": "unt-2caa8d4ede32",
+      "kind": "manual",
+      "title": "Nespresso machine · Krups Inissia XN1001 · guide",
+      "applianceKind": null,
+      "pages": [
+        [
+          "Nespresso machine - Krups",
+          "Bergmannhof Garden Flat 01: Kitchen",
+          "Short guide written by the StayFix team for guests. The maker's full manual is with the host."
+        ],
+        [
+          "Make coffee: Fill the water tank, lift the lever, put a capsule in, close and press the small or big cup button.",
+          "Descale: Both buttons blink fast: it needs descaling; tell us."
+        ]
+      ]
+    },
+    {
+      "id": "afl-5d8b5b705ed6",
+      "unitId": "unt-2caa8d4ede32",
+      "kind": "manual",
+      "title": "Smart TV · LG 43UR78006LK · guide",
+      "applianceKind": "tv",
+      "pages": [
+        [
+          "Smart TV - LG",
+          "Bergmannhof Garden Flat 01: Living room",
+          "Short guide written by the StayFix team for guests. The maker's full manual is with the host."
+        ],
+        [
+          "Apps: Press the house button on the remote; Netflix, Prime Video and YouTube are installed."
+        ]
+      ]
+    },
+    {
+      "id": "afl-4f51ba52e192",
+      "unitId": "unt-2caa8d4ede32",
+      "kind": "manual",
+      "title": "Travel cot · Hauck Dream'n Play · guide",
+      "applianceKind": null,
+      "pages": [
+        [
+          "Travel cot - Hauck",
+          "Bergmannhof Garden Flat 01: Bedroom wardrobe",
+          "Short guide written by the StayFix team for guests. The maker's full manual is with the host."
+        ],
+        [
+          "Set up: Unfold, click the four sides up, then push the middle of the floor down."
+        ]
+      ]
+    },
+    {
+      "id": "afl-06a47959dd03",
+      "unitId": "unt-2caa8d4ede32",
+      "kind": "house_rules",
+      "title": "House rules",
+      "applianceKind": null,
+      "pages": [
+        [
+          "House rules, Bergmannstraße 61, Berlin",
+          "Quiet hours from 22:00 to 6:00. No parties.",
+          "No smoking inside the apartment or in the staircase.",
+          "Check-out by 11:00.",
+          "Keys: Nothing to return, the door codes stop working at check-out.",
+          "Trash: Please take your trash to the bins before you leave."
+        ]
+      ]
+    },
+    {
+      "id": "afl-412fad7bb9b9",
+      "unitId": "unt-2caa8d4ede32",
+      "kind": "check_in",
+      "title": "Check-in guide",
+      "applianceKind": null,
+      "pages": [
+        [
+          "Check-in guide, Bergmannhof Garden Flat 01",
+          "Bergmannstraße 61, Berlin. Ground floor, door to the courtyard",
+          "Door on the corner, keypad set into the frame.",
+          "1. Building door: Type your personal code on the keypad in the door frame and press the check mark; push the door when it hums.",
+          "2. Apartment door: Apartment 01. Type your personal code on the keypad next to the door and press the check mark; the lock turns by itself.",
+          "Your personal code and how to get in are on your reservation page and in the chat from the day you arrive. They are never written on this sheet."
+        ]
+      ]
+    },
+    {
+      "id": "afl-2fd07b9e01cf",
+      "unitId": "unt-2caa8d4ede32",
+      "kind": "other",
+      "title": "Wi-Fi card",
+      "applianceKind": null,
+      "pages": [
+        [
+          "Wi-Fi, Bergmannhof Garden Flat 01",
+          "Network: Bergmannhof-01",
+          "Router: On the sideboard in the living room",
+          "The password is on your reservation page and in the chat while you stay.",
+          "No internet: unplug the router for 10 seconds and wait two minutes."
+        ]
+      ]
+    },
+    {
+      "id": "afl-be59140d36b2",
+      "unitId": "unt-2caa8d4ede32",
+      "kind": "other",
+      "title": "Building and waste",
+      "applianceKind": null,
+      "pages": [
+        [
+          "About the building, Bergmannhof",
+          "Bergmannstraße 61, Berlin",
+          "District: Kreuzberg",
+          "Entrance: Door on the corner, keypad set into the frame.",
+          "Waste: Yellow: packaging. Blue: paper. Brown: food waste. Black: everything else. Glass: containers at the corner.",
+          "Collection: Restmüll Mon, Bio Wed, Gelbe Tonne every second Thu",
+          "Bins: Back courtyard, through the door at the end of the hallway."
+        ],
+        [
+          "Laundry: Washing machine in the kitchen; drying rack in the hallway."
+        ]
+      ]
+    },
+    {
+      "id": "afl-ceed7d2c7649",
+      "unitId": "unt-2caa8d4ede32",
+      "kind": "other",
+      "title": "Emergency sheet",
+      "applianceKind": null,
+      "pages": [
+        [
+          "In an emergency, Bergmannhof Garden Flat 01",
+          "Emergency (fire brigade, ambulance): 112",
+          "Police: 110",
+          "Gas: leave the apartment, then call 112 from outside",
+          "StayFix team, day and night: write in the chat, or call the number on your reservation page.",
+          "Emergency: Call 112. Fire extinguisher on the ground floor by the stairs.",
+          "First aid kit: Kitchen, drawer under the sink.",
+          "Fuse box: Fuse box next to the front door."
+        ],
+        [
+          "Smell of gas: no switches, no flames, open the windows, leave and call from outside."
+        ]
+      ]
+    },
+    {
+      "id": "afl-bdae7c5b7fa8",
+      "unitId": "unt-630c2c2fc08a",
+      "kind": "manual",
+      "title": "Washer-dryer · AEG L7WBE68SI · guide",
+      "applianceKind": "washing_machine",
+      "pages": [
+        [
+          "Washer-dryer - AEG",
+          "Bergmannhof Attic 41: Bathroom",
+          "Short guide written by the StayFix team for guests. The maker's full manual is with the host."
+        ],
+        [
+          "Cotton: 40–60 °C, about 3 h with drying off.",
+          "Wool / Silk: Wool and silk at 30 °C, 1000 rpm, about 55 min. Not with the dryer.",
+          "Wash and dry: Turn Dry to Cupboard for up to 6 kg; it takes about 5 hours."
+        ]
+      ]
+    },
+    {
+      "id": "afl-cd13b20d213c",
+      "unitId": "unt-630c2c2fc08a",
+      "kind": "manual",
+      "title": "Induction hob · Bosch PIE631FB1E · guide",
+      "applianceKind": "oven",
+      "pages": [
+        [
+          "Induction hob - Bosch",
+          "Bergmannhof Attic 41: Kitchen",
+          "Short guide written by the StayFix team for guests. The maker's full manual is with the host."
+        ],
+        [
+          "Switch on: Touch the power symbol, then the ring and set 1–9 on the slider.",
+          "Child lock: A key symbol means the child lock is on: hold the key symbol for 4 seconds.",
+          "Pans: Only magnetic pans work; a flashing 'U' means no suitable pan."
+        ]
+      ]
+    },
+    {
+      "id": "afl-4e2feff2fb8c",
+      "unitId": "unt-630c2c2fc08a",
+      "kind": "manual",
+      "title": "Oven · Bosch HBA534BS0 · guide",
+      "applianceKind": "oven",
+      "pages": [
+        [
+          "Oven - Bosch",
+          "Bergmannhof Attic 41: Kitchen",
+          "Short guide written by the StayFix team for guests. The maker's full manual is with the host."
+        ],
+        [
+          "Clock: If the display blinks 0:00, set the time first (touch the clock symbol), else it does not heat.",
+          "Hot air: 3D hot air for baking on one or two levels."
+        ]
+      ]
+    },
+    {
+      "id": "afl-bd662b0c44e6",
+      "unitId": "unt-630c2c2fc08a",
+      "kind": "manual",
+      "title": "Nespresso machine · Krups Inissia XN1001 · guide",
+      "applianceKind": null,
+      "pages": [
+        [
+          "Nespresso machine - Krups",
+          "Bergmannhof Attic 41: Kitchen",
+          "Short guide written by the StayFix team for guests. The maker's full manual is with the host."
+        ],
+        [
+          "Make coffee: Fill the water tank, lift the lever, put a capsule in, close and press the small or big cup button.",
+          "Descale: Both buttons blink fast: it needs descaling; tell us."
+        ]
+      ]
+    },
+    {
+      "id": "afl-47fed82d45ca",
+      "unitId": "unt-630c2c2fc08a",
+      "kind": "manual",
+      "title": "Smart TV · Samsung UE43CU7179U · guide",
+      "applianceKind": "tv",
+      "pages": [
+        [
+          "Smart TV - Samsung",
+          "Bergmannhof Attic 41: Living room",
+          "Short guide written by the StayFix team for guests. The maker's full manual is with the host."
+        ],
+        [
+          "Netflix and YouTube: Press the home button on the remote and pick the app; sign in with your own account and sign out before you leave.",
+          "No picture: Press Source and choose TV or HDMI 1."
+        ]
+      ]
+    },
+    {
+      "id": "afl-8a57e80933a5",
+      "unitId": "unt-630c2c2fc08a",
+      "kind": "house_rules",
+      "title": "House rules",
+      "applianceKind": null,
+      "pages": [
+        [
+          "House rules, Bergmannstraße 61, Berlin",
+          "Quiet hours from 22:00 to 6:00. No parties.",
+          "No smoking inside the apartment or in the staircase.",
+          "Check-out by 11:00.",
+          "Keys: Nothing to return, the door codes stop working at check-out.",
+          "Trash: Please take your trash to the bins before you leave."
+        ]
+      ]
+    },
+    {
+      "id": "afl-cad0bf450ca9",
+      "unitId": "unt-630c2c2fc08a",
+      "kind": "check_in",
+      "title": "Check-in guide",
+      "applianceKind": null,
+      "pages": [
+        [
+          "Check-in guide, Bergmannhof Attic 41",
+          "Bergmannstraße 61, Berlin. 4th floor (no lift), door straight ahead",
+          "Door on the corner, keypad set into the frame.",
+          "1. Building door: Type your personal code on the keypad in the door frame and press the check mark; push the door when it hums.",
+          "2. Apartment door: Apartment 41. Type your personal code on the keypad next to the door and press the check mark; the lock turns by itself.",
+          "Your personal code and how to get in are on your reservation page and in the chat from the day you arrive. They are never written on this sheet."
+        ]
+      ]
+    },
+    {
+      "id": "afl-3f12dfadb04f",
+      "unitId": "unt-630c2c2fc08a",
+      "kind": "other",
+      "title": "Wi-Fi card",
+      "applianceKind": null,
+      "pages": [
+        [
+          "Wi-Fi, Bergmannhof Attic 41",
+          "Network: Bergmannhof-41",
+          "Router: Under the TV",
+          "The password is on your reservation page and in the chat while you stay.",
+          "No internet: unplug the router for 10 seconds and wait two minutes."
+        ]
+      ]
+    },
+    {
+      "id": "afl-025a12db87c8",
+      "unitId": "unt-630c2c2fc08a",
+      "kind": "other",
+      "title": "Building and waste",
+      "applianceKind": null,
+      "pages": [
+        [
+          "About the building, Bergmannhof",
+          "Bergmannstraße 61, Berlin",
+          "District: Kreuzberg",
+          "Entrance: Door on the corner, keypad set into the frame.",
+          "Waste: Yellow: packaging. Blue: paper. Brown: food waste. Black: everything else. Glass: containers at the corner.",
+          "Collection: Restmüll Mon, Bio Wed, Gelbe Tonne every second Thu",
+          "Bins: Back courtyard, through the door at the end of the hallway."
+        ],
+        [
+          "Laundry: Washer-dryer in the bathroom."
+        ]
+      ]
+    },
+    {
+      "id": "afl-7bf9a39cb847",
+      "unitId": "unt-630c2c2fc08a",
+      "kind": "other",
+      "title": "Emergency sheet",
+      "applianceKind": null,
+      "pages": [
+        [
+          "In an emergency, Bergmannhof Attic 41",
+          "Emergency (fire brigade, ambulance): 112",
+          "Police: 110",
+          "Gas: leave the apartment, then call 112 from outside",
+          "StayFix team, day and night: write in the chat, or call the number on your reservation page.",
+          "Emergency: Call 112. Fire extinguisher on the ground floor by the stairs.",
+          "First aid kit: Kitchen, drawer under the sink.",
+          "Fuse box: Fuse box next to the front door."
+        ],
+        [
+          "Smell of gas: no switches, no flames, open the windows, leave and call from outside."
+        ]
+      ]
+    },
+    {
+      "id": "afl-ff62f642054c",
+      "unitId": "unt-707807a30d6a",
+      "kind": "manual",
+      "title": "Nespresso machine · Krups Inissia XN1001 · guide",
+      "applianceKind": null,
+      "pages": [
+        [
+          "Nespresso machine - Krups",
+          "Akazienhaus Studio 14: Kitchen",
+          "Short guide written by the StayFix team for guests. The maker's full manual is with the host."
+        ],
+        [
+          "Make coffee: Fill the water tank, lift the lever, put a capsule in, close and press the small or big cup button.",
+          "Descale: Both buttons blink fast: it needs descaling; tell us."
+        ]
+      ]
+    },
+    {
+      "id": "afl-edd7520bb2a0",
+      "unitId": "unt-707807a30d6a",
+      "kind": "manual",
+      "title": "Induction hob · Bosch PIE631FB1E · guide",
+      "applianceKind": "oven",
+      "pages": [
+        [
+          "Induction hob - Bosch",
+          "Akazienhaus Studio 14: Kitchen",
+          "Short guide written by the StayFix team for guests. The maker's full manual is with the host."
+        ],
+        [
+          "Switch on: Touch the power symbol, then the ring and set 1–9 on the slider.",
+          "Child lock: A key symbol means the child lock is on: hold the key symbol for 4 seconds.",
+          "Pans: Only magnetic pans work; a flashing 'U' means no suitable pan."
+        ]
+      ]
+    },
+    {
+      "id": "afl-b5d165903523",
+      "unitId": "unt-707807a30d6a",
+      "kind": "manual",
+      "title": "Smart TV · Samsung UE43CU7179U · guide",
+      "applianceKind": "tv",
+      "pages": [
+        [
+          "Smart TV - Samsung",
+          "Akazienhaus Studio 14: Living room",
+          "Short guide written by the StayFix team for guests. The maker's full manual is with the host."
+        ],
+        [
+          "Netflix and YouTube: Press the home button on the remote and pick the app; sign in with your own account and sign out before you leave.",
+          "No picture: Press Source and choose TV or HDMI 1."
+        ]
+      ]
+    },
+    {
+      "id": "afl-0676031bc3d8",
+      "unitId": "unt-707807a30d6a",
+      "kind": "house_rules",
+      "title": "House rules",
+      "applianceKind": null,
+      "pages": [
+        [
+          "House rules, Akazienstraße 22, Berlin",
+          "Quiet hours from 22:00 to 6:00. No parties.",
+          "No smoking inside the apartment or in the staircase.",
+          "Check-out by 11:00.",
+          "Keys: Nothing to return, the door codes stop working at check-out.",
+          "Trash: Please take your trash to the bins before you leave."
+        ]
+      ]
+    },
+    {
+      "id": "afl-af1503f20adb",
+      "unitId": "unt-707807a30d6a",
+      "kind": "check_in",
+      "title": "Check-in guide",
+      "applianceKind": null,
+      "pages": [
+        [
+          "Check-in guide, Akazienhaus Studio 14",
+          "Akazienstraße 22, Berlin. 1st floor, door on the right",
+          "Building door with a keypad next to the bells.",
+          "1. Building door: Type your personal code on the keypad next to the bells and press the key symbol; the door opens.",
+          "2. Apartment door: Apartment 14. Type your personal code on the keypad next to the door and press the check mark; the lock turns by itself.",
+          "Your personal code and how to get in are on your reservation page and in the chat from the day you arrive. They are never written on this sheet."
+        ]
+      ]
+    },
+    {
+      "id": "afl-0fce072c9ead",
+      "unitId": "unt-707807a30d6a",
+      "kind": "other",
+      "title": "Wi-Fi card",
+      "applianceKind": null,
+      "pages": [
+        [
+          "Wi-Fi, Akazienhaus Studio 14",
+          "Network: Akazienhaus-14",
+          "Router: On the shelf by the window",
+          "The password is on your reservation page and in the chat while you stay.",
+          "No internet: unplug the router for 10 seconds and wait two minutes."
+        ]
+      ]
+    },
+    {
+      "id": "afl-ade1f503d84f",
+      "unitId": "unt-707807a30d6a",
+      "kind": "other",
+      "title": "Building and waste",
+      "applianceKind": null,
+      "pages": [
+        [
+          "About the building, Akazienhaus",
+          "Akazienstraße 22, Berlin",
+          "District: Schöneberg",
+          "Entrance: Building door with a keypad next to the bells.",
+          "Waste: Yellow: packaging. Blue: paper. Brown: food waste. Black: everything else. Glass: containers at the corner.",
+          "Collection: Restmüll Mon, Bio Wed, Gelbe Tonne every second Thu",
+          "Bins: In the courtyard, right of the entrance."
+        ],
+        [
+          "Laundry: No washing machine. Laundromat around the corner."
+        ]
+      ]
+    },
+    {
+      "id": "afl-46d2835216ed",
+      "unitId": "unt-707807a30d6a",
+      "kind": "other",
+      "title": "Emergency sheet",
+      "applianceKind": null,
+      "pages": [
+        [
+          "In an emergency, Akazienhaus Studio 14",
+          "Emergency (fire brigade, ambulance): 112",
+          "Police: 110",
+          "Gas: leave the apartment, then call 112 from outside",
+          "StayFix team, day and night: write in the chat, or call the number on your reservation page.",
+          "Emergency: Call 112. Fire extinguisher on the ground floor by the stairs.",
+          "First aid kit: Kitchen, drawer under the sink.",
+          "Fuse box: Fuse box in the hallway."
+        ]
+      ]
+    },
+    {
+      "id": "afl-373ef3c89f03",
+      "unitId": "unt-29e755179e66",
+      "kind": "manual",
+      "title": "Washing machine · Bosch Serie 6 WGG244A0 · guide",
+      "applianceKind": "washing_machine",
+      "pages": [
+        [
+          "Washing machine - Bosch",
+          "Akazienhaus Courtyard 22: Bathroom",
+          "Short guide written by the StayFix team for guests. The maker's full manual is with the host."
+        ],
+        [
+          "Cotton 40: Everyday cotton, about 2 h 30. Full drum up to 9 kg.",
+          "Wool / hand wash: For wool and hand-wash labels: cold to 40 °C, 800 rpm, about 40 min. Up to 2 kg.",
+          "Quick 15': A light load of 2 kg, lightly soiled, in 15 minutes.",
+          "Detergent: Powder or liquid in compartment II at the front left; softener in the middle one.",
+          "Door: The door opens about 2 minutes after the programme ends."
+        ]
+      ]
+    },
+    {
+      "id": "afl-f99334eb37a0",
+      "unitId": "unt-29e755179e66",
+      "kind": "manual",
+      "title": "Dishwasher · Siemens iQ300 SN63HX36TE · guide",
+      "applianceKind": "washing_machine",
+      "pages": [
+        [
+          "Dishwasher - Siemens",
+          "Akazienhaus Courtyard 22: Kitchen",
+          "Short guide written by the StayFix team for guests. The maker's full manual is with the host."
+        ],
+        [
+          "Eco 50: The everyday programme, about 3 h 15, cheapest on water and power.",
+          "Quick 45': Lightly soiled dishes in 45 minutes.",
+          "Tabs: Put one tab in the dispenser in the door; salt and rinse aid are filled."
+        ]
+      ]
+    },
+    {
+      "id": "afl-a3fa76dc6e94",
+      "unitId": "unt-29e755179e66",
+      "kind": "manual",
+      "title": "Induction hob · Bosch PIE631FB1E · guide",
+      "applianceKind": "oven",
+      "pages": [
+        [
+          "Induction hob - Bosch",
+          "Akazienhaus Courtyard 22: Kitchen",
+          "Short guide written by the StayFix team for guests. The maker's full manual is with the host."
+        ],
+        [
+          "Switch on: Touch the power symbol, then the ring and set 1–9 on the slider.",
+          "Child lock: A key symbol means the child lock is on: hold the key symbol for 4 seconds.",
+          "Pans: Only magnetic pans work; a flashing 'U' means no suitable pan."
+        ]
+      ]
+    },
+    {
+      "id": "afl-ce42a40b9b42",
+      "unitId": "unt-29e755179e66",
+      "kind": "manual",
+      "title": "Oven · Bosch HBA534BS0 · guide",
+      "applianceKind": "oven",
+      "pages": [
+        [
+          "Oven - Bosch",
+          "Akazienhaus Courtyard 22: Kitchen",
+          "Short guide written by the StayFix team for guests. The maker's full manual is with the host."
+        ],
+        [
+          "Clock: If the display blinks 0:00, set the time first (touch the clock symbol), else it does not heat.",
+          "Hot air: 3D hot air for baking on one or two levels."
+        ]
+      ]
+    },
+    {
+      "id": "afl-914202c42f1f",
+      "unitId": "unt-29e755179e66",
+      "kind": "manual",
+      "title": "Filter coffee machine · Melitta Look V Timer · guide",
+      "applianceKind": null,
+      "pages": [
+        [
+          "Filter coffee machine - Melitta",
+          "Akazienhaus Courtyard 22: Kitchen",
+          "Short guide written by the StayFix team for guests. The maker's full manual is with the host."
+        ],
+        [
+          "Make coffee: Filter size 1x4 in the cupboard above; about 8 spoons for a full jug."
+        ]
+      ]
+    },
+    {
+      "id": "afl-5bff5a5affa3",
+      "unitId": "unt-29e755179e66",
+      "kind": "manual",
+      "title": "Smart TV · Samsung UE43CU7179U · guide",
+      "applianceKind": "tv",
+      "pages": [
+        [
+          "Smart TV - Samsung",
+          "Akazienhaus Courtyard 22: Living room",
+          "Short guide written by the StayFix team for guests. The maker's full manual is with the host."
+        ],
+        [
+          "Netflix and YouTube: Press the home button on the remote and pick the app; sign in with your own account and sign out before you leave.",
+          "No picture: Press Source and choose TV or HDMI 1."
+        ]
+      ]
+    },
+    {
+      "id": "afl-6a4354cbcd8c",
+      "unitId": "unt-29e755179e66",
+      "kind": "house_rules",
+      "title": "House rules",
+      "applianceKind": null,
+      "pages": [
+        [
+          "House rules, Akazienstraße 22, Berlin",
+          "Quiet hours from 22:00 to 6:00. No parties.",
+          "No smoking inside the apartment or in the staircase.",
+          "Check-out by 11:00.",
+          "Keys: Nothing to return, the door codes stop working at check-out.",
+          "Trash: Please take your trash to the bins before you leave."
+        ]
+      ]
+    },
+    {
+      "id": "afl-8153b36e4f17",
+      "unitId": "unt-29e755179e66",
+      "kind": "check_in",
+      "title": "Check-in guide",
+      "applianceKind": null,
+      "pages": [
+        [
+          "Check-in guide, Akazienhaus Courtyard 22",
+          "Akazienstraße 22, Berlin. 2nd floor, middle door",
+          "Building door with a keypad next to the bells.",
+          "1. Building door: Type your personal code on the keypad next to the bells and press the key symbol; the door opens.",
+          "2. Apartment door: Apartment 22. Type your personal code on the keypad next to the door and press the check mark; the lock turns by itself.",
+          "Your personal code and how to get in are on your reservation page and in the chat from the day you arrive. They are never written on this sheet."
+        ]
+      ]
+    },
+    {
+      "id": "afl-c37b900ae3f4",
+      "unitId": "unt-29e755179e66",
+      "kind": "other",
+      "title": "Wi-Fi card",
+      "applianceKind": null,
+      "pages": [
+        [
+          "Wi-Fi, Akazienhaus Courtyard 22",
+          "Network: Akazienhaus-22",
+          "Router: Router in the hallway cupboard",
+          "The password is on your reservation page and in the chat while you stay.",
+          "No internet: unplug the router for 10 seconds and wait two minutes."
+        ]
+      ]
+    },
+    {
+      "id": "afl-f70813084a44",
+      "unitId": "unt-29e755179e66",
+      "kind": "other",
+      "title": "Building and waste",
+      "applianceKind": null,
+      "pages": [
+        [
+          "About the building, Akazienhaus",
+          "Akazienstraße 22, Berlin",
+          "District: Schöneberg",
+          "Entrance: Building door with a keypad next to the bells.",
+          "Waste: Yellow: packaging. Blue: paper. Brown: food waste. Black: everything else. Glass: containers at the corner.",
+          "Collection: Restmüll Mon, Bio Wed, Gelbe Tonne every second Thu",
+          "Bins: In the courtyard, right of the entrance."
+        ],
+        [
+          "Laundry: Washing machine in the bathroom; drying rack in the hallway cupboard."
+        ]
+      ]
+    },
+    {
+      "id": "afl-0dbc7af69944",
+      "unitId": "unt-29e755179e66",
+      "kind": "other",
+      "title": "Emergency sheet",
+      "applianceKind": null,
+      "pages": [
+        [
+          "In an emergency, Akazienhaus Courtyard 22",
+          "Emergency (fire brigade, ambulance): 112",
+          "Police: 110",
+          "Gas: leave the apartment, then call 112 from outside",
+          "StayFix team, day and night: write in the chat, or call the number on your reservation page.",
+          "Emergency: Call 112. Fire extinguisher on the ground floor by the stairs.",
+          "First aid kit: Kitchen, drawer under the sink.",
+          "Fuse box: Fuse box in the hallway."
+        ]
+      ]
+    },
+    {
+      "id": "afl-70cb3cd66b05",
+      "unitId": "unt-25809d8370c9",
+      "kind": "manual",
+      "title": "Washing machine · Bosch Serie 6 WGG244A0 · guide",
+      "applianceKind": "washing_machine",
+      "pages": [
+        [
+          "Washing machine - Bosch",
+          "Savignyhof Courtyard 32: Bathroom",
+          "Short guide written by the StayFix team for guests. The maker's full manual is with the host."
+        ],
+        [
+          "Cotton 40: Everyday cotton, about 2 h 30. Full drum up to 9 kg.",
+          "Wool / hand wash: For wool and hand-wash labels: cold to 40 °C, 800 rpm, about 40 min. Up to 2 kg.",
+          "Quick 15': A light load of 2 kg, lightly soiled, in 15 minutes.",
+          "Detergent: Powder or liquid in compartment II at the front left; softener in the middle one.",
+          "Door: The door opens about 2 minutes after the programme ends."
+        ]
+      ]
+    },
+    {
+      "id": "afl-9f190f0c5d74",
+      "unitId": "unt-25809d8370c9",
+      "kind": "manual",
+      "title": "Dishwasher · Siemens iQ300 SN63HX36TE · guide",
+      "applianceKind": "washing_machine",
+      "pages": [
+        [
+          "Dishwasher - Siemens",
+          "Savignyhof Courtyard 32: Kitchen",
+          "Short guide written by the StayFix team for guests. The maker's full manual is with the host."
+        ],
+        [
+          "Eco 50: The everyday programme, about 3 h 15, cheapest on water and power.",
+          "Quick 45': Lightly soiled dishes in 45 minutes.",
+          "Tabs: Put one tab in the dispenser in the door; salt and rinse aid are filled."
+        ]
+      ]
+    },
+    {
+      "id": "afl-d6abd691d2c6",
+      "unitId": "unt-25809d8370c9",
+      "kind": "manual",
+      "title": "Induction hob · Bosch PIE631FB1E · guide",
+      "applianceKind": "oven",
+      "pages": [
+        [
+          "Induction hob - Bosch",
+          "Savignyhof Courtyard 32: Kitchen",
+          "Short guide written by the StayFix team for guests. The maker's full manual is with the host."
+        ],
+        [
+          "Switch on: Touch the power symbol, then the ring and set 1–9 on the slider.",
+          "Child lock: A key symbol means the child lock is on: hold the key symbol for 4 seconds.",
+          "Pans: Only magnetic pans work; a flashing 'U' means no suitable pan."
+        ]
+      ]
+    },
+    {
+      "id": "afl-6df34e8a6fbc",
+      "unitId": "unt-25809d8370c9",
+      "kind": "manual",
+      "title": "Oven · Bosch HBA534BS0 · guide",
+      "applianceKind": "oven",
+      "pages": [
+        [
+          "Oven - Bosch",
+          "Savignyhof Courtyard 32: Kitchen",
+          "Short guide written by the StayFix team for guests. The maker's full manual is with the host."
+        ],
+        [
+          "Clock: If the display blinks 0:00, set the time first (touch the clock symbol), else it does not heat.",
+          "Hot air: 3D hot air for baking on one or two levels."
+        ]
+      ]
+    },
+    {
+      "id": "afl-b3b7ea22eacd",
+      "unitId": "unt-25809d8370c9",
+      "kind": "manual",
+      "title": "Filter coffee machine · Melitta Look V Timer · guide",
+      "applianceKind": null,
+      "pages": [
+        [
+          "Filter coffee machine - Melitta",
+          "Savignyhof Courtyard 32: Kitchen",
+          "Short guide written by the StayFix team for guests. The maker's full manual is with the host."
+        ],
+        [
+          "Make coffee: Filter size 1x4 in the cupboard above; about 8 spoons for a full jug."
+        ]
+      ]
+    },
+    {
+      "id": "afl-1ffc14d9ee44",
+      "unitId": "unt-25809d8370c9",
+      "kind": "manual",
+      "title": "Smart TV · Samsung UE43CU7179U · guide",
+      "applianceKind": "tv",
+      "pages": [
+        [
+          "Smart TV - Samsung",
+          "Savignyhof Courtyard 32: Living room",
+          "Short guide written by the StayFix team for guests. The maker's full manual is with the host."
+        ],
+        [
+          "Netflix and YouTube: Press the home button on the remote and pick the app; sign in with your own account and sign out before you leave.",
+          "No picture: Press Source and choose TV or HDMI 1."
+        ]
+      ]
+    },
+    {
+      "id": "afl-624e4aa31118",
+      "unitId": "unt-25809d8370c9",
+      "kind": "house_rules",
+      "title": "House rules",
+      "applianceKind": null,
+      "pages": [
+        [
+          "House rules, Grolmanstraße 41, Berlin",
+          "Quiet hours from 22:00 to 6:00. No parties.",
+          "No smoking inside the apartment or in the staircase.",
+          "Check-out by 11:00.",
+          "Keys: Nothing to return, the door codes stop working at check-out.",
+          "Trash: Please take your trash to the bins before you leave."
+        ]
+      ]
+    },
+    {
+      "id": "afl-0f8a45e42250",
+      "unitId": "unt-25809d8370c9",
+      "kind": "check_in",
+      "title": "Check-in guide",
+      "applianceKind": null,
+      "pages": [
+        [
+          "Check-in guide, Savignyhof Courtyard 32",
+          "Grolmanstraße 41, Berlin. 3rd floor, door on the left",
+          "Wooden double door with a brass keypad on the left.",
+          "1. Building door: Type your personal code on the brass keypad left of the door and press the key symbol; the door opens.",
+          "2. Apartment door: Apartment 32. Type your personal code on the keypad next to the door and press the check mark; the lock turns by itself.",
+          "Your personal code and how to get in are on your reservation page and in the chat from the day you arrive. They are never written on this sheet."
+        ]
+      ]
+    },
+    {
+      "id": "afl-99ff4523b6ef",
+      "unitId": "unt-25809d8370c9",
+      "kind": "other",
+      "title": "Wi-Fi card",
+      "applianceKind": null,
+      "pages": [
+        [
+          "Wi-Fi, Savignyhof Courtyard 32",
+          "Network: Savignyhof-32",
+          "Router: Router in the hallway cupboard",
+          "The password is on your reservation page and in the chat while you stay.",
+          "No internet: unplug the router for 10 seconds and wait two minutes."
+        ]
+      ]
+    },
+    {
+      "id": "afl-694815117e61",
+      "unitId": "unt-25809d8370c9",
+      "kind": "other",
+      "title": "Building and waste",
+      "applianceKind": null,
+      "pages": [
+        [
+          "About the building, Savignyhof",
+          "Grolmanstraße 41, Berlin",
+          "District: Charlottenburg",
+          "Entrance: Wooden double door with a brass keypad on the left.",
+          "Waste: Yellow: packaging. Blue: paper. Brown: food waste. Black: everything else. Glass: containers at the corner.",
+          "Collection: Restmüll Mon, Bio Wed, Gelbe Tonne every second Thu",
+          "Bins: In the courtyard, behind the gate on the left."
+        ],
+        [
+          "Laundry: Washing machine in the bathroom; drying rack in the hallway cupboard."
+        ]
+      ]
+    },
+    {
+      "id": "afl-37071b9be037",
+      "unitId": "unt-25809d8370c9",
+      "kind": "other",
+      "title": "Emergency sheet",
+      "applianceKind": null,
+      "pages": [
+        [
+          "In an emergency, Savignyhof Courtyard 32",
+          "Emergency (fire brigade, ambulance): 112",
+          "Police: 110",
+          "Gas: leave the apartment, then call 112 from outside",
+          "StayFix team, day and night: write in the chat, or call the number on your reservation page.",
+          "Emergency: Call 112. Fire extinguisher on the ground floor by the stairs.",
+          "First aid kit: Kitchen, drawer under the sink.",
+          "Fuse box: Fuse box in the hallway."
+        ]
+      ]
+    },
+    {
+      "id": "afl-ae9162b56e99",
+      "unitId": "unt-661f43265779",
+      "kind": "manual",
+      "title": "Nespresso machine · Krups Inissia XN1001 · guide",
+      "applianceKind": null,
+      "pages": [
+        [
+          "Nespresso machine - Krups",
+          "Arminius Studio 23: Kitchen",
+          "Short guide written by the StayFix team for guests. The maker's full manual is with the host."
+        ],
+        [
+          "Make coffee: Fill the water tank, lift the lever, put a capsule in, close and press the small or big cup button.",
+          "Descale: Both buttons blink fast: it needs descaling; tell us."
+        ]
+      ]
+    },
+    {
+      "id": "afl-df87b5de0a2d",
+      "unitId": "unt-661f43265779",
+      "kind": "manual",
+      "title": "Induction hob · Bosch PIE631FB1E · guide",
+      "applianceKind": "oven",
+      "pages": [
+        [
+          "Induction hob - Bosch",
+          "Arminius Studio 23: Kitchen",
+          "Short guide written by the StayFix team for guests. The maker's full manual is with the host."
+        ],
+        [
+          "Switch on: Touch the power symbol, then the ring and set 1–9 on the slider.",
+          "Child lock: A key symbol means the child lock is on: hold the key symbol for 4 seconds.",
+          "Pans: Only magnetic pans work; a flashing 'U' means no suitable pan."
+        ]
+      ]
+    },
+    {
+      "id": "afl-273ad1928f75",
+      "unitId": "unt-661f43265779",
+      "kind": "manual",
+      "title": "Smart TV · Samsung UE43CU7179U · guide",
+      "applianceKind": "tv",
+      "pages": [
+        [
+          "Smart TV - Samsung",
+          "Arminius Studio 23: Living room",
+          "Short guide written by the StayFix team for guests. The maker's full manual is with the host."
+        ],
+        [
+          "Netflix and YouTube: Press the home button on the remote and pick the app; sign in with your own account and sign out before you leave.",
+          "No picture: Press Source and choose TV or HDMI 1."
+        ]
+      ]
+    },
+    {
+      "id": "afl-620dbb81bc76",
+      "unitId": "unt-661f43265779",
+      "kind": "house_rules",
+      "title": "House rules",
+      "applianceKind": null,
+      "pages": [
+        [
+          "House rules, Bremer Straße 54, Berlin",
+          "Quiet hours from 22:00 to 6:00. No parties.",
+          "No smoking inside the apartment or in the staircase.",
+          "Check-out by 11:00.",
+          "Keys: Nothing to return, the door codes stop working at check-out.",
+          "Trash: Please take your trash to the bins before you leave."
+        ]
+      ]
+    },
+    {
+      "id": "afl-607401b9ff1a",
+      "unitId": "unt-661f43265779",
+      "kind": "check_in",
+      "title": "Check-in guide",
+      "applianceKind": null,
+      "pages": [
+        [
+          "Check-in guide, Arminius Studio 23",
+          "Bremer Straße 54, Berlin. 2nd floor, third door from the lift",
+          "Glass door with a keypad under the letterboxes.",
+          "1. Building door: Type your personal code on the keypad under the letterboxes and press the check mark; the glass door slides open.",
+          "2. Apartment door: Apartment 23. Type your personal code on the keypad next to the door and press the check mark; the lock turns by itself.",
+          "Your personal code and how to get in are on your reservation page and in the chat from the day you arrive. They are never written on this sheet."
+        ]
+      ]
+    },
+    {
+      "id": "afl-d533f6b779e9",
+      "unitId": "unt-661f43265779",
+      "kind": "other",
+      "title": "Wi-Fi card",
+      "applianceKind": null,
+      "pages": [
+        [
+          "Wi-Fi, Arminius Studio 23",
+          "Network: Arminius-23",
+          "Router: On the shelf by the window",
+          "The password is on your reservation page and in the chat while you stay.",
+          "No internet: unplug the router for 10 seconds and wait two minutes."
+        ]
+      ]
+    },
+    {
+      "id": "afl-e8ac6e60edb6",
+      "unitId": "unt-661f43265779",
+      "kind": "other",
+      "title": "Building and waste",
+      "applianceKind": null,
+      "pages": [
+        [
+          "About the building, Arminius Quartier",
+          "Bremer Straße 54, Berlin",
+          "District: Moabit",
+          "Entrance: Glass door with a keypad under the letterboxes.",
+          "Waste: Yellow: packaging. Blue: paper. Brown: food waste. Black: everything else. Glass: containers at the corner.",
+          "Collection: Restmüll Mon, Bio Wed, Gelbe Tonne every second Thu",
+          "Bins: Bin room on the ground floor, door next to the lift."
+        ],
+        [
+          "Laundry: No washing machine. Laundromat around the corner."
+        ]
+      ]
+    },
+    {
+      "id": "afl-10e93ddee933",
+      "unitId": "unt-661f43265779",
+      "kind": "other",
+      "title": "Emergency sheet",
+      "applianceKind": null,
+      "pages": [
+        [
+          "In an emergency, Arminius Studio 23",
+          "Emergency (fire brigade, ambulance): 112",
+          "Police: 110",
+          "Gas: leave the apartment, then call 112 from outside",
+          "StayFix team, day and night: write in the chat, or call the number on your reservation page.",
+          "Emergency: Call 112. Fire extinguisher on the ground floor by the stairs.",
+          "First aid kit: Kitchen, drawer under the sink.",
+          "Fuse box: Fuse box in the hallway."
+        ]
+      ]
+    },
+    {
+      "id": "afl-6a7144780958",
+      "unitId": "unt-478188bbce4f",
+      "kind": "manual",
+      "title": "Washing machine · Bosch Serie 6 WGG244A0 · guide",
+      "applianceKind": "washing_machine",
+      "pages": [
+        [
+          "Washing machine - Bosch",
+          "Rochushof Courtyard Top 4: Bathroom",
+          "Short guide written by the StayFix team for guests. The maker's full manual is with the host."
+        ],
+        [
+          "Cotton 40: Everyday cotton, about 2 h 30. Full drum up to 9 kg.",
+          "Wool / hand wash: For wool and hand-wash labels: cold to 40 °C, 800 rpm, about 40 min. Up to 2 kg.",
+          "Quick 15': A light load of 2 kg, lightly soiled, in 15 minutes.",
+          "Detergent: Powder or liquid in compartment II at the front left; softener in the middle one.",
+          "Door: The door opens about 2 minutes after the programme ends."
+        ]
+      ]
+    },
+    {
+      "id": "afl-d66d6936dd45",
+      "unitId": "unt-478188bbce4f",
+      "kind": "manual",
+      "title": "Dishwasher · Siemens iQ300 SN63HX36TE · guide",
+      "applianceKind": "washing_machine",
+      "pages": [
+        [
+          "Dishwasher - Siemens",
+          "Rochushof Courtyard Top 4: Kitchen",
+          "Short guide written by the StayFix team for guests. The maker's full manual is with the host."
+        ],
+        [
+          "Eco 50: The everyday programme, about 3 h 15, cheapest on water and power.",
+          "Quick 45': Lightly soiled dishes in 45 minutes.",
+          "Tabs: Put one tab in the dispenser in the door; salt and rinse aid are filled."
+        ]
+      ]
+    },
+    {
+      "id": "afl-66733da53e4d",
+      "unitId": "unt-478188bbce4f",
+      "kind": "manual",
+      "title": "Induction hob · Bosch PIE631FB1E · guide",
+      "applianceKind": "oven",
+      "pages": [
+        [
+          "Induction hob - Bosch",
+          "Rochushof Courtyard Top 4: Kitchen",
+          "Short guide written by the StayFix team for guests. The maker's full manual is with the host."
+        ],
+        [
+          "Switch on: Touch the power symbol, then the ring and set 1–9 on the slider.",
+          "Child lock: A key symbol means the child lock is on: hold the key symbol for 4 seconds.",
+          "Pans: Only magnetic pans work; a flashing 'U' means no suitable pan."
+        ]
+      ]
+    },
+    {
+      "id": "afl-e25eefaadc51",
+      "unitId": "unt-478188bbce4f",
+      "kind": "manual",
+      "title": "Oven · Bosch HBA534BS0 · guide",
+      "applianceKind": "oven",
+      "pages": [
+        [
+          "Oven - Bosch",
+          "Rochushof Courtyard Top 4: Kitchen",
+          "Short guide written by the StayFix team for guests. The maker's full manual is with the host."
+        ],
+        [
+          "Clock: If the display blinks 0:00, set the time first (touch the clock symbol), else it does not heat.",
+          "Hot air: 3D hot air for baking on one or two levels."
+        ]
+      ]
+    },
+    {
+      "id": "afl-9d00f497e951",
+      "unitId": "unt-478188bbce4f",
+      "kind": "manual",
+      "title": "Filter coffee machine · Melitta Look V Timer · guide",
+      "applianceKind": null,
+      "pages": [
+        [
+          "Filter coffee machine - Melitta",
+          "Rochushof Courtyard Top 4: Kitchen",
+          "Short guide written by the StayFix team for guests. The maker's full manual is with the host."
+        ],
+        [
+          "Make coffee: Filter size 1x4 in the cupboard above; about 8 spoons for a full jug."
+        ]
+      ]
+    },
+    {
+      "id": "afl-e86f383af0df",
+      "unitId": "unt-478188bbce4f",
+      "kind": "manual",
+      "title": "Smart TV · Samsung UE43CU7179U · guide",
+      "applianceKind": "tv",
+      "pages": [
+        [
+          "Smart TV - Samsung",
+          "Rochushof Courtyard Top 4: Living room",
+          "Short guide written by the StayFix team for guests. The maker's full manual is with the host."
+        ],
+        [
+          "Netflix and YouTube: Press the home button on the remote and pick the app; sign in with your own account and sign out before you leave.",
+          "No picture: Press Source and choose TV or HDMI 1."
+        ]
+      ]
+    },
+    {
+      "id": "afl-fbf47a21f0cd",
+      "unitId": "unt-478188bbce4f",
+      "kind": "house_rules",
+      "title": "House rules",
+      "applianceKind": null,
+      "pages": [
+        [
+          "House rules, Landstraßer Hauptstraße 71, Wien",
+          "Quiet hours from 22:00 to 6:00. No parties.",
+          "No smoking inside the apartment or in the staircase.",
+          "Check-out by 11:00.",
+          "Keys: Nothing to return, the door codes stop working at check-out.",
+          "Trash: Please take your trash to the bins before you leave."
+        ]
+      ]
+    },
+    {
+      "id": "afl-6307987c3e27",
+      "unitId": "unt-478188bbce4f",
+      "kind": "check_in",
+      "title": "Check-in guide",
+      "applianceKind": null,
+      "pages": [
+        [
+          "Check-in guide, Rochushof Courtyard Top 4",
+          "Landstraßer Hauptstraße 71, Wien. 2nd floor, door on the right",
+          "Big entrance door with a keypad on the right.",
+          "1. Building door: Type your personal code on the keypad right of the entrance door and press the key symbol; the door opens.",
+          "2. Apartment door: Apartment Top 4. Type your personal code on the keypad next to the door and press the check mark; the lock turns by itself.",
+          "Your personal code and how to get in are on your reservation page and in the chat from the day you arrive. They are never written on this sheet."
+        ]
+      ]
+    },
+    {
+      "id": "afl-12afdd8cbc21",
+      "unitId": "unt-478188bbce4f",
+      "kind": "other",
+      "title": "Wi-Fi card",
+      "applianceKind": null,
+      "pages": [
+        [
+          "Wi-Fi, Rochushof Courtyard Top 4",
+          "Network: Rochushof-4",
+          "Router: Router in the hallway cupboard",
+          "The password is on your reservation page and in the chat while you stay.",
+          "No internet: unplug the router for 10 seconds and wait two minutes."
+        ]
+      ]
+    },
+    {
+      "id": "afl-71808d1674d2",
+      "unitId": "unt-478188bbce4f",
+      "kind": "other",
+      "title": "Building and waste",
+      "applianceKind": null,
+      "pages": [
+        [
+          "About the building, Rochushof",
+          "Landstraßer Hauptstraße 71, Wien",
+          "District: Landstraße",
+          "Entrance: Big entrance door with a keypad on the right.",
+          "Waste: Red: paper. Yellow: plastic bottles and packaging. Blue: cans. Grey: everything else. Bio: brown bin. Glass: containers at the corner.",
+          "Collection: Restmüll Tue and Fri, Altpapier Thu",
+          "Bins: In the courtyard, behind the glass door at the end of the hall."
+        ],
+        [
+          "Laundry: Washing machine in the bathroom; drying rack in the hallway cupboard."
+        ]
+      ]
+    },
+    {
+      "id": "afl-15ed5601c855",
+      "unitId": "unt-478188bbce4f",
+      "kind": "other",
+      "title": "Emergency sheet",
+      "applianceKind": null,
+      "pages": [
+        [
+          "In an emergency, Rochushof Courtyard Top 4",
+          "Euro emergency: 112",
+          "Fire brigade: 122",
+          "Police: 133",
+          "Ambulance: 144",
+          "Gas emergency: 128",
+          "StayFix team, day and night: write in the chat, or call the number on your reservation page.",
+          "Emergency: Call 122 (fire brigade) or 112. Fire extinguisher on the ground floor next to the lift."
+        ],
+        [
+          "Fuse box: Fuse box in the hallway.",
+          "First aid kit: Kitchen, drawer under the sink."
+        ]
+      ]
+    },
+    {
+      "id": "afl-eba5a0d2be1e",
+      "unitId": "unt-c686297d9b70",
+      "kind": "manual",
+      "title": "Nespresso machine · Krups Inissia XN1001 · guide",
+      "applianceKind": null,
+      "pages": [
+        [
+          "Nespresso machine - Krups",
+          "Karmeliterhof Studio Top 9: Kitchen",
+          "Short guide written by the StayFix team for guests. The maker's full manual is with the host."
+        ],
+        [
+          "Make coffee: Fill the water tank, lift the lever, put a capsule in, close and press the small or big cup button.",
+          "Descale: Both buttons blink fast: it needs descaling; tell us."
+        ]
+      ]
+    },
+    {
+      "id": "afl-03567e2689d1",
+      "unitId": "unt-c686297d9b70",
+      "kind": "manual",
+      "title": "Induction hob · Bosch PIE631FB1E · guide",
+      "applianceKind": "oven",
+      "pages": [
+        [
+          "Induction hob - Bosch",
+          "Karmeliterhof Studio Top 9: Kitchen",
+          "Short guide written by the StayFix team for guests. The maker's full manual is with the host."
+        ],
+        [
+          "Switch on: Touch the power symbol, then the ring and set 1–9 on the slider.",
+          "Child lock: A key symbol means the child lock is on: hold the key symbol for 4 seconds.",
+          "Pans: Only magnetic pans work; a flashing 'U' means no suitable pan."
+        ]
+      ]
+    },
+    {
+      "id": "afl-b36be5703186",
+      "unitId": "unt-c686297d9b70",
+      "kind": "manual",
+      "title": "Smart TV · Samsung UE43CU7179U · guide",
+      "applianceKind": "tv",
+      "pages": [
+        [
+          "Smart TV - Samsung",
+          "Karmeliterhof Studio Top 9: Living room",
+          "Short guide written by the StayFix team for guests. The maker's full manual is with the host."
+        ],
+        [
+          "Netflix and YouTube: Press the home button on the remote and pick the app; sign in with your own account and sign out before you leave.",
+          "No picture: Press Source and choose TV or HDMI 1."
+        ]
+      ]
+    },
+    {
+      "id": "afl-2756893c680a",
+      "unitId": "unt-c686297d9b70",
+      "kind": "house_rules",
+      "title": "House rules",
+      "applianceKind": null,
+      "pages": [
+        [
+          "House rules, Taborstraße 48, Wien",
+          "Quiet hours from 22:00 to 6:00. No parties.",
+          "No smoking inside the apartment or in the staircase.",
+          "Check-out by 11:00.",
+          "Keys: Nothing to return, the door codes stop working at check-out.",
+          "Trash: Please take your trash to the bins before you leave."
+        ]
+      ]
+    },
+    {
+      "id": "afl-309c9df8e23e",
+      "unitId": "unt-c686297d9b70",
+      "kind": "check_in",
+      "title": "Check-in guide",
+      "applianceKind": null,
+      "pages": [
+        [
+          "Check-in guide, Karmeliterhof Studio Top 9",
+          "Taborstraße 48, Wien. 2nd floor, door on the left",
+          "Building door with a keypad next to the bells.",
+          "1. Building door: Type your personal code on the keypad next to the bells and press the key symbol; the door opens.",
+          "2. Apartment door: Apartment Top 9. Type your personal code on the keypad next to the door and press the check mark; the lock turns by itself.",
+          "Your personal code and how to get in are on your reservation page and in the chat from the day you arrive. They are never written on this sheet."
+        ]
+      ]
+    },
+    {
+      "id": "afl-fcb2ebe28ee8",
+      "unitId": "unt-c686297d9b70",
+      "kind": "other",
+      "title": "Wi-Fi card",
+      "applianceKind": null,
+      "pages": [
+        [
+          "Wi-Fi, Karmeliterhof Studio Top 9",
+          "Network: Karmeliterhof-9",
+          "Router: On the shelf by the window",
+          "The password is on your reservation page and in the chat while you stay.",
+          "No internet: unplug the router for 10 seconds and wait two minutes."
+        ]
+      ]
+    },
+    {
+      "id": "afl-783bbd3045d3",
+      "unitId": "unt-c686297d9b70",
+      "kind": "other",
+      "title": "Building and waste",
+      "applianceKind": null,
+      "pages": [
+        [
+          "About the building, Karmeliterhof",
+          "Taborstraße 48, Wien",
+          "District: Leopoldstadt",
+          "Entrance: Building door with a keypad next to the bells.",
+          "Waste: Red: paper. Yellow: plastic bottles and packaging. Blue: cans. Grey: everything else. Bio: brown bin. Glass: containers at the corner.",
+          "Collection: Restmüll Tue and Fri, Altpapier Thu",
+          "Bins: In the courtyard, straight through the hallway."
+        ],
+        [
+          "Laundry: No washing machine. Laundromat around the corner."
+        ]
+      ]
+    },
+    {
+      "id": "afl-303e927624d9",
+      "unitId": "unt-c686297d9b70",
+      "kind": "other",
+      "title": "Emergency sheet",
+      "applianceKind": null,
+      "pages": [
+        [
+          "In an emergency, Karmeliterhof Studio Top 9",
+          "Euro emergency: 112",
+          "Fire brigade: 122",
+          "Police: 133",
+          "Ambulance: 144",
+          "Gas emergency: 128",
+          "StayFix team, day and night: write in the chat, or call the number on your reservation page.",
+          "Emergency: Call 122 (fire brigade) or 112. Fire extinguisher on the ground floor next to the lift."
+        ],
+        [
+          "Fuse box: Fuse box in the hallway.",
+          "First aid kit: Kitchen, drawer under the sink."
+        ]
+      ]
     }
   ]
 }

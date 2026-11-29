@@ -74,9 +74,12 @@ export type Overlay = z.infer<typeof Overlay>;
 
 /**
  * Our demo apartments, kept free for the demo's new guests (`NewStayService`): units like the pack's,
- * their smart locks, key box codes and floor plans. No reservations or cleaning plan, so they stay free.
+ * the invented properties and buildings some of them are in (with those buildings' overlay), their smart
+ * locks, key box codes and floor plans. No reservations or cleaning plan, so they stay free.
  */
 const VacantUnits = z.object({
+  places: z.array(PlaceRecord).default([]),
+  buildings: Overlay.shape.buildings.default({}),
   units: z.array(UnitRecord),
   devices: SmartLocksFile.shape.devices,
   keyboxes: z.record(z.string(), z.string()),
@@ -106,8 +109,8 @@ function withAppliances(units: UnitRecord[]): UnitRecord[] {
 }
 
 export function readPack() {
-  const places = z.array(PlaceRecord).parse(file("properties.json"));
   const vacant = readVacant();
+  const places = [...z.array(PlaceRecord).parse(file("properties.json")), ...vacant.places];
   const locks = SmartLocksFile.parse(file("smart_locks.json"));
   const overlay = Overlay.parse(file("stayfix/overlay.json"));
   return {
@@ -123,7 +126,7 @@ export function readPack() {
     jobs: z.array(PlanJobRecord).parse(file("cleaning_and_repairs.json")),
     locks: { ...locks, devices: [...locks.devices, ...vacant.devices] },
     emails: z.array(EmailRecord).parse(file("emails.json")),
-    overlay: { ...overlay, unitCodes: { ...overlay.unitCodes, ...Object.fromEntries(Object.entries(vacant.keyboxes).map(([id, keybox]) => [id, { keybox }])) } },
+    overlay: { ...overlay, buildings: { ...overlay.buildings, ...vacant.buildings }, unitCodes: { ...overlay.unitCodes, ...Object.fromEntries(Object.entries(vacant.keyboxes).map(([id, keybox]) => [id, { keybox }])) } },
   };
 }
 export type Pack = ReturnType<typeof readPack>;

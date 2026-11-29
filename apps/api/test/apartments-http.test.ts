@@ -102,8 +102,8 @@ describe("the list and the city picker", () => {
   it("the cities a viewer may see, with counts; Petra only Wien", async () => {
     const lena = (await get("/apartments/cities", LENA)).body as unknown as { city: string; apartments: number; mine: boolean }[];
     expect(lena.map((c) => [c.city, c.apartments])).toEqual([
-      ["Berlin", 14],
-      ["Wien", 4],
+      ["Berlin", 24],
+      ["Wien", 6],
     ]);
     expect(lena.filter((c) => c.mine).map((c) => c.city)).toEqual(["Berlin"]);
     const petra = (await get("/apartments/cities", PETRA)).body as unknown as { city: string; apartments: number; mine: boolean }[];
@@ -112,9 +112,9 @@ describe("the list and the city picker", () => {
 
   it("one city's rows by address, with the nights, the owner, who is on duty and the open case", async () => {
     const rows = (await get("/apartments?city=Berlin", JONAS)).body as unknown as any[];
-    // The pack's six and the eight demo apartments kept free for new guests.
-    expect(rows).toHaveLength(14);
-    expect([...new Set(rows.map((r) => r.address.street))]).toEqual(["Am Kanalbogen 7", "Lindenhofer Straße 38"]);
+    // The pack's six and the eighteen Berlin demo apartments kept free for new guests.
+    expect(rows).toHaveLength(24);
+    expect([...new Set(rows.map((r) => r.address.street))]).toEqual(["Akazienstraße 22", "Am Kanalbogen 7", "Bergmannstraße 61", "Bremer Straße 54", "Grolmanstraße 41", "Lindenhofer Straße 38", "Wühlischstraße 31"]);
     const row = rows.find((r) => r.code === APT);
     expect(row).toMatchObject({ bedrooms: 1, sleeps: 2, address: { postcode: "12047", district: "Neukölln", floor: 0 }, owner: { name: "Mehmet Aksoy", approvalLimitEur: 300 }, staying: { guest: "Henrik L." } });
     expect(row.nights).toHaveLength(7);
@@ -125,7 +125,7 @@ describe("the list and the city picker", () => {
     // The washing machine's service (in 12 days) is not within the next 7.
     expect(row.maintenance.titles.every((t: string) => !/Washing machine service/.test(t))).toBe(true);
     // Without a city: the viewer's own (Jonas is in Berlin).
-    expect(((await get("/apartments", JONAS)).body as unknown as any[]).map((r) => r.city)).toEqual(Array(14).fill("Berlin"));
+    expect(((await get("/apartments", JONAS)).body as unknown as any[]).map((r) => r.city)).toEqual(Array(24).fill("Berlin"));
     // Petra asking for Berlin gets nothing of Arbio's.
     expect((await get("/apartments?city=Berlin", PETRA)).body).toEqual([]);
   });

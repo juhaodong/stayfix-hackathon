@@ -1,6 +1,7 @@
-import { NotFoundException } from "@nestjs/common";
+import { ConflictException, NotFoundException } from "@nestjs/common";
 import { describe, expect, it } from "vitest";
-import { GuestController } from "../src/http/guest.controller.js";
+import { errorBodyOf } from "../src/http/error.filter.js";
+import { DEMO_FULL, GuestController } from "../src/http/guest.controller.js";
 
 const conversations = { get: async (id: string) => ({ id, reservationId: "rsv-000000000001" }) };
 const controller = () => new GuestController({} as never, conversations as never, {} as never, {} as never);
@@ -36,5 +37,23 @@ describe("the desktop's QR code", () => {
     } finally {
       Date.now = now;
     }
+  });
+});
+
+describe("a new guest when every demo apartment is taken", () => {
+  it("is a 409 with its own code and a sentence the start page shows; the caller's slot is given back", async () => {
+    let calls = 0;
+    const newStays = { create: async () => (calls++, { full: true as const }) };
+    const c = new GuestController({} as never, conversations as never, {} as never, newStays as never);
+    const req = { ip: "203.0.113.9" } as never;
+    for (let i = 0; i < 6; i++) {
+      const refused = await c.newStay({}, req).catch((e: unknown) => e);
+      expect(refused).toBeInstanceOf(ConflictException);
+      expect(errorBodyOf(refused as ConflictException)).toEqual({
+        status: 409,
+        body: { error: { code: DEMO_FULL, message: "All demo apartments are taken right now. Try a prepared situation below, or come back after the next reset." } },
+      });
+    }
+    expect(calls).toBe(6);
   });
 });
