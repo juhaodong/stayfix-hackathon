@@ -25,7 +25,8 @@ export const along = (t: Pick<Trip, "from" | "to">, step: number, steps: number)
 };
 
 /**
- * Demo deployments only: one or two technicians with a repair booked drive to it. Each one's job
+ * Demo deployments only: one or two technicians with a repair booked (else cleaners with today's
+ * cleaning) drive to it. Each one's job
  * is accepted (as they would in the field app) if it is not yet, their sharing is turned on, they
  * tap "On my way", and their position moves along a straight line to the building every few
  * seconds, through the same `StaffLocationService` the field app reports to, so the Board's map and
@@ -51,7 +52,7 @@ export class DemoTechniciansService implements OnModuleDestroy {
   /** `pace`: the trip's steps and their length (`TRIP` unless a test asks for a faster one). */
   async start(now = new Date(), pace: Pick<typeof TRIP, "steps" | "stepMs"> = TRIP): Promise<Trip[]> {
     if (!env.demoReset) return [];
-    const trips = await this.pick();
+    const trips = await this.pick(now);
     for (const t of trips) {
       try {
         await this.begin(t, now, pace);
@@ -72,25 +73,31 @@ export class DemoTechniciansService implements OnModuleDestroy {
     this.stop();
   }
 
-  /** Repairs booked with a technician company, accepted first, one per technician, at a building with coordinates. */
-  private async pick(): Promise<Trip[]> {
+  /**
+   * Repairs booked with a technician company (accepted ones first), then today's cleanings booked
+   * with a cleaner: one trip per person, at a building with coordinates, never the story's apartment.
+   */
+  private async pick(now: Date): Promise<Trip[]> {
     const em = this.em.fork();
-    const jobs = await em.find(TicketSchema, { department: "maintenance", status: { $in: ["acknowledged", "todo"] }, assignee: { $ne: null } }, { orderBy: { status: "asc", createdAt: "asc" } });
-    const story = await em.findOne(UnitSchema, DEMO.anna.unitId, { fields: ["id"] });
+    const today = new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Berlin" }).format(now);
+    const open = { status: { $in: ["acknowledged", "todo"] as ("acknowledged" | "todo")[] }, assignee: { $ne: null } };
+    const repairs = await em.find(TicketSchema, { ...open, department: "maintenance" }, { orderBy: { status: "asc", createdAt: "asc" } });
+    const cleanings = await em.find(TicketSchema, { ...open, department: "housekeeping", scheduledDate: today }, { orderBy: { scheduledTime: "asc" } });
     const out: Trip[] = [];
-    for (const j of jobs) {
-      if (out.length >= MAX_TRIPS) break;
-      const staffId = j.assignee!.id;
-      if (out.some((t) => t.staffId === staffId) || this.timers.has(staffId)) continue;
-      const person = await em.findOne(PersonSchema, staffId, { fields: ["type"] });
-      if (person?.type !== "Technician") continue;
-      const unitId = j.scope.kind === "building" ? null : j.scope.unitId;
-      if (unitId && unitId === story?.id) continue;
-      const buildingId = j.scope.kind === "building" ? j.scope.buildingId : (await em.findOne(UnitSchema, unitId!, { fields: ["building"] }))?.building.id;
-      const b = buildingId ? await em.findOne(BuildingSchema, buildingId, { fields: ["lat", "lng"] }) : null;
-      if (b?.lat == null || b.lng == null) continue;
-      const to = { lat: b.lat, lng: b.lng };
-      out.push({ staffId, jobKey: j.key, from: startOf(to, TRIP.startMetres), to });
+    for (const [jobs, type] of [[repairs, "Technician"], [cleanings, "Cleaner"]] as const) {
+      for (const j of jobs) {
+        if (out.length >= MAX_TRIPS) return out;
+        const staffId = j.assignee!.id;
+        if (out.some((t) => t.staffId === staffId) || this.timers.has(staffId)) continue;
+        if ((await em.findOne(PersonSchema, staffId, { fields: ["type"] }))?.type !== type) continue;
+        const unitId = j.scope.kind === "building" ? null : j.scope.unitId;
+        if (unitId === DEMO.anna.unitId) continue;
+        const buildingId = j.scope.kind === "building" ? j.scope.buildingId : (await em.findOne(UnitSchema, unitId!, { fields: ["building"] }))?.building.id;
+        const b = buildingId ? await em.findOne(BuildingSchema, buildingId, { fields: ["lat", "lng"] }) : null;
+        if (b?.lat == null || b.lng == null) continue;
+        const to = { lat: b.lat, lng: b.lng };
+        out.push({ staffId, jobKey: j.key, from: startOf(to, TRIP.startMetres), to });
+      }
     }
     return out;
   }
@@ -105,11 +112,12 @@ export class DemoTechniciansService implements OnModuleDestroy {
     let step = 0;
     const timer = setInterval(() => {
       step++;
-      void this.locations.report(trip.staffId, along(trip, step, pace.steps)).catch((err) => this.log.warn(`demo trip for ${trip.jobKey}: ${(err as Error).message}`));
-      if (step >= pace.steps) {
-        clearInterval(timer);
-        this.timers.delete(trip.staffId);
-      }
+      const last = step >= pace.steps;
+      if (last) clearInterval(timer);
+      void this.locations
+        .report(trip.staffId, along(trip, step, pace.steps))
+        .catch((err) => this.log.warn(`demo trip for ${trip.jobKey}: ${(err as Error).message}`))
+        .finally(() => last && this.timers.get(trip.staffId) === timer && this.timers.delete(trip.staffId));
     }, pace.stepMs);
     timer.unref();
     this.timers.set(trip.staffId, timer);

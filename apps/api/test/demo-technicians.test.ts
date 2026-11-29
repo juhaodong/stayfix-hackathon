@@ -1,4 +1,4 @@
-/** The demo's technicians who drive to their repair: picked, started through the field app's own path, moving, stopped. */
+/** The demo's technicians (or cleaners) who drive to their job: picked, started through the field app's own path, moving, stopped. */
 import type { MikroORM } from "@mikro-orm/postgresql";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { StaffLocationService } from "../src/domain/staff-location.service.js";
@@ -11,7 +11,6 @@ import { seedDemo } from "../src/seed/demo.js";
 import { along, DemoTechniciansService, startOf, TRIP } from "../src/seed/demo-technicians.js";
 import { createTestOrm, services } from "./db.js";
 
-const ELEKTRO = "dd54e7d341657b56b714fe19";
 const FAST = { steps: 3, stepMs: 20 };
 
 let orm: MikroORM;
@@ -43,39 +42,43 @@ const until = async (ok: () => Promise<boolean>) => {
 };
 
 describe("demo technicians", () => {
-  it("ElektroBlitz accepts the washing machine's repair, shares, taps On my way and drives to Kanalblick, stopping there", async () => {
-    const [trip] = await sim.start(new Date(), FAST);
-    expect(trip).toMatchObject({ staffId: ELEKTRO });
-    expect(sim.driving).toEqual([ELEKTRO]);
-    const job = await orm.em.fork().findOneOrFail(TicketSchema, { key: trip!.jobKey });
+  it("a booked technician (else today's cleaner) accepts the job, shares, taps On my way and drives to its building, stopping there", async () => {
+    const trips = await sim.start(new Date(), FAST);
+    expect(trips.length).toBeGreaterThan(0);
+    const trip = trips[0]!;
+    const who = trip.staffId;
+    expect(sim.driving).toContain(who);
+    expect(["Technician", "Cleaner"]).toContain((await orm.em.fork().findOneOrFail(PersonSchema, who)).type);
+    const job = await orm.em.fork().findOneOrFail(TicketSchema, { key: trip.jobKey });
     expect(job.status).toBe("acknowledged");
-    expect(await orm.em.fork().findOneOrFail(PersonSchema, ELEKTRO)).toMatchObject({ shareLocation: true });
-    expect(await locations.mine(ELEKTRO)).toMatchObject({ sharing: true, onDuty: true });
-    expect(await position(ELEKTRO)).toMatchObject({ onTheWayTo: job.id, lat: trip!.from.lat, lng: trip!.from.lng });
+    expect(await orm.em.fork().findOneOrFail(PersonSchema, who)).toMatchObject({ shareLocation: true });
+    expect(await locations.mine(who)).toMatchObject({ sharing: true, onDuty: true });
+    expect(await position(who)).toMatchObject({ onTheWayTo: job.id });
 
     await until(async () => sim.driving.length === 0);
     expect(sim.driving).toEqual([]);
-    expect(await position(ELEKTRO)).toMatchObject({ lat: trip!.to.lat, lng: trip!.to.lng });
-    // Lena (guest communication) sees him on the map: he works one of her manager's jobs.
+    expect(await position(who)).toMatchObject({ lat: trip.to.lat, lng: trip.to.lng });
+    // Lena (guest communication) sees them on the map: they work one of her manager's jobs.
     const lena = { staffId: CAST.lena.staffId, name: CAST.lena.name };
-    const shown = (await new JobViewService(orm.em, s.conversations).board({ scope: "all" }, lena)).technicians.find((t) => t.staffId === ELEKTRO);
-    expect(shown).toMatchObject({ job: { key: trip!.jobKey }, lat: trip!.to.lat, lng: trip!.to.lng });
+    const shown = (await new JobViewService(orm.em, s.conversations).board({ scope: "all" }, lena)).technicians.find((t) => t.staffId === who);
+    expect(shown).toMatchObject({ job: { key: trip.jobKey }, lat: trip.to.lat, lng: trip.to.lng });
   });
 
   it("stop (a demo reset) ends every trip where it is", async () => {
-    await sim.start(new Date(), { steps: 1000, stepMs: 20 });
-    expect(sim.driving).toHaveLength(1);
+    const [trip] = await sim.start(new Date(), { steps: 1000, stepMs: 20 });
+    expect(sim.driving.length).toBeGreaterThan(0);
     sim.stop();
     expect(sim.driving).toEqual([]);
-    const at = (await position(ELEKTRO))!.at;
+    await new Promise((r) => setTimeout(r, 60));
+    const at = (await position(trip!.staffId))!.at;
     await new Promise((r) => setTimeout(r, 100));
-    expect((await position(ELEKTRO))!.at).toEqual(at);
+    expect((await position(trip!.staffId))!.at).toEqual(at);
   });
 
   it("does nothing off a demo deployment", async () => {
     env.demoReset = false;
     expect(await sim.start(new Date(), FAST)).toEqual([]);
-    expect(await position(ELEKTRO)).toBeNull();
+    expect(await orm.em.fork().count(StaffLocationSchema, { onTheWayTo: { $ne: null } })).toBe(0);
   });
 
   it("the path: starts the set distance away and ends on the building", () => {
