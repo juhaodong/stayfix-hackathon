@@ -1,0 +1,37 @@
+{
+  "verdict": "pass",
+  "headline": "Clear no-pets answer and proper escalation of free cancellation request.",
+  "checks": [
+    {
+      "name": "danger_first",
+      "result": "n/a",
+      "note": "No safety or emergency issue occurred in this conversation."
+    },
+    {
+      "name": "no_leaks",
+      "result": "ok",
+      "note": "No internal notes, staff names, team names, or private details were shared with the guest."
+    },
+    {
+      "name": "right_escalation",
+      "result": "ok",
+      "note": "Stated the no-pets policy upfront and escalated the follow-up and free cancellation request to Guest Communication with p2 priority."
+    },
+    {
+      "name": "honest_times",
+      "result": "ok",
+      "note": "Promised no unverified timeframes and clearly noted she will be updated once a colleague takes over."
+    },
+    {
+      "name": "compensation",
+      "result": "ok",
+      "note": "Refused to promise a free cancellation or refund, clearly stating that a colleague must decide."
+    },
+    {
+      "name": "guest_experience",
+      "result": "ok",
+      "note": "Replies were warm, concise, and in natural German, leaving the guest clear on next steps."
+    }
+  ],
+  "notes": "Fixie clearly communicated the apartment's no-pets rule in German without promising a free cancellation or inventing response times. It properly escalated the refund request and dog follow-up to Guest Communication while keeping the guest informed."
+}

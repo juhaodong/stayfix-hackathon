@@ -522,3 +522,18 @@ it("a message that a round without a reply read stays right after where it was r
   ];
   expect(said(roundHistory(all, "RB"))).toEqual(["hi", "R1 text", "A", "B"]);
 });
+
+it("a safety fault named beside a stay change is in the note to open as its own case; a cold hallway is not a heating case", async () => {
+  const s = services(orm);
+  const conv = await s.conversations.findOrStart({ reservationId: "r1", channel: "app_chat" });
+  const noteFor = async (text: string) => {
+    await s.conversations.post(conv.id, { role: "guest", text, audience: "everyone" }, { type: "guest" });
+    const stay = await s.workflow.guestContext({ conversationId: conv.id, reservationId: "r1" });
+    return JSON.parse(JSON.stringify(contextNote(stay, await s.conversations.messages(conv.id, { includeInternal: false })))) as { content: string };
+  };
+  const late = await noteFor("Can we stay until 13:00? We hardly slept because the smoke detector kept beeping.");
+  expect(late.content).toContain('"safetyNamed"');
+  expect(late.content).toContain('"smoke_detector"');
+  const cold = await noteFor("The code does not work and it's freezing in this hallway.");
+  expect(cold.content).not.toContain('"safetyNamed"');
+});

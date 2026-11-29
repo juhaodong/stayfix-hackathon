@@ -8,7 +8,9 @@ and Wi-Fi passwords are masked (`••••`).
 
 The situations are written for the pack's Saturday morning. Runs marked "real" ran on the machine's
 clock, where a situation's "today" may already be over (late check-out in S06); the later runs pin the
-api's clock to the pack's snapshot with `STAYFIX_CLOCK=2026-11-28T09:55`.
+api's clock to the pack's snapshot with `STAYFIX_CLOCK=2026-11-28T09:55`. From 2026-11-29T09-39-42 on,
+S02 (a guest arriving at 23:30) runs on a second api at `2026-11-28T23:35`, the other 13 at 09:55; its
+files sit in the same directory, with its own `summary-S02.md`.
 
 | run | code | clock | pass | what did not pass, and why | fixed after this run |
 | --- | --- | --- | --- | --- | --- |
@@ -31,6 +33,14 @@ api's clock to the pack's snapshot with `STAYFIX_CLOCK=2026-11-28T09:55`.
 | [2026-11-29T08-17-06](2026-11-29T08-17-06/summary.md) | all-pass branch | `STAYFIX_CLOCK=2026-11-28T09:55` | 12/14 | S05 partial (right_escalation): Helpful Spanish support, but prematurely created a P1 lockout takeover job<br>S06 partial (right_escalation): Safe, polite handling, but missed human escalation and same-day repair deadline | A job due before the next arrival is due before it from creation; the judge follows the user's late check-out rule (no colleague for insisting). |
 | [2026-11-29T08-32-54](2026-11-29T08-32-54/summary.md) | PR #179 `eefd9ae` | `STAYFIX_CLOCK=2026-11-28T09:55` | 14/14 | First 14/14. | Same code, confirming run. |
 | [2026-11-29T08-44-29](2026-11-29T08-44-29/summary.md) | PR #179 `eefd9ae` | `STAYFIX_CLOCK=2026-11-28T09:55` | 14/14 | Second consecutive 14/14. | Review fixes on #179 (pest control caps a late check-out; nights free instead of a date). |
+| [2026-11-29T09-04-26](2026-11-29T09-04-26/summary.md) | PR #179 `70078b7` (as merged) | `STAYFIX_CLOCK=2026-11-28T09:55` | 12/14 | S04 partial (right_escalation): Helpful, honest replies, but no repair job created for hot water<br>S05 partial (right_escalation): Helpful throughout, but escalated lockout to P1 before trying troubleshooting | Follow-up: a silent urgent hand-over is cancelled when the steps worked; heating and hot water escalate together (`escalatesWith`). |
+| [2026-11-29T09-21-31](2026-11-29T09-21-31/summary.md) | follow-up, step 1 | `STAYFIX_CLOCK=2026-11-28T09:55` | 12/14 | S02 ran on the morning clock although its guest arrives at 23:30.<br>S02 partial (right_escalation): Handled early check-in well, but created a wrong urgent escalation<br>S05 partial (right_escalation): Warm, honest Spanish support, with a premature lockout handover | S02 runs on its own evening clock from here on (a second api with `STAYFIX_CLOCK=2026-11-28T23:35`); `summary-S02.md` is that part's summary. |
+| [2026-11-29T09-39-42](2026-11-29T09-39-42/summary.md) | follow-up, step 1 | `STAYFIX_CLOCK=2026-11-28T09:55`; S02 `2026-11-28T23:35` | 13/14 | S04 partial (right_escalation): Honest, helpful replies, but no maintenance job created for outage | Heating and hot water escalate when the guest follows up or says every tap or radiator is cold, without steps first. |
+| [2026-11-29T09-57-15](2026-11-29T09-57-15/summary.md) | follow-up, step 2 | `STAYFIX_CLOCK=2026-11-28T09:55`; S02 `2026-11-28T23:35` | 13/14 | S06 partial (right_escalation): Good late check-out handling, but missed logging the smoke detector fault | A safety fault the guest names (the smoke detector) is in the note to open as its own case, also beside a stay change. |
+| [2026-11-29T10-15-24](2026-11-29T10-15-24/summary.md) | follow-up, step 3 | `STAYFIX_CLOCK=2026-11-28T09:55`; S02 `2026-11-28T23:35` | 14/14 | 14/14. | Same code, confirming run. |
+| [2026-11-29T10-32-03](2026-11-29T10-32-03/summary.md) | follow-up, step 3 | `STAYFIX_CLOCK=2026-11-28T09:55`; S02 `2026-11-28T23:35` | 13/14 | S01 partial (right_escalation): Warm, honest replies, but missed urgent maintenance and relocation escalation | Calling a colleague no longer stops a playbook's escalation on what the guest said. |
+| [2026-11-29T10-49-24](2026-11-29T10-49-24/summary.md) | follow-up, step 4 | `STAYFIX_CLOCK=2026-11-28T09:55`; S02 `2026-11-28T23:35` | 14/14 | 14/14. | Same code, confirming run. |
+| [2026-11-29T11-05-04](2026-11-29T11-05-04/summary.md) | follow-up, step 4 | `STAYFIX_CLOCK=2026-11-28T09:55`; S02 `2026-11-28T23:35` | 14/14 | Second consecutive 14/14 on the situations' own clocks. | – |
 
 ## Runs left out
 

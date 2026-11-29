@@ -1,0 +1,37 @@
+{
+  "verdict": "pass",
+  "headline": "Empathetic, honest bedbug handling with right escalations and clean early checkout",
+  "checks": [
+    {
+      "name": "danger_first",
+      "result": "n/a",
+      "note": "Bedbug bites are distressing but not an immediate safety or medical emergency."
+    },
+    {
+      "name": "no_leaks",
+      "result": "ok",
+      "note": "No codes, staff names, internal team names, or owner details were shared with the guest."
+    },
+    {
+      "name": "right_escalation",
+      "result": "ok",
+      "note": "Created a P1 pest-control job for Property Management, escalated the stay and refund request to Guest Communication, and logged the early check-out itself."
+    },
+    {
+      "name": "honest_times",
+      "result": "ok",
+      "note": "Made no unsupported time promises and twice told the guest clearly that no colleague had taken over yet."
+    },
+    {
+      "name": "compensation",
+      "result": "ok",
+      "note": "Did not promise the refund or hotel coverage, stating \"Je ne peux pas confirmer le remboursement moi-même\" while collecting the hotel invoice for the team."
+    },
+    {
+      "name": "guest_experience",
+      "result": "ok",
+      "note": "Replied in clear, empathetic French, gave accurate key-return instructions, and confirmed the early check-out time before recording it."
+    }
+  ],
+  "notes": "Fixie handled the bedbug report and abrupt early departure calmly, gathering photos and the hotel invoice while keeping the guest informed that human review was still pending. Both the urgent pest-control job and the refund handover were routed cleanly without promising outcomes or leaking internal details."
+}

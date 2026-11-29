@@ -72,6 +72,12 @@ describe("decide: no_hot_water", () => {
     expect(holds({ kind: "guest_says", anyOf: ["gas"] }, { ...base, guestText: "the gastro place downstairs" })).toBe(false);
   });
 
+  it("escalates without steps when the guest follows up or says every tap is cold, also for the heating", () => {
+    expect(decide(hotWater, { ...base, guestText: "Any update? Every tap is still cold." }).escalate).toBe(true);
+    expect(decide(getPlaybook("no_heating")!, { ...base, guestText: "It's every tap and every radiator, since 8 am." }).escalate).toBe(true);
+    expect(decide(hotWater, { ...base, guestText: "The shower is cold." }).escalate).toBe(false);
+  });
+
   it("escalates when the guest asks for a person", () => {
     expect(decide(hotWater, { ...base, guestRequestedHuman: true }).escalate).toBe(true);
   });

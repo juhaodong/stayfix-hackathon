@@ -22,7 +22,7 @@ import {
 } from "@stayfix/agents";
 import { FIXIE_MEMBER, GuestChip, type Actor, type DomainEvent, type GuestCaseView, type GuestSafeContext, type Message } from "@stayfix/contracts";
 import type * as C from "@stayfix/contracts";
-import { asksAfterAnswer, asksForMoney, dangerBySignals, getPlaybook, healthAtRisk, healthRule, playbooks, stepsApplyBehind, WORDING } from "@stayfix/playbook";
+import { asksAfterAnswer, asksForMoney, dangerBySignals, getPlaybook, healthAtRisk, healthRule, matchedWords, playbooks, stepsApplyBehind, WORDING } from "@stayfix/playbook";
 import { createUIMessageStream, type ModelMessage, type UIMessageChunk, type UIMessageStreamWriter } from "ai";
 import { AgentsService } from "../agents/agents.service.js";
 import type { DangerReply } from "../domain/case-workflow.service.js";
@@ -874,6 +874,12 @@ const SETTLED_WITHIN_MS = 120_000;
 const PHONE_CALL =
   "This turn is a phone call. A voice reads your reply aloud; the guest hears it and cannot see it. Speak English. Answer in one to three short spoken sentences: no lists, numbering, links, markdown or emoji. Give self-help steps one at a time: say one step, then ask the guest to tell you when it is done. Say a code or password slowly, one character at a time. When you hand the guest to a person, say that a colleague has it and will get back to them on this call or in the chat; never promise only one of the two.";
 
+/** A safety fault the guest names ("… a sleepless night because of the smoke detector"): its own case, also when they mostly ask about something else. */
+function safetyNamedOf(said: string) {
+  const named = playbooks.filter((x) => x.category === "safety" && !x.danger && x.tickets.length > 0 && matchedWords(x, said).length > 0);
+  return named.length ? { safetyNamed: { playbooks: named.map((x) => ({ id: x.id, title: x.title })), rule: "The guest names these safety problems. Open a case for each (open_case) in this turn and handle it as its playbook says, beside the answer to anything else they ask, even when they mostly ask about something else." } } : {};
+}
+
 export function contextNote(given: GuestSafeContext, history: Message[], extra: { teamHasSummary?: boolean; language?: string; phone?: boolean } = {}): ModelMessage {
   // After a move only what the guest wrote since counts as their problem: the old one is the old
   // apartment's. No case yet: the playbook those words point to, so the first reply needs no lookups.
@@ -954,7 +960,7 @@ export function contextNote(given: GuestSafeContext, history: Message[], extra: 
         times: TIMES,
         ...health,
       }
-    : { stay, ...health, ...afterMove, ...answerIn, times: TIMES, likelyPlaybook: playbook, otherPlaybooks: playbooks.filter((x) => x.id !== p?.id).map((x) => ({ id: x.id, title: x.title, signals: x.signals })) };
+    : { stay, ...health, ...afterMove, ...answerIn, times: TIMES, likelyPlaybook: playbook, ...safetyNamedOf(last), otherPlaybooks: playbooks.filter((x) => x.id !== p?.id).map((x) => ({ id: x.id, title: x.title, signals: x.signals })) };
   return { role: "system", content: `Context for this turn (already loaded):\n${JSON.stringify(note)}` };
 }
 

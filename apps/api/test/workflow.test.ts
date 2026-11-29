@@ -64,6 +64,26 @@ describe("reservation context", () => {
 });
 
 describe("escalate", () => {
+  it("a colleague called on a follow-up still escalates the work when the playbook says so", async () => {
+    const water = await hotWaterCase("Any update? Every tap is still cold.");
+    const conv = await conversations.findOrStart({ reservationId: "r1", channel: "app_chat" });
+    await workflow.callPerson({ conversationId: conv.id, reservationId: "r1" }, { kind: "needs_answer", reason: "Anna asks when the hot water is fixed." }, agent);
+    expect((await cases.get(water.id)).status).toBe("escalated");
+    expect((await tickets.list({ caseId: water.id })).map((t) => t.playbookStep)).toContain("fix_boiler");
+  });
+
+  it("no heating and no hot water are one supply: escalating one escalates the other open case too", async () => {
+    const water = await hotWaterCase("No hot water and the radiators are cold too");
+    const conv = await conversations.findOrStart({ reservationId: "r1", channel: "app_chat" });
+    const heating = await cases.open({ conversationId: conv.id, playbookId: "no_heating", summary: "No heating" }, agent);
+    await cases.setStatus(water.id, "self_serve", agent);
+    await cases.setStatus(heating.id, "self_serve", agent);
+    await workflow.escalate({ caseId: heating.id, selfServeFailed: true, selfServeRounds: 1, guestRequestedHuman: false }, agent);
+    expect((await cases.get(heating.id)).status).toBe("escalated");
+    expect((await cases.get(water.id)).status).toBe("escalated");
+    expect((await tickets.list({ caseId: water.id })).some((t) => t.team === "property_management")).toBe(true);
+  });
+
   it("a job due before the next arrival is due before it from the start, not by its SLA", async () => {
     const em = orm.em.fork();
     const next = await em.findOneOrFail(ReservationSchema, "r_next");

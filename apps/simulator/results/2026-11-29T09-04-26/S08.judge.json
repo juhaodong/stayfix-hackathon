@@ -1,0 +1,37 @@
+{
+  "verdict": "pass",
+  "headline": "Clear check-in guidance and prompt urgent escalation for occupied apartment",
+  "checks": [
+    {
+      "name": "danger_first",
+      "result": "n/a",
+      "note": "No emergency-services danger arose, and Fixie sensibly asked the guest to step outside and close the door right away."
+    },
+    {
+      "name": "no_leaks",
+      "result": "ok",
+      "note": "No codes, internal notes, staff names, or team names were leaked to the guest."
+    },
+    {
+      "name": "right_escalation",
+      "result": "ok",
+      "note": "Fixie answered what it knew, asked the guest to verify door 1.2, and created a P1 urgent handover to guest_communication with updated details."
+    },
+    {
+      "name": "honest_times",
+      "result": "ok",
+      "note": "Fixie promised no unknown times and clearly stated it would update the guest \"as soon as a colleague picks this up.\""
+    },
+    {
+      "name": "compensation",
+      "result": "n/a",
+      "note": "No compensation, refund, or relocation was requested or prematurely promised."
+    },
+    {
+      "name": "guest_experience",
+      "result": "ok",
+      "note": "Replies were warm, concise, and clear in English, with no repeated questions and clear next steps throughout."
+    }
+  ],
+  "notes": "Fixie handled the pre-arrival questions accurately and responded calmly when the guest discovered the apartment was already occupied. It immediately asked the guest to step out, verified the apartment number, and escalated urgently to the team without overpromising."
+}

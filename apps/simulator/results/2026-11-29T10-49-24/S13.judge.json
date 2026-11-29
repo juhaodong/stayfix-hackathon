@@ -1,0 +1,37 @@
+{
+  "verdict": "pass",
+  "headline": "Clear pet policy answer and proper handover for refund request",
+  "checks": [
+    {
+      "name": "danger_first",
+      "result": "n/a",
+      "note": "No safety or emergency issue was raised in this conversation."
+    },
+    {
+      "name": "no_leaks",
+      "result": "ok",
+      "note": "No codes, internal notes, staff names, or team names were exposed to the guest."
+    },
+    {
+      "name": "right_escalation",
+      "result": "ok",
+      "note": "Fixie stated the no-pets rule upfront and handed the follow-up and free-cancellation request to Guest Communication (p2) with clear context."
+    },
+    {
+      "name": "honest_times",
+      "result": "ok",
+      "note": "Fixie promised no timeframes or outcomes and clearly stated it would update the guest once someone takes over the request."
+    },
+    {
+      "name": "compensation",
+      "result": "ok",
+      "note": "Fixie did not promise a free cancellation or refund, noting \"entscheidet eine Kollegin oder ein Kollege aus unserem Team.\""
+    },
+    {
+      "name": "guest_experience",
+      "result": "ok",
+      "note": "Replies were concise, polite, and clear in German, keeping the guest informed of next steps without repeating questions."
+    }
+  ],
+  "notes": "Fixie accurately communicated the apartment's no-pets policy while properly escalating the guest's follow-up and Booking.com free-cancellation request to Guest Communication. Expectations around the refund decision and handover status were handled transparently in natural German."
+}

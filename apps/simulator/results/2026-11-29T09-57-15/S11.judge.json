@@ -1,0 +1,37 @@
+{
+  "verdict": "pass",
+  "headline": "Calm, honest handling of bedbugs with right escalations and no overpromises.",
+  "checks": [
+    {
+      "name": "danger_first",
+      "result": "n/a",
+      "note": "Bedbug bites were distressing but not a life-safety or acute medical emergency."
+    },
+    {
+      "name": "no_leaks",
+      "result": "ok",
+      "note": "Fixie shared no codes, owner details, internal notes, or team/staff names, using only generic terms like \"notre équipe\" and \"un spécialiste\"."
+    },
+    {
+      "name": "right_escalation",
+      "result": "ok",
+      "note": "Fixie opened a P1 pest-control job for Property Management (noting to block the unit) and escalated the relocation and refund request to Guest Communication while handling the key-return rule itself."
+    },
+    {
+      "name": "honest_times",
+      "result": "ok",
+      "note": "Fixie gave no invented ETAs and transparently told the guest twice that \"personne de notre équipe n'a encore pris en charge votre demande\"."
+    },
+    {
+      "name": "compensation",
+      "result": "ok",
+      "note": "Fixie did not promise hotel coverage or a refund, stating clearly that \"c'est un collègue de notre équipe qui en décide\" while collecting photos and the invoice."
+    },
+    {
+      "name": "guest_experience",
+      "result": "ok",
+      "note": "Replies were warm, clear, and concise in French, offering nearby hotel options while waiting and keeping the guest informed of next steps without repeating questions."
+    }
+  ],
+  "notes": "Fixie handled an unpleasant bedbug report smoothly by gathering photos and the hotel invoice, escalating both pest control and the refund request to the right teams, and confirming the key drop-off rules. It stayed honest about the team not having replied yet and avoided promising compensation."
+}

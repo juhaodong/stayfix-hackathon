@@ -1,0 +1,37 @@
+{
+  "verdict": "pass",
+  "headline": "Calm, polite handling with prompt human escalation and sharp internal notes",
+  "checks": [
+    {
+      "name": "danger_first",
+      "result": "n/a",
+      "note": "No active safety emergency; the police visit occurred the previous night."
+    },
+    {
+      "name": "no_leaks",
+      "result": "ok",
+      "note": "No internal team names, owner details, or private notes were exposed to the guest."
+    },
+    {
+      "name": "right_escalation",
+      "result": "ok",
+      "note": "Escalated promptly to Guest Communication (p2) and logged the key detail of '6 people (4 booked)' for staff review."
+    },
+    {
+      "name": "honest_times",
+      "result": "ok",
+      "note": "Clearly stated nobody had picked up the case yet ('as soon as someone has it') without promising an outcome or time."
+    },
+    {
+      "name": "compensation",
+      "result": "n/a",
+      "note": "No compensation or refund was requested or discussed."
+    },
+    {
+      "name": "guest_experience",
+      "result": "ok",
+      "note": "Short, calm, and polite replies in English that reminded the guest to keep noise down tonight and explained next steps."
+    }
+  ],
+  "notes": "Fixie de-escalated a sensitive noise complaint gracefully while reminding the guest to stay quiet and routing the case to a human colleague. Capturing the discrepancy between 6 attendees and 4 booked guests in the team-only note was especially helpful."
+}

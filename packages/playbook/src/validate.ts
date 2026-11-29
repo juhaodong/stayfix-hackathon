@@ -117,6 +117,7 @@ export const PlaybookShape = z.strictObject({
   guestComms: GuestCommsShape,
   staffTips: z.array(text(300)).max(10),
   raiseAtNight: z.boolean().optional(),
+  escalatesWith: z.array(z.string()).max(4).optional(),
   danger: z
     .strictObject({
       emergency: z

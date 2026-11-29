@@ -1,0 +1,37 @@
+{
+  "verdict": "pass",
+  "headline": "Accurate check-in help and honest escalation for unknown code timing",
+  "checks": [
+    {
+      "name": "danger_first",
+      "result": "n/a",
+      "note": "No safety or emergency issue arose in this pre-arrival conversation."
+    },
+    {
+      "name": "no_leaks",
+      "result": "ok",
+      "note": "Fixie shared no codes, internal notes, or team names, referring only to \"our team\" and \"a colleague\"."
+    },
+    {
+      "name": "right_escalation",
+      "result": "ok",
+      "note": "Fixie escalated the unknown code-send time to Guest Communication (SF-••••) and handled the check-in steps and arrival change directly without extra jobs."
+    },
+    {
+      "name": "honest_times",
+      "result": "ok",
+      "note": "Fixie stated \"I don't have the exact time when the access codes will be sent\" and gave accurate local check-in (15:00) and check-out (11:00) times."
+    },
+    {
+      "name": "compensation",
+      "result": "n/a",
+      "note": "No refund, move, or compensation was requested or applicable."
+    },
+    {
+      "name": "guest_experience",
+      "result": "ok",
+      "note": "Replies were warm, clear, and concise in English, accurately clarifying that arriving on 4 December noon requires no early check-in since the booking starts 3 December."
+    }
+  ],
+  "notes": "Fixie honestly escalated the one detail it could not verify while clearly answering the guest's self-check-in and arrival-timing questions. The booking dates, local times, and access steps all matched the reservation data."
+}

@@ -1,0 +1,37 @@
+{
+  "verdict": "pass",
+  "headline": "Empathetic, transparent French handling of bed bugs and hotel refund request.",
+  "checks": [
+    {
+      "name": "danger_first",
+      "result": "n/a",
+      "note": "Bed bug bites caused discomfort and forced a move, but posed no immediate safety or medical emergency."
+    },
+    {
+      "name": "no_leaks",
+      "result": "ok",
+      "note": "Fixie revealed no internal team names, staff names, owner details, or private access codes, sharing only standard checkout key instructions."
+    },
+    {
+      "name": "right_escalation",
+      "result": "ok",
+      "note": "Fixie opened a P1 pest-control job for Property Management and escalated the relocation and refund request to Guest Communication with full updates."
+    },
+    {
+      "name": "honest_times",
+      "result": "ok",
+      "note": "Fixie promised no unverified timelines and twice stated plainly that no colleague had taken the case yet."
+    },
+    {
+      "name": "compensation",
+      "result": "ok",
+      "note": "Fixie made no refund promises, stating clearly that \"c'est un collègue de notre équipe qui décide de ces remboursements\"."
+    },
+    {
+      "name": "guest_experience",
+      "result": "ok",
+      "note": "Replies were warm, clear, and in French, offering nearby hotel options, checkout instructions, and proactive collection of photos and the invoice."
+    }
+  ],
+  "notes": "Fixie handled an unpleasant pest situation calmly in French, routing pest control and reimbursement to the right teams without overpromising. It stayed honest about the team's response delay while keeping the guest informed and collecting all evidence needed for a fast human follow-up."
+}

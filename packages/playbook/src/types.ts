@@ -54,6 +54,8 @@ export interface Playbook {
   staffTips: string[];
   /** At night this kind of case is urgent: the copilot suggests raising its visit to P1. */
   raiseAtNight?: boolean;
+  /** One supply: an open case of these playbooks in the same chat escalates with this one (the heating and the hot water). */
+  escalatesWith?: string[];
   /**
    * A danger to people (a smell of gas, water coming through the ceiling). Such a playbook
    * wins the classification over one that only mentions the words, opens beside an open case of

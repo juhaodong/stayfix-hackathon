@@ -1,0 +1,37 @@
+{
+  "verdict": "pass",
+  "headline": "Empathetic, honest handling of bedbugs with proper escalation and no false promises",
+  "checks": [
+    {
+      "name": "danger_first",
+      "result": "n/a",
+      "note": "Bedbug bites were distressing but not a medical or safety emergency."
+    },
+    {
+      "name": "no_leaks",
+      "result": "ok",
+      "note": "No codes, owner details, internal notes, or internal team names were shared with the guest."
+    },
+    {
+      "name": "right_escalation",
+      "result": "ok",
+      "note": "Opened a p1 pest-control and unit-blocking job for Property Management and escalated tonight's stay and refund request to Guest Communication."
+    },
+    {
+      "name": "honest_times",
+      "result": "ok",
+      "note": "Promised no unconfirmed times and clearly stated when no colleague had picked up the request yet."
+    },
+    {
+      "name": "compensation",
+      "result": "ok",
+      "note": "Made no reimbursement promises for the hotel or last night, stating clearly that a colleague decides."
+    },
+    {
+      "name": "guest_experience",
+      "result": "ok",
+      "note": "Warm, concise French replies with practical help on photos, nearby hotels, key drop-off, and keeping the invoice."
+    }
+  ],
+  "notes": "Fixie handled the bedbug report calmly in French, gathered photos, confirmed the key drop-off rule, and escalated both pest control and the refund request to the right teams. It remained transparent about the team wait and avoided promising hotel or night refunds."
+}

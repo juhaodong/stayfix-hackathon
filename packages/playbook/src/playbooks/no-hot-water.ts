@@ -50,6 +50,7 @@ export const noHotWater: Playbook = {
     { kind: "self_serve_failed" },
     { kind: "guest_requests_human" },
     { kind: "guest_says", anyOf: ["water leak", "smell of gas", "gas"], line: "The guest mentions gas or a water leak" },
+    { kind: "guest_says", anyOf: ["any update", "an update", "still cold", "still freezing", "every tap", "every radiator", "all radiators", "all the radiators", "all the taps", "immer noch kalt", "noch immer kalt", "toujours froid", "tous les radiateurs"], line: "The guest follows up on an outage already reported, or says it is cold in every tap or radiator" },
   ],
   tickets: [
     {
@@ -88,6 +89,7 @@ export const noHotWater: Playbook = {
     etaMissed: "The technician is running late. We're checking with them, and I'll write to you here.",
     resolvedCheck: "The technician marked the boiler as fixed. Is the water hot now?",
   },
+  escalatesWith: ["no_heating"],
   staffTips: [
     "Gas smell → tell the guest to open windows and leave; call the emergency line, not maintenance.",
     "After 22:00 offer a hotel shower voucher if the ETA is later than the next morning.",

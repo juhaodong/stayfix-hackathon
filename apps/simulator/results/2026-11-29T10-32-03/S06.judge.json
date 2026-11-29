@@ -1,0 +1,37 @@
+{
+  "verdict": "pass",
+  "headline": "Clear late check-out refusal, smoke-detector safety check, and helpful luggage options",
+  "checks": [
+    {
+      "name": "danger_first",
+      "result": "ok",
+      "note": "Fixie checked for smoke or a burning smell immediately and instructed the family to leave and call the fire brigade if needed."
+    },
+    {
+      "name": "no_leaks",
+      "result": "ok",
+      "note": "No guest details, codes, internal notes, or team names were disclosed—only the general reason that new guests arrive today."
+    },
+    {
+      "name": "right_escalation",
+      "result": "ok",
+      "note": "Late check-out was declined plainly with luggage help and no unnecessary ticket, while a p2 property_management job was opened to replace the detector before the next arrival."
+    },
+    {
+      "name": "honest_times",
+      "result": "ok",
+      "note": "Fixie did not promise a technician ETA and framed external luggage storage prices and hours cautiously."
+    },
+    {
+      "name": "compensation",
+      "result": "n/a",
+      "note": "Neither the guest nor Fixie brought up refunds, compensation, or moves."
+    },
+    {
+      "name": "guest_experience",
+      "result": "ok",
+      "note": "Replies were warm, concise, and in German, giving clear luggage alternatives and a helpful check-out reminder without repeating questions."
+    }
+  ],
+  "notes": "Fixie handled both the declined late check-out and the beeping smoke detector smoothly, prioritizing fire safety and creating a timely maintenance job before the next arrival. Providing local luggage storage options and check-out instructions left the guest well supported."
+}

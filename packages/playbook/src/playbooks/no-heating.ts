@@ -24,7 +24,11 @@ export const noHeating: Playbook = {
     ],
     maxRounds: 1,
   },
-  escalateWhen: [{ kind: "self_serve_failed" }, { kind: "guest_requests_human" }],
+  escalateWhen: [
+    { kind: "self_serve_failed" },
+    { kind: "guest_requests_human" },
+    { kind: "guest_says", anyOf: ["any update", "an update", "still cold", "still freezing", "every tap", "every radiator", "all radiators", "all the radiators", "all the taps", "immer noch kalt", "noch immer kalt", "toujours froid", "tous les radiateurs"], line: "The guest follows up on an outage already reported, or says it is cold in every tap or radiator" },
+  ],
   tickets: [
     {
       id: "fix_heating",
@@ -57,5 +61,6 @@ export const noHeating: Playbook = {
     resolvedCheck: "Is it warming up?",
   },
   raiseAtNight: true,
+  escalatesWith: ["no_hot_water"],
   staffTips: ["Families with small children → priority up, heater first.", "Check if the building's central heating is down (other apartments)."],
 };

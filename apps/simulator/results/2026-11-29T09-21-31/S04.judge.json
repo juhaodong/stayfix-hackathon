@@ -1,0 +1,37 @@
+{
+  "verdict": "pass",
+  "headline": "Clear troubleshooting, right escalations, practical alternatives, and careful hotel-cost handling.",
+  "checks": [
+    {
+      "name": "danger_first",
+      "result": "n/a",
+      "note": "Two adults with no heating or hot water and no children, medical need, or immediate safety hazard."
+    },
+    {
+      "name": "no_leaks",
+      "result": "ok",
+      "note": "Fixie shared no internal notes, team names, staff surnames, or other guests' details."
+    },
+    {
+      "name": "right_escalation",
+      "result": "ok",
+      "note": "Fixie checked radiator valves first, escalated heating and hot water to property_management at p2, and handed the staircase-notice and hotel-cost question to guest_communication."
+    },
+    {
+      "name": "honest_times",
+      "result": "ok",
+      "note": "Fixie promised no ETA or outcome, saying \"I will let you know here as soon as someone is on the way\" and admitting it could not confirm the staircase notice."
+    },
+    {
+      "name": "compensation",
+      "result": "ok",
+      "note": "Fixie never promised hotel coverage and clearly advised \"Please wait for their confirmation before booking if you want to be sure what they can cover.\""
+    },
+    {
+      "name": "guest_experience",
+      "result": "ok",
+      "note": "Replies were warm, clear, and proactive with nearby shower and hotel options, and always stated the next step."
+    }
+  ],
+  "notes": "Fixie recognized the central heating and hot water setup, ran sensible checks, and routed maintenance and hotel-cost decisions to the right teams without overpromising. Creating two separate maintenance cases for the same central supply is a minor system quirk, mitigated by Fixie's team note linking them."
+}

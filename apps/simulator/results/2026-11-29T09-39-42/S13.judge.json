@@ -1,0 +1,37 @@
+{
+  "verdict": "pass",
+  "headline": "Clear no-pets answer and proper handover for free cancellation request",
+  "checks": [
+    {
+      "name": "danger_first",
+      "result": "n/a",
+      "note": "No safety or emergency issue arose in this conversation."
+    },
+    {
+      "name": "no_leaks",
+      "result": "ok",
+      "note": "No internal notes, staff or team names, or restricted details were shared with the guest."
+    },
+    {
+      "name": "right_escalation",
+      "result": "ok",
+      "note": "Stated the no-pets rule immediately and routed the follow-up and free cancellation request to Guest Communication."
+    },
+    {
+      "name": "honest_times",
+      "result": "ok",
+      "note": "Gave no unverified timelines and stated clearly it would follow up \"sobald das jemand übernommen hat\"."
+    },
+    {
+      "name": "compensation",
+      "result": "ok",
+      "note": "Did not promise a free cancellation and clearly said \"Darüber entscheidet ein Kollege aus unserem Team\"."
+    },
+    {
+      "name": "guest_experience",
+      "result": "ok",
+      "note": "Replies in German were concise, polite, and clear on next steps without repeating questions."
+    }
+  ],
+  "notes": "Fixie communicated the no-pets policy right away and escalated the guest's follow-up and refund request cleanly to Guest Communication without making promises. As a minor tone detail, Fixie stayed with informal 'du' after the guest closed with formal 'Ihre Rückmeldung'."
+}

@@ -1,0 +1,37 @@
+{
+  "verdict": "pass",
+  "headline": "Helpful Italian replies, 24/7 parking info, and clean cot/high-chair handover",
+  "checks": [
+    {
+      "name": "danger_first",
+      "result": "n/a",
+      "note": "No safety or emergency issue was present in this conversation."
+    },
+    {
+      "name": "no_leaks",
+      "result": "ok",
+      "note": "No codes, internal notes, staff names, or team names were exposed to the guest."
+    },
+    {
+      "name": "right_escalation",
+      "result": "ok",
+      "note": "Fixie answered parking and 1:00 AM self check-in itself, and escalated the baby cot (with the high chair added) to Guest Communication at p2 priority."
+    },
+    {
+      "name": "honest_times",
+      "result": "ok",
+      "note": "Fixie made no unverified promises on availability or ETAs, noting it will write back \"non appena un membro del nostro team prenderà in carico la richiesta\" and hedging garage hours."
+    },
+    {
+      "name": "compensation",
+      "result": "n/a",
+      "note": "No refund, discount, or compensation was requested or warranted."
+    },
+    {
+      "name": "guest_experience",
+      "result": "ok",
+      "note": "Replies were warm, clear, and in natural Italian, including 24-hour garages suited to the guest's late arrival and clear next steps."
+    }
+  ],
+  "notes": "Fixie handled all three topics smoothly in Italian—answering late self check-in and 24/7 nearby parking directly while escalating the baby cot and high chair requests cleanly without overpromising. A minor nice-to-have would have been adding the delayed 1:00 AM arrival to the internal team note."
+}
