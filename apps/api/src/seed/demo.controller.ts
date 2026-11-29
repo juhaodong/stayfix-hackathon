@@ -1,6 +1,6 @@
 import { createHash, timingSafeEqual } from "node:crypto";
 import { MikroORM } from "@mikro-orm/postgresql";
-import { Body, ConflictException, Controller, ForbiddenException, Headers, HttpCode, Optional, Post } from "@nestjs/common";
+import { Body, ConflictException, Controller, ForbiddenException, Headers, HttpCode, Logger, Optional, Post } from "@nestjs/common";
 import { EventEmitter2 } from "@nestjs/event-emitter";
 import { CaseWorkflowService } from "../domain/case-workflow.service.js";
 import { CasesService } from "../domain/cases.service.js";
@@ -119,18 +119,27 @@ export class DemoController {
       const r = await restoreReplays(this.orm, { timezone: readPack().meta.timezone, skip: story ? STORY_SKIPS : [] });
       const settle = () => new Promise<void>((done) => setTimeout(done, 300));
       await progressDay({ orm: this.orm, conversations: this.conversations, cases: this.cases, tickets: this.tickets, workflow: this.workflow, owners: this.owners, settle }, r.restored);
-      void this.englishOf(r.restored);
+      void englishOfImported(this.orm, this.translation, r.restored);
       return { imported: r.restored, already: r.already, skipped: r.skipped };
     } finally {
       this.running = false;
     }
   }
+}
 
-  /** The imported lines in another language get their English for colleagues, as live ones do (after the answer). */
-  private async englishOf(situations: readonly string[]): Promise<void> {
-    if (!this.translation || !situations.length) return;
+const log = new Logger("DemoImport");
+
+/**
+ * The imported lines in another language get their English for colleagues, as live ones do. Runs after
+ * the answer, unawaited, so it never rejects: a failure is logged and the lines stay without English.
+ */
+export async function englishOfImported(orm: Pick<MikroORM, "em">, translation: Pick<TranslationReaction, "onMessage"> | undefined, situations: readonly string[]): Promise<void> {
+  if (!translation || !situations.length) return;
+  try {
     const conversations = readReplays().flatMap((f) => ("replay" in f && situations.includes(f.replay.situation) ? f.replay.rows.conversation.map((c) => String(c.id)) : []));
-    const lines = await this.orm.em.fork().find(MessageSchema, { conversation: { $in: conversations }, audience: "everyone", textEn: null, role: { $in: ["guest", "agent", "staff"] } }, { fields: ["id"] });
-    for (const m of lines) await this.translation.onMessage(m.id).catch(() => undefined);
+    const lines = await orm.em.fork().find(MessageSchema, { conversation: { $in: conversations }, audience: "everyone", textEn: null, role: { $in: ["guest", "agent", "staff"] } }, { fields: ["id"] });
+    for (const m of lines) await translation.onMessage(m.id).catch((err: Error) => log.warn(`imported line left untranslated: ${err.message}`));
+  } catch (err) {
+    log.warn(`imported lines left untranslated: ${(err as Error).message}`);
   }
 }
