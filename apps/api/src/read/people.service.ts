@@ -26,11 +26,11 @@ export function hoursLine(shifts: readonly Shift[] | null | undefined): string |
   return line[0]!.toUpperCase() + line.slice(1);
 }
 
-/** The shift that works on `date` (a weekday it has), else the first shift: the day view's working hours. */
-function shiftOn(shifts: readonly Shift[], date: string): Shift | null {
+/** The hours that work on `date`: its shift, else its on-call hours, else the first shift: the day view's working hours. */
+export function shiftOn(shifts: readonly Shift[], date: string): Shift | null {
   const weekday = new Date(`${date}T12:00:00Z`).getUTCDay();
-  const work = shifts.filter((s) => s.kind === "shift");
-  return work.find((s) => s.days.includes(weekday)) ?? work[0] ?? null;
+  const that = shifts.filter((s) => s.days.includes(weekday));
+  return that.find((s) => s.kind === "shift") ?? that.find((s) => s.kind === "on_call") ?? shifts.find((s) => s.kind === "shift") ?? null;
 }
 
 /** Minutes past midnight in `timeZone`, and the local date, of an instant. */

@@ -86,6 +86,7 @@ export const newKey = () => (typeof crypto !== "undefined" && "randomUUID" in cr
 export const commands = {
   take: (key: string) => api<JobView>(`/jobs/${enc(key)}/take`, send("POST", {})),
   move: (key: string, to: TicketStatus, reason?: string, hold?: Hold) => api<JobView>(`/jobs/${enc(key)}/move`, send("POST", { to, ...(reason ? { reason } : {}), ...(hold ? { hold } : {}) })),
+  done: (key: string, note?: string, photo?: string) => api<JobView>(`/jobs/${enc(key)}/move`, send("POST", { to: "done", ...(note ? { note } : {}), ...(photo ? { photo } : {}) })),
   eta: (key: string, at: Date) => api<JobView>(`/jobs/${enc(key)}/set-eta`, send("POST", { eta: at.toISOString() })),
   estimate: (key: string, amountEur: number, note?: string) => api<JobView>(`/jobs/${enc(key)}/estimate`, send("POST", { amountEur, ...(note ? { note } : {}) })),
   endVisit: (key: string) => api<JobView>(`/jobs/${enc(key)}/visit-ended`, send("POST", {})),
