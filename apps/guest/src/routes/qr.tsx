@@ -12,9 +12,10 @@ const APPS = [
   { label: "Ops console", url: "https://stayfix-ops.vercel.app" },
   { label: "Owner portal", url: "https://stayfix-owner.vercel.app" },
   { label: "Field app", url: `https://stayfix-field.vercel.app/?staff=${KOWALCZYK}` },
-];
+].map((a) => ({ ...a, sub: new URL(a.url).host, apart: false }));
+const CODES = [...APPS, { label: "Full walkthrough", sub: "10-minute video", url: "https://www.loom.com/share/b3dd68a9533e4986bdba0bd9cd42b99d", apart: true }];
 
-/** A full-screen card for a screen recording: one QR code per live app. */
+/** A full-screen card for a screen recording: one QR code per live app, and one for the walkthrough video. */
 function QrPage() {
   useTab("QR codes · StayFix", "🔳");
   return (
@@ -29,12 +30,12 @@ function QrPage() {
           <span className="text-4xl font-bold lg:text-7xl">You can use it now.</span>
         </h1>
       </div>
-      <ul className="grid grid-cols-2 gap-x-8 gap-y-10 lg:gap-x-16 lg:gap-y-12 lg:grid-cols-4">
-        {APPS.map((a) => (
-          <li key={a.url} className="flex flex-col items-center gap-4">
+      <ul className="grid grid-cols-2 gap-x-8 gap-y-10 lg:grid-cols-5 lg:gap-x-12">
+        {CODES.map((a) => (
+          <li key={a.url} className={`flex flex-col items-center gap-4 ${a.apart ? "lg:border-l lg:border-border lg:pl-12" : ""}`}>
             <Qr url={a.url} label={a.label} />
-            <span className="text-lg font-semibold lg:text-4xl">{a.label}</span>
-            <span className="text-sm text-muted-foreground lg:text-2xl">{new URL(a.url).host}</span>
+            <span className="text-lg font-semibold lg:text-3xl">{a.label}</span>
+            <span className="text-sm text-muted-foreground lg:text-xl">{a.sub}</span>
           </li>
         ))}
       </ul>
@@ -43,5 +44,5 @@ function QrPage() {
 }
 
 function Qr({ url, label }: { url: string; label: string }) {
-  return <QrCode url={url} role="img" aria-label={`QR code for the ${label}`} className="size-36 rounded-2xl border p-3 lg:size-[min(19vw,320px)] lg:p-5 [&_svg]:size-full" />;
+  return <QrCode url={url} role="img" aria-label={`QR code for the ${label}`} className="size-36 rounded-2xl border p-3 lg:size-[min(15vw,280px)] lg:p-5 [&_svg]:size-full" />;
 }
