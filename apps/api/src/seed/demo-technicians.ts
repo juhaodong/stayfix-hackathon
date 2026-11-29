@@ -10,15 +10,20 @@ import { env } from "../env.js";
 import { CAST } from "./cast.js";
 import { DEMO } from "./demo.js";
 
-/** How far from the building a simulated trip starts, and in how many steps of how long it arrives. */
-export const TRIP = { startMetres: 2_500, steps: 40, stepMs: 3_000 } as const;
+/** How far from the building a simulated trip starts, and in how many steps of how long it arrives (ten minutes). */
+export const TRIP = { startMetres: 2_500, steps: 200, stepMs: 3_000 } as const;
 const MAX_TRIPS = 2;
 
 type Point = { lat: number; lng: number };
 export type Trip = { staffId: string; jobKey: string; from: Point; to: Point };
 
-/** A point `metres` from `to`, towards the south-west: the trip's start. */
-export const startOf = (to: Point, metres: number): Point => ({ lat: to.lat - metres / 111_320 / Math.SQRT2, lng: to.lng - metres / (111_320 * Math.cos((to.lat * Math.PI) / 180)) / Math.SQRT2 });
+/** A point `metres` from `to` in the direction `bearing` (degrees, 0 north, 225 south-west): the trip's start. */
+export const startOf = (to: Point, metres: number, bearing = 225): Point => {
+  const r = (bearing * Math.PI) / 180;
+  return { lat: to.lat + (metres * Math.cos(r)) / 111_320, lng: to.lng + (metres * Math.sin(r)) / (111_320 * Math.cos((to.lat * Math.PI) / 180)) };
+};
+/** Each trip comes from its own side, so two heading to one street never overlap. */
+const BEARINGS = [225, 135];
 /** Where the trip is after `step` of `steps`: on the straight line, at the building on the last step. */
 export const along = (t: Pick<Trip, "from" | "to">, step: number, steps: number): Point => {
   const f = Math.min(1, step / steps);
@@ -51,9 +56,13 @@ export class DemoTechniciansService implements OnModuleDestroy {
     return [...this.timers.keys()];
   }
 
-  /** `pace`: the trip's steps and their length (`TRIP` unless a test asks for a faster one). */
+  /**
+   * Fresh trips: the ones still driving end first, then one or two are picked and start from afar.
+   * `pace`: the trip's steps and their length (`TRIP` unless a test asks for a faster one).
+   */
   async start(now = new Date(), pace: Pick<typeof TRIP, "steps" | "stepMs"> = TRIP): Promise<Trip[]> {
     if (!env.demoReset) return [];
+    this.stop();
     const trips = await this.pick(now);
     for (const t of trips) {
       try {
@@ -76,36 +85,39 @@ export class DemoTechniciansService implements OnModuleDestroy {
   }
 
   /**
-   * Repairs booked with a technician company (accepted ones first), then today's cleanings booked
-   * with a cleaner: one trip per person, at a building with coordinates, never the story's apartment
-   * nor its people.
+   * Repairs booked with a technician company (accepted ones first), then the next cleanings booked
+   * with a cleaner (from today on): in the story's city before any other, one trip per person, at a
+   * building with coordinates, never the story's apartment nor its people.
    */
   private async pick(now: Date): Promise<Trip[]> {
     const em = this.em.fork();
     const today = new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Berlin" }).format(now);
     const open = { status: { $in: ["acknowledged", "todo"] as ("acknowledged" | "todo")[] }, assignee: { $ne: null } };
     const repairs = await em.find(TicketSchema, { ...open, department: "maintenance" }, { orderBy: { status: "asc", createdAt: "asc" } });
-    const cleanings = await em.find(TicketSchema, { ...open, department: "housekeeping", scheduledDate: today }, { orderBy: { scheduledTime: "asc" } });
-    // The story's people are the presenter's: whoever has a job on the story's apartment, and its technician.
-    const storyJobs = await em.find(TicketSchema, { assignee: { $ne: null } }, { fields: ["assignee", "scope"] });
-    const storyPeople = new Set([CAST.kowalczyk.staffId, ...storyJobs.filter((t) => t.scope.kind !== "building" && t.scope.unitId === DEMO.anna.unitId).map((t) => t.assignee!.id)]);
-    const out: Trip[] = [];
+    const cleanings = await em.find(TicketSchema, { ...open, department: "housekeeping", scheduledDate: { $gte: today } }, { orderBy: { scheduledDate: "asc", scheduledTime: "asc" } });
+    // The story's people are the presenter's: its technician, and whoever has a job on the story's
+    // apartment, a cleaner only for a cleaning there today.
+    const storyJobs = await em.find(TicketSchema, { assignee: { $ne: null } }, { fields: ["assignee", "scope", "department", "scheduledDate"] });
+    const later = (t: (typeof storyJobs)[number]) => t.department === "housekeeping" && t.scheduledDate !== today;
+    const storyPeople = new Set([CAST.kowalczyk.staffId, ...storyJobs.filter((t) => t.scope.kind !== "building" && t.scope.unitId === DEMO.anna.unitId && !later(t)).map((t) => t.assignee!.id)]);
+    const storyCity = (await em.findOne(UnitSchema, DEMO.anna.unitId, { fields: ["city"] }))?.city ?? null;
+    const candidates: (Trip & { city: string })[] = [];
     for (const [jobs, type] of [[repairs, "Technician"], [cleanings, "Cleaner"]] as const) {
       for (const j of jobs) {
-        if (out.length >= MAX_TRIPS) return out;
         const staffId = j.assignee!.id;
-        if (storyPeople.has(staffId) || out.some((t) => t.staffId === staffId) || this.timers.has(staffId)) continue;
+        if (storyPeople.has(staffId) || candidates.some((t) => t.staffId === staffId)) continue;
         if ((await em.findOne(PersonSchema, staffId, { fields: ["type"] }))?.type !== type) continue;
         const unitId = j.scope.kind === "building" ? null : j.scope.unitId;
         if (unitId === DEMO.anna.unitId) continue;
         const buildingId = j.scope.kind === "building" ? j.scope.buildingId : (await em.findOne(UnitSchema, unitId!, { fields: ["building"] }))?.building.id;
-        const b = buildingId ? await em.findOne(BuildingSchema, buildingId, { fields: ["lat", "lng"] }) : null;
+        const b = buildingId ? await em.findOne(BuildingSchema, buildingId, { fields: ["lat", "lng", "city"] }) : null;
         if (b?.lat == null || b.lng == null) continue;
         const to = { lat: b.lat, lng: b.lng };
-        out.push({ staffId, jobKey: j.key, from: startOf(to, TRIP.startMetres), to });
+        candidates.push({ staffId, jobKey: j.key, from: startOf(to, TRIP.startMetres), to, city: b.city });
       }
     }
-    return out;
+    const ordered = [...candidates.filter((c) => c.city === storyCity), ...candidates.filter((c) => c.city !== storyCity)];
+    return ordered.slice(0, MAX_TRIPS).map(({ city: _city, ...trip }, i) => ({ ...trip, from: startOf(trip.to, TRIP.startMetres, BEARINGS[i % BEARINGS.length]) }));
   }
 
   private async begin(trip: Trip, now: Date, pace: Pick<typeof TRIP, "steps" | "stepMs">): Promise<void> {
@@ -118,10 +130,12 @@ export class DemoTechniciansService implements OnModuleDestroy {
     const jobId = job.id;
     let step = 0;
     let wrote = along(trip, 0, pace.steps);
+    let busy = false;
     const timer = setInterval(() => {
+      if (busy) return;
+      busy = true;
       step++;
       const last = step >= pace.steps;
-      if (last) clearInterval(timer);
       const next = along(trip, step, pace.steps);
       void this.stillOurs(trip.staffId, jobId, wrote)
         .then(async (ours) => {
@@ -133,7 +147,8 @@ export class DemoTechniciansService implements OnModuleDestroy {
         .catch((err) => {
           this.log.warn(`demo trip for ${trip.jobKey}: ${(err as Error).message}`);
           this.end(trip.staffId, timer);
-        });
+        })
+        .finally(() => (busy = false));
     }, pace.stepMs);
     timer.unref();
     this.timers.set(trip.staffId, timer);

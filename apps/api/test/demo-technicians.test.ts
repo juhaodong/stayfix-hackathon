@@ -92,6 +92,15 @@ describe("demo technicians", () => {
     expect(await position(trip!.staffId)).toMatchObject({ lat: 52.4, lng: 13.3 });
   });
 
+  it("starting again (the console's Send technicians on their way) ends the trips still driving and starts them afresh", async () => {
+    const first = await sim.start(new Date(), { steps: 1000, stepMs: 20 });
+    await new Promise((r) => setTimeout(r, 100));
+    const again = await sim.start(new Date(), { steps: 1000, stepMs: 5_000 });
+    expect(again.map((t) => t.staffId).sort()).toEqual(first.map((t) => t.staffId).sort());
+    expect(sim.driving.sort()).toEqual(again.map((t) => t.staffId).sort());
+    expect(await position(again[0]!.staffId)).toMatchObject({ lat: again[0]!.from.lat, lng: again[0]!.from.lng });
+  });
+
   it("does nothing off a demo deployment", async () => {
     env.demoReset = false;
     expect(await sim.start(new Date(), FAST)).toEqual([]);

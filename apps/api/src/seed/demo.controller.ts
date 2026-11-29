@@ -62,6 +62,15 @@ export class DemoController {
     @Optional() private readonly demoTechnicians?: DemoTechniciansService,
   ) {}
 
+  /** The console's "Send technicians on their way": fresh simulated trips, right before the map is filmed. */
+  @Post("technicians")
+  @Access.platform("moves the demo's technicians across every manager's apartments")
+  @HttpCode(200)
+  async technicians(): Promise<{ driving: string[] }> {
+    if (!env.demoReset || !this.demoTechnicians) throw new ForbiddenException("Demo data is off here");
+    return { driving: (await this.demoTechnicians.start()).map((t) => t.staffId) };
+  }
+
   /**
    * The console's demo buttons for Anna's door, and the simulator's and replays' hook: sends the
    * scene's vendor events through `POST /devices/events`' own path, one after another.

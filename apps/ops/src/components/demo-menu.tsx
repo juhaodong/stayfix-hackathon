@@ -62,6 +62,16 @@ const LOCK_SCENES = [
   { scene: "lock_offline", item: "Anna's door: lock offline", done: "Anna's door lock went offline." },
 ] as const;
 
+const sendTechnicians = async () => {
+  try {
+    const { driving } = await api<{ driving: string[] }>("/demo/technicians", { method: "POST" });
+    if (driving.length) toast.success(`${driving.length === 1 ? "A technician is" : `${driving.length} technicians are`} on their way. They arrive in about ten minutes.`);
+    else toast.error("No technician has a job to drive to right now.");
+  } catch (e) {
+    toast.error(actionFailed(e, { not: "No technician was sent.", unsure: "We could not confirm that the technicians were sent." }));
+  }
+};
+
 const fireLockScene = async (s: (typeof LOCK_SCENES)[number]) => {
   try {
     await api("/demo/lock-events", { method: "POST", body: JSON.stringify({ scene: s.scene }) });
@@ -116,6 +126,9 @@ export function useDemoMenu({ closeMenu }: { closeMenu: () => void }): { menu: R
           {WORDS.situations.item}
         </DropdownMenuItem>
         <DropdownMenuSeparator />
+        <DropdownMenuItem onClick={() => void sendTechnicians()} className="text-base">
+          Send technicians on their way
+        </DropdownMenuItem>
         {LOCK_SCENES.map((s) => (
           <DropdownMenuItem key={s.scene} onClick={() => void fireLockScene(s)} className="text-base">
             {s.item}
