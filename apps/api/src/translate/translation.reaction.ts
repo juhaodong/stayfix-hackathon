@@ -13,8 +13,8 @@ const translator: Actor = { type: "agent", agentId: "translator" };
 
 /**
  * Translations made when a line is stored or set, at most one model call each:
- * - a guest's message, or Fixie's reply, that its own words say is not English: its English for
- *   colleagues, kept on the message only (never in a cache);
+ * - a guest's message, Fixie's reply, or a colleague's line written in the guest's language, that its
+ *   own words say is not English: its English for colleagues, kept on the message only (never in a cache);
  * - a rule line in the chat, and a new status line: delivered in the guest's language (GuestDelivery).
  * Team notes are never read here.
  */
@@ -36,7 +36,7 @@ export class TranslationReaction {
       if (e.type === "message.received" && !e.internal) {
         // A rule line of any author (a move by a colleague, a building notice) goes out in the guest's language.
         await this.delivery.deliverMessage(e.messageId);
-        if (e.role === "guest" || e.role === "agent") await this.onMessage(e.messageId);
+        if (e.role === "guest" || e.role === "agent" || e.role === "staff") await this.onMessage(e.messageId);
       }
       if (e.type === "case.guest_status_set" && !e.asWritten) await this.delivery.deliverStatus(e.caseId);
     } catch (err) {
@@ -47,7 +47,7 @@ export class TranslationReaction {
   /** The English of one stored message for colleagues, when its own words are not English. Exported for tests. */
   async onMessage(messageId: string): Promise<void> {
     const m = await this.em.fork().findOne(MessageSchema, messageId);
-    if (!m || m.audience !== "everyone" || m.textEn || m.ruleLine || !m.text.trim() || (m.role !== "guest" && m.role !== "agent")) return;
+    if (!m || m.audience !== "everyone" || m.textEn || m.ruleLine || !m.text.trim() || (m.role !== "guest" && m.role !== "agent" && m.role !== "staff")) return;
     // Per message: an English "Thanks" in a German conversation is English; words that say no language are left.
     const lang = detectLanguage(m.text).lang;
     if (!lang || lang === "en") return;

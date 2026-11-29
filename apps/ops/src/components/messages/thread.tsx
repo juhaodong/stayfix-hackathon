@@ -11,7 +11,7 @@ import { PersonAvatar } from "@stayfix/ui/compound/person-avatar";
 
 import { Citation, FileViewer } from "@/components/apartments/files-tab";
 import { FixieAvatar } from "@/components/fixie/fixie-avatar";
-import { QuietButton } from "@/components/shell/buttons";
+import { LINK, QuietButton } from "@/components/shell/buttons";
 import { FADE_TOP, SCROLL } from "@/components/shell/panel";
 import { API_URL, ME } from "@/lib/api";
 import type { Outgoing } from "@/lib/compose";
@@ -213,7 +213,7 @@ function One({ m, meta, guest, guestName }: { m: Message; meta: boolean; guest: 
         <Paper text={m.text} />
       </div>
     ) : (
-      <Mine meta={`You · ${time}`} text={m.text} english={m.textEn ? { text: m.textEn, lang: m.lang } : undefined} />
+      <Mine meta={`You · ${time}`} text={m.textEn ?? m.text} original={m.textEn ? { text: m.text, lang: m.lang } : undefined} />
     );
   const who = m.role === "guest" ? (guest ?? "Guest") : m.isAutomation && m.sentBy ? m.sentBy : m.role === "agent" || m.author?.id === "fixie" ? "Fixie" : firstName(m.author?.name ?? "A colleague");
   const fixie = m.role === "agent" || m.author?.id === "fixie";
@@ -231,10 +231,10 @@ function One({ m, meta, guest, guestName }: { m: Message; meta: boolean; guest: 
           <Paper text={m.text} />
         ) : (
           <div className={cn("rounded-2xl rounded-bl-md px-4 py-3 whitespace-pre-wrap", m.role === "guest" ? "bg-shell" : "bg-muted")}>
-            <ChatText text={m.text} />
+            <ChatText text={m.textEn ?? m.text} />
           </div>
         ))}
-      {m.textEn && <English text={m.textEn} lang={m.lang} sent={m.role === "staff"} />}
+      {m.textEn && !isPaper(m) && <Original text={m.text} lang={m.lang} sent={m.role !== "guest"} />}
       {m.sources?.length ? <SourcesLine sources={m.sources} /> : null}
       {m.parts?.map((p) => (p.type === "plan" ? <PlanMessageCard key={p.markerId} markerId={p.markerId} /> : null))}
       </div>
@@ -256,28 +256,36 @@ function SourcesLine({ sources }: { sources: NonNullable<Message["sources"]> }) 
 }
 
 /**
- * What a message in another language says, for a colleague: under the bubble, in the
- * secondary colour. A colleague's reply sent translated says it the other way round: it went
- * out in the guest's language, and this is what they wrote.
+ * A message the team reads in English (its body) went out, or came in, in another language: the
+ * original behind a toggle under the bubble, folded until asked for.
  */
-function English({ text, lang, sent = false, align = "start" }: { text: string; lang?: string; sent?: boolean; align?: "start" | "end" }) {
-  const label = sent ? (lang ? `Sent in ${languageName(lang)}. Written in English:` : "Sent translated. Written in English:") : lang ? `Translated from ${languageName(lang)}` : "Translated";
+function Original({ text, lang, sent, align = "start" }: { text: string; lang?: string; sent: boolean; align?: "start" | "end" }) {
+  const [open, setOpen] = useState(false);
+  const language = lang ? languageName(lang) : null;
+  const label = sent ? (language ? `Sent in ${language}` : "Sent translated") : language ? `Translated from ${language}` : "Translated";
   return (
-    <div className={cn("flex flex-col gap-1 px-4 text-sm whitespace-pre-wrap text-muted-foreground", align === "end" && "items-end text-right")}>
-      <span>{label}</span>
-      <ChatText text={text} />
+    <div className={cn("flex flex-col gap-1 px-1 text-sm text-muted-foreground", align === "end" && "items-end text-right")}>
+      <button type="button" aria-expanded={open} onClick={() => setOpen((o) => !o)} className={cn(LINK, "flex w-fit items-center gap-1 text-sm text-muted-foreground decoration-muted-foreground/40")}>
+        {label}
+        <ChevronDownIcon aria-hidden="true" className={cn("transition-transform motion-reduce:transition-none", open && "rotate-180")} />
+      </button>
+      {open && (
+        <div className="whitespace-pre-wrap" lang={lang}>
+          <ChatText text={text} />
+        </div>
+      )}
     </div>
   );
 }
 
-function Mine({ meta, text, pending, error, onRetry, english }: { meta: string; text: string; pending?: boolean; error?: string | null; onRetry?: () => void; english?: { text: string; lang?: string } }) {
+function Mine({ meta, text, pending, error, onRetry, original }: { meta: string; text: string; pending?: boolean; error?: string | null; onRetry?: () => void; original?: { text: string; lang?: string } }) {
   return (
     <div className={cn(BUBBLE_MAX, "flex flex-col items-end gap-1 self-end")}>
       <span className="text-sm text-muted-foreground">{meta}</span>
       <div className={cn("rounded-2xl rounded-br-md px-4 py-3 whitespace-pre-wrap", error ? "bg-muted text-foreground" : "bg-primary text-primary-foreground", pending && "opacity-70")}>
         <ChatText text={text} />
       </div>
-      {english && <English text={english.text} lang={english.lang} sent align="end" />}
+      {original && <Original text={original.text} lang={original.lang} sent align="end" />}
       {error && <NotSent error={error} onRetry={onRetry!} />}
     </div>
   );

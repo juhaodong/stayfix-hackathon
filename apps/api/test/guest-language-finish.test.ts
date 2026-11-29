@@ -165,6 +165,8 @@ describe("4. the translator: numbers masked, a wait long enough for a first tran
     expect(plausible("A colleague is on it. I'll write to you here when they are on the way.", "Un collega se ne sta occupando. Le scriverò qui quando sarà in arrivo.", "it")).toBe(true);
     expect(plausible("They'll be with you around [[A]].", "Sarà da lei verso le [[A]].", "it")).toBe(true);
     expect(plausible("Yes, it works", "Sí, funciona", "es")).toBe(true);
+    expect(plausible("Garage Mittersteig 26-28, aperto 24 ore su 24.", "Garage Mittersteig 26-28, open 24 hours a day.", "en")).toBe(true);
+    expect(plausible("Garage Mittersteig 26-28, aperto 24 ore su 24.", "Garage Mittersteig 26-29, open 24 hours a day.", "en")).toBe(false);
     expect(plausible("Are you inside now? Tell me here.", "Are you inside now? Please tell me here.", "it")).toBe(false);
   });
 

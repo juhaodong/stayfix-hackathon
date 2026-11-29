@@ -10,6 +10,6 @@ import { TranslationService } from "./translation.service.js";
 @Module({
   imports: [AgentsModule],
   providers: [TranslationService, GuestDelivery, TranslationReaction, TranslationWarmer],
-  exports: [TranslationService, GuestDelivery],
+  exports: [TranslationService, GuestDelivery, TranslationReaction],
 })
 export class TranslateModule {}

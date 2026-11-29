@@ -30,7 +30,7 @@ export const SLOW_PAUSE_MS = 20_000;
 
 const CJK = /[\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Han}\p{Script=Hangul}]/u;
 const SCRIPT: Record<string, RegExp> = { ja: /[\p{Script=Hiragana}\p{Script=Katakana}]/u, ko: /\p{Script=Hangul}/u, ru: /[Ѐ-ӿ]/ };
-const digitRuns = (s: string): string[] => [...(s.match(/\d+/g) ?? [])];
+const digitRuns = (s: string): string[] => [...new Set(s.match(/\d+/g) ?? [])];
 const words = (s: string) => (s.toLowerCase().match(/\p{L}{3,}/gu) ?? []).filter((w) => w !== "a");
 /** Most of the result's words (three or more of them) are the source's own. */
 function untranslated(source: string, result: string): boolean {
@@ -91,10 +91,10 @@ export function unmaskNumbers(translated: string, values: string[]): string | nu
 }
 
 /**
- * A translation the guest may be shown: the runs of digits in the source and the result are
- * the same (a time, "112", "€60", "27/11", a phone number come through unchanged, and none is added:
- * no time nobody gave), it is in the target language, and its length is sane (no answer, no
- * explanation added). Exported for tests.
+ * A translation the guest may be shown: the source and the result hold the same numbers, however often
+ * each is written ("24 ore su 24" is "24 hours a day"), so a time, "112", "€60", "27/11", a phone number
+ * come through unchanged and none is added (no time nobody gave); it is in the target language, and its
+ * length is sane (no answer, no explanation added). Exported for tests.
  */
 export function plausible(source: string, result: string, to: string): boolean {
   return refusal(source, result, to) === null;
