@@ -8,7 +8,7 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@stayfix/ui/core/components/ui/alert-dialog";
-import { DropdownMenuItem, DropdownMenuSub, DropdownMenuSubContent, DropdownMenuSubTrigger } from "@stayfix/ui/core/components/ui/dropdown-menu";
+import { DropdownMenuItem, DropdownMenuSeparator, DropdownMenuSub, DropdownMenuSubContent, DropdownMenuSubTrigger } from "@stayfix/ui/core/components/ui/dropdown-menu";
 import { queryOptions, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState, type ReactNode } from "react";
 import { toast } from "sonner";
@@ -53,6 +53,21 @@ const quietAlerts = () => window.dispatchEvent(new CustomEvent("stayfix:quiet-al
  * `menu` is the "Demo" submenu for the person menu, `dialog` its confirmation, rendered outside that
  * menu (the menu closes before the dialog opens, so the dialog is never behind it).
  */
+/** What Anna's apartment door at Lindenhof Loft 31 reports, as its lock vendor would (`POST /demo/lock-events`). The door itself is opened in the guest app. */
+const LOCK_SCENES = [
+  { scene: "battery_low", item: "Anna's door: battery low", done: "Anna's door lock reports a low battery." },
+  { scene: "lock_offline", item: "Anna's door: lock offline", done: "Anna's door lock went offline." },
+] as const;
+
+const fireLockScene = async (s: (typeof LOCK_SCENES)[number]) => {
+  try {
+    await api("/demo/lock-events", { method: "POST", body: JSON.stringify({ scene: s.scene }) });
+    toast.success(s.done);
+  } catch (e) {
+    toast.error(actionFailed(e, { not: "The lock event was not sent.", unsure: "We could not confirm that the lock event was sent." }));
+  }
+};
+
 export function useDemoMenu({ closeMenu }: { closeMenu: () => void }): { menu: ReactNode; dialog: ReactNode } {
   const { data: demo } = useQuery(demoQuery);
   const qc = useQueryClient();
@@ -89,6 +104,12 @@ export function useDemoMenu({ closeMenu }: { closeMenu: () => void }): { menu: R
         <DropdownMenuItem onClick={() => ask("situations")} className="text-base">
           {WORDS.situations.item}
         </DropdownMenuItem>
+        <DropdownMenuSeparator />
+        {LOCK_SCENES.map((s) => (
+          <DropdownMenuItem key={s.scene} onClick={() => void fireLockScene(s)} className="text-base">
+            {s.item}
+          </DropdownMenuItem>
+        ))}
       </DropdownMenuSubContent>
     </DropdownMenuSub>
   );
