@@ -41,6 +41,7 @@ const clock = (iso: string) => new Intl.DateTimeFormat("en-GB", { hour: "2-digit
 
 /** "On hold: part ordered", "You said 14:30", "Due 18:00". */
 export function waitLine(j: { status: TicketStatus; eta?: string | null; dueAt: string | null; facts: Pick<JobCard["facts"], "late" | "onHold"> }): string | null {
+  if (j.status === "done" || j.status === "cancelled") return null;
   if (j.status === "blocked") return j.facts.onHold?.reason ? `On hold: ${j.facts.onHold.reason}` : "On hold";
   if (j.eta && (j.status === "acknowledged" || j.status === "todo")) return `You said ${clock(j.eta)}`;
   if (j.dueAt) return `${j.facts.late ? "Was due" : "Due"} ${clock(j.dueAt)}`;
@@ -68,3 +69,14 @@ export const gaveTimeThemselves = (timeline: readonly DomainEvent[], personId: s
   const last = timeline.filter((e) => e.type === "ticket.eta_set").at(-1);
   return last?.actor.type === "staff" && last.actor.staffId === personId;
 };
+
+/** Where a job of mine sits on the list: before today, today (or no day yet), or later. */
+export type When = "overdue" | "today" | "later";
+
+/** By its planned day, else its booked visit's day, else its due day; `today` is "YYYY-MM-DD" on the phone. */
+export function whenOf(j: Pick<JobCard, "scheduledDate" | "dueAt" | "visit">, today: string): When {
+  const at = j.visit?.start ?? j.dueAt;
+  const day = j.scheduledDate ?? (at ? isoDate(new Date(at)) : null);
+  if (!day || day === today) return "today";
+  return day < today ? "overdue" : "later";
+}

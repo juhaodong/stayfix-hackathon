@@ -181,7 +181,7 @@ function Actions({ job }: { job: JobDetail }) {
           }
         />
       )}
-      {form === "hold" && <HoldForm busy={busy} onCancel={close} onSend={(hold) => run("form", () => commands.move(job.key, "blocked", undefined, hold))} />}
+      {form === "hold" && <HoldForm busy={busy} cleaning={job.department === "housekeeping"} onCancel={close} onSend={(hold) => run("form", () => commands.move(job.key, "blocked", undefined, hold))} />}
       {form === "report" && (
         <ReportForm
           busy={busy}
@@ -262,8 +262,8 @@ function WayForm({ guest, sharing, busy, onGo, onCancel }: { guest: string | nul
 const INPUT = "rounded-xl border border-foreground/20 bg-background px-3 text-base outline-none focus-visible:ring-3 focus-visible:ring-ring/50";
 
 /** On hold for a part (what, and the day it arrives: the guest reads it) or for something else in words. */
-function HoldForm({ busy, onSend, onCancel }: { busy: boolean; onSend: (hold: Hold) => void; onCancel: () => void }) {
-  const [kind, setKind] = useState<"part" | "other">("part");
+function HoldForm({ busy, cleaning, onSend, onCancel }: { busy: boolean; cleaning: boolean; onSend: (hold: Hold) => void; onCancel: () => void }) {
+  const [kind, setKind] = useState<"part" | "other">(cleaning ? "other" : "part");
   const [part, setPart] = useState("");
   const [arrives, setArrives] = useState("");
   const [reason, setReason] = useState("");
@@ -336,14 +336,14 @@ const CODE_WORD: Record<AccessSecret, string> = { door: "Door code", keybox: "Ke
 /** A code is shown behind a tap, logged in the apartment's access log, and hidden again when its time is up. */
 function GettingIn({ place }: { place: JobPlace }) {
   const [shown, setShown] = useState<ApartmentCodeReveal | null>(null);
-  const [refused, setRefused] = useState<string | null>(null);
+  const [refused, setRefused] = useState<{ step: number; message: string } | null>(null);
   const show = useMutation({
-    mutationFn: (which: AccessSecret) => commands.showCode(place.unitId, which),
+    mutationFn: ({ which }: { which: AccessSecret; step: number }) => commands.showCode(place.unitId, which),
     onSuccess: (r) => {
       setRefused(null);
       setShown(r);
     },
-    onError: (e) => (e instanceof ApiError && (e.status === 422 || e.status === 404) ? setRefused(e.message) : toast.error(failed(e, "The code did not show."))),
+    onError: (e, { step }) => (e instanceof ApiError && (e.status === 422 || e.status === 404) ? setRefused({ step, message: e.message }) : toast.error(failed(e, "The code did not show."))),
   });
   useEffect(() => {
     if (!shown) return;
@@ -363,14 +363,14 @@ function GettingIn({ place }: { place: JobPlace }) {
                   <span className="font-semibold tabular-nums">{shown.value}</span>
                 </Field>
               ) : (
-                <QuietButton size="sm" className="w-fit" disabled={show.isPending} onClick={() => show.mutate(s.code!.which)}>
+                <QuietButton size="sm" className="w-fit" disabled={show.isPending} onClick={() => show.mutate({ which: s.code!.which, step: i })}>
                   <KeyIcon /> Show {s.code.label.toLowerCase()}
                 </QuietButton>
               ))}
+            {refused?.step === i && <p className="text-sm text-muted-foreground">{refused.message}</p>}
           </li>
         ))}
       </ol>
-      {refused && <p className="text-sm text-muted-foreground">{refused}</p>}
       <span className="text-sm text-muted-foreground">Each time a code is shown, the apartment's access log says so.</span>
     </Section>
   );
