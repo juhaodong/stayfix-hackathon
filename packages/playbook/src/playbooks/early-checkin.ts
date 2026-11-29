@@ -26,10 +26,10 @@ export const earlyCheckin: Playbook = {
       confirmed: "Done: your {what} is now {date} at {time}. There is no charge for this.",
       notPossible: "I can't move it to that time: {reason}",
       reasons: {
-        next_guest: "the next guests arrive at {nextCheckIn}, and the apartment has to be cleaned for them first.",
-        house_rules: "in this apartment check-out is until {latest} at the latest.",
+        next_guest: "the next guests arrive that day, and the apartment has to be cleaned for them first.",
+        house_rules: "this apartment does not allow a check-out that late.",
         cleaning: "the apartment's cleaning has already started.",
-        plan: "a later check-out is possible until {latest} at the latest.",
+        plan: "a check-out that late is not possible.",
       },
       leaving: {
         smart_lock: "When you leave, pull the door shut behind you: it locks by itself. Your code works until {time}.",
