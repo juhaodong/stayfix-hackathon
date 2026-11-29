@@ -15,6 +15,7 @@ import { seedBase } from "./base.js";
 import { seedStory } from "./story.js";
 import { isStoryScene, markScene, markSeeded } from "./seed-state.js";
 import { readPack } from "./pack.js";
+import { progressDay } from "./day-progress.js";
 import { restoreReplays } from "./replays.js";
 import { seedDemo, STORY_SKIPS } from "./demo.js";
 import type { Actor } from "@stayfix/contracts";
@@ -99,8 +100,9 @@ export class DemoController {
   }
 
   /**
-   * The console's "Reset with demo situations", after the reset: the frozen situations, placed just before now. Those already in are
-   * left as they are; after a story reset the story's apartment is left alone.
+   * The console's "Import demo situations", on top of whatever is there: the frozen situations placed just before now,
+   * then the day goes on for them (`progressDay`). Those already in are left as they are; after a story reset the
+   * story's apartment is left alone.
    */
   @Post("replays")
   @Access.platform("adds the demo's situations across every manager's apartments")
@@ -112,6 +114,8 @@ export class DemoController {
     try {
       const story = await isStoryScene(this.orm.em);
       const r = await restoreReplays(this.orm, { timezone: readPack().meta.timezone, skip: story ? STORY_SKIPS : [] });
+      const settle = () => new Promise<void>((done) => setTimeout(done, 300));
+      await progressDay({ orm: this.orm, conversations: this.conversations, cases: this.cases, tickets: this.tickets, workflow: this.workflow, owners: this.owners, settle }, r.restored);
       return { imported: r.restored, already: r.already, skipped: r.skipped };
     } finally {
       this.running = false;

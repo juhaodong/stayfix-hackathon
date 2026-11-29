@@ -86,6 +86,14 @@ function moved(v: unknown, at: (iso: string) => Date, shift: number): unknown {
   return v;
 }
 
+/** Every recorded case and job key in a row's strings (its own key, a message or an event naming it) as its new key. */
+function withKeys(v: unknown, keyed: RegExp, rekey: ReadonlyMap<string, string>): unknown {
+  if (typeof v === "string") return v.replace(keyed, (k) => rekey.get(k) ?? k);
+  if (Array.isArray(v)) return v.map((x) => withKeys(x, keyed, rekey));
+  if (v && typeof v === "object") return Object.fromEntries(Object.entries(v).map(([k, x]) => [k, withKeys(x, keyed, rekey)]));
+  return v;
+}
+
 const asParam = (v: unknown) => (v !== null && typeof v === "object" ? JSON.stringify(v) : v);
 
 export type ReplayFile = { file: string; replay: Replay } | { file: string; error: Error };
@@ -131,7 +139,9 @@ export async function restoreReplays(
     const ids = (rows: Record<string, unknown>[]) => rows.flatMap((r) => (typeof r.id === "string" ? [r.id] : []));
     const there =
       (await em.count(ConversationSchema, { id: { $in: ids(replay.rows.conversation) } })) + (await em.count(CaseSchema, { id: { $in: ids(replay.rows.guest_case) } }));
-    if (there) {
+    // The stay already has a conversation on that channel (the demo used it): the replay would clash with it.
+    const inUse = await em.count(ConversationSchema, { reservation: replay.refs.reservationResourceId, channel: { $in: replay.rows.conversation.map((c) => String(c.channel)) as never[] } });
+    if (there || inUse) {
       already.push(replay.situation);
       continue;
     }
@@ -148,11 +158,17 @@ export async function restoreReplays(
       await em.transactional(async (tx) => {
         const db = tx.getConnection();
         const ctx = tx.getTransactionContext();
+        // Cases and jobs take the next keys, as new ones would: the recorded keys may be taken by work done since.
+        const rekey = new Map<string, string>();
+        for (const [table, seq, prefix] of [["guest_case", "case_key_seq", "C-"], ["ticket", "ticket_key_seq", "SF-"]] as const)
+          for (const r of replay.rows[table])
+            if (typeof r.key === "string") rekey.set(r.key, `${prefix}${((await db.execute(`select nextval('${seq}') as n`, [], "all", ctx)) as { n: string }[])[0]!.n}`);
+        const keyed = rekey.size ? new RegExp(`\\b(${[...rekey.keys()].join("|")})\\b`, "g") : null;
         for (const table of REPLAY_TABLES) {
           const serial = SERIAL[table];
           const rows = serial ? [...replay.rows[table]].sort((a, b) => Number(a[serial] ?? 0) - Number(b[serial] ?? 0)) : replay.rows[table];
           for (const raw of rows) {
-            const row = moved(raw, at, shift) as Record<string, unknown>;
+            const row = moved(keyed ? withKeys(raw, keyed, rekey) : raw, at, shift) as Record<string, unknown>;
             if (serial) delete row[serial];
             const cols = Object.keys(row);
             await db.execute(`insert into "${table}" (${cols.map((c) => `"${c}"`).join(", ")}) values (${cols.map(() => "?").join(", ")})`, cols.map((c) => asParam(row[c])), "run", ctx);
