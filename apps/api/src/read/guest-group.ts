@@ -113,7 +113,8 @@ export function guestGroupOf(f: GuestGroupFacts, present: string[]): C.GuestGrou
     add(t.startedAt, "started");
     for (const b of t.blocks) (add(b.from, "on_hold"), add(b.to, "resumed"));
     add(t.blockedAt, "on_hold", t.status === "blocked" ? holdOf(t) : {});
-    add(t.doneAt, "done");
+    // A blocker that ends is no news that the guest's own problem is fixed: their job's own "goes on" or "done" follows.
+    if (waited.includes(t)) add(t.doneAt, "done");
   }
   if (f.closedAt && f.closedBy?.type === "guest") events.push({ at: f.closedAt.toISOString(), kind: "confirmed", who: null, role: "guest" });
   return { ...(f.name ? { name: f.name } : {}), members, events: events.sort((a, b) => a.at.localeCompare(b.at)) };

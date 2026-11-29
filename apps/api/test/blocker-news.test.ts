@@ -81,3 +81,11 @@ it("Fixie's answer to '@Fixie share the update' in the group is asked with the b
   expect(JSON.stringify(prompts.at(-1))).toContain(`arrives around ${clockTime(eta, "Europe/Berlin")}`);
   expect((await s.conversations.messages(conv.id, { includeInternal: false })).at(-1)).toMatchObject({ role: "agent", audience: "everyone", text: "The technician is booked for later today." });
 });
+
+it("the job that holds up the guest's is done: no 'done' for the guest while their own job is still open", async () => {
+  const { s, conv, sub, group } = await heldUp();
+  await s.tickets.changeStatus(sub.id, { to: "done" }, tom);
+  expect((await group()).events.map((e) => e.kind)).not.toContain("done");
+  const facts = await new RoomFactsService(orm.em, s.conversations, new JobViewService(orm.em, s.conversations)).guestFacts(conv.id);
+  expect(facts.join("\n")).not.toContain("marked it fixed");
+});
