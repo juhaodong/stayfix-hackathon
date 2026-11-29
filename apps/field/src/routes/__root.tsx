@@ -31,7 +31,6 @@ function Root() {
   return (
     <PhoneFrame aside={<TryOnPhone url={`${window.location.origin}/`} line="Scan to open the field app on your phone." />}>
       {!who || (asked && asked !== who.id) ? <SignIn /> : <SignedIn />}
-      {/* Toasts sit in the frame on a wide screen, above the tab bar. */}
       <Toaster className="toaster group sm:!absolute" offset={{ bottom: 80 }} mobileOffset={{ bottom: 80 }} />
     </PhoneFrame>
   );

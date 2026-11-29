@@ -33,20 +33,25 @@ export function Overlay({ className, ...props }: ComponentProps<"div">) {
   return createPortal(layer, frame ?? document.body);
 }
 
+/** A QR code to `url`, drawn as an SVG that fills the box `className` gives it. */
+export function QrCode({ url, className, ...props }: { url: string } & Omit<ComponentProps<"div">, "children" | "dangerouslySetInnerHTML">) {
+  const svg = useMemo(() => {
+    const qr = qrcode(0, "M");
+    qr.addData(url);
+    qr.make();
+    return qr.createSvgTag({ cellSize: 8, margin: 0, scalable: true });
+  }, [url]);
+  return <div className={cn("bg-white [&_svg]:h-auto [&_svg]:w-full", className)} dangerouslySetInnerHTML={{ __html: svg }} {...props} />;
+}
+
 /**
  * Beside the frame on a wide screen: a QR code to `url` alone, so whoever scans it (from a screen
  * recording too) gets what any first-time visitor gets, never what is on screen.
  */
 export function TryOnPhone({ url, line }: { url: string; line: string }) {
-  const svg = useMemo(() => {
-    const qr = qrcode(0, "M");
-    qr.addData(url);
-    qr.make();
-    return qr.createSvgTag({ cellSize: 5, margin: 0, scalable: true });
-  }, [url]);
   return (
     <aside aria-label="Try it on your phone" className="hidden w-56 flex-col gap-4 xl:flex">
-      <div className="rounded-2xl border border-border bg-white p-4 [&_svg]:h-auto [&_svg]:w-full" dangerouslySetInnerHTML={{ __html: svg }} />
+      <QrCode url={url} className="rounded-2xl border border-border p-4" />
       <div className="flex flex-col gap-1">
         <p className="text-base font-semibold">You can also try this on your phone</p>
         <p className="text-sm text-muted-foreground">{line}</p>

@@ -1,7 +1,6 @@
 import { StayFixMark } from "@stayfix/ui/compound/brand";
 import { createFileRoute } from "@tanstack/react-router";
-import qrcode from "qrcode-generator";
-import { useMemo } from "react";
+import { QrCode } from "@stayfix/ui/compound/phone-frame";
 
 export const Route = createFileRoute("/qr")({ component: QrPage });
 
@@ -41,18 +40,5 @@ function QrPage() {
 }
 
 function Qr({ url, label }: { url: string; label: string }) {
-  const svg = useMemo(() => {
-    const qr = qrcode(0, "M");
-    qr.addData(url);
-    qr.make();
-    return qr.createSvgTag({ cellSize: 8, margin: 0, scalable: true });
-  }, [url]);
-  return (
-    <div
-      role="img"
-      aria-label={`QR code for the ${label}`}
-      className="size-36 rounded-2xl border bg-white p-3 lg:size-[min(19vw,320px)] lg:p-5 [&>svg]:size-full"
-      dangerouslySetInnerHTML={{ __html: svg }}
-    />
-  );
+  return <QrCode url={url} role="img" aria-label={`QR code for the ${label}`} className="size-36 rounded-2xl border p-3 lg:size-[min(19vw,320px)] lg:p-5 [&_svg]:size-full" />;
 }
