@@ -5,7 +5,7 @@ import { CalendarIcon, ChatIcon } from "@stayfix/ui/compound/icon";
 import { cn } from "@stayfix/ui/lib/utils";
 
 import { DemoBar } from "@/components/demo-bar";
-import { PhoneHandoff } from "@/components/phone-handoff";
+import { TryOnPhone } from "@/components/try-on-phone";
 
 import { setLanguage, useT } from "@/lib/i18n";
 import { useOutboxRunner } from "@/lib/outbox";
@@ -76,7 +76,7 @@ function RootLayout() {
               </nav>
             )}
           </div>
-          {!onStart && session && <PhoneHandoff conversationId={session.conversationId} className="absolute top-1/2 left-full ml-20 -translate-y-1/2" />}
+          {!onStart && session && <TryOnPhone className="absolute top-1/2 left-full ml-20 -translate-y-1/2" />}
         </div>
       </div>
     </>
