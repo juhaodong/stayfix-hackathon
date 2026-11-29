@@ -1,9 +1,10 @@
-import type { JobCard as Job } from "@stayfix/contracts";
+import type { JobCard as Job, TicketStatus } from "@stayfix/contracts";
 import { BroomIcon, ChevronDownIcon, ChevronRightIcon, RepairIcon } from "@stayfix/ui/compound/icon";
 import { PersonAvatar } from "@stayfix/ui/compound/person-avatar";
 import { cn } from "@stayfix/ui/lib/utils";
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 
+import { FixieAvatar } from "@/components/fixie/fixie-avatar";
 import { FOCUS_RING, QuietButton } from "@/components/shell/buttons";
 import { Status } from "@/components/shell/status";
 import { firstName } from "@/lib/format";
@@ -13,14 +14,14 @@ import { byUrgency, COLUMNS, groupsOf, holdChip, personName, since, type GroupBy
 
 export type SubJobsShown = "nested" | "rows" | "hidden";
 
-/** Who handles a case and its guest, from the Cases list, for a case's header row. */
-export type CaseInfo = { guestName: string | null; handler: string | null; needsSomeone: boolean };
+/** Who handles a case and its guest, from the Cases list, for a case's row. */
+export type CaseInfo = { guestName: string | null; handler: { kind: "fixie" } | { kind: "needs_someone" } | { kind: "person"; name: string } | null };
 
 /**
  * The Board as a list. Flat (`groupBy` none): one group per state (To do, Accepted, In progress, On
- * hold). By case: one group per case, its header saying where, who and what, the most urgent case
- * first; jobs with no case (the imported plan) folded under "Planned work", by apartment. By team: one
- * group per team. Done today is folded at the end. A sub-job sits under its parent with a tree line
+ * hold). By case: each case is a row with its jobs nested under it on a tree line, the most urgent case
+ * first; a job with no case (the imported plan) is a row of its own among them. By team: one group per
+ * team. Done today is folded at the end. A sub-job sits under its parent with a tree line
  * whatever its own state, unless `subJobs` puts it on its own row ("↳ SF-199") or hides it.
  */
 export function JobList({
@@ -49,8 +50,7 @@ export function JobList({
   takingId: string | null;
 }) {
   const [doneOpen, setDoneOpen] = useState(false);
-  const [plannedOpen, setPlannedOpen] = useState(false);
-  const all = [...jobs, ...doneToday];
+    const all = [...jobs, ...doneToday];
   const byId = new Map(all.map((j) => [j.id, j]));
   const nestedChild = (j: Job) => {
     const parent = j.parent && byId.get(j.parent.id);
@@ -59,11 +59,17 @@ export function JobList({
   const shown = (j: Job) => !(subJobs === "hidden" && j.parent);
   const top = (list: Job[]) => list.filter((j) => shown(j) && !nestedChild(j)).sort(byUrgency);
   const children = (p: Job) => (subJobs === "nested" ? all.filter((c) => c.parent?.id === p.id && (p.status !== "done" || c.status === "done")) : []);
-  const rows = (list: Job[], inCase = false) =>
-    top(list).flatMap((j) => [
-      <Row key={j.id} j={j} now={now} inCase={inCase} open={!!j.case && openCaseId === j.case.id} onOpen={onOpen} onTake={onTake} taking={takingId === j.id} showParent={subJobs === "rows"} />,
-      ...children(j).map((c) => <Row key={c.id} j={c} now={now} inCase={inCase} child open={!!c.case && openCaseId === c.case.id} onOpen={onOpen} onTake={onTake} taking={takingId === c.id} />),
-    ]);
+  const tree = (list: Job[], depth: number, rails: boolean[], inCase = false, ruled = true): ReactNode[] =>
+    list.flatMap((j, i) => {
+      const last = i === list.length - 1;
+      const line = depth > 0 ? { depth, last, rails } : undefined;
+      const kids = children(j);
+      return [
+        <Row key={j.id} j={j} now={now} inCase={inCase} ruled={ruled} line={line} open={!!j.case && openCaseId === j.case.id} onOpen={onOpen} onTake={onTake} taking={takingId === j.id} showParent={subJobs === "rows"} />,
+        ...tree(kids, depth + 1, depth > 0 ? [...rails, !last] : rails, inCase, ruled),
+      ];
+    });
+  const rows = (list: Job[]) => tree(top(list), 0, []);
   const done = doneToday.length > 0 && (
     <section aria-label="Done today" className="flex flex-col">
       <Fold open={doneOpen} onToggle={() => setDoneOpen((x) => !x)} label="Done today" count={doneToday.length} />
@@ -73,40 +79,29 @@ export function JobList({
 
   if (groupBy === "case") {
     const byCase = new Map<string, Job[]>();
-    const planned = new Map<string, Job[]>();
+    const loose: Job[] = [];
     for (const j of jobs) {
-      const into = j.case ? byCase : planned;
-      const key = j.case ? j.case.id : j.place.label;
-      into.set(key, [...(into.get(key) ?? []), j]);
+      if (j.case) byCase.set(j.case.id, [...(byCase.get(j.case.id) ?? []), j]);
+      else loose.push(j);
     }
-    const caseGroups = [...byCase.values()].map((list) => ({ list, first: top(list)[0] ?? list[0]! })).sort((a, b) => byUrgency(a.first, b.first));
-    const plannedCount = [...planned.values()].reduce((n, l) => n + top(l).length, 0);
+    const doneOf = (caseId: string) => doneToday.filter((d) => d.case?.id === caseId && !d.parent).length;
+    const items = [
+      ...[...byCase.entries()].map(([id, list]) => ({ kind: "case" as const, id, list: top(list), first: top(list)[0] ?? list[0]! })),
+      ...top(loose).map((j) => ({ kind: "job" as const, id: j.id, list: [j], first: j })),
+    ].sort((a, b) => byUrgency(a.first, b.first));
     return (
-      <div className="@container flex flex-col gap-1">
-        {caseGroups.map(({ list, first }) => {
-          const c = first.case!;
-          const info = cases.get(c.id);
+      <div className="@container flex flex-col">
+        {items.map((item) => {
+          if (item.kind === "job") return <section key={item.id} aria-label={item.first.key} className="flex flex-col border-b border-border">{tree([item.first], 0, [], false, false)}</section>;
+          const c = item.first.case!;
+          const open = openCaseId === c.id;
           return (
-            <section key={c.id} aria-label={`${first.place.label} · ${c.key}`} className="flex flex-col">
-              <CaseHeader place={first.place.label} caseKey={c.key} topic={c.title} info={info} jobs={top(list).length} open={openCaseId === c.id} onOpen={() => onOpenCase(c.id)} />
-              <div className="flex flex-col pl-6">{rows(list, true)}</div>
+            <section key={item.id} aria-label={`${item.first.place.label} · ${c.key}`} className="flex flex-col border-b border-border">
+              <CaseRow caseKey={c.key} topic={c.title} place={item.first.place.label} jobs={item.list} done={doneOf(c.id)} info={cases.get(c.id)} open={open} onOpen={() => onOpenCase(c.id)} />
+              {tree(item.list, 1, [], true, false)}
             </section>
           );
         })}
-        {plannedCount > 0 && (
-          <section aria-label="Planned work" className="flex flex-col">
-            <Fold open={plannedOpen} onToggle={() => setPlannedOpen((x) => !x)} label="Planned work" count={plannedCount} hint="No case: the cleaning and repair plan" />
-            {plannedOpen &&
-              [...planned.entries()]
-                .sort(([a], [b]) => a.localeCompare(b))
-                .map(([place, list]) => (
-                  <div key={place} className="flex flex-col">
-                    <h4 className="mt-3 px-3 text-sm font-medium text-muted-foreground">{place}</h4>
-                    <div className="flex flex-col pl-6">{rows(list, true)}</div>
-                  </div>
-                ))}
-          </section>
-        )}
         {done}
       </div>
     );
@@ -147,32 +142,108 @@ function Fold({ open, onToggle, label, count, hint }: { open: boolean; onToggle:
   );
 }
 
-/** A case's header row: where and which case, the guest, the topic, who handles it; it opens the case. */
-function CaseHeader({ place, caseKey, topic, info, jobs, open, onOpen }: { place: string; caseKey: string; topic: string; info: CaseInfo | undefined; jobs: number; open: boolean; onOpen: () => void }) {
+/** A case's own state, from its open jobs: at work, on hold, or still to do. */
+function caseState(jobs: Job[]): TicketStatus {
+  if (jobs.some((j) => j.status === "in_progress")) return "in_progress";
+  if (jobs.length && jobs.every((j) => j.status === "blocked")) return "blocked";
+  if (jobs.some((j) => j.status === "acknowledged")) return "acknowledged";
+  return "todo";
+}
+
+const ROW = cn("group relative grid min-h-11 cursor-pointer grid-cols-[20px_84px_20px_minmax(0,1fr)_auto] items-center gap-2 border-border pr-3 text-sm hover:bg-muted/60 aria-[current=true]:bg-muted", FOCUS_RING);
+const INDENT = 24;
+const rowStart = (depth: number) => ({ paddingLeft: 12 + depth * INDENT });
+
+function PriorityMark({ priority }: { priority: Job["priority"] }) {
   return (
-    <button
-      type="button"
-      aria-current={open || undefined}
-      onClick={onOpen}
-      className={cn("mt-3 flex min-h-11 cursor-pointer items-center gap-3 overflow-hidden rounded-xl bg-muted px-3 text-left text-sm hover:bg-muted/70 aria-[current=true]:ring-1 aria-[current=true]:ring-border", FOCUS_RING)}
-    >
-      {info?.guestName ? <PersonAvatar name={info.guestName} className="size-6 shrink-0" /> : <span aria-hidden="true" className="size-6 shrink-0" />}
-      <span className="flex min-w-0 flex-1 items-baseline gap-2">
-        <span className="shrink-0 font-semibold">
-          {place} · {caseKey}
-        </span>
-        {info?.guestName && <span className="shrink-0 text-foreground">{firstName(info.guestName)}</span>}
-        <span className="min-w-0 truncate text-muted-foreground">{topic}</span>
-      </span>
-      {info?.handler && (
-        <span className={cn("shrink-0 rounded-md px-2 @max-2xl:hidden", info.needsSomeone ? "bg-foreground text-background" : "text-muted-foreground")}>{info.handler}</span>
-      )}
-      <span className="shrink-0 text-muted-foreground @max-3xl:hidden">{jobs === 1 ? "1 job" : `${jobs} jobs`}</span>
-    </button>
+    <span className={cn("flex size-[18px] items-center justify-center rounded text-xs", priority === "p1" ? "bg-foreground font-bold text-background" : "text-muted-foreground")} title={priority === "p1" ? "Urgent" : undefined}>
+      {priority === "p1" ? "!" : priority === "p2" ? "↑" : ""}
+    </span>
   );
 }
 
-function Row({ j, now, child = false, inCase = false, open, onOpen, onTake, taking, showParent = false }: { j: Job; now: Date; child?: boolean; inCase?: boolean; open: boolean; onOpen: (j: Job) => void; onTake: (j: Job) => void; taking: boolean; showParent?: boolean }) {
+/** How many of a case's jobs are done: a ring that fills, and "1/3". */
+function Progress({ done, total }: { done: number; total: number }) {
+  const r = 5;
+  const len = 2 * Math.PI * r;
+  return (
+    <span className="flex h-6 items-center gap-[6px] rounded-full border border-border px-2 text-muted-foreground tabular-nums" title={`${done} of ${total} jobs done`}>
+      <svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true" className="-rotate-90">
+        <circle cx="7" cy="7" r={r} fill="none" stroke="currentColor" strokeOpacity={0.35} strokeWidth="1.5" />
+        {done > 0 && <circle cx="7" cy="7" r={r} fill="none" stroke="currentColor" strokeWidth="1.5" strokeDasharray={`${(len * done) / total} ${len}`} />}
+      </svg>
+      {done}/{total}
+    </span>
+  );
+}
+
+/** The tree line into a nested row: the ancestors' lines that go on past it, then its own elbow. */
+function TreeLine({ depth, last, rails }: { depth: number; last: boolean; rails: boolean[] }) {
+  const x = (level: number) => 12 + (level - 1) * INDENT + 9;
+  return (
+    <span aria-hidden="true" className="pointer-events-none absolute inset-y-[-1px] left-0">
+      {rails.map((on, i) => on && <span key={i} className="absolute inset-y-0 border-l border-input" style={{ left: x(i + 1) }} />)}
+      {!last && <span className="absolute top-1/2 bottom-0 border-l border-input" style={{ left: x(depth) }} />}
+      <span className="absolute top-0 h-1/2 w-[11px] rounded-bl-md border-b border-l border-input" style={{ left: x(depth) }} />
+    </span>
+  );
+}
+
+function Assignee({ name, face }: { name: string; face: ReactNode }) {
+  return (
+    <span className="flex w-44 items-center gap-2 overflow-hidden text-foreground @max-3xl:w-auto">
+      {face}
+      <span className="truncate @max-3xl:hidden">{name}</span>
+    </span>
+  );
+}
+const NOBODY = <span aria-hidden="true" className="size-6 shrink-0 rounded-full border border-dashed border-input" />;
+
+/** A case as a row like its jobs': its number, its state, the topic and guest; how many jobs are done and who handles it. It opens the case. */
+function CaseRow({ caseKey, topic, place, jobs, done, info, open, onOpen }: { caseKey: string; topic: string; place: string; jobs: Job[]; done: number; info: CaseInfo | undefined; open: boolean; onOpen: () => void }) {
+  const urgent = [...jobs].sort(byUrgency)[0];
+  const handler = info?.handler;
+  return (
+    <div
+      role="button"
+      tabIndex={0}
+      aria-current={open || undefined}
+      onClick={onOpen}
+      onKeyDown={(e) => (e.key === "Enter" || e.key === " ") && (e.preventDefault(), onOpen())}
+      className={ROW}
+      style={rowStart(0)}
+    >
+      <PriorityMark priority={urgent?.priority ?? "p3"} />
+      <span className="whitespace-nowrap text-muted-foreground tabular-nums">{caseKey}</span>
+      <StateIcon status={caseState(jobs)} />
+      <span className="flex min-w-0 items-center gap-2">
+        <span className="truncate font-medium">{topic}</span>
+        <span className="shrink-0 whitespace-nowrap text-muted-foreground @max-3xl:hidden">{[info?.guestName && firstName(info.guestName), place].filter(Boolean).join(" · ")}</span>
+      </span>
+      <span className="flex items-center gap-3 whitespace-nowrap text-muted-foreground">
+        <Progress done={done} total={done + jobs.length} />
+        {handler?.kind === "needs_someone" ? (
+          <span className="flex w-44 items-center gap-2 overflow-hidden @max-3xl:w-auto">
+            {NOBODY}
+            <Status tone="attention" size="compact">
+              Needs someone
+            </Status>
+          </span>
+        ) : handler?.kind === "fixie" ? (
+          <Assignee name="Fixie" face={<FixieAvatar className="size-6" />} />
+        ) : handler?.kind === "person" ? (
+          <Assignee name={firstName(handler.name)} face={<PersonAvatar name={handler.name} className="size-6 shrink-0" />} />
+        ) : (
+          <Assignee name="" face={NOBODY} />
+        )}
+        <span className="w-36 @max-3xl:hidden" />
+        <span className="w-20 @max-3xl:hidden" />
+      </span>
+    </div>
+  );
+}
+
+function Row({ j, now, line, inCase = false, ruled, open, onOpen, onTake, taking, showParent = false }: { j: Job; now: Date; line?: { depth: number; last: boolean; rails: boolean[] }; inCase?: boolean; ruled: boolean; open: boolean; onOpen: (j: Job) => void; onTake: (j: Job) => void; taking: boolean; showParent?: boolean }) {
   const who = personName(j);
   const Dept = j.department === "housekeeping" ? BroomIcon : RepairIcon;
   const subsDone = j.subJobs?.filter((s) => s.status === "done").length ?? 0;
@@ -185,15 +256,12 @@ function Row({ j, now, child = false, inCase = false, open, onOpen, onTake, taki
       aria-current={open || undefined}
       onClick={() => onOpen(j)}
       onKeyDown={(e) => (e.key === "Enter" || e.key === " ") && (e.preventDefault(), onOpen(j))}
-      className={cn("group relative grid min-h-11 cursor-pointer grid-cols-[20px_84px_20px_minmax(0,1fr)_auto] items-center gap-2 border-b border-border px-3 text-sm hover:bg-muted/60 aria-[current=true]:bg-muted", FOCUS_RING)}
+      className={cn(ROW, ruled && "border-b")}
+      style={rowStart(line?.depth ?? 0)}
     >
-      <span className={cn("flex size-[18px] items-center justify-center rounded text-xs", j.priority === "p1" ? "bg-foreground font-bold text-background" : "text-muted-foreground")} title={j.priority === "p1" ? "Urgent" : undefined}>
-        {j.priority === "p1" ? "!" : j.priority === "p2" ? "↑" : ""}
-      </span>
-      <span className={cn("whitespace-nowrap text-muted-foreground tabular-nums", child && "relative pl-4")}>
-        {child && <span aria-hidden="true" className="absolute top-[-14px] left-0 h-[22px] w-3 rounded-bl-lg border-b border-l border-input" />}
-        {j.key}
-      </span>
+      {line && <TreeLine {...line} />}
+      <PriorityMark priority={j.priority} />
+      <span className="whitespace-nowrap text-muted-foreground tabular-nums">{j.key}</span>
       <StateIcon status={j.status} />
       <span className="flex min-w-0 items-center gap-2">
         {showParent && j.parent && <span className="shrink-0 text-muted-foreground">↳ {j.parent.key}</span>}
@@ -213,7 +281,7 @@ function Row({ j, now, child = false, inCase = false, open, onOpen, onTake, taki
         {!inCase && <span className="@max-5xl:hidden">{[j.case?.key, j.place.label].filter(Boolean).join(" · ")}</span>}
         <Dept aria-label={j.department === "housekeeping" ? "Cleaning" : "Repair"} />
         <span className="flex w-44 items-center gap-2 overflow-hidden text-foreground @max-3xl:w-auto">
-          {who ? <PersonAvatar name={who} className="size-6 shrink-0" /> : <span aria-hidden="true" className="size-6 shrink-0 rounded-full border border-dashed border-input" />}
+          {who ? <PersonAvatar name={who} className="size-6 shrink-0" /> : NOBODY}
           <span className="truncate @max-3xl:hidden">{j.mine ? "You" : who ? (j.person ? firstName(who) : who) : "Nobody yet"}</span>
         </span>
         <span className="w-36 truncate text-right tabular-nums @max-3xl:hidden">{(chip && j.phase?.phase === "on_hold") || j.phase?.phase === "unassigned" ? "" : (j.phase?.label ?? "")}</span>
