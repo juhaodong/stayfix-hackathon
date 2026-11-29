@@ -6,7 +6,6 @@ import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 
 import { ThemeProvider } from "@stayfix/ui/compound/theme-provider";
-import { Toaster } from "@stayfix/ui/core/components/ui/sonner";
 import { TooltipProvider } from "@stayfix/ui/core/components/ui/tooltip";
 
 import { onSwitch } from "./lib/session";
@@ -38,7 +37,6 @@ createRoot(document.getElementById("root")!).render(
       <QueryClientProvider client={queryClient}>
         <TooltipProvider>
           <RouterProvider router={router} />
-          <Toaster />
         </TooltipProvider>
       </QueryClientProvider>
     </ThemeProvider>
