@@ -15,11 +15,12 @@ import { byUrgency, holdChip, personName, since } from "./jobs";
 export type SubJobsShown = "nested" | "rows" | "hidden";
 
 /** Who handles a case and its guest, from the Cases list, for a case's row. */
-export type CaseInfo = { guestName: string | null; handler: { kind: "fixie" } | { kind: "needs_someone" } | { kind: "person"; name: string } | null };
+export type CaseInfo = { guestName: string | null; mine: boolean; handler: { kind: "fixie" } | { kind: "needs_someone" } | { kind: "person"; name: string } | null };
 
 /**
- * The Board as a list: each case is a row with its jobs nested under it on a tree line, the most urgent
- * case first; a job with no case (the imported plan) is a row of its own among them. Done today is
+ * The Board as a list: each case is a row with its jobs nested under it on a tree line; a job with no
+ * case (the imported plan) is a row of its own among them. The viewer's own come first under "Yours"
+ * (cases they handle or have a job in, their loose jobs), then the rest under "Open"; each the most urgent first. Done today is
  * folded at the end. A sub-job sits under its parent with a tree line whatever its own state, unless
  * `subJobs` puts it on its own row ("↳ SF-199") or hides it.
  */
@@ -90,22 +91,44 @@ export function JobList({
     return { done, total: done + open.length };
   };
   const items = [
-    ...[...byCase.entries()].map(([id, list]) => ({ kind: "case" as const, id, list: top(list), first: top(list)[0] ?? list[0]! })),
-    ...top(loose).map((j) => ({ kind: "job" as const, id: j.id, list: [j], first: j })),
+    ...[...byCase.entries()].map(([id, list]) => ({ kind: "case" as const, id, list: top(list), first: top(list)[0] ?? list[0]!, mine: !!cases.get(id)?.mine || list.some((j) => j.mine) })),
+    ...top(loose).map((j) => ({ kind: "job" as const, id: j.id, list: [j], first: j, mine: j.mine })),
   ].sort((a, b) => byUrgency(a.first, b.first));
+  const yours = items.filter((i) => i.mine);
+  const rest = items.filter((i) => !i.mine);
+  const label = (text: string, count: number) => (
+    <h3 className="m-0 flex h-8 items-center gap-2 px-3 text-sm font-medium text-muted-foreground">
+      <span>{text}</span>
+      <span className="font-normal">{count}</span>
+    </h3>
+  );
+  const ordered = yours.length ? [{ title: "Yours", list: yours }, { title: "Open", list: rest }] : [{ title: null, list: rest }];
+  const row = (item: (typeof items)[number]) => {
+    if (item.kind === "job")
+      return (
+        <section key={item.id} aria-label={item.first.key} className="flex flex-col border-b border-border">
+          {tree([item.first], 0, [])}
+        </section>
+      );
+    const c = item.first.case!;
+    return (
+      <section key={item.id} aria-label={`${item.first.place.label} · ${c.key}`} className="flex flex-col border-b border-border">
+        <CaseRow caseKey={c.key} topic={c.title} place={item.first.place.label} jobs={item.list} progress={progressOf(c, jobs.filter((j) => j.case?.id === c.id))} info={cases.get(c.id)} open={openCaseId === c.id} onOpen={() => onOpenCase(c.id)} />
+        {tree(item.list, 1, [], true)}
+      </section>
+    );
+  };
   return (
     <div className="@container flex flex-col">
-      {items.map((item) => {
-        if (item.kind === "job") return <section key={item.id} aria-label={item.first.key} className="flex flex-col border-b border-border">{tree([item.first], 0, [])}</section>;
-        const c = item.first.case!;
-        const open = openCaseId === c.id;
-        return (
-          <section key={item.id} aria-label={`${item.first.place.label} · ${c.key}`} className="flex flex-col border-b border-border">
-            <CaseRow caseKey={c.key} topic={c.title} place={item.first.place.label} jobs={item.list} progress={progressOf(c, jobs.filter((j) => j.case?.id === c.id))} info={cases.get(c.id)} open={open} onOpen={() => onOpenCase(c.id)} />
-            {tree(item.list, 1, [], true)}
-          </section>
-        );
-      })}
+      {ordered.map(
+        (group) =>
+          group.list.length > 0 && (
+            <div key={group.title ?? "all"} className={cn("flex flex-col", group.title === "Open" && "mt-4")}>
+              {group.title && label(group.title, group.list.length)}
+              {group.list.map(row)}
+            </div>
+          ),
+      )}
       {done}
     </div>
   );
@@ -214,7 +237,7 @@ function CaseRow({ caseKey, topic, place, jobs, progress, info, open, onOpen }: 
         ) : handler?.kind === "fixie" ? (
           <Assignee name="Fixie" face={<FixieAvatar className="size-6" />} />
         ) : handler?.kind === "person" ? (
-          <Assignee name={firstName(handler.name)} face={<PersonAvatar name={handler.name} className="size-6 shrink-0" />} />
+          <Assignee name={info?.mine ? "You" : firstName(handler.name)} face={<PersonAvatar name={handler.name} className="size-6 shrink-0" />} />
         ) : (
           <Assignee name="" face={NOBODY} />
         )}
