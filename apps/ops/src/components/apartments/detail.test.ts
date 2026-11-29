@@ -14,7 +14,6 @@ describe("the apartment page", () => {
     expect(CALENDAR.stays.filter((s) => s.state === "here").map((s) => s.label)).toEqual(["James Haddad · 3 guests"]);
     expect(CALENDAR.items.filter((i) => i.detail).map((i) => i.detail!.title)).toEqual(["Visit · check the boiler pressure"]);
     expect(CALENDAR.items.filter((i) => i.needsYou).map((i) => i.label)).toEqual(["Pre-arrival check"]);
-    // Only one filled button on the page: Book a visit (the header's).
     expect(VIEW.now.open.filter((o) => o.status.tone === "attention")).toHaveLength(1);
   });
 });

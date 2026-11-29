@@ -33,10 +33,11 @@ const TABS: { id: Tab; label: string }[] = [
 ];
 
 export const Route = createFileRoute("/apartments/$code")({
-  validateSearch: (s: Record<string, unknown>): { section?: Tab; cal?: "week"; marker?: string } => ({
+  validateSearch: (s: Record<string, unknown>): { section?: Tab; cal?: "week" | "month"; marker?: string } => ({
     // Not `tab`: the root keeps that for the case panel (lib/panel.ts).
     section: TABS.some((t) => t.id === s.section) ? (s.section as Tab) : undefined,
-    cal: s.cal === "week" ? "week" : undefined,
+    // The calendar opens on the week; `month` is the other view (`week` is still read, as the default).
+    cal: s.cal === "month" ? "month" : s.cal === "week" ? "week" : undefined,
     // A marker to open on the Plan tab (the team panel's "Open on the apartment page").
     marker: typeof s.marker === "string" && s.marker ? s.marker : undefined,
   }),
@@ -44,11 +45,11 @@ export const Route = createFileRoute("/apartments/$code")({
 });
 
 /**
- * One apartment's knowledge: the header with Book a visit and the four facts on top; then the tabs: Plan
+ * One apartment's knowledge: the header and the four facts on top; then the tabs: Plan
  * (the floor plan and its markers), Files (manuals and guides as Fixie's knowledge), Access (the steps,
  * the codes behind a logged Show, the Wi-Fi, the changes), Details (where it is, the owner, good to know,
  * the appliances) and Teams; then its open cases (the whole building's too), its maintenance by day, and
- * Calendar (by night or by the hour).
+ * Calendar (by the hour, the week first, or by night).
  */
 function Apartment() {
   const { code } = Route.useParams();
@@ -70,7 +71,7 @@ function Apartment() {
   const [drawing, setDrawing] = useState(false);
   const planEdit = useQuery({ ...apartmentPlanEditQuery(code), enabled: tab === "plan" && drawing });
   const [changing, setChanging] = useState<AccessSecret | null>(null);
-  const go = (s: { section?: Tab; cal?: "week" }) => void navigate({ to: "/apartments/$code", params: { code }, search: { ...search, ...s }, replace: true });
+  const go = (s: { section?: Tab; cal?: "week" | "month" }) => void navigate({ to: "/apartments/$code", params: { code }, search: { ...search, ...s }, replace: true });
 
   if (view.isPending) return <Loading label="Loading the apartment" />;
   if (view.error) return <Failed title={view.error instanceof ApiError && view.error.status === 404 ? "Apartment not found" : "This apartment did not load"} error={view.error} retry={() => void view.refetch()} />;
@@ -142,7 +143,7 @@ function Apartment() {
   return (
     <div className="flex flex-1 flex-col bg-background">
       <div className={`${PAGE_COLUMN} flex flex-col gap-8 pt-8 pb-12 text-sm leading-[1.5]`}>
-        <ApartmentHeader view={v} onBack={() => void navigate({ to: "/apartments" })} onUpload={() => go({ section: "files" })} />
+        <ApartmentHeader view={v} onBack={() => void navigate({ to: "/apartments" })} />
         <FactStrip facts={v.facts} />
         <div role="tablist" aria-label="About this apartment" className="-mb-4 flex gap-6 border-b border-border">
           {TABS.map((t) => (
@@ -158,7 +159,7 @@ function Apartment() {
             </button>
           ))}
         </div>
-        {tab === "calendar" && cal.data && <CalendarTab cal={cal.data} view={search.cal === "week" ? "week" : "month"} onView={(x) => go({ cal: x === "week" ? "week" : undefined })} />}
+        {tab === "calendar" && cal.data && <CalendarTab cal={cal.data} view={search.cal === "month" ? "month" : "week"} onView={(x) => go({ cal: x === "month" ? "month" : undefined })} />}
         {tab === "plan" && plan.data && <PlanTab plan={plan.data} focus={search.marker} commands={commands} edit={{ view: planEdit.data, failed: !!planEdit.error, commands: editor, onOpen: setDrawing, refetch: () => planEdit.refetch(), createFloor }} />}
         {tab === "files" && files.data && (
           <FilesTab
