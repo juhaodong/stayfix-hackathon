@@ -205,14 +205,25 @@ function Technician({ t, now, style }: { t: TechnicianOnMap; now: Date; style: {
   );
 }
 
-/** Buildings on one spot (within about 100 m), so their markers stack instead of covering each other. */
+/** Buildings within 60 m of a spot's first building share its marker column, so none covers another. */
 function spotsOf(buildings: MapBuilding[]): MapBuilding[][] {
-  const at = new Map<string, MapBuilding[]>();
+  const spots: MapBuilding[][] = [];
   for (const b of buildings) {
-    const k = `${b.lat.toFixed(3)},${b.lng.toFixed(3)}`;
-    at.set(k, [...(at.get(k) ?? []), b]);
+    const spot = spots.find(([first]) => metresBetween(first!, b) <= SPOT_METRES);
+    if (spot) spot.push(b);
+    else spots.push([b]);
   }
-  return [...at.values()];
+  return spots;
+}
+
+const SPOT_METRES = 60;
+
+/** Equirectangular distance: exact enough within a city. */
+function metresBetween(a: { lat: number; lng: number }, b: { lat: number; lng: number }): number {
+  const rad = Math.PI / 180;
+  const x = (b.lng - a.lng) * rad * Math.cos(((a.lat + b.lat) / 2) * rad);
+  const y = (b.lat - a.lat) * rad;
+  return Math.hypot(x, y) * 6_371_000;
 }
 
 /** Beside the map: the chosen building's jobs as the same cards, and who is there or on the way. */
