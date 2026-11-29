@@ -12,6 +12,8 @@ export const Insights = z.object({
   from: z.iso.datetime(),
   to: z.iso.datetime(),
   days: z.number().int(),
+  /** Guest cases opened in the window, those still open now (whenever they were opened), and those closed in the window. */
+  cases: z.object({ opened: z.number().int(), open: z.number().int(), closed: z.number().int() }),
   /** Guest cases closed in the window, and those closed without a person or an owner doing anything in them. */
   fixieResolved: z.object({ closed: z.number().int(), byFixie: z.number().int() }),
   /** Fixie's answer to a guest who wrote; and, once a case was handed over, the first colleague who acted on it. */

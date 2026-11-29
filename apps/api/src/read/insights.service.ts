@@ -5,6 +5,7 @@ import { getPlaybook } from "@stayfix/playbook";
 
 import { HANDOVER_STEP } from "../domain/tickets.service.js";
 import { CaseSchema, ConversationSchema, DecisionSchema, EventSchema, TicketSchema } from "../entities/index.js";
+import { CLOSED } from "./facts/work.js";
 import { INSIGHT_DAYS, insightsOf, type InsightCase } from "./insights.js";
 import { JobViewService } from "./job-view.js";
 
@@ -23,7 +24,7 @@ export class InsightsService {
     const from = new Date(now.getTime() - INSIGHT_DAYS * DAY);
     const mine = query.manager ? { unit: { manager: query.manager } } : {};
 
-    const caseRows = await em.find(CaseSchema, { ...mine, $or: [{ createdAt: { $gte: from } }, { updatedAt: { $gte: from } }] }, { populate: ["unit"] });
+    const caseRows = await em.find(CaseSchema, { ...mine, $or: [{ createdAt: { $gte: from } }, { updatedAt: { $gte: from } }, { status: { $nin: CLOSED } }] }, { populate: ["unit"] });
     const caseIds = caseRows.map((c) => c.id);
     const tickets = caseIds.length ? await em.find(TicketSchema, { case: { $in: caseIds } }, { fields: ["id", "case"] }) : [];
     const cases: InsightCase[] = caseRows.map((c) => ({

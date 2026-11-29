@@ -9,6 +9,7 @@ const insights: Insights = {
   from: "2026-10-30T12:00:00.000Z",
   to: "2026-11-29T12:00:00.000Z",
   days: 30,
+  cases: { opened: 34, open: 9, closed: 20 },
   fixieResolved: { closed: 20, byFixie: 5 },
   firstResponse: { fixie: { medianS: 12, count: 41 }, colleague: { medianS: 360, count: 14 } },
   fixTime: {

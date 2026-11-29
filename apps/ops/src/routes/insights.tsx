@@ -49,6 +49,11 @@ function Body({ v }: { v: InsightsView }) {
         <p className="m-0 text-base text-muted-foreground">
           {v.fixieResolved.closed ? `${v.fixieResolved.byFixie} of ${v.fixieResolved.closed} guest cases closed were never handed over.` : "No guest case was closed in this time."}
         </p>
+        <dl aria-label="Guest cases" className="m-0 mt-3 flex flex-wrap gap-x-8 gap-y-2 text-sm">
+          <Count label="Opened" value={v.cases.opened} />
+          <Count label="Still open now" value={v.cases.open} />
+          <Count label="Closed" value={v.cases.closed} />
+        </dl>
       </section>
 
       <div className="grid gap-4 @container md:grid-cols-3">
@@ -118,6 +123,15 @@ function Body({ v }: { v: InsightsView }) {
           )}
         </section>
       </div>
+    </div>
+  );
+}
+
+function Count({ label, value }: { label: string; value: number }) {
+  return (
+    <div className="flex items-baseline gap-2">
+      <dt className="text-muted-foreground">{label}</dt>
+      <dd className="m-0 text-base font-semibold tabular-nums">{value}</dd>
     </div>
   );
 }
