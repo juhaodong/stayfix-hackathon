@@ -1,6 +1,7 @@
 import { PLACE_POPULATE, guestUnitOf, resolvedOf, addressOf, lockIdsOf } from "./places.js";
 import { OFF_STATES, staysNow } from "./stays.js";
 import { currentSecret, noteGivenToStay, issueGuestCode } from "./access-codes.js";
+import { CODE_SLOT } from "./code-slots.js";
 import { timeZoneOf } from "./time.js";
 import { LockMode } from "@mikro-orm/core";
 import { EntityManager } from "@mikro-orm/postgresql";
@@ -143,10 +144,11 @@ export class RelocationService {
       emit(makeEvent("reservation.relocated", actor, { reservationId: r.id, caseId: c.id, conversationId: c.conversation.id, fromUnitId, toUnitId: to.id }));
 
       // Everything the guest needs to get in, in the chat (they're in house: the code is theirs to have).
-      // The codes come out of `access_code`; the access log says they were posted, never what.
+      // The message holds the codes' slots; the access log says they were posted, never what.
       const code = (await issueGuestCode(em, { reservationId: r.id, locks: lockIdsOf(to), from: now, until: r.checkOutAt })) ?? (await currentSecret(em, to.id, "door", now));
       const wifiPassword = (await currentSecret(em, to.id, "wifi", now)) ?? "";
-      const getIn = guestUnitOf(to, { wifi: wifiPassword, door: code }).access.instructions;
+      const slots = { door: code ? CODE_SLOT.door : null, wifi: wifiPassword ? CODE_SLOT.wifi : "" };
+      const getIn = guestUnitOf(to, slots).access.instructions;
       const ssid = resolvedOf(to).wifi?.ssid ?? "";
       const given = { unitId: to.id, reservationId: r.id, reservationCode: r.externalId, how: "move" as const, at: now };
       if (code) await noteGivenToStay(em, { ...given, which: "door" });
@@ -155,8 +157,8 @@ export class RelocationService {
       const lines = [
         `${first}, we've moved you to a free apartment for the rest of your stay:`,
         `${to.name}, ${addressOf(to)}${to.floor != null ? `, floor ${to.floor}` : ""}.`,
-        `Getting in:\n${getIn}${code ? `\nYour code: **${code}**.` : ""}`,
-        `Wi-Fi: ${ssid} / ${wifiPassword}`,
+        `Getting in:\n${getIn}${slots.door ? `\nYour code: **${slots.door}**.` : ""}`,
+        `Wi-Fi: ${ssid} / ${slots.wifi}`,
         ...(input.note?.trim() ? [] : ["Take your time packing. If you need a hand or a taxi, just write here."]),
       ];
       const role = actor.type === "staff" ? "staff" : "agent";
@@ -171,7 +173,7 @@ export class RelocationService {
       // (cached, warm, no personal data) and each value comes back byte for byte. A code written inside
       // the access instructions ("key box A3") is a value too.
       const instructionCodes = getIn.match(/[\p{L}\d][\p{L}\d-]*\d[\p{L}\d-]*/gu) ?? [];
-      const filledValues = [first!, to.name, addressOf(to), code ?? "", ssid, wifiPassword, ...instructionCodes].filter((v) => v && v.trim().length > 0);
+      const filledValues = [first!, to.name, addressOf(to), slots.door ?? "", ssid, slots.wifi, ...instructionCodes].filter((v) => v && v.trim().length > 0);
       const at = new Date();
       await this.conversations.post(c.conversation.id, { role, text: lines.join("\n\n"), audience: "everyone", ruleLine: true, filledValues, at, move: true, ...(asked ? { kind: "update" as const } : {}) }, actor, uow);
       // A colleague's own note is theirs: its own message, as written, a moment after the address (the

@@ -315,6 +315,10 @@ export class ChatService {
     return this.conversations.isTeamConversation(conversationId);
   }
 
+  async fixieAnswers(conversationId: string): Promise<boolean> {
+    return (await this.conversations.get(conversationId)).mode === "agent";
+  }
+
   /** A person took over: stop the concierge mid-turn; its unfinished reply is not stored. */
   @OnEvent(DOMAIN_EVENT)
   onTakeover(e: DomainEvent) {

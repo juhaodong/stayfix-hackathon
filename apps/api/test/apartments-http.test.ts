@@ -11,6 +11,7 @@ import { EventEmitterModule } from "@nestjs/event-emitter";
 import { Test } from "@nestjs/testing";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { currentSecret } from "../src/domain/access-codes.js";
+import { fillCodeSlots, stayCodesOf } from "../src/domain/code-slots.js";
 import { DomainModule } from "../src/domain/domain.module.js";
 import { AccessLogSchema, EventSchema, ManagerSchema, MessageSchema, ReservationSchema, TicketSchema, UnitBlockSchema, UnitSchema } from "../src/entities/index.js";
 import { AccessModule } from "../src/http/access.js";
@@ -213,12 +214,14 @@ describe("commands", () => {
     expect(r.status).toBe(201);
     const em = orm.em.fork();
     expect(await currentSecret(em, APT_ID, "door")).toBe("246810");
-    const msg = await em.findOne(MessageSchema, { text: { $like: "%246810%" } });
-    expect(msg?.text).toBe("Henrik, the door code has changed. The new one is **246810**.");
+    const msg = await em.findOneOrFail(MessageSchema, { text: { $like: "%has changed%" } });
+    expect(msg.text).toBe("Henrik, the door code has changed. The new one is **[door code]**.");
+    expect(fillCodeSlots(msg.text, await stayCodesOf(em, msg.conversation.id))).toBe("Henrik, the door code has changed. The new one is **246810**.");
+    expect(JSON.stringify(await em.find(MessageSchema, {}, { fields: ["text", "filledValues"] }))).not.toContain("246810");
     const changed = await em.find(AccessLogSchema, { kind: "changed" }, { populate: ["staff"] });
     expect(changed.map((l) => [l.staff?.id, l.detail])).toEqual([[JONAS["x-staff-id"], "The door code was changed by Jonas Albrecht, from now."]]);
     const text = JSON.stringify([(await em.find(EventSchema, {})).map((e) => e.payload), (await em.find(AccessLogSchema, {})).map((l) => l.detail)]);
-    expect(text).not.toMatch(/246810|4471/);
+    expect(text).not.toMatch(/(?<![0-9a-f])(246810|4471)(?![0-9a-f])/);
     expect((await em.find(EventSchema, { type: "unit.changed" })).map((e) => e.payload)).toEqual(expect.arrayContaining([expect.objectContaining({ change: "access_code", which: "door", unitId: APT_ID })]));
   });
 

@@ -1,7 +1,7 @@
 import { writeFileSync } from "node:fs";
 import { join } from "node:path";
 import type { Options } from "./config.js";
-import type { GuestDriver, Tone } from "./drivers/driver.js";
+import { TakenOver, type GuestDriver, type Tone } from "./drivers/driver.js";
 import { fire, isGuestBeat, type FiredEvent } from "./events.js";
 import { emptyUsage, type Usage } from "./llm.js";
 import { historyOf, reservationOf, type Pack, type Situation } from "./pack.js";
@@ -130,14 +130,25 @@ export async function runSituation(args: { driver: GuestDriver; opts: Options; a
       if (!next.message) break;
 
       const now = await api.snapshot(conversationId);
+      const tookOver = (who: string) => result.events.push({ at: new Date().toISOString(), kind: "setup", by: "simulator", text: who, outcome: "skipped", note: "the simulated guest stops" });
       if (now.presence.mode !== "agent") {
-        result.events.push({ at: new Date().toISOString(), kind: "setup", by: "simulator", text: `${now.presence.staffName ?? "A colleague"} took the chat (${now.presence.mode})`, outcome: "skipped", note: "the simulated guest stops" });
+        tookOver(`${now.presence.staffName ?? "A colleague"} took the chat (${now.presence.mode})`);
         break;
       }
 
       const before = now.messages.length;
       const sentAt = Date.now();
-      await driver.send(next.message);
+      const sent = await driver.send(next.message).then(
+        () => true,
+        (err: unknown) => {
+          if (err instanceof TakenOver) return false;
+          throw err;
+        },
+      );
+      if (!sent) {
+        tookOver("A colleague took the chat");
+        break;
+      }
       result.turns++;
       await say(`turn ${turn + 1} · Fixie is answering…`);
       const replied = await waitForReply(api, conversationId, before, opts);

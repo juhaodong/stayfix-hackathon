@@ -343,7 +343,8 @@ export class CaseViewService {
       loadTeams(em),
       em.find(DecisionSchema, { kind: "owner_cost", status: "open" }, { fields: ["ticketId", "amountCents", "deciderId"] }),
     ]);
-    const here = tickets.filter((t) => scopeUnitIds(t.scope).includes(u.id));
+    // A building's job from another manager's case stays that manager's.
+    const here = tickets.filter((t) => scopeUnitIds(t.scope).includes(u.id) && (!t.case || t.case.unit.manager.id === u.manager.id));
     const ownerIds = [...new Set(asks.flatMap((a) => (a.deciderId ? [a.deciderId] : [])))];
     const owners = new Map((ownerIds.length ? await em.find(OwnerSchema, { id: { $in: ownerIds } }, { fields: ["id", "name"] }) : []).map((o) => [o.id, o.name]));
     // A job is the team routing gives it (`jobTeamOf`).
@@ -364,7 +365,7 @@ export class CaseViewService {
       schedule: scheduleOf(
         {
           stays: stays.map((s) => ({ guest: s.guest.fullName, guests: s.guest.composition.numberOfGuests, checkInAt: s.checkInAt, checkOutAt: s.checkOutAt })),
-          jobs: here.filter((t) => !t.case || t.case.unit.manager.id === u.manager.id).map((t) => {
+          jobs: here.map((t) => {
             const ask = asks.find((a) => a.ticketId === t.id);
             const askedOwner = ask?.deciderId ? (owners.get(ask.deciderId) ?? "The owner") : "The owner";
             return {

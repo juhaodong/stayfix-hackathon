@@ -1,6 +1,8 @@
 import type { MikroORM } from "@mikro-orm/postgresql";
 import type { Actor } from "@stayfix/contracts";
 import { afterAll, beforeAll, beforeEach, expect, it } from "vitest";
+import { ReservationSchema } from "../src/entities/index.js";
+import { StreamService } from "../src/stream/stream.service.js";
 import { OwnerPortalService } from "../src/read/owner-portal.service.js";
 import { createTestOrm, resetDb, services } from "./db.js";
 
@@ -79,7 +81,14 @@ it("moves the guest to a free apartment, tells them how to get in, and keeps the
   const msgs = await s.conversations.messages(conv.id, { includeInternal: false });
   const told = msgs.at(-1)!;
   expect(told).toMatchObject({ role: "staff" });
-  expect(told.text).toContain("Your code: **123456**");
+  expect(told.text).toContain("Your code: **[door code]**");
+  expect(told.text).not.toContain("123456");
+  // The guest reads the code from `access_code` while the stay is on, and never after it.
+  const stream = new StreamService(s.emitter, orm.em, s.workflow, s.cases, s.conversations);
+  const guestCopy = async () => (await stream.guestSnapshot(conv.id)).messages.find((m) => m.id === told.id)!.text;
+  expect(await guestCopy()).toContain("Your code: **123456**");
+  await orm.em.fork().nativeUpdate(ReservationSchema, { id: "r1" }, { lifecycleState: "completed" });
+  expect(await guestCopy()).toContain("Your code: **••••**");
 
   const after = await s.tickets.get(fix.id);
   expect(after).toMatchObject({ status: "todo", guestFacing: false }); // still to fix, nobody waiting

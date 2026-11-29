@@ -1,5 +1,12 @@
 export type Tone = "run" | "event" | "pass" | "partial" | "fail" | "fallback";
 
+/** A colleague took the chat before the guest's message went in: the message was not sent. */
+export class TakenOver extends Error {
+  constructor() {
+    super("A colleague took the chat");
+  }
+}
+
 export type OpenStay = { code: string; reservationId: string; conversationId: string; token: string; title: string };
 
 /**
