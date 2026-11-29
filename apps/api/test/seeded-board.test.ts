@@ -4,6 +4,8 @@
  */
 import type { MikroORM } from "@mikro-orm/postgresql";
 import { afterAll, beforeAll, expect, it } from "vitest";
+import { startClockAt } from "../src/clock.js";
+import { localInstant } from "../src/domain/stays.js";
 import { TicketSchema, UnitSchema } from "../src/entities/index.js";
 import { CaseViewService } from "../src/read/case-view/service.js";
 import { seedBase } from "../src/seed/base.js";
@@ -13,12 +15,18 @@ import { CAST } from "../src/seed/cast.js";
 import { wireDemoListeners } from "../src/seed/listeners.js";
 import { createTestOrm, services } from "./db.js";
 
+const ZONE = "Europe/Berlin";
 let orm: MikroORM;
+let realClock: () => void;
 beforeAll(async () => {
+  // Anna's F.28 is reported at night: no_heating's heater job is only asked for between 20:00 and 08:00.
+  const today = new Intl.DateTimeFormat("en-CA", { timeZone: ZONE }).format(new Date());
+  realClock = startClockAt(localInstant(today, "21:00", ZONE));
   orm = await createTestOrm();
 });
 afterAll(async () => {
   await orm?.close();
+  realClock?.();
 });
 
 it("opens on the guests who wait for an answer, Anna among them, and keeps it there", async () => {
