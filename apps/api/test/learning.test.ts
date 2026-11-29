@@ -349,7 +349,7 @@ describe("publishing", () => {
     expect(rewritten.changes).toEqual([{ chapter: "People take over when", added: ["The boiler shows E9. Send a technician straight away."], removed: [] }]);
     // Now it publishes on top of the F28 change.
     await playbooksService.decide(e9, { decision: "publish" }, lena);
-    expect(getPlaybook("no_hot_water")!.escalateWhen).toHaveLength(5);
+    expect(getPlaybook("no_hot_water")!.escalateWhen).toHaveLength(6);
   });
 
   it("two publishes on one playbook at once: one wins, the other is written again", async () => {
@@ -369,7 +369,7 @@ describe("publishing", () => {
       if (e.type === "playbook.published") throw new Error("listener broke");
     });
     await expect(playbooksService.decide(f28.id, { decision: "publish" }, lena)).rejects.toThrow("listener broke");
-    expect(getPlaybook("no_hot_water")!.escalateWhen).toHaveLength(4);
+    expect(getPlaybook("no_hot_water")!.escalateWhen).toHaveLength(5);
   });
 
   it("an invalid newest revision falls back to the one before, not to the code", async () => {
@@ -380,7 +380,7 @@ describe("publishing", () => {
     await em.flush();
     resetLearnedPlaybooks();
     await playbooksService.reload();
-    expect(getPlaybook("no_hot_water")!.escalateWhen).toHaveLength(4);
+    expect(getPlaybook("no_hot_water")!.escalateWhen).toHaveLength(5);
   });
 
   it("dismissing changes nothing", async () => {

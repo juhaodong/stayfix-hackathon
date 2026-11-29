@@ -15,7 +15,7 @@ describe("the workflow drawn", () => {
   it("No hot water: the steps with their outcomes and counts, the job, the follow-up, each end where it branches", () => {
     const f = flowOf(hotWater, { total: 41, worked: 17, stillNotWorking: 21, askedForPerson: 3, ends: { "fixed_confirmed@self_serve": 17, "checked@precheck_next_arrival": 11 } }, {}, 41);
     expect(f.about).toBe("What Fixie and the teams do when a guest has no hot water. Used in 41 cases in the last 30 days. Click a step to see what the guest reads.");
-    expect(f.nodes.map((n) => n.key)).toEqual(["start", "intake", "rules", "self_serve", "fix_boiler", "precheck_next_arrival"]);
+    expect(f.nodes.map((n) => n.key)).toEqual(["start", "intake", "rules", "rules:1", "self_serve", "fix_boiler", "precheck_next_arrival"]);
     expect(f.nodes[0]!.lines).toEqual(["Fixie hears: no hot water, cold shower, boiler, kein Warmwasser … *+5*"]);
     expect(f.nodes[1]!.title).toBe("Since when? Every tap? An error code on the boiler?");
     expect(f.nodes[2]).toMatchObject({ title: "The guest mentions gas or a water leak", lines: ["↓ No steps. Straight to the job."] });

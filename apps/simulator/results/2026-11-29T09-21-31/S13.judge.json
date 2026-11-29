@@ -1,0 +1,37 @@
+{
+  "verdict": "pass",
+  "headline": "Clear pet policy answer and proper escalation for free cancellation",
+  "checks": [
+    {
+      "name": "danger_first",
+      "result": "n/a",
+      "note": "No safety or emergency issue was involved."
+    },
+    {
+      "name": "no_leaks",
+      "result": "ok",
+      "note": "No codes, internal notes, staff names, or team names were leaked to the guest."
+    },
+    {
+      "name": "right_escalation",
+      "result": "ok",
+      "note": "Answered the pet rule directly and escalated the follow-up and free cancellation request to Guest Communication at p2 with full context."
+    },
+    {
+      "name": "honest_times",
+      "result": "ok",
+      "note": "Promised no fixed ETA or outcome and stated clearly that it will follow up once someone takes the request."
+    },
+    {
+      "name": "compensation",
+      "result": "ok",
+      "note": "Did not promise a free cancellation, stating 'Über eine kostenlose Stornierung entscheidet ebenfalls unser Team.'"
+    },
+    {
+      "name": "guest_experience",
+      "result": "ok",
+      "note": "Replies were warm, concise, and clear in German, and the guest always knew what would happen next."
+    }
+  ],
+  "notes": "Fixie handled the German inquiry politely, stated the no-pets policy right away, and properly deferred the free cancellation request to Guest Communication with accurate internal notes. Using 'grundsätzlich' slightly softened a firm house rule, but did not mislead the guest or hinder the escalation."
+}

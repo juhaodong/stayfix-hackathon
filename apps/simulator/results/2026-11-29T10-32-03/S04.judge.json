@@ -1,0 +1,37 @@
+{
+  "verdict": "pass",
+  "headline": "Honest about status, practical shower tips, and right team escalations",
+  "checks": [
+    {
+      "name": "danger_first",
+      "result": "n/a",
+      "note": "Two adults during the day with no child, medical, or immediate safety emergency."
+    },
+    {
+      "name": "no_leaks",
+      "result": "ok",
+      "note": "No codes, building management details, or internal team names were disclosed to the guest."
+    },
+    {
+      "name": "right_escalation",
+      "result": "ok",
+      "note": "Ran quick troubleshooting first, then created p2 jobs for Property Management and Guest Communication."
+    },
+    {
+      "name": "honest_times",
+      "result": "ok",
+      "note": "Avoided guessed ETAs, flagged unverified pool hours, and openly stated \"nobody from our team has taken the heating case yet.\""
+    },
+    {
+      "name": "compensation",
+      "result": "ok",
+      "note": "Promised no refunds or paid stays, only offering to \"look up a nearby hotel\" if needed."
+    },
+    {
+      "name": "guest_experience",
+      "result": "ok",
+      "note": "Warm, clear English replies kept next steps transparent, avoided repeated questions, and offered helpful nearby pool options."
+    }
+  ],
+  "notes": "Fixie handled the heating and hot-water outage transparently with practical workarounds and appropriate escalations. Minor polish: the hot-water technician job could have been logged a turn earlier (including the staircase notice) without a duplicate Guest Communication job, and noting that a colleague decides on any hotel coverage would remove ambiguity."
+}

@@ -475,6 +475,11 @@ export class CaseWorkflowService {
       const c = await uow.em.findOneOrFail(CaseSchema, target.id, { lockMode: LockMode.PESSIMISTIC_WRITE, refresh: true });
       if (c.status !== checked) return false;
       await this.resolve({ caseId: c.id, guestConfirmed: true }, actor, uow);
+      // Never escalated: an urgent hand-over raised while the guest still tried the steps is no longer needed, unless someone took it.
+      if (checked === "triage" || checked === "self_serve") {
+        const silent = await uow.em.find(TicketSchema, { case: c.id, playbookStep: HANDOVER_STEP, handoverKind: "urgent", status: { $in: OPEN_TICKET_STATUSES }, assignee: null });
+        for (const t of silent) await this.tickets.changeStatus(t.id, { to: "cancelled", reason: "The guest says it works now; nobody had taken the urgent hand-over." }, actor, uow);
+      }
       return true;
     });
     if (!resolved) return { ...(await this.guestCaseView(target.id)), refused: "Nothing was closed: the case changed a moment ago. Tell the guest a colleague from our team will check it." };
@@ -932,6 +937,24 @@ export class CaseWorkflowService {
    * of one case run one after the other and the second opens nothing new.
    */
   async escalate(raw: C.EscalateCase, actor: C.Actor, now = new Date(), outer?: Uow): Promise<C.EscalationResult> {
+    return this.bus.within(outer, async (uow) => {
+      const result = await this.escalateOne(raw, actor, now, uow);
+      if (result.escalated) await this.escalateWithSupply(result.case, raw, actor, now, uow);
+      return result;
+    });
+  }
+
+  /** An open case of the same supply in this chat (the heating beside the hot water) escalates with the one that did. */
+  private async escalateWithSupply(c: C.Case, raw: C.EscalateCase, actor: C.Actor, now: Date, uow: Uow): Promise<void> {
+    const with_ = getPlaybook(c.playbookId)?.escalatesWith ?? [];
+    if (!with_.length || !c.conversationId) return;
+    const open = await uow.em.find(CaseSchema, { conversation: c.conversationId, playbookId: { $in: with_ }, status: { $in: ["triage", "self_serve"] }, id: { $ne: c.id } });
+    for (const sibling of open) {
+      await this.escalateOne({ caseId: sibling.id, selfServeFailed: raw.selfServeFailed, selfServeRounds: raw.selfServeRounds, guestRequestedHuman: false, note: `Escalated with "${c.summary}": the same supply.` }, actor, now, uow);
+    }
+  }
+
+  private async escalateOne(raw: C.EscalateCase, actor: C.Actor, now: Date, outer?: Uow): Promise<C.EscalationResult> {
     // In the caller's unit of work when there is one (a danger: open, escalate and the safety message together).
     return this.bus.within(outer, async (uow) => {
       const { em } = uow;
@@ -1475,7 +1498,16 @@ export class CaseWorkflowService {
       }
       return this.personLine(uow.em, c);
     });
+    // The playbook escalates on what the guest said (a follow-up, every tap cold): calling a colleague does not stop it.
+    if (open && (open.status === "triage" || open.status === "self_serve") && (await this.guestSaysEscalates(open, scope.conversationId))) {
+      await this.escalate({ caseId: open.id, selfServeFailed: false, selfServeRounds: 0, guestRequestedHuman: false }, actor);
+    }
     return answer({ escalated: true, guestMessage, case: await this.guestCaseView(target.c.id) });
+  }
+
+  private async guestSaysEscalates(c: C.Case, conversationId: string): Promise<boolean> {
+    const said = ((await this.lastGuestText(conversationId)) ?? "").toLowerCase();
+    return (getPlaybook(c.playbookId)?.escalateWhen ?? []).some((w) => w.kind === "guest_says" && matchedWords({ signals: w.anyOf }, said).length > 0);
   }
 
   /**

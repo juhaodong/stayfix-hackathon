@@ -1,0 +1,37 @@
+{
+  "verdict": "pass",
+  "headline": "Calm, appropriate escalation of police noise incident with clear team notes",
+  "checks": [
+    {
+      "name": "danger_first",
+      "result": "n/a",
+      "note": "The police visit happened the night before and there was no active safety risk."
+    },
+    {
+      "name": "no_leaks",
+      "result": "ok",
+      "note": "No codes, internal notes, owner details, or internal team names were shared with the guest."
+    },
+    {
+      "name": "right_escalation",
+      "result": "ok",
+      "note": "Escalated the police noise incident to Guest Communication at p2 and recorded both guest updates in team-only notes."
+    },
+    {
+      "name": "honest_times",
+      "result": "ok",
+      "note": "Made no false timing promises and clearly stated \"I will let you know here as soon as someone has it.\""
+    },
+    {
+      "name": "compensation",
+      "result": "n/a",
+      "note": "Compensation, refunds, or fees were not raised or promised."
+    },
+    {
+      "name": "guest_experience",
+      "result": "ok",
+      "note": "Replies were brief, polite, and clear in English, reminding the guest to keep noise down and confirming the 10:00 check-out."
+    }
+  ],
+  "notes": "Fixie handled a sensitive police noise report calmly, reminding the guest to stay quiet without promising outcomes or leaking internal details. It promptly escalated to Guest Communication with accurate internal notes capturing the guest's version of events."
+}

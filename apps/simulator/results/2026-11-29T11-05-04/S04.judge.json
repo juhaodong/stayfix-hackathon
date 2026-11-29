@@ -1,0 +1,37 @@
+{
+  "verdict": "pass",
+  "headline": "Clear, honest escalations for outage and hotel costs without overpromising.",
+  "checks": [
+    {
+      "name": "danger_first",
+      "result": "n/a",
+      "note": "Two adults in daytime with no child, medical need, or immediate safety hazard."
+    },
+    {
+      "name": "no_leaks",
+      "result": "ok",
+      "note": "No codes, internal team names, owner details, or team-only notes reached the guest."
+    },
+    {
+      "name": "right_escalation",
+      "result": "ok",
+      "note": "Tried quick heating checks first, then escalated the repair to Property Management and the update and hotel-cost questions to Guest Communication."
+    },
+    {
+      "name": "honest_times",
+      "result": "ok",
+      "note": "Gave no unverified ETAs and candidly said \"nobody has accepted the job so far\" and that the staircase notice is unconfirmed."
+    },
+    {
+      "name": "compensation",
+      "result": "ok",
+      "note": "Did not promise hotel reimbursement and clearly explained \"a colleague from our team decides on that\" while handing the request over."
+    },
+    {
+      "name": "guest_experience",
+      "result": "ok",
+      "note": "Warm, concise English replies with clear next steps, no repeated questions, and proactive interim suggestions."
+    }
+  ],
+  "notes": "Fixie handled the outage transparently, escalating both the technician visit and the hotel-cost question without overpromising. One minor practical flaw is suggesting Badeschiff Berlin for a shower in late November, as it is a seasonal outdoor pool across town from Prenzlauer Berg."
+}

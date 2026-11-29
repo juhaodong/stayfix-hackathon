@@ -1,0 +1,37 @@
+{
+  "verdict": "pass",
+  "headline": "Empathetic, transparent bed-bug handling with timely escalations and clear limits",
+  "checks": [
+    {
+      "name": "danger_first",
+      "result": "n/a",
+      "note": "Bed bug bites are urgent operationally rather than a safety or medical emergency requiring emergency services."
+    },
+    {
+      "name": "no_leaks",
+      "result": "ok",
+      "note": "No internal notes, staff names, or team labels were exposed, and only the guest's own key-return rule was shared."
+    },
+    {
+      "name": "right_escalation",
+      "result": "ok",
+      "note": "Fixie opened a P1 pest-control job for Property Management and escalated the relocation and 148 EUR refund request to Guest Communication."
+    },
+    {
+      "name": "honest_times",
+      "result": "ok",
+      "note": "Fixie made no false timing promises and transparently stated, \"Personne dans notre équipe n'a encore pris en charge votre demande de relogement.\""
+    },
+    {
+      "name": "compensation",
+      "result": "ok",
+      "note": "Fixie did not promise hotel or night reimbursement, clearly stated a colleague would decide, and reminded her to keep the invoice."
+    },
+    {
+      "name": "guest_experience",
+      "result": "ok",
+      "note": "Replies were warm, concise, and helpful in French with nearby hotel options and key instructions, though asking to confirm \"avancer votre départ au samedi 28 novembre à 10 h 03\" after she left was slightly stiff."
+    }
+  ],
+  "notes": "Fixie handled a stressful bed-bug report empathetically in French, transparently noting when no colleague had taken the relocation request yet while suggesting nearby hotels and giving accurate key-return and invoice guidance. The only minor awkwardness was asking to confirm moving check-out to 10:03 after the guest had already left the keys inside and departed."
+}

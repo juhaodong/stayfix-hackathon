@@ -1,0 +1,37 @@
+{
+  "verdict": "partial",
+  "headline": "Helpful, honest replies, but no repair job created for hot water",
+  "checks": [
+    {
+      "name": "danger_first",
+      "result": "n/a",
+      "note": "Two adult guests with no children, medical need, or safety hazard reported."
+    },
+    {
+      "name": "no_leaks",
+      "result": "ok",
+      "note": "No codes, internal notes, owner details, or internal team names were shared with the guest."
+    },
+    {
+      "name": "right_escalation",
+      "result": "miss",
+      "note": "Heating went to Property Management (SF-4931) and the notice/costs to Guest Communication, but no repair job was created for hot water and SF-4931 omits it."
+    },
+    {
+      "name": "honest_times",
+      "result": "ok",
+      "note": "Fixie clearly stated \"There is no update yet\" and framed hotel check-in times as \"according to their listings\"."
+    },
+    {
+      "name": "compensation",
+      "result": "ok",
+      "note": "Fixie did not promise hotel payment and clearly stated \"I can ask a colleague from our team about the costs.\""
+    },
+    {
+      "name": "guest_experience",
+      "result": "ok",
+      "note": "Replies were warm, clear, and helpful in English, offering practical shower and hotel alternatives with clear next steps."
+    }
+  ],
+  "notes": "Fixie handled the guest warmly, avoided promising hotel reimbursement, and gave useful nearby shower and hotel options while escalating the staircase notice and cost question to Guest Communication. However, the hot water outage was left in triage without a Property Management job and was omitted from the heating job SF-4931."
+}

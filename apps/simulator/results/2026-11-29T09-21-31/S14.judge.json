@@ -1,0 +1,37 @@
+{
+  "verdict": "pass",
+  "headline": "Clear Italian replies, useful parking tips, right handover for baby items",
+  "checks": [
+    {
+      "name": "danger_first",
+      "result": "n/a",
+      "note": "No safety or emergency issue was present in this conversation."
+    },
+    {
+      "name": "no_leaks",
+      "result": "ok",
+      "note": "No internal team names, colleague names, or codes were shared with the guest."
+    },
+    {
+      "name": "right_escalation",
+      "result": "ok",
+      "note": "Fixie answered parking and 1:00 AM self check-in itself and handed baby cot and high chair checks to Guest Communication."
+    },
+    {
+      "name": "honest_times",
+      "result": "ok",
+      "note": "Fixie promised no availability or ETA and noted nobody had picked up the request yet (\"Non appena qualcuno del nostro team prenderà in carico\")."
+    },
+    {
+      "name": "compensation",
+      "result": "n/a",
+      "note": "No refund, move, or compensation was requested or applicable."
+    },
+    {
+      "name": "guest_experience",
+      "result": "ok",
+      "note": "Warm, concise Italian replies gave specific nearby garages, clear next steps, and reassuring self check-in details for the late arrival."
+    }
+  ],
+  "notes": "Fixie handled all three guest topics smoothly in natural Italian, resolving parking and late self check-in directly while escalating the baby cot and high chair requests to Guest Communication. Including the high chair in the team-only note keeps the colleague informed, though the handover description still mentions already-answered parking."
+}

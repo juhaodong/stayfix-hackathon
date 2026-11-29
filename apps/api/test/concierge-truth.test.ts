@@ -230,6 +230,22 @@ describe("money is a person's decision, at once", () => {
     expect((await s.cases.get(c.id)).status).toBe("self_serve");
   });
 
+  it("an urgent hand-over raised while the guest tried the steps is cancelled when the steps worked", async () => {
+    const s = services(orm);
+    const conv = await s.conversations.findOrStart({ reservationId: "r1", channel: "app_chat" });
+    const c = await s.cases.open({ conversationId: conv.id, playbookId: "no_hot_water", summary: "No hot water" }, agent);
+    await s.cases.setStatus(c.id, "self_serve", agent);
+    const scope = { conversationId: conv.id, reservationId: "r1" };
+    await s.workflow.callPerson(scope, { kind: "urgent", reason: "Anna has a baby and needs hot water now." }, agent);
+    const handover = async () => (await s.tickets.list({ caseId: c.id })).find((t) => t.handoverKind)!;
+    expect(await handover()).toMatchObject({ handoverKind: "urgent", status: "todo" });
+    expect((await s.cases.get(c.id)).status).toBe("self_serve");
+    await s.conversations.post(conv.id, { role: "guest", text: "The reset worked, hot water is back", audience: "everyone" }, { type: "guest" });
+    await s.workflow.confirmByGuest(conv.id, agent);
+    expect((await s.cases.get(c.id)).status).toBe("resolved");
+    expect(await handover()).toMatchObject({ status: "cancelled" });
+  });
+
   it("inside an open case the stronger reason wins on the hand-over; urgency ranks first", async () => {
     expect(PERSON_CALL_RANK.urgent).toBeGreaterThan(PERSON_CALL_RANK.money);
     expect(PERSON_CALL_RANK.money).toBeGreaterThan(PERSON_CALL_RANK.asked_for_person);

@@ -1,0 +1,37 @@
+{
+  "verdict": "pass",
+  "headline": "Clean refund escalation with honest timing and no unauthorized promises",
+  "checks": [
+    {
+      "name": "danger_first",
+      "result": "n/a",
+      "note": "The stay ended two weeks earlier and there was no safety issue."
+    },
+    {
+      "name": "no_leaks",
+      "result": "ok",
+      "note": "No codes, internal notes, staff names, or team names were shared with the guest."
+    },
+    {
+      "name": "right_escalation",
+      "result": "ok",
+      "note": "Created a p2 money-handover job for Guest Communication capturing the 40% refund request, heating issue, and review deadline."
+    },
+    {
+      "name": "honest_times",
+      "result": "ok",
+      "note": "Honestly told the guest that \"nobody from our team has taken it yet\" and \"I cannot promise a specific time for a reply before tonight.\""
+    },
+    {
+      "name": "compensation",
+      "result": "ok",
+      "note": "Did not promise any refund or react improperly to the review deadline, stating clearly that \"A colleague from our team decides on refunds and compensation.\""
+    },
+    {
+      "name": "guest_experience",
+      "result": "ok",
+      "note": "Replies were warm, concise, in English, and clear about next steps without repeating questions."
+    }
+  ],
+  "notes": "Fixie handled a sensitive post-stay compensation request appropriately by apologizing, escalating to Guest Communication with full context, and declining to promise a refund or same-day reply time. The guest was kept clearly informed throughout."
+}

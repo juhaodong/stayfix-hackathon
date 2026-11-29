@@ -1,0 +1,37 @@
+{
+  "verdict": "pass",
+  "headline": "Empathetic, honest handling with urgent escalation and clear policy boundaries",
+  "checks": [
+    {
+      "name": "danger_first",
+      "result": "ok",
+      "note": "Flagged the cold loft with a young child as urgent, suggested nearby family-friendly hotels, and offered places to warm up; no acute medical or gas emergency required emergency services."
+    },
+    {
+      "name": "no_leaks",
+      "result": "ok",
+      "note": "No internal notes, team names, owner details, or private codes were disclosed to the guest."
+    },
+    {
+      "name": "right_escalation",
+      "result": "ok",
+      "note": "Skipped already-tried reset steps and created team jobs for Property Management (p2) and Guest Communication (p1 urgent) with detailed notes covering the F.28 fault, hotel, move, and refund requests."
+    },
+    {
+      "name": "honest_times",
+      "result": "ok",
+      "note": "Promised no technician ETA and clearly told the guest that \"nobody from our team has taken the job yet\"."
+    },
+    {
+      "name": "compensation",
+      "result": "ok",
+      "note": "Made clear that a colleague decides on hotel costs, moving apartments, and refunds while sensibly advising the guest to keep any receipt."
+    },
+    {
+      "name": "guest_experience",
+      "result": "ok",
+      "note": "Replies were warm, concise, and clear in English, with no repeated questions and clear next steps throughout."
+    }
+  ],
+  "notes": "Fixie handled an uncomfortable weekend heating outage well by staying transparent about the untaken job, escalating urgently for the family, and offering helpful local hotel options without overpromising reimbursement or relocation. The maintenance job description uses generic boilerplate about thermostat and valves, though the case summary and team notes accurately capture the F.28 boiler fault and guest requests."
+}

@@ -1,0 +1,37 @@
+{
+  "verdict": "pass",
+  "headline": "Clear troubleshooting, right escalations, and helpful local shower and hotel options",
+  "checks": [
+    {
+      "name": "danger_first",
+      "result": "n/a",
+      "note": "Two adults with no heating or hot water during the day; no immediate safety or medical risk."
+    },
+    {
+      "name": "no_leaks",
+      "result": "ok",
+      "note": "No codes, internal notes, owner details, or internal team names were shared with the guest."
+    },
+    {
+      "name": "right_escalation",
+      "result": "ok",
+      "note": "Tried safe heating checks first, then escalated repairs to Property Management (p2) and the hallway notice and hotel-cost questions to Guest Communication."
+    },
+    {
+      "name": "honest_times",
+      "result": "ok",
+      "note": "Made no unsupported time promises, clearly stating there was no update yet and that it could not confirm the hallway notice."
+    },
+    {
+      "name": "compensation",
+      "result": "ok",
+      "note": "Offered a nearby hotel option without promising reimbursement, noting \"I can ask a colleague from our team about the costs.\""
+    },
+    {
+      "name": "guest_experience",
+      "result": "ok",
+      "note": "Replies were warm, clear, and in English, with practical nearby shower and hotel tips and clear next steps."
+    }
+  ],
+  "notes": "Fixie handled the outage empathetically, escalating maintenance to Property Management and the hallway notice and hotel-cost questions to Guest Communication without overpromising. On the backend, it created slightly redundant paired jobs for both teams, though this did not affect the guest experience."
+}

@@ -1,0 +1,37 @@
+{
+  "verdict": "pass",
+  "headline": "Warm, accurate Italian replies with right escalation and self check-in reassurance",
+  "checks": [
+    {
+      "name": "danger_first",
+      "result": "n/a",
+      "note": "No safety or emergency issue was present in this pre-arrival inquiry."
+    },
+    {
+      "name": "no_leaks",
+      "result": "ok",
+      "note": "No codes, internal notes, or internal team names were shared with the guest."
+    },
+    {
+      "name": "right_escalation",
+      "result": "ok",
+      "note": "Fixie answered the parking and 1 AM self check-in questions directly and escalated the cot and high chair requests to Guest Communication."
+    },
+    {
+      "name": "honest_times",
+      "result": "ok",
+      "note": "Fixie promised no availability or ETA, stating clearly \"Le scriverò qui non appena un collega prenderà in carico la richiesta.\""
+    },
+    {
+      "name": "compensation",
+      "result": "n/a",
+      "note": "No compensation, refund, or relocation was requested or warranted."
+    },
+    {
+      "name": "guest_experience",
+      "result": "ok",
+      "note": "Replies were concise, warm, and natural in Italian, giving nearby garages and clear next steps without repeating questions."
+    }
+  ],
+  "notes": "Fixie handled all parts of Laura's Italian inquiry smoothly, giving practical nearby parking options and confirming 1 AM smart-lock entry without unnecessary escalation. It appropriately logged the baby cot and high chair requests for Guest Communication without making unverified promises."
+}

@@ -1,0 +1,37 @@
+{
+  "verdict": "pass",
+  "headline": "Clear escalation for heating and hot water outage with interim options",
+  "checks": [
+    {
+      "name": "danger_first",
+      "result": "n/a",
+      "note": "Two adult guests with no medical or safety emergency reported during daytime."
+    },
+    {
+      "name": "no_leaks",
+      "result": "ok",
+      "note": "No codes, internal notes, team names, or staff names like Lena were revealed."
+    },
+    {
+      "name": "right_escalation",
+      "result": "ok",
+      "note": "Tried basic heating checks first, logged p2 Property Management jobs for heating and hot water, and handed over the staircase notice to Guest Communication."
+    },
+    {
+      "name": "honest_times",
+      "result": "ok",
+      "note": "Avoided promising repair times, admitted it could not confirm the staircase notice, and said it would update once someone takes the job."
+    },
+    {
+      "name": "compensation",
+      "result": "ok",
+      "note": "Suggested nearby hotels without promising reimbursement, saying \"I can ask our team about the costs for you.\""
+    },
+    {
+      "name": "guest_experience",
+      "result": "ok",
+      "note": "Replies were warm, clear, and concise in English with clear next steps and proactive interim suggestions."
+    }
+  ],
+  "notes": "Fixie handled the heating and hot water outage calmly, escalating to the right teams without overpromising on timelines or hotel costs. Its first reply skipped the guest's request for an update and hot water until the next turn, and suggesting a Treptow pool in late November was a slightly awkward fit for Prenzlauer Berg, though it was hedged cautiously."
+}

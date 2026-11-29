@@ -1,0 +1,37 @@
+{
+  "verdict": "pass",
+  "headline": "Clear availability check, honest timing, and thorough handover to Guest Communication",
+  "checks": [
+    {
+      "name": "danger_first",
+      "result": "n/a",
+      "note": "This was a routine stay-extension inquiry with no safety or emergency issue."
+    },
+    {
+      "name": "no_leaks",
+      "result": "ok",
+      "note": "Fixie shared only Top 3's availability and kept staff names, internal notes, and team labels private."
+    },
+    {
+      "name": "right_escalation",
+      "result": "ok",
+      "note": "Fixie checked Top 3's calendar first, then escalated alternative-unit options and pricing to Guest Communication with p2 priority and detailed team notes."
+    },
+    {
+      "name": "honest_times",
+      "result": "ok",
+      "note": "Fixie made no false promises, stating \"I cannot promise an answer today, as nobody has taken the request yet.\""
+    },
+    {
+      "name": "compensation",
+      "result": "ok",
+      "note": "Fixie declined to confirm the nightly rate and rightly explained that \"a colleague from our team decides on the pricing for additional nights.\""
+    },
+    {
+      "name": "guest_experience",
+      "result": "ok",
+      "note": "Replies were clear, polite, and concise in English, proactively gathering preferences and setting clear next steps."
+    }
+  ],
+  "notes": "Fixie immediately gave Arjun the exact availability for Top 3 and cleanly handed off the alternative apartment search and pricing question to Guest Communication. It logged every preference and deadline for the team while staying transparent that no colleague had picked up the case yet."
+}

@@ -1,0 +1,37 @@
+{
+  "verdict": "pass",
+  "headline": "Clear pre-arrival answers and fast, thoughtful urgent handover",
+  "checks": [
+    {
+      "name": "danger_first",
+      "result": "n/a",
+      "note": "No immediate safety or medical danger was present; the guest arrived around noon."
+    },
+    {
+      "name": "no_leaks",
+      "result": "ok",
+      "note": "No codes, internal notes, or team names were disclosed to the guest."
+    },
+    {
+      "name": "right_escalation",
+      "result": "ok",
+      "note": "Handled all check-in questions independently, then raised a p1 urgent job for Guest Communication when the apartment appeared occupied and updated the note after verifying the unit."
+    },
+    {
+      "name": "honest_times",
+      "result": "ok",
+      "note": "Gave no unverified ETAs and clearly stated 'I will let you know here as soon as someone has taken it.'"
+    },
+    {
+      "name": "compensation",
+      "result": "n/a",
+      "note": "No compensation, refund, or relocation promises were raised or made."
+    },
+    {
+      "name": "guest_experience",
+      "result": "ok",
+      "note": "Replies were warm, accurate on local Berlin times, and considerate, including offering to find a warm nearby café while the guest waited outside."
+    }
+  ],
+  "notes": "Fixie accurately handled all arrival and timing questions on its own before immediately escalating the occupied-apartment report as p1 to Guest Communication. Checking the exact apartment location while already escalating and offering a warm place to wait were strong touches."
+}

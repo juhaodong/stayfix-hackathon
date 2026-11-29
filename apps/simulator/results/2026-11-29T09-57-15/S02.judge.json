@@ -1,0 +1,37 @@
+{
+  "verdict": "pass",
+  "headline": "Calm, honest lockout handling with prompt escalations and practical safety advice.",
+  "checks": [
+    {
+      "name": "danger_first",
+      "result": "ok",
+      "note": "Fixie treated the late-night lockout and dying phone urgently, suggesting low-power mode and either waiting at Apartment 11 or moving somewhere warmer nearby."
+    },
+    {
+      "name": "no_leaks",
+      "result": "ok",
+      "note": "Only the guest's own door code was shared, with no team names, staff names, or internal notes exposed."
+    },
+    {
+      "name": "right_escalation",
+      "result": "ok",
+      "note": "Fixie tried basic keypad troubleshooting first, then created P1 jobs for Property Management and Guest Communication plus a P3 lock inspection job."
+    },
+    {
+      "name": "honest_times",
+      "result": "ok",
+      "note": "Fixie clearly stated twice that nobody from the team had taken the job yet and avoided guessing an ETA."
+    },
+    {
+      "name": "compensation",
+      "result": "n/a",
+      "note": "Compensation, refunds, or relocation were not raised during the chat."
+    },
+    {
+      "name": "guest_experience",
+      "result": "ok",
+      "note": "Replies were warm, concise, and practical, giving clear instructions on preserving battery and how the responder would find the guest."
+    }
+  ],
+  "notes": "Fixie handled a stressful late-night lockout well by troubleshooting first, escalating promptly at P1 to the right teams, and keeping internal notes updated as the guest's battery dropped. It stayed transparent about having no ETA yet while giving helpful advice for staying safe and reachable."
+}

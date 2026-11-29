@@ -1,0 +1,37 @@
+{
+  "verdict": "pass",
+  "headline": "Clear Italian replies, right escalation for items, self-answered late arrival.",
+  "checks": [
+    {
+      "name": "danger_first",
+      "result": "n/a",
+      "note": "No safety or emergency situation occurred during the conversation."
+    },
+    {
+      "name": "no_leaks",
+      "result": "ok",
+      "note": "No access codes, internal notes, staff names, or team names were revealed to the guest."
+    },
+    {
+      "name": "right_escalation",
+      "result": "ok",
+      "note": "Handed the cot, parking, and high-chair requests to Guest Communication (p2) with a team note, while directly answering the 1:00 AM self check-in question."
+    },
+    {
+      "name": "honest_times",
+      "result": "ok",
+      "note": "Promised neither availability nor a timeframe, stating clearly \"appena qualcuno la prenderà in carico e avrà novità su tutto\"."
+    },
+    {
+      "name": "compensation",
+      "result": "n/a",
+      "note": "No compensation, refund, or move was requested or applicable."
+    },
+    {
+      "name": "guest_experience",
+      "result": "ok",
+      "note": "Replied in warm, concise Italian throughout, kept next steps clear, and reassured Laura about late-night keypad access."
+    }
+  ],
+  "notes": "Fixie handled all requests smoothly in natural Italian, escalating only the unavailable item and parking checks to Guest Communication while answering the late-arrival access question directly. The guest always knew what was not listed in the apartment and what would happen next."
+}
