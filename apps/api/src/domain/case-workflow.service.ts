@@ -1550,8 +1550,8 @@ export class CaseWorkflowService {
    * they got this way and have not started, so the team is told again. A team case's conversation
    * has no guest to answer.
    */
-  async answerGuest(conversationId: string, input: C.SetConversationMode, actor: C.Actor): Promise<C.Conversation> {
-    return this.bus.run(async (uow) => {
+  async answerGuest(conversationId: string, input: C.SetConversationMode, actor: C.Actor, outer?: Uow): Promise<C.Conversation> {
+    return this.bus.within(outer, async (uow) => {
       const before = await uow.em.findOneOrFail(ConversationSchema, conversationId, { lockMode: LockMode.PESSIMISTIC_WRITE });
       if (!before.reservation) throw new BadRequestException(`Conversation ${conversationId} has no guest: nobody answers it`);
       const said = roomOf(before);

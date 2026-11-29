@@ -1,10 +1,10 @@
 import { OFF_STATES } from "../domain/stays.js";
-import { EntityManager } from "@mikro-orm/postgresql";
+import { EntityManager, LockMode } from "@mikro-orm/postgresql";
 import { Injectable, Logger } from "@nestjs/common";
 import { OnEvent } from "@nestjs/event-emitter";
 import { OPEN_TICKET_STATUSES, type DomainEvent } from "@stayfix/contracts";
 import { dueBeforeArrival, getPlaybook } from "@stayfix/playbook";
-import { DOMAIN_EVENT } from "../domain/event-bus.js";
+import { DOMAIN_EVENT, EventBus, type Uow } from "../domain/event-bus.js";
 import { clockTime, timeZoneOf } from "../domain/time.js";
 import { TicketsService, waitedForOf } from "../domain/tickets.service.js";
 import { CaseSchema, EventSchema, ReservationSchema, TicketSchema } from "../entities/index.js";
@@ -42,7 +42,7 @@ export function checkDue(input: { ruleDue: Date | null; repairEta: Date | null; 
  * waited for (`waitedForOf`; after a move the playbook's guest-facing job): when that job gets,
  * changes or loses its time, and when the check is created after the job already has one. Through
  * TicketsService.setDue as the dispatcher, so the board, the apartment page, the SLA sweep and
- * the papers read one time. No other job's due time is touched. Writes only `ticket.due_set`, which
+ * the papers read one time, in one transaction under the case's lock. No other job's due time is touched. Writes only `ticket.due_set`, which
  * is no trigger: it cannot loop.
  */
 @Injectable()
@@ -50,7 +50,7 @@ export class FollowUpTimesReaction {
   private readonly log = new Logger(FollowUpTimesReaction.name);
 
   constructor(
-    private readonly em: EntityManager,
+    private readonly bus: EventBus,
     private readonly tickets: TicketsService,
   ) {}
 
@@ -64,9 +64,13 @@ export class FollowUpTimesReaction {
     }
   }
 
-  async retime(caseId: string, now = new Date()): Promise<number> {
-    const em = this.em.fork();
-    const c = await em.findOne(CaseSchema, caseId, { populate: ["unit"] });
+  retime(caseId: string, now = new Date()): Promise<number> {
+    return this.bus.run((uow) => this.retimeIn(uow, caseId, now));
+  }
+
+  private async retimeIn(uow: Uow, caseId: string, now: Date): Promise<number> {
+    const { em } = uow;
+    const c = await em.findOne(CaseSchema, caseId, { populate: ["unit"], lockMode: LockMode.PESSIMISTIC_WRITE });
     const playbook = c ? getPlaybook(c.playbookId) : undefined;
     if (!c || !playbook) return 0;
     const own = await em.find(TicketSchema, { case: caseId }, { orderBy: { createdAt: "asc" } });
@@ -107,7 +111,7 @@ export class FollowUpTimesReaction {
         : follows
           ? `After “${repair.title}” (${doneAt ? "done" : "expected"} ${clockTime(eta, tz)}), before the next guests arrive.`
           : `Before the next guests arrive (${clockTime(arrival.checkInAt, tz)}). “${repair.title}” is ${doneAt ? "done" : "expected"} at ${clockTime(eta, tz)}, after this check.`;
-      await this.tickets.setDue(t.id, { dueAt, reason }, DISPATCHER);
+      await this.tickets.setDue(t.id, { dueAt, reason }, DISPATCHER, uow);
       moved++;
     }
     return moved;

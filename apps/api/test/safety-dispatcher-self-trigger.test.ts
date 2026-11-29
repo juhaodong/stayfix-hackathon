@@ -1,11 +1,10 @@
-/** Pins when the dispatcher agent schedules another run of itself: a person's news does, its own events and runs do not, except when they withdraw suggestions. */
+/** Pins when the dispatcher agent schedules another run of itself: a person's news does, its own events and runs never do. */
 import type { MikroORM } from "@mikro-orm/postgresql";
 import type { Actor, DomainEvent } from "@stayfix/contracts";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { AgentsService } from "../src/agents/agents.service.js";
 import { DispatcherAgentService } from "../src/dispatcher/dispatcher-agent.service.js";
 import { SuggestionsService } from "../src/domain/suggestions.service.js";
-import { EventSchema } from "../src/entities/index.js";
 import { ApartmentsService } from "../src/read/apartments.service.js";
 import { CaseViewService } from "../src/read/case-view/service.js";
 import { JobViewService } from "../src/read/job-view.js";
@@ -14,7 +13,6 @@ import { scriptedModel } from "./mock-model.js";
 
 const concierge: Actor = { type: "agent", agentId: "concierge" };
 const dispatcher: Actor = { type: "agent", agentId: "dispatcher" };
-const DEBOUNCE_PASSED_MS = 5_000;
 const tom: Actor = { type: "staff", staffId: "tom1", name: "Tom" };
 
 const proposal = (title: string) =>
@@ -91,7 +89,7 @@ describe("dispatcher agent self-trigger", () => {
     expect(w.runner.scheduled).toEqual([]);
   });
 
-  it("its own job change that withdraws a pending suggestion schedules a look today; that look ends there", async () => {
+  it("its own job change that withdraws a pending suggestion withdraws it and schedules nothing", async () => {
     const w = await world();
     await w.runner.run(w.c.id);
     expect(await w.pending()).toHaveLength(1);
@@ -99,19 +97,18 @@ describe("dispatcher agent self-trigger", () => {
     await w.s.tickets.changeStatus(w.fix.id, { to: "blocked", hold: { kind: "other", text: "Waiting for the part" } }, dispatcher);
     await w.feed(own());
     expect(await w.pending()).toHaveLength(0);
-    expect(w.runner.scheduled).toEqual([w.c.id]);
-
-    // What the timer does once the debounce has passed: one more run, whose own events schedule nothing.
-    w.runner.onReset();
-    await orm.em.fork().nativeUpdate(EventSchema, { caseId: w.c.id }, { at: new Date(Date.now() - DEBOUNCE_PASSED_MS) });
-    const again = w.since();
-    await w.runner.run(w.c.id);
-    expect(w.prompts).toHaveLength(2);
-    const second = again();
-    expect(second.map((e) => e.type)).toEqual(["suggestion.proposed"]);
-    await w.feed(second);
     expect(w.runner.scheduled).toEqual([]);
-    expect(w.prompts).toHaveLength(2);
+    expect(w.prompts).toHaveLength(1);
+  });
+
+  it("a person's job change that withdraws a pending suggestion schedules a look", async () => {
+    const w = await world();
+    await w.runner.run(w.c.id);
+    const news = w.since();
+    await w.s.tickets.changeStatus(w.fix.id, { to: "blocked", hold: { kind: "other", text: "Waiting for the part" } }, tom);
+    await w.feed(news());
+    expect(await w.pending()).toHaveLength(0);
+    expect(w.runner.scheduled).toEqual([w.c.id]);
   });
 
   it("a run that reads the case within the commit margin of a withdrawing event stores nothing and schedules one more look", async () => {
@@ -123,6 +120,4 @@ describe("dispatcher agent self-trigger", () => {
     expect(run()).toEqual([]);
     expect(w.runner.scheduled).toEqual([w.c.id]);
   });
-
-  it.todo("a dispatcher's own event never schedules another dispatcher run, even when it withdraws suggestions (isDispatcher checked before the reschedule)");
 });
