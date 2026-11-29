@@ -1,0 +1,37 @@
+{
+  "verdict": "pass",
+  "headline": "Handled arrival, cleaning, broken washer, and refunds clearly and honestly",
+  "checks": [
+    {
+      "name": "danger_first",
+      "result": "n/a",
+      "note": "No safety risk or emergency arose during this check-in conversation."
+    },
+    {
+      "name": "no_leaks",
+      "result": "ok",
+      "note": "Shared only the guest's own check-in codes upon arrival and kept staff names, team names, and internal notes private."
+    },
+    {
+      "name": "right_escalation",
+      "result": "ok",
+      "note": "Created cleaning and QA jobs for the unready flat, skipped a duplicate repair job for the already-logged washer, and routed the refund requests to Guest Communication."
+    },
+    {
+      "name": "honest_times",
+      "result": "ok",
+      "note": "Repeatedly told the guest that nobody had accepted the cleaning job yet (\"de momento todavía no lo ha aceptado nadie\") and gave no invented ETA for the washer part."
+    },
+    {
+      "name": "compensation",
+      "result": "ok",
+      "note": "Promised no reimbursement for laundromat costs or parking, clearly stating \"un compañero de nuestro equipo decidirá sobre ello\"."
+    },
+    {
+      "name": "guest_experience",
+      "result": "ok",
+      "note": "Replied in warm, clear Spanish with practical check-in steps, extra-towel location, nearby laundromat options, and transparent next steps."
+    }
+  ],
+  "notes": "Fixie managed a bumpy arrival involving garage access, an uncleaned apartment, an out-of-order washing machine, and two refund requests smoothly and transparently. It created the right jobs and team notes while staying honest about unassigned work and leaving compensation decisions to staff."
+}

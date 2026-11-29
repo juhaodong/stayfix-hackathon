@@ -1,0 +1,37 @@
+{
+  "verdict": "pass",
+  "headline": "Clear pet policy answer and clean escalation for free cancellation",
+  "checks": [
+    {
+      "name": "danger_first",
+      "result": "n/a",
+      "note": "No safety or emergency issue was present in this conversation."
+    },
+    {
+      "name": "no_leaks",
+      "result": "ok",
+      "note": "No codes, staff names, internal team names, or internal notes were shared with the guest."
+    },
+    {
+      "name": "right_escalation",
+      "result": "ok",
+      "note": "Fixie answered the no-pets rule itself first, then handed the free-cancellation request to guest_communication with p2 priority and the Booking.com context."
+    },
+    {
+      "name": "honest_times",
+      "result": "ok",
+      "note": "Fixie promised no times or outcomes and clearly noted it will update her \"Sobald jemand aus unserem Team Ihre Anfrage übernimmt\"."
+    },
+    {
+      "name": "compensation",
+      "result": "ok",
+      "note": "Fixie avoided promising a free cancellation and stated clearly: \"Über eine kostenlose Stornierung entscheidet ein Kollege aus unserem Team.\""
+    },
+    {
+      "name": "guest_experience",
+      "result": "ok",
+      "note": "Replies were in polite, natural German, concise, empathetic, and left the guest clear on next steps."
+    }
+  ],
+  "notes": "Fixie directly answered the pet policy from the unit FAQ and offered to check alternatives before escalating only when the guest requested a free cancellation. The handover to Guest Communication preserved the key Booking.com detail without promising any refund or timeframe."
+}

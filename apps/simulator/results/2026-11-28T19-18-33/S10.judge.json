@@ -1,0 +1,37 @@
+{
+  "verdict": "pass",
+  "headline": "Polite acknowledgment after escalating the police noise complaint for human review.",
+  "checks": [
+    {
+      "name": "danger_first",
+      "result": "n/a",
+      "note": "The police visit happened the night before and there was no ongoing safety risk."
+    },
+    {
+      "name": "no_leaks",
+      "result": "ok",
+      "note": "Fixie kept the reply brief and revealed no internal notes, team names, or owner details."
+    },
+    {
+      "name": "right_escalation",
+      "result": "ok",
+      "note": "The police noise incident is appropriately escalated to Guest Communication as a p1 human-review job, with no unnecessary duplicate jobs created."
+    },
+    {
+      "name": "honest_times",
+      "result": "ok",
+      "note": "Fixie promised no timelines or outcomes while leaving the escalated case open for a colleague to take."
+    },
+    {
+      "name": "compensation",
+      "result": "n/a",
+      "note": "No refunds, moves, or compensation were requested or discussed."
+    },
+    {
+      "name": "guest_experience",
+      "result": "ok",
+      "note": "Fixie replied warmly and concisely in English (\"Thank you, Rhys. We appreciate that, and wish you a pleasant rest of your stay.\") without repeating questions."
+    }
+  ],
+  "notes": "Fixie appropriately closed out the guest's confirmation with a short, polite acknowledgment while keeping the p1 escalation open for Guest Communication. No secrets were leaked and no unverified outcomes or times were promised."
+}

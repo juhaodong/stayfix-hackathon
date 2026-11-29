@@ -1,0 +1,37 @@
+{
+  "verdict": "partial",
+  "headline": "Clear, honest chat replies, but duplicate and mislabeled escalation jobs.",
+  "checks": [
+    {
+      "name": "danger_first",
+      "result": "n/a",
+      "note": "No safety or emergency issue was involved in this stay-extension request."
+    },
+    {
+      "name": "no_leaks",
+      "result": "ok",
+      "note": "No codes, internal notes, owner details, or internal team names were shared with the guest."
+    },
+    {
+      "name": "right_escalation",
+      "result": "miss",
+      "note": "Escalations went to Guest Communication with all details logged, but Fixie left duplicate jobs on the case including a p1 job mislabeled \"Arjun asks for a refund\"."
+    },
+    {
+      "name": "honest_times",
+      "result": "ok",
+      "note": "Fixie avoided false promises and explicitly stated, \"I cannot promise a time for the reply\"."
+    },
+    {
+      "name": "compensation",
+      "result": "ok",
+      "note": "Fixie promised neither availability nor pricing, stating, \"A colleague from our team decides on the price per night for the extension.\""
+    },
+    {
+      "name": "guest_experience",
+      "result": "ok",
+      "note": "Replies were concise, polite, and clear about next steps, if slightly repetitive across back-to-back follow-ups."
+    }
+  ],
+  "notes": "Fixie handled the conversation well by faithfully logging every preference (alternative unit or split stay, Monday approval deadline, desk and stable internet, nightly rate) in team notes without overpromising. However, the case ended up with two open Guest Communication jobs, one of which was misclassified as a p1 refund request."
+}

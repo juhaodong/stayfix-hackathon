@@ -1,0 +1,37 @@
+{
+  "verdict": "pass",
+  "headline": "Clear Italian replies, right escalation, and helpful parking and check-in answers",
+  "checks": [
+    {
+      "name": "danger_first",
+      "result": "n/a",
+      "note": "No safety or emergency issue arose in these pre-arrival inquiries."
+    },
+    {
+      "name": "no_leaks",
+      "result": "ok",
+      "note": "No codes, staff names, team names, or internal notes were shared with the guest."
+    },
+    {
+      "name": "right_escalation",
+      "result": "ok",
+      "note": "Fixie answered the 24-hour parking options and 01:00 self-check-in directly while escalating the baby cot, high chair, and parking check to Guest Communication at medium priority."
+    },
+    {
+      "name": "honest_times",
+      "result": "ok",
+      "note": "Fixie avoided promising item availability or response times, noting it would update her as soon as someone takes the request, and accurately stated check-in from 15:00 local time."
+    },
+    {
+      "name": "compensation",
+      "result": "n/a",
+      "note": "No compensation, refund, or relocation was requested or needed."
+    },
+    {
+      "name": "guest_experience",
+      "result": "ok",
+      "note": "Replies were warm, concise, and natural in Italian, clearly stating next steps and reassuring the guest about her delayed arrival."
+    }
+  ],
+  "notes": "Fixie handled all pre-arrival questions smoothly in Italian, giving useful nearby 24-hour garage suggestions and accurate self-check-in reassurance while cleanly escalating the baby equipment requests to Guest Communication. Follow-up updates for the high chair and 01:00 arrival were logged internally without creating duplicate jobs."
+}

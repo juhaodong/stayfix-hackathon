@@ -1,0 +1,37 @@
+{
+  "verdict": "pass",
+  "headline": "Clear escalation, honest updates, and helpful backup work-spot options",
+  "checks": [
+    {
+      "name": "danger_first",
+      "result": "n/a",
+      "note": "No safety or emergency risk was involved in this outage."
+    },
+    {
+      "name": "no_leaks",
+      "result": "ok",
+      "note": "No codes, internal notes, or team names were leaked to the guest."
+    },
+    {
+      "name": "right_escalation",
+      "result": "ok",
+      "note": "Escalated promptly to Guest Communication with p2 priority after the restart failed and logged every update, including flagging the job to check and close once Wi-Fi returned."
+    },
+    {
+      "name": "honest_times",
+      "result": "ok",
+      "note": "Repeatedly told the guest \"Nobody has taken this yet\" without inventing an ETA and noted that Saturday café hours were unconfirmed."
+    },
+    {
+      "name": "compensation",
+      "result": "n/a",
+      "note": "Compensation was neither requested by the guest nor promised by Fixie."
+    },
+    {
+      "name": "guest_experience",
+      "result": "ok",
+      "note": "Replies were warm, clear, and avoided repeating troubleshooting, with proactive backup work-spot suggestions."
+    }
+  ],
+  "notes": "Fixie handled the outage transparently, escalating with appropriate urgency for Henrik's 11:00 call and keeping internal notes updated until service returned. Proactively looking up backup places to work was helpful, with only a tiny rough spot in listing one café by street address without its name."
+}

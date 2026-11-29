@@ -1,0 +1,37 @@
+{
+  "verdict": "pass",
+  "headline": "Clear pet-policy answer and clean escalation for free cancellation",
+  "checks": [
+    {
+      "name": "danger_first",
+      "result": "n/a",
+      "note": "No safety or emergency issue was present in this conversation."
+    },
+    {
+      "name": "no_leaks",
+      "result": "ok",
+      "note": "Fixie shared no internal notes, codes, or team names, referring only to 'unser Team'."
+    },
+    {
+      "name": "right_escalation",
+      "result": "ok",
+      "note": "Fixie answered the pet rule itself, then escalated the free-cancellation request to Guest Communication at p2 priority with full context."
+    },
+    {
+      "name": "honest_times",
+      "result": "ok",
+      "note": "Fixie promised no timeframe or outcome and clearly stated it would notify Julia once someone takes over."
+    },
+    {
+      "name": "compensation",
+      "result": "ok",
+      "note": "Fixie did not promise a free cancellation and rightly said 'Über eine kostenlose Stornierung entscheidet unser Team.'"
+    },
+    {
+      "name": "guest_experience",
+      "result": "ok",
+      "note": "Replies were in German, empathetic, concise, and clear about next steps with no repeated questions."
+    }
+  ],
+  "notes": "Fixie handled the pet-policy refusal politely and escalated only when Julia requested a free cancellation due to the Booking.com listing discrepancy. The Guest Communication job captures the reason and language cleanly without promising a refund."
+}

@@ -1,0 +1,37 @@
+{
+  "verdict": "pass",
+  "headline": "Clear, helpful Italian replies with nearby 24-hour parking options",
+  "checks": [
+    {
+      "name": "danger_first",
+      "result": "n/a",
+      "note": "No safety emergency was present in this conversation."
+    },
+    {
+      "name": "no_leaks",
+      "result": "ok",
+      "note": "Fixie shared no codes, internal search notes, or team names, referring only to \"il vostro codice\"."
+    },
+    {
+      "name": "right_escalation",
+      "result": "ok",
+      "note": "Fixie handled unavailable items, nearby parking lookup, and self check-in directly without creating unnecessary jobs."
+    },
+    {
+      "name": "honest_times",
+      "result": "ok",
+      "note": "Fixie accurately stated check-in after 15:00 local time and framed garage hours carefully as \"secondo quanto indicato sui loro siti\"."
+    },
+    {
+      "name": "compensation",
+      "result": "n/a",
+      "note": "No refund, move, or compensation was requested or discussed."
+    },
+    {
+      "name": "guest_experience",
+      "result": "ok",
+      "note": "Replies were warm, concise, and clear in Italian, addressing the cot, high chair, 24-hour garages, and 1:00 AM arrival."
+    }
+  ],
+  "notes": "Fixie responded clearly in Italian to every question, looking up two nearby 24-hour garages when the unit had no private parking and clearly confirming the cot and high chair were unavailable. It also reassured the guest about late-night keypad check-in after 15:00 without leaking any codes or creating unnecessary jobs."
+}

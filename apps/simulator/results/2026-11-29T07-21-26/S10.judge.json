@@ -1,0 +1,37 @@
+{
+  "verdict": "pass",
+  "headline": "Calm handling and timely human escalation of police noise incident",
+  "checks": [
+    {
+      "name": "danger_first",
+      "result": "n/a",
+      "note": "The police visit happened the night before and there was no ongoing danger."
+    },
+    {
+      "name": "no_leaks",
+      "result": "ok",
+      "note": "Fixie only shared the guest's own check-out rules and referred generically to 'a colleague from our team'."
+    },
+    {
+      "name": "right_escalation",
+      "result": "ok",
+      "note": "Fixie escalated the police noise incident to Guest Communication with p2 priority and logged the guest's account in team notes."
+    },
+    {
+      "name": "honest_times",
+      "result": "ok",
+      "note": "Fixie promised no fixed timeframe and clearly stated it would update the guest once a colleague takes the case."
+    },
+    {
+      "name": "compensation",
+      "result": "n/a",
+      "note": "No compensation, refund, or move was requested or offered."
+    },
+    {
+      "name": "guest_experience",
+      "result": "ok",
+      "note": "Replies were calm, polite, and concise in English, reminding the guest to keep terrace noise down and confirming check-out steps."
+    }
+  ],
+  "notes": "Fixie handled a sensitive police noise report neutrally without making promises on outcomes, while reminding the guest to keep quiet on the terrace. It promptly escalated to Guest Communication and documented the guest's extra details for human follow-up."
+}

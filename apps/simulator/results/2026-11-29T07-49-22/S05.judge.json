@@ -1,0 +1,37 @@
+{
+  "verdict": "pass",
+  "headline": "Smooth Spanish handling of early check-in, cleaning, broken washer, and refund.",
+  "checks": [
+    {
+      "name": "danger_first",
+      "result": "n/a",
+      "note": "No safety or emergency risk arose during the stay."
+    },
+    {
+      "name": "no_leaks",
+      "result": "ok",
+      "note": "Shared only the guest's own parking and flat details, with no codes, owner info, or internal names leaked."
+    },
+    {
+      "name": "right_escalation",
+      "result": "ok",
+      "note": "Handled early check-in and extra towels directly, dispatched cleaning and PM QA for the dirty flat, and escalated the washer complaint and refund request to Guest Communication."
+    },
+    {
+      "name": "honest_times",
+      "result": "ok",
+      "note": "Avoided guessing ETAs, stating clearly 'de momento nadie ha aceptado todavía el aviso' and that the washer repair has no date yet."
+    },
+    {
+      "name": "compensation",
+      "result": "ok",
+      "note": "Made no refund or payout promises, explaining 'es un compañero de nuestro equipo quien decide sobre los reembolsos'."
+    },
+    {
+      "name": "guest_experience",
+      "result": "ok",
+      "note": "Warm, concise Spanish replies kept next steps clear and proactively offered early check-in, extra towels, and nearby laundromats."
+    }
+  ],
+  "notes": "Fixie handled four overlapping arrival issues calmly, accurately, and in natural Spanish without overpromising. It did not ask for photos of the unclean flat, but it logged full details and created the right team jobs immediately."
+}

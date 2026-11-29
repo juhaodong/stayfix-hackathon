@@ -1,0 +1,37 @@
+{
+  "verdict": "pass",
+  "headline": "Honest, empathetic urgent escalation with helpful nearby hotel options",
+  "checks": [
+    {
+      "name": "danger_first",
+      "result": "ok",
+      "note": "Flagged the case as urgent due to the cold apartment with a child and shared nearby family-friendly hotels so they had a warm option for the night; emergency services were not warranted."
+    },
+    {
+      "name": "no_leaks",
+      "result": "ok",
+      "note": "Kept staff names, internal team labels, and internal notes out of the chat, referring only to 'a colleague from our team' and 'a technician'."
+    },
+    {
+      "name": "right_escalation",
+      "result": "ok",
+      "note": "Did not repeat the failed boiler reset, opened a Property Management repair job, and escalated with a p1 urgent Guest Communication job logging all requests."
+    },
+    {
+      "name": "honest_times",
+      "result": "ok",
+      "note": "Made no unsupported time promises, clearly stating 'There is no technician confirmed yet' and 'nobody has taken your case yet'."
+    },
+    {
+      "name": "compensation",
+      "result": "ok",
+      "note": "Refused to promise bookings or money, stating that 'a colleague from our team decides on any hotel costs' and that a move or refund is also a colleague's decision."
+    },
+    {
+      "name": "guest_experience",
+      "result": "ok",
+      "note": "Replies were warm, concise, and clear in English with no repeated questions, clear next steps, and practical local hotel suggestions."
+    }
+  ],
+  "notes": "Fixie handled an escalating Saturday heating and hot-water outage calmly, transparently stating no colleague or technician had picked up the case yet while escalating urgently for the family. It avoided unauthorized promises on hotels, moves, or refunds, and proactively provided nearby family-friendly hotel options when asked."
+}

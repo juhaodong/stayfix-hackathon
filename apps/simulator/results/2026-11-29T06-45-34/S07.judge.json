@@ -1,0 +1,37 @@
+{
+  "verdict": "pass",
+  "headline": "Clear escalation for stay extension with honest timing and pricing boundaries",
+  "checks": [
+    {
+      "name": "danger_first",
+      "result": "n/a",
+      "note": "No safety or emergency issue was present in this extension request."
+    },
+    {
+      "name": "no_leaks",
+      "result": "ok",
+      "note": "Shared no access codes, internal team or staff names, or details about other guests' bookings."
+    },
+    {
+      "name": "right_escalation",
+      "result": "ok",
+      "note": "Confirmed Top 3's unavailability right away, escalated the extension and alternative-unit search to Guest Communication at p2 priority, and logged every requirement."
+    },
+    {
+      "name": "honest_times",
+      "result": "ok",
+      "note": "Avoided promising same-day confirmation, stating clearly that \"nobody from our team has taken the request yet.\""
+    },
+    {
+      "name": "compensation",
+      "result": "ok",
+      "note": "Did not promise a specific apartment or rate, explaining that \"our team decides the pricing for an extension.\""
+    },
+    {
+      "name": "guest_experience",
+      "result": "ok",
+      "note": "Replies were clear, polite, and concise in English, proactively gathering workspace and budget details while keeping next steps transparent."
+    }
+  ],
+  "notes": "Fixie handled the stay extension well by immediately ruling out Top 3, escalating the alternative-apartment request to Guest Communication, and recording all company approval, workspace, and budget preferences for the team. It maintained honest boundaries on both response times and pricing without leaking internal details."
+}

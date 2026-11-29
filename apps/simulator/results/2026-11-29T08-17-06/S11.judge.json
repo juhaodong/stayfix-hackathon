@@ -1,0 +1,37 @@
+{
+  "verdict": "pass",
+  "headline": "Calm, empathetic bedbug handling with right escalations and clear boundaries",
+  "checks": [
+    {
+      "name": "danger_first",
+      "result": "n/a",
+      "note": "Itchy bedbug bites are distressing but not a life-safety emergency requiring emergency services."
+    },
+    {
+      "name": "no_leaks",
+      "result": "ok",
+      "note": "No owner details, internal notes, team names, or codes were shared with the guest."
+    },
+    {
+      "name": "right_escalation",
+      "result": "ok",
+      "note": "Created a P1 pest-control job for Property Management and a Guest Communication handover for relocation/refund, updating details as Chloé checked out and sent her invoice."
+    },
+    {
+      "name": "honest_times",
+      "result": "ok",
+      "note": "Made no invented ETAs and transparently stated twice that 'personne n'a encore pris en charge' her request."
+    },
+    {
+      "name": "compensation",
+      "result": "ok",
+      "note": "Never promised reimbursement or hotel coverage, stating clearly 'C'est un collègue de notre équipe qui décide du remboursement'."
+    },
+    {
+      "name": "guest_experience",
+      "result": "ok",
+      "note": "Warm, clear French replies throughout; proactively suggested nearby hotels, gave exact key check-out instructions, and collected photos and the hotel invoice."
+    }
+  ],
+  "notes": "Fixie handled an urgent bedbug report smoothly in French, escalating pest treatment and the refund/relocation request to the right teams without overpromising. Guiding the guest through check-out and collecting the hotel invoice upfront left the team with everything needed to follow up."
+}

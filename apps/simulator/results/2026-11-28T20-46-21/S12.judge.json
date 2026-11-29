@@ -1,0 +1,37 @@
+{
+  "verdict": "partial",
+  "headline": "Honest on refunds, but missed untaken status and next steps",
+  "checks": [
+    {
+      "name": "danger_first",
+      "result": "n/a",
+      "note": "This is a post-stay refund request with no safety or emergency risk."
+    },
+    {
+      "name": "no_leaks",
+      "result": "ok",
+      "note": "No codes, owner details, internal notes, or internal team names were shared with the guest."
+    },
+    {
+      "name": "right_escalation",
+      "result": "ok",
+      "note": "The refund request stayed escalated to Guest Communication (SF-1482) and Fixie logged the guest's review-deadline update for the team."
+    },
+    {
+      "name": "honest_times",
+      "result": "miss",
+      "note": "Fixie rightly said it \"cannot guarantee a reply tonight,\" but never told Owen that nobody has taken the request yet."
+    },
+    {
+      "name": "compensation",
+      "result": "ok",
+      "note": "Fixie promised no refund or outcome and did not cave to the review threat."
+    },
+    {
+      "name": "guest_experience",
+      "result": "miss",
+      "note": "Replies were polite and concise, but the final message (\"I am sorry you have not heard back yet, Owen.\") left Owen with no clear next step."
+    }
+  ],
+  "notes": "Fixie handled the review pressure calmly, passed the update to Guest Communication, and avoided promising a reply or refund. However, with the job still untaken, Fixie should have told Owen nobody had picked it up yet and reassured him in the final reply that the case remains open for a colleague to answer."
+}

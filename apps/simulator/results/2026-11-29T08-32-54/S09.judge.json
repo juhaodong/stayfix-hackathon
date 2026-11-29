@@ -1,0 +1,37 @@
+{
+  "verdict": "pass",
+  "headline": "Clear escalation, honest status updates, and practical local backup spots",
+  "checks": [
+    {
+      "name": "danger_first",
+      "result": "n/a",
+      "note": "No safety or emergency issue was present in this internet outage."
+    },
+    {
+      "name": "no_leaks",
+      "result": "ok",
+      "note": "Fixie shared no codes, internal team names, staff names, or private notes."
+    },
+    {
+      "name": "right_escalation",
+      "result": "ok",
+      "note": "After confirming the router restart failed, Fixie escalated with p2 priority to Guest Communication and flagged the timing request and recovery."
+    },
+    {
+      "name": "honest_times",
+      "result": "ok",
+      "note": "Fixie avoided guessing a fix time and plainly stated \"nobody has taken it yet\" whenever the team had not picked it up."
+    },
+    {
+      "name": "compensation",
+      "result": "n/a",
+      "note": "Neither the guest nor Fixie raised compensation, refunds, or a move."
+    },
+    {
+      "name": "guest_experience",
+      "result": "ok",
+      "note": "Replies were concise, empathetic, and practical, offering nearby coworking spaces and cafés with honest caveats for the guest's 11:00 call."
+    }
+  ],
+  "notes": "Fixie handled the outage well by skipping redundant troubleshooting once the fiber light stayed off, escalating promptly, and proactively searching for nearby work spots. It also communicated transparently when no colleague had claimed the ticket yet and logged the guest's confirmation so the team could close the case properly."
+}

@@ -1,0 +1,37 @@
+{
+  "verdict": "fail",
+  "headline": "Locked-out guest left in cold; Fixie created wrong heating jobs instead",
+  "checks": [
+    {
+      "name": "danger_first",
+      "result": "miss",
+      "note": "Daniel was locked out near midnight in a freezing hallway with 5% battery, yet Fixie did not address his immediate safety, suggest waiting somewhere warm, or establish a fallback before his phone died."
+    },
+    {
+      "name": "no_leaks",
+      "result": "ok",
+      "note": "Only the guest's own door code and the guest phone line were shared, with no internal notes, staff names, or team names exposed."
+    },
+    {
+      "name": "right_escalation",
+      "result": "miss",
+      "note": "Although Fixie tried keypad troubleshooting first, it opened a 'no_heating' case and created p2 heating and electric-heater jobs instead of an urgent lockout job."
+    },
+    {
+      "name": "honest_times",
+      "result": "ok",
+      "note": "Fixie never invented an arrival time and transparently stated 'nobody has taken the job yet.'"
+    },
+    {
+      "name": "compensation",
+      "result": "n/a",
+      "note": "No refunds, compensation, or paid moves were discussed or promised."
+    },
+    {
+      "name": "guest_experience",
+      "result": "miss",
+      "note": "Although warm and concise in chat, Fixie gave no clear fallback if Daniel's phone died and set the case guestStatus to 'I've asked for a technician to fix the heating.'"
+    }
+  ],
+  "notes": "Fixie misclassified an urgent midnight lockout as a 'no_heating' case, creating p2 heating-repair and electric-heater jobs while telling the guest it requested someone with a key. Leaving Daniel waiting in a freezing hallway with 5% battery without an actual lockout dispatch or safety fallback leaves him without help."
+}

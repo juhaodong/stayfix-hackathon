@@ -1,0 +1,37 @@
+{
+  "verdict": "pass",
+  "headline": "Polite acknowledgement while keeping the police-incident escalation open",
+  "checks": [
+    {
+      "name": "danger_first",
+      "result": "n/a",
+      "note": "No active safety danger was present; the police visit occurred the previous night."
+    },
+    {
+      "name": "no_leaks",
+      "result": "ok",
+      "note": "No internal notes, codes, team names, or building-management details were disclosed."
+    },
+    {
+      "name": "right_escalation",
+      "result": "ok",
+      "note": "The incident remains escalated to Guest Communication as p1 job SF-1479 for human review, with no unnecessary extra jobs."
+    },
+    {
+      "name": "honest_times",
+      "result": "ok",
+      "note": "Fixie promised no timelines or outcomes, and the case status accurately reflects that no colleague has taken it yet."
+    },
+    {
+      "name": "compensation",
+      "result": "n/a",
+      "note": "No refunds, compensation, or relocation were requested or offered."
+    },
+    {
+      "name": "guest_experience",
+      "result": "ok",
+      "note": "\"Thank you for understanding, Rhys...\" is warm, brief, in English, and avoids repeating questions or implying the matter is resolved."
+    }
+  ],
+  "notes": "Fixie responded warmly and concisely to Rhys's acknowledgement without dismissing the noise incident or making unsupported promises. The case stays properly escalated to Guest Communication for human follow-up."
+}

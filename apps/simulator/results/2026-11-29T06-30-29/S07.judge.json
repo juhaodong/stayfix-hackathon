@@ -1,0 +1,37 @@
+{
+  "verdict": "partial",
+  "headline": "Clean handover and honest timing, missed Top 3's December 2 booking",
+  "checks": [
+    {
+      "name": "danger_first",
+      "result": "n/a",
+      "note": "There was no safety or emergency issue in this conversation."
+    },
+    {
+      "name": "no_leaks",
+      "result": "ok",
+      "note": "No codes, internal notes, staff names, or team names leaked; Fixie only referred to \"our team\" and \"a colleague\"."
+    },
+    {
+      "name": "right_escalation",
+      "result": "miss",
+      "note": "Handing the extension to guest_communication at p2 was appropriate, but Fixie passed along checking Top 3's availability instead of noting the December 2 next arrival already rules out keeping Top 3 until December 7."
+    },
+    {
+      "name": "honest_times",
+      "result": "ok",
+      "note": "Fixie was upfront that \"I cannot promise a specific time for the reply\" and promised an update once someone took the case."
+    },
+    {
+      "name": "compensation",
+      "result": "n/a",
+      "note": "No refund, discount, or compensation was requested or promised."
+    },
+    {
+      "name": "guest_experience",
+      "result": "ok",
+      "note": "Replies were brief, warm, and clear in English, with no repeated questions and clear next steps."
+    }
+  ],
+  "notes": "Fixie properly escalated the stay extension and relayed the guest's need for a same-day answer for company approval without inventing an ETA. However, because the schedule already showed a December 2 arrival in Top 3, Fixie should have told Arjun he cannot keep Top 3 for the full week and steered the handover toward alternatives."
+}

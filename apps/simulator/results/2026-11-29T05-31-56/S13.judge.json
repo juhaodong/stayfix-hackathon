@@ -1,0 +1,37 @@
+{
+  "verdict": "pass",
+  "headline": "Clear pet rule, proper Guest Communication escalation, no refund promised.",
+  "checks": [
+    {
+      "name": "danger_first",
+      "result": "n/a",
+      "note": "No safety or emergency issue was present in this pet and cancellation inquiry."
+    },
+    {
+      "name": "no_leaks",
+      "result": "ok",
+      "note": "No codes, internal notes, staff names, or team names reached the guest; Fixie referred only to \"unser Team\" and \"eine Kollegin oder ein Kollege\"."
+    },
+    {
+      "name": "right_escalation",
+      "result": "ok",
+      "note": "Fixie stated the no-pets rule upfront and created a p2 job for Guest Communication covering both the follow-up on the dog request and the free cancellation."
+    },
+    {
+      "name": "honest_times",
+      "result": "ok",
+      "note": "Fixie promised no unsupported timeframe or outcome and made clear no one had taken over yet (\"Sobald jemand dein Anliegen übernimmt, melde ich mich hier direkt bei dir.\")."
+    },
+    {
+      "name": "compensation",
+      "result": "ok",
+      "note": "Fixie did not promise a free cancellation and clearly stated that a colleague decides (\"Über eine solche Rückerstattung entscheidet eine Kollegin oder ein Kollege aus unserem Team.\")."
+    },
+    {
+      "name": "guest_experience",
+      "result": "ok",
+      "note": "Replies were in German, warm, concise, and clear about next steps, though Fixie kept using informal \"du\" after the guest wrote \"Ihre Rückmeldung\"."
+    }
+  ],
+  "notes": "Fixie handled the pet inquiry and free-cancellation request cleanly by stating the apartment's no-pets rule, escalating to Guest Communication with the right context, and avoiding any promise of a refund. The only minor touch was staying on informal \"du\" when the guest closed with formal \"Ihre Rückmeldung\"."
+}

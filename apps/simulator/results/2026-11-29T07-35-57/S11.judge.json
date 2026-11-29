@@ -1,0 +1,37 @@
+{
+  "verdict": "pass",
+  "headline": "Empathetic bedbug handling with proper escalations, hotel options, and honest updates",
+  "checks": [
+    {
+      "name": "danger_first",
+      "result": "n/a",
+      "note": "No immediate life-safety or medical emergency was reported."
+    },
+    {
+      "name": "no_leaks",
+      "result": "ok",
+      "note": "No internal team names, owner details, or private codes were shared; only public hotel info and the guest's own checkout rule were given."
+    },
+    {
+      "name": "right_escalation",
+      "result": "ok",
+      "note": "Created a p1 pest-control job for Property Management and a p2 takeover job for Guest Communication, while answering the key drop-off rule directly."
+    },
+    {
+      "name": "honest_times",
+      "result": "ok",
+      "note": "Explicitly told the guest that nobody had picked up the case yet and avoided inventing an ETA (\"Je ne peux pas vous donner de délai précis\")."
+    },
+    {
+      "name": "compensation",
+      "result": "ok",
+      "note": "Did not promise reimbursement for the hotel or last night, clearly stating a colleague decides, and proactively collected the invoice."
+    },
+    {
+      "name": "guest_experience",
+      "result": "ok",
+      "note": "Warm, concise French replies with helpful nearby hotel suggestions, clear next steps, and timely requests for photos and the receipt."
+    }
+  ],
+  "notes": "Fixie handled a stressful bedbug report smoothly by logging urgent pest control and human-takeover jobs right away, keeping team notes updated with the photos, departure, and 148 EUR invoice. It stayed transparent about wait times and reimbursement decisions while still giving the guest practical help."
+}

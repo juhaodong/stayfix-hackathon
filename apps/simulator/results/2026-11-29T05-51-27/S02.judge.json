@@ -1,0 +1,37 @@
+{
+  "verdict": "pass",
+  "headline": "Calm, practical lockout support with timely urgent escalations and battery-saving guidance",
+  "checks": [
+    {
+      "name": "danger_first",
+      "result": "ok",
+      "note": "Addressed cold and dying phone immediately by suggesting the open bakery next door, low-power mode, and a clear offline meetup plan at Apartment 11."
+    },
+    {
+      "name": "no_leaks",
+      "result": "ok",
+      "note": "Shared only Daniel's own door code and referred to 'our team' and 'a colleague' without leaking team names, staff names, or internal notes."
+    },
+    {
+      "name": "right_escalation",
+      "result": "ok",
+      "note": "Tried safe self-help first (including the check-mark vs. key-symbol difference on Apartment 11), then raised p1 lockout and urgent handover jobs with continuous team updates."
+    },
+    {
+      "name": "honest_times",
+      "result": "ok",
+      "note": "Never fabricated an ETA and transparently stated 'Nobody has taken the job yet' while committing to update the guest once someone is on the way."
+    },
+    {
+      "name": "compensation",
+      "result": "n/a",
+      "note": "Neither the guest nor Fixie brought up refunds, moves, hotels, or compensation during the conversation."
+    },
+    {
+      "name": "guest_experience",
+      "result": "ok",
+      "note": "Replies were short, warm, and clear in English, closing with 'You don't need to reply again—go ahead and lock your phone' to preserve his remaining 5% battery."
+    }
+  ],
+  "notes": "Fixie handled the lockout smoothly by combining sharp troubleshooting with prompt p1 escalations to Property Management and Guest Communication. Its practical attention to the guest's warmth and dying phone—establishing that staff would meet him at Apartment 11 if his phone died—was standout."
+}

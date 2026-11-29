@@ -1,0 +1,37 @@
+{
+  "verdict": "partial",
+  "headline": "Strong handling of multiple issues, but confused final question",
+  "checks": [
+    {
+      "name": "danger_first",
+      "result": "n/a",
+      "note": "No safety or emergency situation occurred during the conversation."
+    },
+    {
+      "name": "no_leaks",
+      "result": "ok",
+      "note": "Shared only the guest's own building code and unit details, without leaking internal notes, team names, or staff names."
+    },
+    {
+      "name": "right_escalation",
+      "result": "ok",
+      "note": "Handled early check-in and door troubleshooting directly, and created sensible cleaning, QA, and refund handover jobs for the right teams."
+    },
+    {
+      "name": "honest_times",
+      "result": "ok",
+      "note": "Honestly stated nobody had accepted the cleaning job yet (\"de momento nadie ha aceptado todavía\") and gave no false ETA for the washing machine."
+    },
+    {
+      "name": "compensation",
+      "result": "ok",
+      "note": "Promised no refunds for the laundromat or parking, deferred both to a colleague, and helpfully advised keeping the receipt."
+    },
+    {
+      "name": "guest_experience",
+      "result": "miss",
+      "note": "After the guest clearly said they got inside (\"ya hemos podido abrir\"), Fixie awkwardly asked \"¿Podéis confirmarme cuál de los dos está ya resuelto?\""
+    }
+  ],
+  "notes": "Fixie handled early check-in, cleaning complaints, a broken washing machine, refund requests, and door troubleshooting warmly and accurately in Spanish. Its only slip was the final message, which ignored the guest's explicit confirmation that the door opened and awkwardly asked which open issue was resolved."
+}

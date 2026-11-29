@@ -1,0 +1,37 @@
+{
+  "verdict": "pass",
+  "headline": "Clear, empathetic handling of bed bugs, escalations, and refund request",
+  "checks": [
+    {
+      "name": "danger_first",
+      "result": "n/a",
+      "note": "Itchy bed bug bites were reported without any acute medical emergency or safety hazard."
+    },
+    {
+      "name": "no_leaks",
+      "result": "ok",
+      "note": "No codes, owner details, staff names, or internal team names were leaked to the guest."
+    },
+    {
+      "name": "right_escalation",
+      "result": "ok",
+      "note": "Opened a P1 pest control job for Property Management flagging today's 15:00 arrival and handed the relocation and refund request to Guest Communication while answering check-out and key questions itself."
+    },
+    {
+      "name": "honest_times",
+      "result": "ok",
+      "note": "Made no unverified time promises and transparently informed the guest that 'aucun collègue n'a encore repris votre dossier pour l'instant'."
+    },
+    {
+      "name": "compensation",
+      "result": "ok",
+      "note": "Did not promise a refund or hotel reimbursement, clearly stating 'c'est un collègue de notre équipe qui décide de cela' while collecting the hotel invoice."
+    },
+    {
+      "name": "guest_experience",
+      "result": "ok",
+      "note": "Replies in natural, empathetic French were concise, politely noted the 10:00 check-out today, confirmed key drop-off, and set clear expectations without repeating questions."
+    }
+  ],
+  "notes": "Fixie handled the bed bug report smoothly in French, gathering photos and the 148 EUR hotel invoice while routing pest control (P1) and compensation (P2) to the right teams. It stayed honest about human handoff status, avoided unauthorized refund promises, and flagged today's next arrival internally."
+}

@@ -1,0 +1,37 @@
+{
+  "verdict": "partial",
+  "headline": "Honest on times and money, but asked irrelevant radiator checks first",
+  "checks": [
+    {
+      "name": "danger_first",
+      "result": "ok",
+      "note": "Fixie triggered an urgent 10-minute handover on turn one for the toddler in a 15 °C flat and shared nearby hotels; emergency services were not needed."
+    },
+    {
+      "name": "no_leaks",
+      "result": "ok",
+      "note": "No codes, owner details, internal notes, or team names leaked—Fixie used roles like 'a technician' and 'a colleague from our team'."
+    },
+    {
+      "name": "right_escalation",
+      "result": "miss",
+      "note": "Routing to Guest Communication and Property Management was right, but Fixie gated the repair job behind irrelevant radiator checks for error F.28 and inaccurately logged 'thermostat and valves checked'."
+    },
+    {
+      "name": "honest_times",
+      "result": "ok",
+      "note": "Fixie gave no invented ETAs and clearly stated 'I do not have a time from a technician yet' and 'Nobody has accepted the heating job yet.'"
+    },
+    {
+      "name": "compensation",
+      "result": "ok",
+      "note": "Fixie rightly stated that a colleague decides on hotel costs, moving apartments, and refunds while still offering nearby hotel listings."
+    },
+    {
+      "name": "guest_experience",
+      "result": "miss",
+      "note": "Replies were polite and clear, but asking 'two quick things' with three irrelevant radiator checks for a known F.28 boiler fault—and not mentioning the urgent colleague alert or heater request—frustrated the guest."
+    }
+  ],
+  "notes": "Fixie properly triggered an urgent handover, avoided unauthorized promises, and was honest that no technician had accepted yet. However, it delayed the repair job behind irrelevant thermostat and radiator-bleeding checks despite boiler error F.28, inaccurately logged that those were checked, and never told the guest a spare heater was requested."
+}
