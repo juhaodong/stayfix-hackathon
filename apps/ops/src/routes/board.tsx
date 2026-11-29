@@ -109,10 +109,11 @@ function usePrefs(): [Prefs, (p: Partial<Prefs>) => void] {
   return [prefs, update];
 }
 
-/** The scope and city tabs: 32px, 12px sides, the chosen one filled. */
+/** The job-type chips: 32px, 12px sides, the chosen one filled. */
 const TAB = cn("h-8 cursor-pointer rounded-xl border border-border px-3 text-sm text-muted-foreground hover:text-foreground aria-selected:border-input aria-selected:bg-muted aria-selected:font-medium aria-selected:text-foreground", FOCUS_RING);
-/** Lanes | Map: a segment on the muted ground, the chosen one raised. */
+/** List | Lanes | Map, the city and whose jobs: a segment on the muted ground, the chosen one raised. */
 const SEG = cn("inline-flex h-8 cursor-pointer items-center gap-[6px] rounded-[10px] border border-transparent px-3 text-sm text-muted-foreground hover:text-foreground aria-selected:border-border aria-selected:bg-background aria-selected:font-semibold aria-selected:text-foreground", FOCUS_RING);
+const SEG_GROUP = "inline-flex h-9 gap-[2px] rounded-xl bg-muted p-[2px]";
 const UNDO_MS = 5_000;
 /** The Board's column: 24px from the panel's edges, the full width. */
 const BOARD_COLUMN = "w-full px-6";
@@ -238,7 +239,7 @@ function Board() {
         title="Board"
         column={BOARD_COLUMN}
         right={
-          <div role="tablist" aria-label="Show the jobs as" className="ml-auto inline-flex h-9 gap-[2px] rounded-xl bg-muted p-[2px]">
+          <div role="tablist" aria-label="Show the jobs as" className={cn("ml-auto", SEG_GROUP)}>
             {(["list", "lanes", "map"] as const).map((m) => (
               <button
                 key={m}
@@ -261,22 +262,25 @@ function Board() {
 
       <div className={cn(BOARD_COLUMN, "flex shrink-0 flex-wrap items-center gap-2 pt-1 pb-4")}>
         {mode === "map" ? (
-          <div role="tablist" aria-label="City" className="flex gap-2">
-            {cities.map((c) => (
-              <button key={c} type="button" role="tab" aria-selected={c === city} onClick={() => void navigate({ search: (s) => ({ ...s, city: c, building: undefined }) })} className={TAB}>
-                {c}
-              </button>
-            ))}
-          </div>
+          cities.length > 0 && (
+            <div role="tablist" aria-label="City" className={SEG_GROUP}>
+              {cities.map((c) => (
+                <button key={c} type="button" role="tab" aria-selected={c === city} onClick={() => void navigate({ search: (s) => ({ ...s, city: c, building: undefined }) })} className={SEG}>
+                  {c}
+                </button>
+              ))}
+            </div>
+          )
         ) : (
-          <div role="tablist" aria-label="Whose jobs" className="flex gap-2">
+          <div role="tablist" aria-label="Whose jobs" className={SEG_GROUP}>
             {SCOPES.map((s) => (
-              <button key={s.id} type="button" role="tab" aria-selected={scope === s.id} onClick={() => panel.setScope(s.id)} className={TAB}>
+              <button key={s.id} type="button" role="tab" aria-selected={scope === s.id} onClick={() => panel.setScope(s.id)} className={SEG}>
                 {s.label}
               </button>
             ))}
           </div>
         )}
+        {(mode !== "map" || cities.length > 0) && <span aria-hidden="true" className="mx-2 h-5 w-px bg-border" />}
         <div role="tablist" aria-label="Which jobs" className="flex gap-2">
           {KINDS.map((k) => (
             <button key={k.id} type="button" role="tab" aria-selected={kind === k.id} onClick={() => void navigate({ search: (s) => ({ ...s, kind: k.id === "repairs" ? undefined : k.id }) })} className={TAB}>
