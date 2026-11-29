@@ -24,12 +24,16 @@ export function useOpsLive(): Live {
 }
 
 
+/** The open stream is held by another process than the one the api answers from now. Unknown either way: not stale. */
+export const staleStream = (streamBoot: string | null, apiBoot: string | null) => !!streamBoot && !!apiBoot && streamBoot !== apiBoot;
+
 /**
  * Follow /stream/ops: refetch what changed, once per burst (`createRefetchBatch`). Mount once.
  * The browser retries a dropped stream by itself, but gives up for good after an HTTP error: then
  * this opens a new one, waiting longer each time (1 s, 2 s, 4 s … 30 s).
  */
-const RENEW_MS = 5 * 60_000;
+/** How often the console asks the api which process answers now (`GET /health`'s `boot`), while shown. */
+const BOOT_CHECK_MS = 30_000;
 
 export function useOpsStream(queryClient: QueryClient) {
   useEffect(() => {
@@ -39,9 +43,15 @@ export function useOpsStream(queryClient: QueryClient) {
     let wait = 1000;
     let es: EventSource | null = null;
     let stopped = false;
+    /** The process that holds the open stream, from its heartbeat. */
+    let streamBoot: string | null = null;
     const connect = () => {
       // An EventSource cannot send x-staff-id: the api hears who is watching from `staff` (a partner gets only their own events).
+      streamBoot = null;
       es = new EventSource(`${API_URL}/stream/ops?staff=${encodeURIComponent(ME.id)}`);
+      es.addEventListener("ping", (msg) => {
+        streamBoot = (msg as MessageEvent<string>).data || null;
+      });
       es.onopen = () => {
         // Catch up after a reconnect; the "Not updated since" line goes once that is in.
         if (live === "offline") void queryClient.invalidateQueries(undefined, { cancelRefetch: false }).finally(markStreamUp);
@@ -76,18 +86,23 @@ export function useOpsStream(queryClient: QueryClient) {
       });
     };
     connect();
-    // A stream can stay open on a server instance that no longer gets the news (an old revision
-    // after a deploy keeps its connections): it is renewed every few minutes, and read again then.
-    const renew = setInterval(() => {
-      if (stopped || es?.readyState !== EventSource.OPEN) return;
+    // A stream can stay open on a server process that no longer gets the news (an older deploy keeps
+    // its connections): when the api answers from another process than the stream's, the stream is
+    // opened again and everything is read again.
+    const check = setInterval(async () => {
+      if (stopped || document.visibilityState !== "visible" || es?.readyState !== EventSource.OPEN) return;
+      const now = await fetch(`${API_URL}/health`)
+        .then((r) => r.json() as Promise<{ boot?: string }>)
+        .then((h) => h.boot ?? null)
+        .catch(() => null);
+      if (!staleStream(streamBoot, now) || stopped) return;
       es.close();
       connect();
-      void queryClient.invalidateQueries({ queryKey: ["messages"] }, { cancelRefetch: false });
-      void queryClient.invalidateQueries({ queryKey: ["board-cases"] }, { cancelRefetch: false });
-    }, RENEW_MS);
+      void queryClient.invalidateQueries(undefined, { cancelRefetch: false });
+    }, BOOT_CHECK_MS);
     return () => {
       stopped = true;
-      clearInterval(renew);
+      clearInterval(check);
       batch.stop();
       clearTimeout(retryTimer);
       es?.close();
