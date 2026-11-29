@@ -185,8 +185,8 @@ describe("people", () => {
 describe("decisions", () => {
   it("an owner reads their own decisions without guests' names, and only they decide one", async () => {
     const em = orm.em.fork();
-    const open = await em.findOne(DecisionSchema, { decider: "owner", status: "open" });
-    expect(open, "a repair waits for its owner").toBeTruthy();
+    const open = await em.findOne(DecisionSchema, { decider: "owner", status: "open", case: { $ne: null } });
+    expect(open, "a repair from a guest's case waits for its owner").toBeTruthy();
     const owner = { "x-owner-id": open!.deciderId!, "x-owner-name": "The owner" };
     const list = await get("/decisions", owner);
     expect(list.status).toBe(200);

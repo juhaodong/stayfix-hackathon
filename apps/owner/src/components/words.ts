@@ -14,6 +14,10 @@ export const eur = (n: number) => `€${n.toLocaleString("en-GB")}`;
 
 /** Whether a title already names the place: the unit code, or an address up to its first comma. */
 export const namesPlace = (title: string, place: string) => title.includes(place) || title.includes(place.split(",")[0]!.trim());
+/** Where a job is, as the owner knows it: "Kanalblick Loft · LST-7305", or a building's address. */
+export const placeWords = (t: Pick<OwnerTicketView, "unitCode" | "unitName">) => (t.unitName ? `${t.unitName} · ${t.unitCode}` : t.unitCode);
+/** The title already says where (its apartment's name or code). */
+export const titleNamesPlace = (t: Pick<OwnerTicketView, "title" | "unitCode" | "unitName">) => namesPlace(t.title, t.unitCode) || (!!t.unitName && namesPlace(t.title, t.unitName));
 
 /**
  * The portal's one date format: "Sat 28 Nov at 16:00", in the apartment's time zone.

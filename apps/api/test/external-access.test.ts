@@ -40,6 +40,7 @@ const KOWALCZYK_ID = "b70fe5232d0d2703da973a5d";
 const OLENA = { "x-staff-id": OLENA_ID, "x-staff-name": "Olena Shevchenko" };
 const KOWALCZYK = { "x-staff-id": KOWALCZYK_ID, "x-staff-name": "Haustechnik Kowalczyk" };
 const OWNER_ID = "7744564f62565b04b93a2314";
+const MEHMET_ID = "2fcb089de60880a30459fbe0";
 const HOUR = 3_600_000;
 
 let orm: MikroORM;
@@ -251,5 +252,25 @@ describe("marking a job done", () => {
 
   it("a note goes only with done", async () => {
     expect((await call("POST", `/jobs/${olena.jobKey}/move`, olena.who, { to: "in_progress", note: "Starting" })).status).toBe(422);
+  });
+});
+
+describe("the owner's note on a repair's cost", () => {
+  it("reaches the technician on their job, never a guest", async () => {
+    const em = orm.em.fork();
+    const washer = await em.findOneOrFail(TicketSchema, { jobId: 31143390 }, { populate: ["ownerDecision"] });
+    washer.assignee = em.getReference(PersonSchema, KOWALCZYK_ID);
+    await em.flush();
+    const note = "Please keep the old motor, I want to see it.";
+    const decided = await call("POST", `/decisions/${washer.ownerDecision!.id}/decide`, { "x-owner-id": MEHMET_ID }, { outcome: "approve", note });
+    expect(decided.status).toBe(200);
+
+    const job = await get(`/jobs/${washer.key}`, KOWALCZYK);
+    expect(job.body).toMatchObject({ ownerNote: { approved: true, note }, ownerApproval: null });
+    expect((await get(`/jobs/${washer.key}`, LENA)).body.ownerNote).toMatchObject({ approved: true, note });
+
+    const toGuests = await em.find(MessageSchema, { audience: "everyone" });
+    expect(toGuests.filter((m) => m.text.includes(note))).toEqual([]);
+    await em.nativeUpdate(TicketSchema, { id: washer.id }, { assignee: null });
   });
 });

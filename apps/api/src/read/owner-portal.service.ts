@@ -9,7 +9,7 @@ import { redact } from "../domain/privacy.js";
 import { timeZoneOf } from "../domain/time.js";
 import { arrivesLater, staysNow, OFF_STATES } from "../domain/stays.js";
 import { HANDOVER_STEP, scopeUnitIds } from "../domain/tickets.service.js";
-import { CaseSchema, EventSchema, MessageSchema, OwnerSchema, ReservationSchema, TeamSchema, TicketSchema, UnitSchema, type Ticket, type Unit } from "../entities/index.js";
+import { CaseSchema, DecisionSchema, EventSchema, MessageSchema, OwnerSchema, ReservationSchema, TeamSchema, TicketSchema, UnitSchema, type Ticket, type Unit } from "../entities/index.js";
 import { getPlaybook } from "@stayfix/playbook";
 import { askedByTeamOf, dateAt, dayAt, historyOf, movedLine, onHoldOf, outcomeOf, when } from "./owner-sentences.js";
 import { loadTeams } from "../domain/people.js";
@@ -30,10 +30,13 @@ type Ev = C.DomainEvent;
 export class OwnerPortalService {
   constructor(private readonly em: EntityManager) {}
 
-  /** The mock sign-in's switcher: who, nothing more (no email, no approval limit: anyone can ask it). */
+  /** The mock sign-in's list: who, their apartments' names and how many asks wait for them, nothing more (no email, no approval limit: anyone can ask it). */
   async owners(): Promise<C.OwnerListItem[]> {
-    const rows = await this.em.fork().find(OwnerSchema, { id: { $ne: "o_unknown" } }, { orderBy: { name: "asc" } });
-    return rows.map((o) => ({ id: o.id, name: o.name }));
+    const em = this.em.fork();
+    const rows = await em.find(OwnerSchema, { id: { $ne: "o_unknown" } }, { orderBy: { name: "asc" } });
+    const units = await em.find(UnitSchema, { owner: { $in: rows.map((o) => o.id) } }, { fields: ["name", "owner"], orderBy: { name: "asc" } });
+    const asks = await em.find(DecisionSchema, { kind: "owner_cost", status: "open", deciderId: { $in: rows.map((o) => o.id) } }, { fields: ["deciderId"] });
+    return rows.map((o) => ({ id: o.id, name: o.name, apartments: units.filter((u) => u.owner.id === o.id).map((u) => u.name), waiting: asks.filter((d) => d.deciderId === o.id).length }));
   }
 
   async overview(ownerId: string, now = new Date()): Promise<C.OwnerOverview> {
@@ -121,7 +124,7 @@ export class OwnerPortalService {
   private async views(
     em: EntityManager,
     tickets: Ticket[],
-    units: { id: string; code: string; city: string; building: { address: string }; manager: { name: string }; appliances: C.Appliance[] }[],
+    units: { id: string; code: string; name?: string; city: string; building: { address: string }; manager: { name: string }; appliances: C.Appliance[] }[],
     viewer: { id: string; name: string },
     now: Date,
     stays: { unit: { id: string }; lifecycleState: string; checkInAt: Date; checkOutAt: Date }[],
@@ -187,6 +190,7 @@ export class OwnerPortalService {
         description: private_(t.description.split("\n\nWhy:")[0]!),
         // A building-wide job is about the building: its address, not one apartment.
         unitCode: t.scope.kind === "building" ? (units.find((u) => scopeUnitIds(t.scope).includes(u.id))?.building.address ?? "") : (units.find((u) => scopeUnitIds(t.scope).includes(u.id))?.code ?? ""),
+        unitName: t.scope.kind === "building" ? null : (units.find((u) => scopeUnitIds(t.scope).includes(u.id))?.name ?? null),
         status: t.status,
         priority: t.priority,
         costEstimateEur: t.costEstimateEur ?? null,
@@ -246,4 +250,4 @@ function askedByOf(est: Extract<Ev, { type: "ticket.cost_estimated" }> | null): 
   return est && (est.actor.type === "staff") ? est.actor.name : "StayFix";
 }
 
-const ownerUnitOf = (u: Unit) => ({ id: u.id, code: u.idReference, city: u.city, building: u.building, manager: u.manager, appliances: appliancesOfUnit(u) });
+const ownerUnitOf = (u: Unit) => ({ id: u.id, code: u.idReference, name: u.name, city: u.city, building: u.building, manager: u.manager, appliances: appliancesOfUnit(u) });

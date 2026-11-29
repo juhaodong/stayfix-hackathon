@@ -219,6 +219,8 @@ export const JobDetail = JobView.extend({
   timeline: z.array(DomainEvent),
   conversation: z.array(Message),
   related: z.array(JobView),
+  /** The owner's note on their answer to the repair's cost, for whoever does the work; never the guest's. */
+  ownerNote: z.object({ approved: z.boolean(), note: z.string(), at: z.iso.datetime() }).nullable().default(null),
 }).meta({ audience: "team" });
 export type JobDetail = z.infer<typeof JobDetail>;
 

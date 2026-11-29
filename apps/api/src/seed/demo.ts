@@ -13,6 +13,7 @@ import { StaffLocationSchema } from "../entities/index.js";
 import { seedLearning, seedSolvedByFixie } from "./learning.js";
 import { readPack } from "./pack.js";
 import { seedSuggestions } from "./suggestions.js";
+import { seedOwnerAsk } from "./owner-ask.js";
 
 export interface DemoDeps {
   orm: MikroORM;
@@ -37,7 +38,7 @@ export const STORY_SITUATION = "S01";
 /** Not imported in the story scene: the story's own situation, and S12 (a past guest's refund on the same apartment, Lindenhof Loft 31). */
 export const STORY_SKIPS = [STORY_SITUATION, "S12"] as const;
 
-export async function seedDemo({ orm, settle }: DemoDeps) {
+export async function seedDemo({ orm, owners, settle }: DemoDeps) {
   const pack = readPack();
 
   // Invented positions: only the latest is kept.
@@ -51,5 +52,6 @@ export async function seedDemo({ orm, settle }: DemoDeps) {
   await seedLearning(orm);
   await seedSolvedByFixie(orm);
   await seedSuggestions(orm);
+  await seedOwnerAsk(orm, owners);
   await settle();
 }
