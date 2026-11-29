@@ -73,7 +73,7 @@ function Peek({ d, onClose }: { d: PanelCase; onClose?: () => void }) {
             <Progress d={d} />
             <Jobs jobs={jobs} onOpen={(j) => panel.openJob(j.ticketKey)} />
             <WaitingOn d={d} />
-            {!closed && <TodoList d={d} closed={closed} />}
+            {!closed && <TodoList d={d} closed={false} />}
             {d.card.origin === "guest" && (
               <div className="-mx-6">
                 <TeamNotes conversationId={d.conversationId} />
@@ -234,6 +234,7 @@ function WaitingOn({ d }: { d: PanelCase }) {
 /** The foot: "Take it" while the case needs someone and Fixie holds the chat, and the way to its chat on Cases. */
 function Actions({ d }: { d: PanelCase }) {
   const navigate = useNavigate();
+  const { scope } = usePanel();
   const canTake = d.card.origin === "guest" && d.mode === "agent" && d.card.handler?.state === "needs_someone" && !isClosed(d);
   const takeIt = useTakeIt(
     d.conversationId,
@@ -248,7 +249,7 @@ function Actions({ d }: { d: PanelCase }) {
       )}
       <QuietButton
         size="sm"
-        onClick={() => void navigate({ to: "/cases", search: (prev: Record<string, unknown>) => ({ ...prev, case: d.card.caseId, tab: undefined, job: undefined, chat: undefined, fixie: undefined, view: undefined }) })}
+        onClick={() => void navigate({ to: "/cases", search: { case: d.card.caseId, scope } })}
       >
         Open conversation
       </QuietButton>

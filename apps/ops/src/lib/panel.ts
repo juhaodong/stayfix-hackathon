@@ -46,13 +46,13 @@ export function usePanel() {
   const open = (next: PanelSearch, replace = false) =>
     hasRightPanel(here) ? set(next, replace) : void navigate({ to: "/cases", search: (prev: Record<string, unknown>) => ({ ...prev, ...next }), replace });
   // A case opened from a page that is not Cases peeks beside that page.
-  const openCaseHere = (next: PanelSearch) => (isPeekPage(here) ? set(next) : open(next));
+  const openCaseHere = (next: PanelSearch, replace = false) => (isPeekPage(here) ? set(next, replace) : open(next, replace));
   // Opening something on the right makes room for it when the board is expanded.
   const roomForRight = search.view === "board" ? undefined : search.view;
   return {
     ...search,
     openCase: (caseId: string, opts: { replace?: boolean } = {}) =>
-      isPeekPage(here) ? set({ case: caseId, tab: undefined, job: undefined, chat: undefined, fixie: undefined, view: roomForRight }, opts.replace) : open({ case: caseId, tab: undefined, job: undefined, chat: undefined, fixie: undefined, view: roomForRight }, opts.replace),
+      openCaseHere({ case: caseId, tab: undefined, job: undefined, chat: undefined, fixie: undefined, view: roomForRight }, opts.replace),
     /** One case with Work on one of its jobs (the Board's list). */
     openCaseJob: (caseId: string, job: string) => openCaseHere({ case: caseId, tab: "fix", job, chat: undefined, fixie: undefined, view: roomForRight }),
     /** A guest who is only chatting with Fixie (no case). */

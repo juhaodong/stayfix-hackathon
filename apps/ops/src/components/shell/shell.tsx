@@ -113,7 +113,6 @@ export function Shell({ children }: { children: ReactNode }) {
             <ShellLine />
             <div className={cn("flex min-h-0 flex-1 flex-col overflow-y-auto", SCROLL)}>{children}</div>
           </section>
-          {/* A case opened here lies over the page from the right; the page stays as it is behind it. */}
           {peek && (
             <section data-panel="right" aria-label="Case" className="absolute inset-y-0 right-0 z-30 flex w-[min(600px,100%)] flex-col overflow-hidden rounded-2xl border border-border bg-background shadow-2xl">
               <RightPanel onClose={close} />
