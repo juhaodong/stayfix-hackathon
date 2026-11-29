@@ -8,7 +8,7 @@ import type { MikroORM } from "@mikro-orm/postgresql";
 import { ORGANISATION_ID, type Actor } from "@stayfix/contracts";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { StaffLocationService } from "../src/domain/staff-location.service.js";
-import { BuildingSchema, ManagerSchema, PersonSchema, StaffLocationSchema, TeamMemberSchema, UnitSchema } from "../src/entities/index.js";
+import { BuildingSchema, ManagerSchema, PersonSchema, StaffLocationSchema, TeamMemberSchema, TicketSchema, UnitSchema } from "../src/entities/index.js";
 import { inJobScope, JobViewService, metres, seesTechnician } from "../src/read/job-view.js";
 import { seedBase } from "../src/seed/base.js";
 import { CAST } from "../src/seed/cast.js";
@@ -83,6 +83,9 @@ describe("GET /jobs", () => {
     // Nobody has it, it is to do, and Jonas is on Property Management Berlin: his to take.
     expect(heating).toMatchObject({ status: "todo", assignee: null, takeable: true, mine: false, team: { name: "Property Management Berlin" }, place: { label: "LST-7304", buildingId: "bld-650cdd7b0c00", city: "Berlin" } });
     expect(heating.case?.key).toMatch(/^C-\d+$/);
+    // Its case counts its jobs, done of all, the cancelled left out.
+    const tickets = await orm.em.fork().find(TicketSchema, { case: heating.case!.id, status: { $ne: "cancelled" } });
+    expect(heating.case?.jobs).toEqual({ done: tickets.filter((t) => t.status === "done").length, total: tickets.length });
     // The oven waits for the owner's OK: the system wrote no reason, the card says what it waits for.
     const owner = (await orm.em.fork().findOneOrFail(UnitSchema, "unt-467bd4d4d64f", { populate: ["owner"] })).owner.name;
     const oven = v.jobs.find((j) => j.title === OVEN_JOB)!;
