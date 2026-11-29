@@ -18,8 +18,8 @@ export function deviceState(kind: C.DeviceKind, state: string): string | null {
   const s = state.trim().toLowerCase();
   if (kind === "blinds") return s === "open" || s === "closed" ? s : null;
   if (kind === "lights") return s === "on" || s === "off" ? s : null;
-  const t = Number.parseInt(s, 10);
-  return Number.isFinite(t) && t >= 16 && t <= 26 ? String(t) : null;
+  const t = Number(s);
+  return Number.isInteger(t) && t >= 16 && t <= 26 ? String(t) : null;
 }
 
 /** The line under the device's card in the chat. */
