@@ -173,6 +173,8 @@ export const ApartmentAccessView = z.object({
   steps: z.array(z.object({ title: z.string(), text: z.string(), code: z.object({ which: z.enum(["door", "keybox", "wifi"]), label: z.string() }).nullable() })),
   facts: z.array(Fact.extend({ more: z.string().nullable().optional() })),
   wifi: z.object({ network: z.string(), router: z.string(), guestLine: z.string() }),
+  /** The smart locks on the way in, as they last reported: the same state the guest's Home tab shows. */
+  locks: z.array(z.object({ where: z.string(), locked: z.boolean(), open: z.boolean(), batteryLevel: z.number().int().nullable(), online: z.boolean(), updated: z.string().nullable() })),
   changes: z.array(z.object({ text: z.string(), when: z.string() })),
 }).meta({ audience: "team" });
 export type ApartmentAccessView = z.infer<typeof ApartmentAccessView>;

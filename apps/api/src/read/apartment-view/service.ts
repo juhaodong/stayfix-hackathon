@@ -18,6 +18,7 @@ import {
   CitySchema,
   DecisionSchema,
   ReservationSchema,
+  SmartLockSchema,
   PersonSchema,
   TicketSchema,
   UnitBlockSchema,
@@ -450,6 +451,8 @@ export class ApartmentViewService {
     const locks = place.checkInSteps.map((s) => s.lock);
     const lockWords = [...new Set(locks.filter((l) => l.classification === "primary").map((l) => l.brand ?? S.LOCK_WORD[l.type] ?? l.type))];
     const router = appliancesOfUnit(u).find((a) => a.kind === "router");
+    const smart = place.checkInSteps.flatMap((s) => (s.lock.smartLockResourceId ? [{ where: s.name, id: s.lock.smartLockResourceId }] : []));
+    const devices = smart.length ? await em.find(SmartLockSchema, { id: { $in: smart.map((l) => l.id) } }) : [];
     return {
       steps,
       facts: [
@@ -463,6 +466,10 @@ export class ApartmentViewService {
         { label: "Last changed", value: lastChange ? `${S.at(lastChange, tz)}` : "Not changed since it was set up", more: null },
         { label: "If it fails", value: `Playbook Locked out: Fixie walks the guest through it, then ${local?.name ?? "the local team"} goes there.${duty ? ` On duty: ${duty}.` : ""}` },
       ],
+      locks: smart.flatMap(({ where, id }) => {
+        const l = devices.find((d) => d.id === id);
+        return l ? [{ where, locked: l.lockState !== "unlocked", open: l.doorState === "open", batteryLevel: l.batteryLevel ?? null, online: l.status !== "offline", updated: l.lastSeenAt ? S.at(l.lastSeenAt, tz) : null }] : [];
+      }),
       wifi: { network: place.wifi?.ssid ?? "", router: [router?.model, router?.location ? router.location.toLowerCase() : null].filter(Boolean).join(", "), guestLine: "· Fixie may tell guests in the stay" },
       changes: log
         .filter((l) => l.kind !== "sent")

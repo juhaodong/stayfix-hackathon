@@ -194,6 +194,8 @@ export const SmartLockSchema = defineEntity({
     status: p.string(),
     batteryLevel: p.integer().nullable(),
     lockState: p.string().nullable(),
+    /** "open" or "closed", as the lock last reported. */
+    doorState: p.string().default("closed"),
     lastSeenAt: p.datetime().nullable(),
   },
 });

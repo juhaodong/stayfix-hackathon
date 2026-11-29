@@ -6,7 +6,6 @@ import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { ChevronDownIcon, CloseIcon, KeyIcon } from "@stayfix/ui/compound/icon";
 import { useState, type ReactNode } from "react";
 
-import { DemoDoor, useDemoDoor } from "@/components/demo-door";
 import { NeedHelp } from "@/components/need-help";
 import { Overlay } from "@/components/overlay";
 import { StayGone } from "@/components/stay-gone";
@@ -52,7 +51,6 @@ function Reservation({ session, staleSince }: { session: GuestSession; staleSinc
     void navigate({ to: "/chat" });
   };
   const codesShown = !!(stay.unit.access.code || stay.unit.access.keyboxCode);
-  const door = useDemoDoor() && stay.unit.access.door === "smart_lock" && !!stay.unit.access.code;
 
   return (
     <div className="flex flex-col px-6 pt-8 pb-8">
@@ -88,14 +86,10 @@ function Reservation({ session, staleSince }: { session: GuestSession; staleSinc
         <Fold kicker={t("access.kicker")} title={t("access.title")} sub={t("access.sub")} open>
           {stay.unit.locationInBuilding && <p className="text-sm text-muted-foreground">{stay.unit.locationInBuilding}</p>}
           {!codesShown && booking && <p className="text-sm text-muted-foreground">{t("access.codesLater", { day: day(booking.arrivalDate) })}</p>}
-          {door && <DemoDoor conversationId={session.conversationId} />}
           <button
             type="button"
             onClick={() => setGuide(true)}
-            className={cn(
-              "inline-flex h-12 w-full cursor-pointer items-center justify-center gap-2 rounded-xl text-base font-medium outline-none focus-visible:ring-3 focus-visible:ring-ring/50",
-              door ? "bg-muted hover:bg-foreground/10" : "bg-primary text-primary-foreground hover:bg-primary/90",
-            )}
+            className="inline-flex h-12 w-full cursor-pointer items-center justify-center gap-2 rounded-xl bg-primary text-base font-medium text-primary-foreground outline-none hover:bg-primary/90 focus-visible:ring-3 focus-visible:ring-ring/50"
           >
             <KeyIcon /> {t("access.see")}
           </button>

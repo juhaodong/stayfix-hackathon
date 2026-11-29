@@ -85,6 +85,7 @@ const GUEST_ROUTES = [
   "AttachmentsController.get",
   "ChatController.turn",
   "DevicesController.door",
+  "DevicesController.home",
   "FloorPlansController.guestCard",
   "FloorPlansController.guestCardPhoto",
   "GuestController.handoff",

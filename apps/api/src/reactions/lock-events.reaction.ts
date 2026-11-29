@@ -22,7 +22,7 @@ type LockEvent = Extract<DomainEvent, { type: "lock.unlocked" | "lock.code_faile
 /**
  * What the platform does when a lock reports something, as `LOCK_EVENTS` in the playbook says:
  * - a stay's code opens a door for the first time: the stay is checked in, its open locked-out case is
- *   resolved, and Fixie welcomes the guest once;
+ *   resolved, the guest reads StayFix's check-in notice, then Fixie welcomes them, once;
  * - codes fail `failedCodes.count` times within its window on an apartment's door: Fixie asks the
  *   guest if they need help, on the locked-out playbook's case (a colleague answering gets a team note instead);
  * - a battery at or below `batteryLowAt`, or a lock going offline: a job for the apartment's team, one open
@@ -86,6 +86,7 @@ export class LockEventsReaction {
     const unit = guestUnitOf(r.unit, { wifi: null, door: null });
     const text = LOCK_EVENTS.welcome({ firstName: r.guest.firstName, wifiName: unit.wifi.ssid || null, checkOutTime: r.checkOutTime || (unit.checkOutTime ?? null) });
     const at = clockTime(new Date(), unitTimeZone(r.unit));
+    await this.conversations.post(conv.id, { role: "system", text: LOCK_EVENTS.checkedInLine, audience: "everyone", ruleLine: true }, concierge);
     await this.conversations.post(conv.id, { role: "agent", text: LOCK_EVENTS.checkedInNote(r.guest.firstName, at), audience: "team", author: FIXIE_MEMBER }, concierge);
     if (conv.mode !== "agent" || !fixieRulesOfUnit(r.unit).permissions.message_first.on) return;
     await this.conversations.post(conv.id, { role: "agent", text, audience: "everyone", ruleLine: true, filledValues: [r.guest.firstName, ...(unit.wifi.ssid ? [unit.wifi.ssid] : [])] }, concierge);
