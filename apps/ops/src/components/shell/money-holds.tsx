@@ -6,8 +6,9 @@ import { dismissMoney, rereadMoney, retryMoney, undoMoney, undoNewestMoney, useM
 /**
  * A refund or a move that is held: "€60 goes to Mei in 7 s · Undo", floating over the top edge of
  * the panels so nothing below it moves. It stays wherever the person goes in the console; when its
- * time ends the store sends it, and a failure stays here with "Try again". The seconds are not read out each second (the line is announced once, and when its
- * state changes). ⌘Z / Ctrl+Z outside a text field undoes the newest one, also from inside a dialog.
+ * time ends the store sends it, and a failure stays here with "Try again". The seconds are not read
+ * out each second (the line is announced once, and when its state changes). ⌘Z / Ctrl+Z outside a
+ * text field undoes the newest one, also from inside a dialog.
  */
 export function MoneyHolds() {
   const holds = useMoneyHolds();

@@ -1,4 +1,4 @@
-import type { JobCard, TicketStatus } from "@stayfix/contracts";
+import type { DomainEvent, JobCard, TicketStatus } from "@stayfix/contracts";
 
 export const STATUS_WORD: Record<TicketStatus, string> = {
   todo: "To do",
@@ -50,11 +50,11 @@ export function waitLine(j: { status: TicketStatus; eta?: string | null; dueAt: 
 /** The next step of the job as its one filled button. */
 export type Next = "take" | "on_my_way" | "start" | "done" | "resume" | null;
 
-/** `onMyWay`: they tapped "On my way" for this job and it still holds. A given time (`eta`) is on the way too. */
-export function nextStep(j: { status: TicketStatus; eta?: string | null }, mine: boolean, takeable: boolean, onMyWay: boolean): Next {
+/** `onMyWay`: they tapped "On my way" for this job and it still holds, or gave the time themselves (a booked visit's time is not theirs). */
+export function nextStep(j: { status: TicketStatus }, mine: boolean, takeable: boolean, onMyWay: boolean): Next {
   if (!mine) return takeable ? "take" : null;
   if (j.status === "todo") return "on_my_way";
-  if (j.status === "acknowledged") return onMyWay || j.eta ? "start" : "on_my_way";
+  if (j.status === "acknowledged") return onMyWay ? "start" : "on_my_way";
   if (j.status === "in_progress") return "done";
   if (j.status === "blocked") return "resume";
   return null;
@@ -62,3 +62,9 @@ export function nextStep(j: { status: TicketStatus; eta?: string | null }, mine:
 
 /** The local date as the api's day query takes it: "2026-11-28". */
 export const isoDate = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+
+/** The job's latest time was given by `personId` (their "On my way"), not by a colleague booking a visit. */
+export const gaveTimeThemselves = (timeline: readonly DomainEvent[], personId: string): boolean => {
+  const last = timeline.filter((e) => e.type === "ticket.eta_set").at(-1);
+  return last?.actor.type === "staff" && last.actor.staffId === personId;
+};

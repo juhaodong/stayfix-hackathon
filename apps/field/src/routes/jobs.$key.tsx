@@ -9,7 +9,7 @@ import { toast } from "sonner";
 
 import { Field, FOCUS_RING, JobStatus, Panel, PrimaryButton, QuietButton, quietLink, ROW, Section, Status } from "@/components/ui";
 import { ApiError, commands, failed, jobQuery, jobsQuery, newKey, photoUrl, placeQuery } from "@/lib/api";
-import { nextStep, waitLine } from "@/lib/jobs";
+import { gaveTimeThemselves, nextStep, waitLine } from "@/lib/jobs";
 import { useLocationSharing } from "@/lib/location";
 import { isExternal, useMe } from "@/lib/session";
 
@@ -134,7 +134,7 @@ function Actions({ job }: { job: JobDetail }) {
   const mine = job.person?.id === who.id;
   const takeable = !!list?.jobs.find((j) => j.id === job.id)?.takeable;
   const onMyWay = location.onTheWayTo === job.id;
-  const next = nextStep(job, mine, takeable, onMyWay);
+  const next = nextStep(job, mine, takeable, onMyWay || (!!job.eta && gaveTimeThemselves(job.timeline, who.id)));
   const guest = job.guestFacing && job.guest ? firstName(job.guest.name) : null;
 
   if (next === "take") return <PrimaryButton disabled={busy} onClick={() => run(() => commands.take(job.key))}>Take it</PrimaryButton>;
