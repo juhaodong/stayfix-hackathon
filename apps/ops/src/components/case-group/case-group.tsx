@@ -15,7 +15,7 @@ import { FixieAvatar } from "@/components/fixie/fixie-avatar";
 import { Room } from "@/components/messages/room";
 import { buttonClass, LINK, PrimaryButton, QuietButton } from "@/components/shell/buttons";
 import { ExpandButton, SCROLL } from "@/components/shell/panel";
-import { Status, TEAM_ONLY_SURFACE } from "@/components/shell/status";
+import { Status, TEAM_ONLY_SURFACE, type StatusTone } from "@/components/shell/status";
 import { WorkPanel } from "./work-panel";
 import { useHandBack, useTakeIt } from "@/components/messages/room";
 import { ApiError, ME, reasonSentence, send } from "@/lib/api";
@@ -345,9 +345,7 @@ function TopRow({ d, drawer, waitingRefunds, onClose }: { d: PanelCase; drawer: 
     .split(" · ")
     .filter((x) => x !== d.card.place)
     .join(" · ");
-  const waits = d.closed ? undefined : d.waitingFor?.[0];
-  const tone = waits ? (waits.you ? "attention" : "open") : d.statusTone === "waiting" ? "attention" : d.statusTone === "stuck" ? "hold" : d.closed ? "done" : "open";
-  const word = waits?.label ?? d.status;
+  const { tone, word } = caseWord(d);
   const line = [`${d.card.place}${d.card.caseKey ? ` · ${d.card.caseKey}` : ""}`, d.card.title, rest, word].filter(Boolean).join(" · ");
   return (
     <header className="flex h-16 shrink-0 items-center gap-3 border-b border-border px-6 @[640px]:px-10">
@@ -402,6 +400,13 @@ function TopRow({ d, drawer, waitingRefunds, onClose }: { d: PanelCase; drawer: 
       )}
     </header>
   );
+}
+
+/** The case's status word and its tone: what it waits for first, else where it stands. */
+export function caseWord(d: PanelCase): { tone: StatusTone; word: string } {
+  const waits = d.closed ? undefined : d.waitingFor?.[0];
+  const tone = waits ? (waits.you ? "attention" : "open") : d.statusTone === "waiting" ? "attention" : d.statusTone === "stuck" ? "hold" : d.closed ? "done" : "open";
+  return { tone, word: waits?.label ?? d.status };
 }
 
 /** How the members row names everyone, for the button's label and tooltip: "Anna · guest, Fixie · AI assistant, answering". */

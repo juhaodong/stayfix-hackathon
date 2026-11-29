@@ -150,11 +150,11 @@ function caseState(jobs: Job[]): TicketStatus {
   return "todo";
 }
 
-const ROW = cn("group relative grid min-h-11 cursor-pointer grid-cols-[20px_84px_20px_minmax(0,1fr)_auto] items-center gap-2 border-border pr-3 text-sm hover:bg-muted/60 aria-[current=true]:bg-muted", FOCUS_RING);
+export const ROW = cn("group relative grid min-h-11 cursor-pointer grid-cols-[20px_84px_20px_minmax(0,1fr)_auto] items-center gap-2 border-border pr-3 text-sm hover:bg-muted/60 aria-[current=true]:bg-muted", FOCUS_RING);
 const INDENT = 24;
-const rowStart = (depth: number) => ({ paddingLeft: 12 + depth * INDENT });
+export const rowStart = (depth: number) => ({ paddingLeft: 12 + depth * INDENT });
 
-function PriorityMark({ priority }: { priority: Job["priority"] }) {
+export function PriorityMark({ priority }: { priority: Job["priority"] }) {
   return (
     <span className={cn("flex size-[18px] items-center justify-center rounded text-xs", priority === "p1" ? "bg-foreground font-bold text-background" : "text-muted-foreground")} title={priority === "p1" ? "Urgent" : undefined}>
       {priority === "p1" ? "!" : priority === "p2" ? "↑" : ""}
@@ -178,7 +178,7 @@ function Progress({ done, total }: { done: number; total: number }) {
 }
 
 /** The tree line into a nested row: the ancestors' lines that go on past it, then its own elbow. */
-function TreeLine({ depth, last, rails }: { depth: number; last: boolean; rails: boolean[] }) {
+export function TreeLine({ depth, last, rails }: { depth: number; last: boolean; rails: boolean[] }) {
   const x = (level: number) => 12 + (level - 1) * INDENT + 9;
   return (
     <span aria-hidden="true" className="pointer-events-none absolute inset-y-[-1px] left-0">
@@ -197,7 +197,7 @@ function Assignee({ name, face }: { name: string; face: ReactNode }) {
     </span>
   );
 }
-const NOBODY = <span aria-hidden="true" className="size-6 shrink-0 rounded-full border border-dashed border-input" />;
+export const NOBODY = <span aria-hidden="true" className="size-6 shrink-0 rounded-full border border-dashed border-input" />;
 
 /** A case as a row like its jobs': its number, its state, the topic and guest; how many jobs are done and who handles it. It opens the case. */
 function CaseRow({ caseKey, topic, place, jobs, done, info, open, onOpen }: { caseKey: string; topic: string; place: string; jobs: Job[]; done: number; info: CaseInfo | undefined; open: boolean; onOpen: () => void }) {

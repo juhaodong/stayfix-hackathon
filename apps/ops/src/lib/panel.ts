@@ -40,19 +40,21 @@ export function usePanel() {
   const search = useSearch({ strict: false, select: (s): PanelSearch => parsePanelSearch(s as Record<string, unknown>) });
   const navigate = useNavigate();
   const set = (next: PanelSearch, replace = false) => void navigate({ to: ".", search: (prev: Record<string, unknown>) => ({ ...prev, ...next }), replace });
-  // Cases and Board have the right panel: opening a case, a chat or Fixie there opens
-  // it beside the page; from any other page it goes to Cases.
+  // Cases and Board have the right panel: opening a chat or Fixie there opens it beside the page;
+  // from any other page it goes to Cases.
   const here = useLocation({ select: (l) => l.pathname });
   const open = (next: PanelSearch, replace = false) =>
     hasRightPanel(here) ? set(next, replace) : void navigate({ to: "/cases", search: (prev: Record<string, unknown>) => ({ ...prev, ...next }), replace });
+  // A case opened from a page that is not Cases peeks beside that page.
+  const openCaseHere = (next: PanelSearch) => (isPeekPage(here) ? set(next) : open(next));
   // Opening something on the right makes room for it when the board is expanded.
   const roomForRight = search.view === "board" ? undefined : search.view;
   return {
     ...search,
     openCase: (caseId: string, opts: { replace?: boolean } = {}) =>
-      open({ case: caseId, tab: undefined, job: undefined, chat: undefined, fixie: undefined, view: roomForRight }, opts.replace),
+      isPeekPage(here) ? set({ case: caseId, tab: undefined, job: undefined, chat: undefined, fixie: undefined, view: roomForRight }, opts.replace) : open({ case: caseId, tab: undefined, job: undefined, chat: undefined, fixie: undefined, view: roomForRight }, opts.replace),
     /** One case with Work on one of its jobs (the Board's list). */
-    openCaseJob: (caseId: string, job: string) => open({ case: caseId, tab: "fix", job, chat: undefined, fixie: undefined, view: roomForRight }),
+    openCaseJob: (caseId: string, job: string) => openCaseHere({ case: caseId, tab: "fix", job, chat: undefined, fixie: undefined, view: roomForRight }),
     /** A guest who is only chatting with Fixie (no case). */
     openChat: (conversationId: string, opts: { replace?: boolean } = {}) =>
       open({ case: undefined, tab: undefined, chat: conversationId, fixie: undefined, view: roomForRight }, opts.replace),
@@ -71,6 +73,9 @@ export function usePanel() {
 
 /** The pages with a right panel beside them: Cases always shows it, Board as a rail until a card opens a case. */
 export const hasRightPanel = (pathname: string) => pathname === "/cases" || pathname === "/" || pathname === "/board";
+
+/** The pages where a case opens as a peek at its progress beside the page: every page but Cases and a guest's chat. */
+export const isPeekPage = (pathname: string) => pathname !== "/cases" && pathname !== "/" && !pathname.startsWith("/cases/") && !pathname.startsWith("/design/");
 
 /** One playbook's page (`/playbooks/:id`, not Suggestions): Fixie opens beside it, about that playbook. */
 export const isPlaybookPage = (pathname: string) => /^\/playbooks\/[^/]+$/.test(pathname) && pathname !== "/playbooks/suggestions";
