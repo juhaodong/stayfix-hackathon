@@ -120,7 +120,7 @@ function Actions({ job }: { job: JobDetail }) {
   const [form, setForm] = useState<Form>(null);
   const root = useRef<HTMLDivElement>(null);
   const act = useMutation({
-    mutationFn: (work: () => Promise<unknown>) => work(),
+    mutationFn: ({ work }: { work: () => Promise<unknown>; key: string }) => work(),
     onSuccess: () => {
       setForm(null);
       // The form closes above where the person scrolled to: bring the job's new state back into view.
@@ -129,23 +129,24 @@ function Actions({ job }: { job: JobDetail }) {
     },
     onError: (e) => toast.error(failed(e, "Nothing changed.")),
   });
-  const run = (work: () => Promise<unknown>) => act.mutate(work);
+  const run = (key: string, work: () => Promise<unknown>) => act.mutate({ work, key });
   const busy = act.isPending;
+  const sending = (key: string) => busy && act.variables?.key === key;
   const mine = job.person?.id === who.id;
   const takeable = !!list?.jobs.find((j) => j.id === job.id)?.takeable;
   const onMyWay = location.onTheWayTo === job.id;
   const next = nextStep(job, mine, takeable, onMyWay || (!!job.eta && gaveTimeThemselves(job.timeline, who.id)));
   const guest = job.guestFacing && job.guest ? firstName(job.guest.name) : null;
 
-  if (next === "take") return <PrimaryButton disabled={busy} onClick={() => run(() => commands.take(job.key))}>Take it</PrimaryButton>;
+  if (next === "take") return <PrimaryButton disabled={busy} sending={sending("take")} onClick={() => run("take", () => commands.take(job.key))}>Take it</PrimaryButton>;
   if (!mine) return <p className="text-sm text-muted-foreground">{job.person ? `${job.person.name} has this job.` : "This job is not your team's."}</p>;
   const open = job.status !== "done" && job.status !== "cancelled";
 
   const primary: Record<Exclude<typeof next, "take" | null>, ReactNode> = {
     on_my_way: <PrimaryButton disabled={busy} onClick={() => setForm("way")}>On my way</PrimaryButton>,
-    start: <PrimaryButton disabled={busy} onClick={() => run(() => commands.move(job.key, "in_progress"))}>I'm there, start work</PrimaryButton>,
+    start: <PrimaryButton disabled={busy} sending={sending("start")} onClick={() => run("start", () => commands.move(job.key, "in_progress"))}>I'm there, start work</PrimaryButton>,
     done: <PrimaryButton disabled={busy} onClick={() => setForm("done")}>Mark done</PrimaryButton>,
-    resume: <PrimaryButton disabled={busy} onClick={() => run(() => commands.move(job.key, "in_progress"))}>Go on with the work</PrimaryButton>,
+    resume: <PrimaryButton disabled={busy} sending={sending("resume")} onClick={() => run("resume", () => commands.move(job.key, "in_progress"))}>Go on with the work</PrimaryButton>,
   };
   const close = () => setForm(null);
 
@@ -158,7 +159,7 @@ function Actions({ job }: { job: JobDetail }) {
         {job.status === "in_progress" && !isExternal(who) && <QuietButton disabled={busy} onClick={() => setForm("estimate")}>Needs a cost OK</QuietButton>}
         {open && form !== "report" && <QuietButton disabled={busy} onClick={() => setForm("report")}>Report a problem</QuietButton>}
         {form === null && !job.visitEndedAt && (job.status === "in_progress" || (job.status === "blocked" && job.heldFrom === "in_progress")) && (
-          <QuietButton disabled={busy} onClick={() => run(() => commands.endVisit(job.key))}>
+          <QuietButton disabled={busy} sending={sending("leave")} onClick={() => run("leave", () => commands.endVisit(job.key))}>
             Leave for now
           </QuietButton>
         )}
@@ -171,7 +172,7 @@ function Actions({ job }: { job: JobDetail }) {
           busy={busy}
           onCancel={close}
           onGo={(at, share) =>
-            run(async () => {
+            run("form", async () => {
               if (job.status === "todo") await commands.move(job.key, "acknowledged");
               await commands.eta(job.key, at);
               if (share && !location.sharing) await commands.sharing(true);
@@ -180,14 +181,14 @@ function Actions({ job }: { job: JobDetail }) {
           }
         />
       )}
-      {form === "hold" && <HoldForm busy={busy} onCancel={close} onSend={(hold) => run(() => commands.move(job.key, "blocked", undefined, hold))} />}
+      {form === "hold" && <HoldForm busy={busy} onCancel={close} onSend={(hold) => run("form", () => commands.move(job.key, "blocked", undefined, hold))} />}
       {form === "report" && (
         <ReportForm
           busy={busy}
           canHold={job.status !== "blocked"}
           onCancel={close}
           onSend={(report) =>
-            run(async () => {
+            run("form", async () => {
               const { act, ...body } = report;
               const r = await commands.reportProblem(job.key, body, act);
               toast.success(r.opened ? "Sent to Property Management in a new case group." : "Sent to the case group.");
@@ -195,12 +196,14 @@ function Actions({ job }: { job: JobDetail }) {
           }
         />
       )}
-      {form === "estimate" && <EstimateForm busy={busy} onCancel={close} onSend={(eur, note) => run(() => commands.estimate(job.key, eur, note))} />}
+      {form === "estimate" && <EstimateForm busy={busy} onCancel={close} onSend={(eur, note) => run("form", () => commands.estimate(job.key, eur, note))} />}
       {form === "done" && (
         <Panel>
           <p className="text-base">Mark it done?{guest ? ` ${guest} is asked whether it works now.` : ""}</p>
           <div className="flex gap-2">
-            <PrimaryButton disabled={busy} onClick={() => run(() => commands.move(job.key, "done"))}>Mark done</PrimaryButton>
+            <PrimaryButton disabled={busy} sending={sending("done")} onClick={() => run("done", () => commands.move(job.key, "done"))}>
+              Mark done
+            </PrimaryButton>
             <QuietButton onClick={close}>Not yet</QuietButton>
           </div>
         </Panel>
@@ -247,7 +250,9 @@ function WayForm({ guest, sharing, busy, onGo, onCancel }: { guest: string | nul
         </label>
       )}
       <div className="flex gap-2">
-        <PrimaryButton disabled={busy} onClick={() => onGo(at, share)}>On my way</PrimaryButton>
+        <PrimaryButton sending={busy} onClick={() => onGo(at, share)}>
+          On my way
+        </PrimaryButton>
         <QuietButton onClick={onCancel}>Cancel</QuietButton>
       </div>
     </Panel>
@@ -291,7 +296,9 @@ function HoldForm({ busy, onSend, onCancel }: { busy: boolean; onSend: (hold: Ho
         </label>
       )}
       <div className="flex gap-2">
-        <PrimaryButton disabled={busy || !hold} onClick={() => hold && onSend(hold)}>Put on hold</PrimaryButton>
+        <PrimaryButton disabled={!hold} sending={busy} onClick={() => hold && onSend(hold)}>
+          Put on hold
+        </PrimaryButton>
         <QuietButton onClick={onCancel}>Cancel</QuietButton>
       </div>
     </Panel>
@@ -315,7 +322,9 @@ function EstimateForm({ busy, onSend, onCancel }: { busy: boolean; onSend: (eur:
         <input value={note} onChange={(e) => setNote(e.target.value)} placeholder="New heat exchanger" className={cn(INPUT, "h-12")} />
       </label>
       <div className="flex gap-2">
-        <PrimaryButton disabled={busy || !ok} onClick={() => onSend(amount, note.trim() || undefined)}>Send the estimate</PrimaryButton>
+        <PrimaryButton disabled={!ok} sending={busy} onClick={() => onSend(amount, note.trim() || undefined)}>
+          Send the estimate
+        </PrimaryButton>
         <QuietButton onClick={onCancel}>Cancel</QuietButton>
       </div>
     </Panel>
@@ -439,7 +448,7 @@ function ReportForm({ busy, canHold, onSend, onCancel }: { busy: boolean; canHol
         </label>
       )}
       <div className="flex gap-2">
-        <PrimaryButton disabled={busy || !ok} onClick={() => problem && send({ problem, text: text.trim(), ...(photo ? { photo: photo.url } : {}), blocks })}>
+        <PrimaryButton disabled={!ok} sending={busy} onClick={() => problem && send({ problem, text: text.trim(), ...(photo ? { photo: photo.url } : {}), blocks })}>
           Send
         </PrimaryButton>
         <QuietButton onClick={onCancel}>Cancel</QuietButton>

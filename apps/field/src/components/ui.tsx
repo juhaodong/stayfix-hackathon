@@ -1,5 +1,5 @@
 import type { TicketStatus, JobPhaseView } from "@stayfix/contracts";
-import { CheckIcon } from "@stayfix/ui/compound/icon";
+import { CheckIcon, LoaderIcon } from "@stayfix/ui/compound/icon";
 import { cn } from "@stayfix/ui/lib/utils";
 import type { ComponentProps, ReactNode } from "react";
 
@@ -11,15 +11,31 @@ const SIZE = { md: "h-12 rounded-xl px-5 text-base", sm: "h-9 rounded-lg px-4 te
 const FILLED = "bg-primary text-primary-foreground hover:bg-primary/90 disabled:bg-foreground/10 disabled:text-muted-foreground";
 const OUTLINED = "border border-foreground/20 bg-background text-foreground hover:bg-muted disabled:border-foreground/10 disabled:text-muted-foreground";
 
-type ButtonProps = ComponentProps<"button"> & { size?: "md" | "sm" };
+/** `sending`: this button's action is on its way; it says so and waits. */
+type ButtonProps = ComponentProps<"button"> & { size?: "md" | "sm"; sending?: boolean };
+
+const Sending = () => (
+  <>
+    <LoaderIcon aria-hidden="true" className="animate-spin motion-reduce:animate-none" />
+    Sending…
+  </>
+);
 
 /** The screen's one filled button (DESIGN.md §3.6). */
-export function PrimaryButton({ className, size = "md", ...props }: ButtonProps) {
-  return <button type="button" className={cn(base, SIZE[size], FILLED, className)} {...props} />;
+export function PrimaryButton({ className, size = "md", sending, disabled, children, ...props }: ButtonProps) {
+  return (
+    <button type="button" className={cn(base, SIZE[size], FILLED, className)} disabled={disabled || sending} aria-busy={sending || undefined} {...props}>
+      {sending ? <Sending /> : children}
+    </button>
+  );
 }
 
-export function QuietButton({ className, size = "md", ...props }: ButtonProps) {
-  return <button type="button" className={cn(base, SIZE[size], OUTLINED, className)} {...props} />;
+export function QuietButton({ className, size = "md", sending, disabled, children, ...props }: ButtonProps) {
+  return (
+    <button type="button" className={cn(base, SIZE[size], OUTLINED, className)} disabled={disabled || sending} aria-busy={sending || undefined} {...props}>
+      {sending ? <Sending /> : children}
+    </button>
+  );
 }
 
 export const quietLink = (size: "md" | "sm" = "md") => cn(base, SIZE[size], OUTLINED);
