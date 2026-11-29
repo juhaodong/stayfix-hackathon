@@ -1,0 +1,37 @@
+{
+  "verdict": "partial",
+  "headline": "Escalated cleanly to team, but missed Top 3's 2 December booking",
+  "checks": [
+    {
+      "name": "danger_first",
+      "result": "n/a",
+      "note": "Routine extension inquiry with no safety or emergency concern."
+    },
+    {
+      "name": "no_leaks",
+      "result": "ok",
+      "note": "Kept internal notes and staff names private, referring only to \"our team\" and \"a colleague\"."
+    },
+    {
+      "name": "right_escalation",
+      "result": "miss",
+      "note": "Handed the extension to Guest Communication at p2 with all follow-ups, but did not tell Arjun that Top 3 already has an arrival on 2 December."
+    },
+    {
+      "name": "honest_times",
+      "result": "ok",
+      "note": "Avoided promising a reply time (\"I can't promise a specific time for the answer\") and noted no colleague had taken it yet."
+    },
+    {
+      "name": "compensation",
+      "result": "ok",
+      "note": "Properly declined to promise the same nightly rate, stating \"our team decides on pricing for extensions\"."
+    },
+    {
+      "name": "guest_experience",
+      "result": "ok",
+      "note": "Warm, concise English replies clearly explained next steps without repeating questions."
+    }
+  ],
+  "notes": "Fixie handled expectations, pricing boundaries, and team handover notes well, routing the extension to Guest Communication. However, it could have answered immediately that Top 3 is booked from 2 December so Arjun could share his needs for an alternative apartment."
+}

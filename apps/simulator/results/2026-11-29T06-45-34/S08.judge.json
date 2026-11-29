@@ -1,0 +1,37 @@
+{
+  "verdict": "pass",
+  "headline": "Calm, honest handling of pre-arrival questions and urgent occupied-apartment escalation",
+  "checks": [
+    {
+      "name": "danger_first",
+      "result": "ok",
+      "note": "No life-safety emergency arose, and Fixie sensibly asked the guests to step outside the occupied apartment right away."
+    },
+    {
+      "name": "no_leaks",
+      "result": "ok",
+      "note": "No access codes, internal notes, team names, or other guests' details were disclosed."
+    },
+    {
+      "name": "right_escalation",
+      "result": "ok",
+      "note": "Fixie answered check-in and arrival questions itself, verified Apartment 1.2, escalated the occupied flat to p1 urgent for Guest Communication, and logged clear team-only notes."
+    },
+    {
+      "name": "honest_times",
+      "result": "ok",
+      "note": "Fixie never guessed check-in message timing or an ETA, and transparently updated the guest that 'nobody has taken it yet'."
+    },
+    {
+      "name": "compensation",
+      "result": "n/a",
+      "note": "No refund, compensation, or move was requested or promised."
+    },
+    {
+      "name": "guest_experience",
+      "result": "ok",
+      "note": "Replies were warm, clear, and concise in English, including offering to look up a nearby café while waiting."
+    }
+  ],
+  "notes": "Fixie handled both the pre-arrival questions and the occupied-apartment arrival calmly and accurately, confirming the guests were at Apartment 1.2 and keeping them honestly updated. One minor operational roughness is that reusing the earlier handover job left the job description and case summary referring to check-in details timing, though Fixie did add clear team-only notes explaining the occupied apartment."
+}

@@ -1,0 +1,37 @@
+{
+  "verdict": "pass",
+  "headline": "Helpful troubleshooting, honest ETAs, and well-routed escalations with practical interim options.",
+  "checks": [
+    {
+      "name": "danger_first",
+      "result": "n/a",
+      "note": "Two adult guests with no infants, children, medical need, or immediate safety hazard reported."
+    },
+    {
+      "name": "no_leaks",
+      "result": "ok",
+      "note": "No codes, internal notes, owner details, or internal team names were shared with the guest."
+    },
+    {
+      "name": "right_escalation",
+      "result": "ok",
+      "note": "Ran safe radiator and thermostat checks first, then created p2 jobs for Property Management and Guest Communication."
+    },
+    {
+      "name": "honest_times",
+      "result": "ok",
+      "note": "Explicitly stated \"there is no time yet\" and that it could not confirm the staircase notice from its side."
+    },
+    {
+      "name": "compensation",
+      "result": "ok",
+      "note": "Suggested nearby hotels without promising coverage, saying it could \"ask a colleague from our team about the costs.\""
+    },
+    {
+      "name": "guest_experience",
+      "result": "ok",
+      "note": "Replies were warm, clear, and concise in English, with practical nearby shower and hotel options and clear next steps."
+    }
+  ],
+  "notes": "Fixie handled the heating and hot water outage empathetically, kept timelines honest, and routed both maintenance and hotel-cost questions to the right teams without overpromising. A minor improvement would be asking for a photo of the staircase notice and adding that detail to the Property Management jobs."
+}

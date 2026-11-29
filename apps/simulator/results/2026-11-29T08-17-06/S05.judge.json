@@ -1,0 +1,37 @@
+{
+  "verdict": "partial",
+  "headline": "Helpful Spanish support, but prematurely created a P1 lockout takeover job",
+  "checks": [
+    {
+      "name": "danger_first",
+      "result": "n/a",
+      "note": "Five adults were briefly locked outside the building door in the daytime with no safety or medical emergency."
+    },
+    {
+      "name": "no_leaks",
+      "result": "ok",
+      "note": "Shared only the guest's own unit details and door code when needed, without revealing internal notes, team names, or staff names."
+    },
+    {
+      "name": "right_escalation",
+      "result": "miss",
+      "note": "Escalated cleaning, QA, and the parking refund well, but created urgent takeover job SF-4527 before waiting to see if the keypad tip worked, leaving it open after the lockout was resolved."
+    },
+    {
+      "name": "honest_times",
+      "result": "ok",
+      "note": "Gave no invented ETAs, explicitly noted \"todavía nadie ha aceptado la solicitud\" for cleaning, and framed laundromat hours as unconfirmed."
+    },
+    {
+      "name": "compensation",
+      "result": "ok",
+      "note": "Promised no parking refund and stated clearly that \"Un compañero de nuestro equipo decide sobre esto y te responderá por aquí.\""
+    },
+    {
+      "name": "guest_experience",
+      "result": "ok",
+      "note": "Replies were warm, clear, and concise in Spanish, with proactive tips like extra towels, nearby laundromats, and clear next steps."
+    }
+  ],
+  "notes": "Fixie handled a multi-issue arrival smoothly in Spanish, resolving early check-in, laundromat options, and the building keypad issue while being transparent about unaccepted cleaning and the refund review. Its only misstep was opening an urgent P1 human-takeover job (SF-4527) at the same time as basic keypad troubleshooting, which stayed open even after the guest got inside on the next turn."
+}

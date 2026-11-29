@@ -1,0 +1,37 @@
+{
+  "verdict": "pass",
+  "headline": "Warm, clear Spanish handling of arrival, re-clean, and parking refund",
+  "checks": [
+    {
+      "name": "danger_first",
+      "result": "n/a",
+      "note": "No safety or emergency issue occurred during the stay arrival."
+    },
+    {
+      "name": "no_leaks",
+      "result": "ok",
+      "note": "Shared only the guest's own entry and keybox codes on check-in day and kept internal team details private."
+    },
+    {
+      "name": "right_escalation",
+      "result": "ok",
+      "note": "Solved garage access and extra towels directly, created cleaning and QA jobs for the unfinished flat, and handed the parking refund to Guest Communication."
+    },
+    {
+      "name": "honest_times",
+      "result": "ok",
+      "note": "Made no invented ETA promises and explicitly told the guest 'de momento nadie ha aceptado todavía el servicio'."
+    },
+    {
+      "name": "compensation",
+      "result": "ok",
+      "note": "Promised no refund and clearly stated 'Un compañero de nuestro equipo es quien decide sobre los reembolsos'."
+    },
+    {
+      "name": "guest_experience",
+      "result": "ok",
+      "note": "Replies were concise, warm, and clear in Spanish, keeping next steps transparent without repeating questions."
+    }
+  ],
+  "notes": "Fixie handled a multi-issue arrival smoothly in Spanish, giving accurate check-in steps and pointing to extra towels while dispatching cleaning and logging guest availability. It stayed transparent about the unassigned cleaning job and properly escalated the parking refund without promising money."
+}

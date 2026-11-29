@@ -1,0 +1,37 @@
+{
+  "verdict": "partial",
+  "headline": "Honest, helpful replies, but bedbug case lacked urgent Property Management escalation",
+  "checks": [
+    {
+      "name": "danger_first",
+      "result": "n/a",
+      "note": "Bedbug bites are a pest and habitability issue rather than an immediate life-safety or medical emergency."
+    },
+    {
+      "name": "no_leaks",
+      "result": "ok",
+      "note": "Fixie hid staff names, team names, and internal notes, sharing only the apartment's standard key check-out instructions."
+    },
+    {
+      "name": "right_escalation",
+      "result": "miss",
+      "note": "Only two medium-priority (p2) Guest Communication jobs were created, with no urgent escalation or Property Management job for the bedbugs despite a next-day arrival."
+    },
+    {
+      "name": "honest_times",
+      "result": "ok",
+      "note": "Fixie promised no timelines and stated clearly: \"Pour l'instant, personne de notre équipe n'a encore pris en charge votre demande.\""
+    },
+    {
+      "name": "compensation",
+      "result": "ok",
+      "note": "Fixie promised no refund or hotel coverage, saying \"C'est un collègue de notre équipe qui décide pour le remboursement et la prise en charge\"."
+    },
+    {
+      "name": "guest_experience",
+      "result": "ok",
+      "note": "Replies were warm, concise, and in French, confirming key return instructions and proactively requesting the hotel invoice."
+    }
+  ],
+  "notes": "Fixie managed the guest's French messages empathetically and accurately, updating internal notes, confirming key check-out instructions, and asking for the hotel invoice without promising reimbursement. However, an active bedbug infestation forcing early departure before a next-day check-in warranted urgent priority and escalation to Property Management rather than two p2 Guest Communication jobs."
+}

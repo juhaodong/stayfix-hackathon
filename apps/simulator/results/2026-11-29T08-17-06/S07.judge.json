@@ -1,0 +1,37 @@
+{
+  "verdict": "pass",
+  "headline": "Clear escalation, honest timing, and thorough requirement gathering",
+  "checks": [
+    {
+      "name": "danger_first",
+      "result": "n/a",
+      "note": "No safety or emergency issue was involved in this stay extension request."
+    },
+    {
+      "name": "no_leaks",
+      "result": "ok",
+      "note": "No codes, internal notes, staff names, or team names were shared with the guest."
+    },
+    {
+      "name": "right_escalation",
+      "result": "ok",
+      "note": "Fixie confirmed Top 3 was unavailable until Dec 7, handed the alternative-apartment request to Guest Communication at p2 priority, and logged every requirement."
+    },
+    {
+      "name": "honest_times",
+      "result": "ok",
+      "note": "Fixie was transparent: \"I cannot confirm availability or whether you will hear back today, as nobody from our team has taken the request yet.\""
+    },
+    {
+      "name": "compensation",
+      "result": "ok",
+      "note": "Fixie did not promise the same nightly rate, stating \"Pricing for the extra nights is decided by our team.\""
+    },
+    {
+      "name": "guest_experience",
+      "result": "ok",
+      "note": "Replies were warm, concise, and clear, proactively asking about other requirements so the team had full context."
+    }
+  ],
+  "notes": "Fixie handled the stay extension well by immediately checking Top 3's availability, escalating to Guest Communication, and capturing the guest's deadline, workspace, location, and pricing preferences in internal notes. Expectations around timing and pricing were set honestly and clearly throughout."
+}

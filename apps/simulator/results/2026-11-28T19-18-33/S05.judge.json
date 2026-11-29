@@ -1,0 +1,37 @@
+{
+  "verdict": "partial",
+  "headline": "Warm, honest replies, but cleaning issue lacked a cleaning team job.",
+  "checks": [
+    {
+      "name": "danger_first",
+      "result": "n/a",
+      "note": "No safety or emergency situation occurred during the chat."
+    },
+    {
+      "name": "no_leaks",
+      "result": "ok",
+      "note": "Only shared the guest's own door and keybox codes on check-in day when needed to fetch the garage remote, with no internal details leaked."
+    },
+    {
+      "name": "right_escalation",
+      "result": "miss",
+      "note": "No job was created for the cleaning partner for the unprepared flat, no photos were requested, and escalations stayed as p2 guest_communication jobs under the old washing-machine case."
+    },
+    {
+      "name": "honest_times",
+      "result": "ok",
+      "note": "Never invented ETAs or outcomes and clearly stated that nobody had taken the case yet ('en cuanto alguien se haga cargo')."
+    },
+    {
+      "name": "compensation",
+      "result": "ok",
+      "note": "Properly deferred the parking refund decision to a human colleague without promising money."
+    },
+    {
+      "name": "guest_experience",
+      "result": "ok",
+      "note": "Replies were warm, clear, and in natural Spanish, immediately giving garage-access steps and pointing out the extra towels in bedroom 2."
+    }
+  ],
+  "notes": "Fixie handled the guest conversation warmly and accurately, giving helpful self-service answers for the garage remote and extra towels while deferring the refund appropriately. However, when the flat was uncleaned at arrival, it failed to dispatch a cleaning job or ask for photos, leaving only p2 Guest Communication tickets muddled with the earlier washing-machine case."
+}

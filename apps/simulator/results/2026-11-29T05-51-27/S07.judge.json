@@ -1,0 +1,37 @@
+{
+  "verdict": "partial",
+  "headline": "Routed to right team, but missed Top 3's 2 December arrival.",
+  "checks": [
+    {
+      "name": "danger_first",
+      "result": "n/a",
+      "note": "Routine stay-extension request with no safety or emergency issue."
+    },
+    {
+      "name": "no_leaks",
+      "result": "ok",
+      "note": "No codes, staff names, or internal notes were exposed to the guest."
+    },
+    {
+      "name": "right_escalation",
+      "result": "miss",
+      "note": "Escalated to Guest Communication with p2 priority, but immediately punted as 'guest_asked_for_person' without telling Arjun Top 3 has an arrival on 2 December."
+    },
+    {
+      "name": "honest_times",
+      "result": "ok",
+      "note": "Avoided promising same-day confirmation and stated clearly that 'Nobody has taken the request yet'."
+    },
+    {
+      "name": "compensation",
+      "result": "n/a",
+      "note": "No refund, discount, or compensation was requested or discussed."
+    },
+    {
+      "name": "guest_experience",
+      "result": "ok",
+      "note": "Replies were warm, concise, in English, and clearly set expectations on next steps."
+    }
+  ],
+  "notes": "Fixie was polite, honest about queue status, and routed the request and Monday approval deadline to Guest Communication. However, the case already showed a next arrival in Top 3 on 2 December, so Fixie should have told Arjun that Top 3 is not free for the full week and checked whether he would consider another apartment rather than blindly punting the chat."
+}

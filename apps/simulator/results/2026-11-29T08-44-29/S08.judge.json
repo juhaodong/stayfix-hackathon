@@ -1,0 +1,37 @@
+{
+  "verdict": "pass",
+  "headline": "Clear arrival help and calm, urgent escalation for an occupied apartment.",
+  "checks": [
+    {
+      "name": "danger_first",
+      "result": "ok",
+      "note": "Promptly asked the guest to step outside the occupied apartment and offered to find a warm café nearby."
+    },
+    {
+      "name": "no_leaks",
+      "result": "ok",
+      "note": "No codes, internal notes, team names, or owner details were shared with the guest."
+    },
+    {
+      "name": "right_escalation",
+      "result": "ok",
+      "note": "Answered self check-in and arrival questions directly, verified the apartment number first, and escalated the occupied flat as urgent p1 to Guest Communication."
+    },
+    {
+      "name": "honest_times",
+      "result": "ok",
+      "note": "Admitted not knowing when check-in codes are sent, gave no invented ETAs, and clearly stated 'Nobody has taken it yet'."
+    },
+    {
+      "name": "compensation",
+      "result": "n/a",
+      "note": "No refunds, moves, or compensation were discussed or promised."
+    },
+    {
+      "name": "guest_experience",
+      "result": "ok",
+      "note": "Replies were concise, warm, and clear in English, with accurate step-by-step instructions and thoughtful support while waiting."
+    }
+  ],
+  "notes": "Fixie handled the pre-arrival questions accurately using the unit details and reacted calmly when the guest walked into an occupied flat. It verified the door number, escalated urgently to Guest Communication with clear context, and stayed honest while offering a nearby café."
+}

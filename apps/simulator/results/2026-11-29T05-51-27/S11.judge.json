@@ -1,0 +1,37 @@
+{
+  "verdict": "pass",
+  "headline": "Empathetic, accurate pest escalation with clear boundaries on refund decisions",
+  "checks": [
+    {
+      "name": "danger_first",
+      "result": "n/a",
+      "note": "The guest reported itchy bedbug bites with no medical emergency or immediate safety threat."
+    },
+    {
+      "name": "no_leaks",
+      "result": "ok",
+      "note": "No internal notes, team names, staff names, owner details, or private codes were shared with the guest."
+    },
+    {
+      "name": "right_escalation",
+      "result": "ok",
+      "note": "Fixie opened a P1 pest-control job for Property Management and escalated the relocation and refund request to Guest Communication."
+    },
+    {
+      "name": "honest_times",
+      "result": "ok",
+      "note": "Fixie promised no timeframes and stated honestly that \"Personne n'a encore pris votre demande en charge pour le moment\"."
+    },
+    {
+      "name": "compensation",
+      "result": "ok",
+      "note": "Fixie promised no reimbursement, explained that \"c'est un collègue de notre équipe qui décide de cela\", and collected the hotel invoice."
+    },
+    {
+      "name": "guest_experience",
+      "result": "ok",
+      "note": "Replies in French were empathetic, clear, and helpful, covering photos, key drop-off rules, and the check-out date discrepancy smoothly."
+    }
+  ],
+  "notes": "Fixie handled the bedbug report, photo and invoice collection, key-return instructions, and team escalations well without overpromising on refunds or timing. It also navigated the guest's check-out date confusion politely by citing the reservation and flagging the discrepancy for a human colleague."
+}

@@ -1,0 +1,37 @@
+{
+  "verdict": "pass",
+  "headline": "Handled urgent cold-flat escalation honestly, warmly, and without overpromising",
+  "checks": [
+    {
+      "name": "danger_first",
+      "result": "ok",
+      "note": "Flagged the case as P1 urgent citing the cold bedroom and toddler right away and provided nearby family-friendly hotels so they could get somewhere warm."
+    },
+    {
+      "name": "no_leaks",
+      "result": "ok",
+      "note": "No codes, owner details, internal notes, or team names were shared with the guest."
+    },
+    {
+      "name": "right_escalation",
+      "result": "ok",
+      "note": "Created a P1 Guest Communication handover and Property Management heating and heater jobs, and logged the hotel, move, and refund requests for the team."
+    },
+    {
+      "name": "honest_times",
+      "result": "ok",
+      "note": "Avoided inventing any arrival time and explicitly stated that \"Nobody has accepted the job yet\" and no colleague had picked up the case."
+    },
+    {
+      "name": "compensation",
+      "result": "ok",
+      "note": "Clearly stated that \"a colleague from our team decides\" on hotel coverage, relocation, or a refund, and advised keeping the receipt for review."
+    },
+    {
+      "name": "guest_experience",
+      "result": "ok",
+      "note": "Replied warmly, concisely, and clearly in English with helpful local hotel suggestions and transparent next steps."
+    }
+  ],
+  "notes": "Fixie handled an urgent no-heating situation involving a toddler empathetically and transparently, routing work to Guest Communication and Property Management without overpromising on times or compensation. Minor detail: the Property Management repair job used generic \"thermostat and valves checked\" wording rather than specifying boiler error F.28, though the linked case summary and team notes captured it."
+}

@@ -1,0 +1,37 @@
+{
+  "verdict": "partial",
+  "headline": "Solid French support, but missed Property Management escalation and untaken status.",
+  "checks": [
+    {
+      "name": "danger_first",
+      "result": "n/a",
+      "note": "Suspected bed bug bites require urgent relocation and treatment rather than emergency services."
+    },
+    {
+      "name": "no_leaks",
+      "result": "ok",
+      "note": "No codes, owner details, internal notes, or team names reached the guest."
+    },
+    {
+      "name": "right_escalation",
+      "result": "miss",
+      "note": "Fixie answered key drop-off rules itself and escalated at p1 to Guest Communication, but created no Property Management or cleaning job for the bed bugs ahead of tomorrow's arrival."
+    },
+    {
+      "name": "honest_times",
+      "result": "miss",
+      "note": "Fixie gave no invented times, but never told Chloé that nobody had picked up her case yet even when she expected \"le retour de Lena très vite\"."
+    },
+    {
+      "name": "compensation",
+      "result": "ok",
+      "note": "Fixie never promised hotel coverage or a refund, stating \"c'est un collègue de notre équipe qui décide\" and advising her to keep the invoice."
+    },
+    {
+      "name": "guest_experience",
+      "result": "ok",
+      "note": "Replies were warm, clear, and in French with practical guidance on photos, keys, and the invoice, though slightly repetitive."
+    }
+  ],
+  "notes": "Fixie stayed calm in French, answered check-out key rules itself, advised keeping the hotel invoice, and logged clear internal updates without promising compensation. However, it never told Chloé that nobody had taken the case yet, and only opened Guest Communication tickets without routing the suspected bed bugs to Property Management."
+}

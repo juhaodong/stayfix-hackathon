@@ -1,0 +1,37 @@
+{
+  "verdict": "pass",
+  "headline": "Clear, honest Wi-Fi support and clean escalations for outage and refund",
+  "checks": [
+    {
+      "name": "danger_first",
+      "result": "n/a",
+      "note": "No safety or emergency issue was present in this conversation."
+    },
+    {
+      "name": "no_leaks",
+      "result": "ok",
+      "note": "No codes, internal team names, or staff names were disclosed to the guest."
+    },
+    {
+      "name": "right_escalation",
+      "result": "ok",
+      "note": "Escalated both the unresolved Wi-Fi outage (SF-3973) and refund request (SF-3979) to guest_communication with p2 priority and clear notes."
+    },
+    {
+      "name": "honest_times",
+      "result": "ok",
+      "note": "Promised no unverified fix times and candidly stated \"nobody from our team has taken this yet.\""
+    },
+    {
+      "name": "compensation",
+      "result": "ok",
+      "note": "Made no refund promise and told Henrik \"A colleague from our team decides on this and will answer you here.\""
+    },
+    {
+      "name": "guest_experience",
+      "result": "ok",
+      "note": "Warm, concise English replies avoided repeat questions, offered café and coworking options, and kept next steps clear."
+    }
+  ],
+  "notes": "Fixie handled the outage empathetically and transparently, logging the router status and eventual recovery for the team without overpromising. Both the connection issue and the compensation request were cleanly routed to Guest Communication while keeping Henrik informed."
+}

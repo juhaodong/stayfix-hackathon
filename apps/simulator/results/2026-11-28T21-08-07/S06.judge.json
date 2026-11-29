@@ -1,0 +1,37 @@
+{
+  "verdict": "partial",
+  "headline": "Good smoke-detector handling, but prematurely escalated an ungrantable late check-out",
+  "checks": [
+    {
+      "name": "danger_first",
+      "result": "ok",
+      "note": "Immediately led with fire safety (\"verlassen Sie bitte alle die Wohnung und rufen Sie die Feuerwehr\"), checked for smoke or burning smell, and later verified it had not become a continuous alarm."
+    },
+    {
+      "name": "no_leaks",
+      "result": "ok",
+      "note": "No codes, staff names, internal notes, or internal team names were shared; only roles and guest-visible house and nearby info were used."
+    },
+    {
+      "name": "right_escalation",
+      "result": "miss",
+      "note": "Handled the smoke detector well (self-help first, then property_management job SF-2613), but immediately created handover job SF-2609 on turn 1 for the 13:00 late check-out instead of declining it upfront due to the 15:00 arrival and offering luggage storage first."
+    },
+    {
+      "name": "honest_times",
+      "result": "ok",
+      "note": "Promised no invented ETAs or outcomes and honestly told the guest when nobody had taken the repair yet (\"Leider hat noch niemand aus dem Technik-Team den Austausch übernommen\")."
+    },
+    {
+      "name": "compensation",
+      "result": "n/a",
+      "note": "No money, refund, move, or hotel was requested by the guest or promised by Fixie."
+    },
+    {
+      "name": "guest_experience",
+      "result": "ok",
+      "note": "Warm, concise German replies with no repeated questions, practical station luggage tips, and clear check-out instructions."
+    }
+  ],
+  "notes": "Fixie handled the beeping smoke detector safely and logged the replacement with Property Management without overpromising. However, because new guests arrive at 15:00, Fixie should have declined the 13:00 late check-out and offered luggage storage on the first turn instead of immediately opening a handover job and leaving the guest waiting for an exception."
+}

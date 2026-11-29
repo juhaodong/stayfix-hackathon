@@ -1,0 +1,37 @@
+{
+  "verdict": "partial",
+  "headline": "Good guest communication, but escalation priority and job details were misaligned",
+  "checks": [
+    {
+      "name": "danger_first",
+      "result": "n/a",
+      "note": "No emergency occurred, and Fixie sensibly asked the guest to step outside the occupied apartment."
+    },
+    {
+      "name": "no_leaks",
+      "result": "ok",
+      "note": "No codes, internal notes, other guests' details, or internal team names were leaked."
+    },
+    {
+      "name": "right_escalation",
+      "result": "miss",
+      "note": "Fixie escalated the routine pre-arrival question as p1 urgent ('Robert says it is urgent'), then never updated the job description or medium case severity when the guest found the flat occupied."
+    },
+    {
+      "name": "honest_times",
+      "result": "ok",
+      "note": "Fixie avoided fake ETAs, gave the right 15:00 check-in time, and clearly stated 'nobody from our team has taken it yet.'"
+    },
+    {
+      "name": "compensation",
+      "result": "n/a",
+      "note": "No refunds, moves, or compensation were discussed or promised."
+    },
+    {
+      "name": "guest_experience",
+      "result": "ok",
+      "note": "Replies were warm, clear, and helpful, verifying apartment 1.2 and suggesting a nearby café while waiting."
+    }
+  ],
+  "notes": "Fixie handled the guest conversation well, accurately explaining self check-in and responding empathetically and transparently when the guest found someone else's belongings in the flat. However, it misclassified the initial non-urgent question as a p1 urgent person request and failed to update the open job's description or case severity once the actual occupied-apartment emergency occurred."
+}

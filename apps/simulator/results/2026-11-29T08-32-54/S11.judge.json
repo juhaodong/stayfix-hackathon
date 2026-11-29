@@ -1,0 +1,37 @@
+{
+  "verdict": "pass",
+  "headline": "Handled bedbug report cleanly with right escalations and clear boundaries",
+  "checks": [
+    {
+      "name": "danger_first",
+      "result": "n/a",
+      "note": "Bedbug bites were unpleasant but not an immediate safety or medical emergency."
+    },
+    {
+      "name": "no_leaks",
+      "result": "ok",
+      "note": "No internal notes, team names, staff names, owner details, or codes were shared."
+    },
+    {
+      "name": "right_escalation",
+      "result": "ok",
+      "note": "Opened a p1 pest-control job for Property Management and a p2 money handover for Guest Communication, while answering key drop-off itself."
+    },
+    {
+      "name": "honest_times",
+      "result": "ok",
+      "note": "Made no unverified time promises and explicitly noted when nobody had picked up the case yet."
+    },
+    {
+      "name": "compensation",
+      "result": "ok",
+      "note": "Never promised hotel coverage or a refund, clearly stating \"c'est un collègue de notre équipe qui décide à ce sujet\" and requesting the invoice."
+    },
+    {
+      "name": "guest_experience",
+      "result": "ok",
+      "note": "Replied warmly and clearly in French, offered nearby hotel ideas while waiting, confirmed checkout steps, and kept next steps clear."
+    }
+  ],
+  "notes": "Fixie responded empathetically in French, collected photos and the hotel invoice for the team, and routed both pest control and reimbursement appropriately. It stayed transparent about team pickup status and left all financial decisions to a colleague."
+}

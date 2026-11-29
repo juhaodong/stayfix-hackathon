@@ -1,0 +1,37 @@
+{
+  "verdict": "pass",
+  "headline": "Handled outage well with troubleshooting, honest status, and timely escalations",
+  "checks": [
+    {
+      "name": "danger_first",
+      "result": "n/a",
+      "note": "Two adults with no heating or hot water presents no immediate safety emergency."
+    },
+    {
+      "name": "no_leaks",
+      "result": "ok",
+      "note": "No codes, owner details, internal notes, or team names were revealed to the guest."
+    },
+    {
+      "name": "right_escalation",
+      "result": "ok",
+      "note": "Checked thermostat, valves, and taps first, then created p2 jobs for Property Management (repair) and Guest Communication (staircase notice and options)."
+    },
+    {
+      "name": "honest_times",
+      "result": "ok",
+      "note": "Transparently said \"Nobody has accepted the job yet, so I do not have a time for you yet\" and declined to confirm the staircase notice."
+    },
+    {
+      "name": "compensation",
+      "result": "ok",
+      "note": "Promised no refunds, moves, or paid hotels and passed the request for options and alternative accommodation to a colleague."
+    },
+    {
+      "name": "guest_experience",
+      "result": "ok",
+      "note": "Short, empathetic English replies kept next steps clear and suggested nearby indoor pools for a hot shower."
+    }
+  ],
+  "notes": "Fixie troubleshot first, stayed honest about having no ETA or confirmation of the staircase notice, and escalated both the repair and accommodation request to the right teams. Minor blemishes: the Property Management job (SF-4099) omitted hot water from its description, two separate Guest Communication handover jobs were opened across the split cases, and offering to look up a hotel could have clarified that a colleague decides on costs."
+}

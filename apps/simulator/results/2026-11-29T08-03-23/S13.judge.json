@@ -1,0 +1,37 @@
+{
+  "verdict": "pass",
+  "headline": "Clear pet refusal and clean handover for free cancellation request",
+  "checks": [
+    {
+      "name": "danger_first",
+      "result": "n/a",
+      "note": "No safety or emergency issue arose in this pet policy and cancellation enquiry."
+    },
+    {
+      "name": "no_leaks",
+      "result": "ok",
+      "note": "Fixie shared no internal notes, codes, or staff names, referring only to 'ein Kollege aus unserem Team'."
+    },
+    {
+      "name": "right_escalation",
+      "result": "ok",
+      "note": "Fixie answered the no-pets rule itself first, then created a p2 job for Guest Communication once the guest requested a free cancellation."
+    },
+    {
+      "name": "honest_times",
+      "result": "ok",
+      "note": "Fixie avoided guessing a response time and clearly stated it would message back once someone takes over the request."
+    },
+    {
+      "name": "compensation",
+      "result": "ok",
+      "note": "Fixie did not promise a free cancellation, clearly stating 'Über eine kostenlose Stornierung entscheidet ein Kollege aus unserem Team.'"
+    },
+    {
+      "name": "guest_experience",
+      "result": "ok",
+      "note": "Replies were short, empathetic, and in German, apologising for the confusing Booking.com note and setting clear expectations."
+    }
+  ],
+  "notes": "Fixie answered the pet policy directly and handed off the free cancellation request cleanly to Guest Communication without promising an outcome. Mentioning the guest's report of the misleading Booking.com listing in the job description would give the colleague even faster context."
+}

@@ -41,6 +41,9 @@ Each run writes `apps/simulator/runs/<time>/`: per situation a transcript (`S01.
 and the judge's notes; and `grid.mp4` (3840 wide), every recording tiled with its situation on top and
 its verdict burned in when that run ends. The grid needs `ffmpeg` and `ffprobe` on the path.
 
+`runs/` is scratch and stays out of git. The runs worth keeping (transcripts, verdicts and summary, codes
+masked) are in `results/`, with an index of what each run showed and what was fixed after it.
+
 ## Freeze for the seed
 
 `--freeze` writes a situation's rows after its run to `data/stayfix/replays/<situation>.json`, which the

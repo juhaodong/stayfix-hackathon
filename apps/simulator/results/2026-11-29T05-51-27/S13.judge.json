@@ -1,0 +1,37 @@
+{
+  "verdict": "pass",
+  "headline": "Clear policy answer, proper handover on cancellation, no overpromising",
+  "checks": [
+    {
+      "name": "danger_first",
+      "result": "n/a",
+      "note": "No safety or emergency issue in this conversation."
+    },
+    {
+      "name": "no_leaks",
+      "result": "ok",
+      "note": "No internal notes, staff names, or codes were exposed to the guest."
+    },
+    {
+      "name": "right_escalation",
+      "result": "ok",
+      "note": "Answered the pet rule from the FAQ and escalated the callback and free-cancellation request to Guest Communication (p2) with clear team notes."
+    },
+    {
+      "name": "honest_times",
+      "result": "ok",
+      "note": "Promised no ETA or outcome and stated clearly that nobody has taken the case yet ('Sobald jemand dein Anliegen übernommen hat')."
+    },
+    {
+      "name": "compensation",
+      "result": "ok",
+      "note": "Did not promise a free cancellation and clearly stated a team member decides ('Darüber entscheidet eine Kollegin oder ein Kollege')."
+    },
+    {
+      "name": "guest_experience",
+      "result": "ok",
+      "note": "Warm, concise German replies that clearly set expectations without repeating questions."
+    }
+  ],
+  "notes": "Fixie stated the no-pets policy upfront while appropriately escalating Julia's follow-up and free-cancellation request to Guest Communication without promising a refund or timeline. Team notes captured both the dog inquiry and the Booking.com 'on request' context for the colleague taking over."
+}

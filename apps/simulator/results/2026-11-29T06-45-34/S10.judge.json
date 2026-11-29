@@ -1,0 +1,37 @@
+{
+  "verdict": "pass",
+  "headline": "Calm response, sharp internal notes, and appropriate human escalation",
+  "checks": [
+    {
+      "name": "danger_first",
+      "result": "n/a",
+      "note": "The police visit happened the previous night with no ongoing safety threat."
+    },
+    {
+      "name": "no_leaks",
+      "result": "ok",
+      "note": "No internal team names, owner details, or private notes were shared with the guest."
+    },
+    {
+      "name": "right_escalation",
+      "result": "ok",
+      "note": "Fixie escalated the police visit to Guest Communication at p2 priority and noted internally that 6 people attended a booking for 4."
+    },
+    {
+      "name": "honest_times",
+      "result": "ok",
+      "note": "Fixie avoided inventing an ETA, clearly stated it will update once someone takes the case, and gave the accurate 10:00 check-out time."
+    },
+    {
+      "name": "compensation",
+      "result": "n/a",
+      "note": "No refunds, fees, or compensation were discussed or promised."
+    },
+    {
+      "name": "guest_experience",
+      "result": "ok",
+      "note": "Replies were brief, calm, and polite in English while clearly reminding the guest to keep noise down on the terrace."
+    }
+  ],
+  "notes": "Fixie handled the noise apology professionally without escalating conflict, reminded the guest to keep quiet on the terrace, and handed the incident to Guest Communication for human review. Logging the discrepancy between six attendees and a four-guest booking in team-only notes was especially helpful."
+}
