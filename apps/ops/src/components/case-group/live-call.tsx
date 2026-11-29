@@ -5,6 +5,7 @@ import { useEffect, useRef, useState } from "react";
 import { QuietButton } from "@/components/shell/buttons";
 import { SCROLL } from "@/components/shell/panel";
 import { Status } from "@/components/shell/status";
+import { firstName } from "@/lib/format";
 import { useLiveCall, type SpeakingNow } from "@/lib/use-live-call";
 
 function useSeconds(call: CallInfo | null) {
@@ -24,7 +25,7 @@ const clock = (s: number) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2,
 const time = (iso: string) => new Date(iso).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit", second: "2-digit" });
 
 function who(call: CallInfo) {
-  const names = call.participants.filter((p) => call.state === "ended" || !p.leftAt).map((p) => p.name.split(" ")[0]);
+  const names = call.participants.filter((p) => call.state === "ended" || !p.leftAt).map((p) => firstName(p.name));
   return [...new Set(names)].join(", ");
 }
 
@@ -39,7 +40,7 @@ function Line({ u }: { u: CallUtterance }) {
     <li className="flex gap-3 text-base leading-6">
       <span className="w-20 shrink-0 text-sm leading-6 text-muted-foreground tabular-nums">{time(u.startedAt)}</span>
       <span className="min-w-0">
-        <span className="font-semibold">{u.speakerName.split(" ")[0]}</span> {u.text}
+        <span className="font-semibold">{firstName(u.speakerName)}</span> {u.text}
         {u.interrupted && <span className="text-muted-foreground"> (interrupted)</span>}
       </span>
     </li>
@@ -51,7 +52,7 @@ function PartialLine({ p }: { p: SpeakingNow }) {
     <li className="flex gap-3 text-base leading-6 text-muted-foreground">
       <span className="w-20 shrink-0 text-sm leading-6">speaking</span>
       <span className="min-w-0">
-        <span className="font-semibold">{p.speakerName.split(" ")[0]}</span> {p.text}
+        <span className="font-semibold">{firstName(p.speakerName)}</span> {p.text}
       </span>
     </li>
   );

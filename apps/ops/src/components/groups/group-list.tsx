@@ -9,7 +9,7 @@ import { ROW_OPENS, RowChevron } from "@/components/shell/rows";
 import { Status } from "@/components/shell/status";
 import { PersonAvatar } from "@stayfix/ui/compound/person-avatar";
 import { ME } from "@/lib/api";
-import { clock, groupName } from "@/lib/format";
+import { clock, firstName, groupName } from "@/lib/format";
 import { useBoardQuery, usePanel } from "@/lib/panel";
 import { boardCasesQuery } from "@/lib/queries";
 import { unreadCount, useSeen } from "@/lib/seen";
@@ -174,7 +174,7 @@ function Row({ r, section, selected, unread, onOpen }: { r: GroupRow; section: S
   const last = r.activity?.last;
   const h = r.handler;
   // Only what the section does not already say: a colleague's name in "With the team", the job's taker or phase where a person works on it.
-  const who = section === "team" && h?.state === "person" && h.person ? h.person.name.split(" ")[0] : null;
+  const who = section === "team" && h?.state === "person" && h.person ? firstName(h.person.name) : null;
   // Fixie keeps the chat while a job waits for someone to take it: that job, said on the row.
   const job = h?.job && (section === "yours" || section === "team" || (section === "fixie" && !h.person)) ? h.job : null;
   const aside = [who, job].filter(Boolean).join(" · ");

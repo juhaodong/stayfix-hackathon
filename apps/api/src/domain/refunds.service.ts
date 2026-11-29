@@ -11,6 +11,7 @@ import { CasesService } from "./cases.service.js";
 import { ConversationsService } from "./conversations.service.js";
 import { answerDecision, askDecision, REFUND_DECISION_MINUTES, toDecisionDto, withdrawDecision } from "./decisions.js";
 import { EventBus, makeEvent, type Uow } from "./event-bus.js";
+import { dayLabel } from "./day-label.js";
 import { addWorkingDays, euroInText, suggestedRefundEur } from "./money.js";
 import { actorStaffId } from "./people.js";
 import { refundUndecidedSince } from "./refund-ask.js";
@@ -83,7 +84,7 @@ export class RefundsService {
         amountCents: input.amountCents,
         alreadyCents: already,
         reason: input.reason,
-        facts: `${first} stays at ${c.unit.name} until ${r.departureDate}.${already ? ` ${euroInText(already)} already given or waiting for this stay.` : ""}`,
+        facts: `${first} stays at ${c.unit.name} until ${dayLabel(r.departureDate)}.${already ? ` ${euroInText(already)} already given or waiting for this stay.` : ""}`,
         dueAt: new Date(now.getTime() + REFUND_DECISION_MINUTES * 60_000),
       });
       uow.emit(makeEvent("decision.requested", actor, { decisionId: d.id, kind: "refund", caseId, ticketId: null, ownerId: null, amountEur: input.amountCents / 100, reason: input.reason }));

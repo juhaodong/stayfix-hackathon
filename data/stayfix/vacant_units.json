@@ -56,8 +56,8 @@
           "laundry": "No washing machine. Laundromat Waschcafé 400 m."
         },
         "technical": {
-          "heating": "Radiators, central heating of the building",
-          "boiler": "Central hot water of the building",
+          "heating": "Gas boiler (Gastherme) Vaillant ecoTEC in the bathroom, heating and hot water",
+          "boiler": "Vaillant ecoTEC",
           "water": null,
           "electrical": "Fuse box in the hallway"
         },
@@ -246,6 +246,36 @@
           "notes": null,
           "fields": {},
           "suppressed": false
+        },
+        {
+          "resourceId": "ame-03e65e5cc149",
+          "type": "equipment",
+          "name": "Gas boiler",
+          "description": null,
+          "instructions": [
+            {
+              "name": "F.28 or F.29",
+              "description": "The boiler did not ignite. Hold the round button with the flame for about 3 seconds, once, then wait 2 minutes. If F.28 comes back within the hour, a technician is needed."
+            },
+            {
+              "name": "F.22 or F.75",
+              "description": "The water pressure is too low (the gauge should show 1.0 to 2.0 bar). Do not refill it yourself: tell us."
+            },
+            {
+              "name": "No display",
+              "description": "Check the fuse marked “Therme” in the fuse box."
+            }
+          ],
+          "location": "Bathroom wall",
+          "brand": "Vaillant",
+          "model": "ecoTEC",
+          "status": "operational",
+          "statusNote": null,
+          "availabilityType": "fixed",
+          "isOnDemand": false,
+          "notes": null,
+          "fields": {},
+          "suppressed": false
         }
       ],
       "links": [],
@@ -322,8 +352,8 @@
           "laundry": "Washing machine in the bathroom; drying rack in the hallway cupboard."
         },
         "technical": {
-          "heating": "Radiators, central heating of the building",
-          "boiler": "Central hot water of the building",
+          "heating": "Gas boiler (Gastherme) Vaillant ecoTEC in the bathroom, heating and hot water",
+          "boiler": "Vaillant ecoTEC",
           "water": null,
           "electrical": "Fuse box in the hallway"
         },
@@ -619,6 +649,36 @@
           "notes": null,
           "fields": {},
           "suppressed": false
+        },
+        {
+          "resourceId": "ame-7dfb7e06dc7e",
+          "type": "equipment",
+          "name": "Gas boiler",
+          "description": null,
+          "instructions": [
+            {
+              "name": "F.28 or F.29",
+              "description": "The boiler did not ignite. Hold the round button with the flame for about 3 seconds, once, then wait 2 minutes. If F.28 comes back within the hour, a technician is needed."
+            },
+            {
+              "name": "F.22 or F.75",
+              "description": "The water pressure is too low (the gauge should show 1.0 to 2.0 bar). Do not refill it yourself: tell us."
+            },
+            {
+              "name": "No display",
+              "description": "Check the fuse marked “Therme” in the fuse box."
+            }
+          ],
+          "location": "Bathroom wall",
+          "brand": "Vaillant",
+          "model": "ecoTEC",
+          "status": "operational",
+          "statusNote": null,
+          "availabilityType": "fixed",
+          "isOnDemand": false,
+          "notes": null,
+          "fields": {},
+          "suppressed": false
         }
       ],
       "links": [],
@@ -719,8 +779,8 @@
           "laundry": "Washing machine in the kitchen; drying rack in the hallway."
         },
         "technical": {
-          "heating": "Gas boiler (Vaillant ecoTEC plus) in the bathroom, radiators",
-          "boiler": "Gas combi boiler Vaillant ecoTEC plus in the bathroom",
+          "heating": "Gas boiler (Gastherme) Vaillant ecoTEC in the bathroom, heating and hot water",
+          "boiler": "Vaillant ecoTEC",
           "water": null,
           "electrical": "Fuse box next to the front door"
         },
@@ -1068,6 +1128,36 @@
           "notes": null,
           "fields": {},
           "suppressed": false
+        },
+        {
+          "resourceId": "ame-f17b73e07220",
+          "type": "equipment",
+          "name": "Gas boiler",
+          "description": null,
+          "instructions": [
+            {
+              "name": "F.28 or F.29",
+              "description": "The boiler did not ignite. Hold the round button with the flame for about 3 seconds, once, then wait 2 minutes. If F.28 comes back within the hour, a technician is needed."
+            },
+            {
+              "name": "F.22 or F.75",
+              "description": "The water pressure is too low (the gauge should show 1.0 to 2.0 bar). Do not refill it yourself: tell us."
+            },
+            {
+              "name": "No display",
+              "description": "Check the fuse marked “Therme” in the fuse box."
+            }
+          ],
+          "location": "Bathroom wall",
+          "brand": "Vaillant",
+          "model": "ecoTEC",
+          "status": "operational",
+          "statusNote": null,
+          "availabilityType": "fixed",
+          "isOnDemand": false,
+          "notes": null,
+          "fields": {},
+          "suppressed": false
         }
       ],
       "links": [],
@@ -1136,8 +1226,8 @@
           "laundry": "Washer-dryer in the bathroom."
         },
         "technical": {
-          "heating": "Gas boiler (Junkers Cerapur) in the bathroom, radiators",
-          "boiler": "Gas combi boiler Junkers Cerapur in the bathroom",
+          "heating": "Gas boiler (Gastherme) Vaillant ecoTEC in the bathroom, heating and hot water",
+          "boiler": "Vaillant ecoTEC",
           "water": null,
           "electrical": "Fuse box next to the front door"
         },
@@ -1382,6 +1472,36 @@
           "notes": null,
           "fields": {},
           "suppressed": false
+        },
+        {
+          "resourceId": "ame-57fce719e11d",
+          "type": "equipment",
+          "name": "Gas boiler",
+          "description": null,
+          "instructions": [
+            {
+              "name": "F.28 or F.29",
+              "description": "The boiler did not ignite. Hold the round button with the flame for about 3 seconds, once, then wait 2 minutes. If F.28 comes back within the hour, a technician is needed."
+            },
+            {
+              "name": "F.22 or F.75",
+              "description": "The water pressure is too low (the gauge should show 1.0 to 2.0 bar). Do not refill it yourself: tell us."
+            },
+            {
+              "name": "No display",
+              "description": "Check the fuse marked “Therme” in the fuse box."
+            }
+          ],
+          "location": "Bathroom wall",
+          "brand": "Vaillant",
+          "model": "ecoTEC",
+          "status": "operational",
+          "statusNote": null,
+          "availabilityType": "fixed",
+          "isOnDemand": false,
+          "notes": null,
+          "fields": {},
+          "suppressed": false
         }
       ],
       "links": [],
@@ -1446,8 +1566,8 @@
           "laundry": "No washing machine. Laundry room in the basement, coins at the café downstairs."
         },
         "technical": {
-          "heating": "Radiators, central heating of the building",
-          "boiler": "Central hot water of the building",
+          "heating": "Gas boiler (Gastherme) Vaillant ecoTEC in the bathroom, heating and hot water",
+          "boiler": "Vaillant ecoTEC",
           "water": null,
           "electrical": "Fuse box in the hallway"
         },
@@ -1628,6 +1748,36 @@
           "notes": null,
           "fields": {},
           "suppressed": false
+        },
+        {
+          "resourceId": "ame-8ca401b54776",
+          "type": "equipment",
+          "name": "Gas boiler",
+          "description": null,
+          "instructions": [
+            {
+              "name": "F.28 or F.29",
+              "description": "The boiler did not ignite. Hold the round button with the flame for about 3 seconds, once, then wait 2 minutes. If F.28 comes back within the hour, a technician is needed."
+            },
+            {
+              "name": "F.22 or F.75",
+              "description": "The water pressure is too low (the gauge should show 1.0 to 2.0 bar). Do not refill it yourself: tell us."
+            },
+            {
+              "name": "No display",
+              "description": "Check the fuse marked “Therme” in the fuse box."
+            }
+          ],
+          "location": "Bathroom wall",
+          "brand": "Vaillant",
+          "model": "ecoTEC",
+          "status": "operational",
+          "statusNote": null,
+          "availabilityType": "fixed",
+          "isOnDemand": false,
+          "notes": null,
+          "fields": {},
+          "suppressed": false
         }
       ],
       "links": [],
@@ -1704,8 +1854,8 @@
           "laundry": "Washing machine in the bathroom."
         },
         "technical": {
-          "heating": "Radiators, central heating of the building",
-          "boiler": "Central hot water of the building",
+          "heating": "Gas boiler (Gastherme) Vaillant ecoTEC in the bathroom, heating and hot water",
+          "boiler": "Vaillant ecoTEC",
           "water": null,
           "electrical": "Fuse box in the hallway"
         },
@@ -2005,6 +2155,36 @@
           "notes": null,
           "fields": {},
           "suppressed": false
+        },
+        {
+          "resourceId": "ame-5858013703d6",
+          "type": "equipment",
+          "name": "Gas boiler",
+          "description": null,
+          "instructions": [
+            {
+              "name": "F.28 or F.29",
+              "description": "The boiler did not ignite. Hold the round button with the flame for about 3 seconds, once, then wait 2 minutes. If F.28 comes back within the hour, a technician is needed."
+            },
+            {
+              "name": "F.22 or F.75",
+              "description": "The water pressure is too low (the gauge should show 1.0 to 2.0 bar). Do not refill it yourself: tell us."
+            },
+            {
+              "name": "No display",
+              "description": "Check the fuse marked “Therme” in the fuse box."
+            }
+          ],
+          "location": "Bathroom wall",
+          "brand": "Vaillant",
+          "model": "ecoTEC",
+          "status": "operational",
+          "statusNote": null,
+          "availabilityType": "fixed",
+          "isOnDemand": false,
+          "notes": null,
+          "fields": {},
+          "suppressed": false
         }
       ],
       "links": [],
@@ -2109,8 +2289,8 @@
           "laundry": "Washing machine in the kitchen; drying rack in the hallway."
         },
         "technical": {
-          "heating": "Gas boiler (Viessmann Vitodens 100) in the bathroom, radiators",
-          "boiler": "Gas combi boiler Viessmann Vitodens 100 in the bathroom",
+          "heating": "Gas boiler (Gastherme) Vaillant ecoTEC in the bathroom, heating and hot water",
+          "boiler": "Vaillant ecoTEC",
           "water": null,
           "electrical": "Fuse box next to the front door"
         },
@@ -2480,6 +2660,36 @@
           "notes": null,
           "fields": {},
           "suppressed": false
+        },
+        {
+          "resourceId": "ame-f4b293467d28",
+          "type": "equipment",
+          "name": "Gas boiler",
+          "description": null,
+          "instructions": [
+            {
+              "name": "F.28 or F.29",
+              "description": "The boiler did not ignite. Hold the round button with the flame for about 3 seconds, once, then wait 2 minutes. If F.28 comes back within the hour, a technician is needed."
+            },
+            {
+              "name": "F.22 or F.75",
+              "description": "The water pressure is too low (the gauge should show 1.0 to 2.0 bar). Do not refill it yourself: tell us."
+            },
+            {
+              "name": "No display",
+              "description": "Check the fuse marked “Therme” in the fuse box."
+            }
+          ],
+          "location": "Bathroom wall",
+          "brand": "Vaillant",
+          "model": "ecoTEC",
+          "status": "operational",
+          "statusNote": null,
+          "availabilityType": "fixed",
+          "isOnDemand": false,
+          "notes": null,
+          "fields": {},
+          "suppressed": false
         }
       ],
       "links": [],
@@ -2568,8 +2778,8 @@
           "laundry": "Washer-dryer in the bathroom."
         },
         "technical": {
-          "heating": "Radiators, central heating of the building",
-          "boiler": "Central hot water of the building",
+          "heating": "Gas boiler (Gastherme) Vaillant ecoTEC in the bathroom, heating and hot water",
+          "boiler": "Vaillant ecoTEC",
           "water": null,
           "electrical": "Fuse box in the hallway"
         },
@@ -2854,6 +3064,36 @@
           "location": "Bathroom cabinet",
           "brand": null,
           "model": null,
+          "status": "operational",
+          "statusNote": null,
+          "availabilityType": "fixed",
+          "isOnDemand": false,
+          "notes": null,
+          "fields": {},
+          "suppressed": false
+        },
+        {
+          "resourceId": "ame-6e90bfa08a4b",
+          "type": "equipment",
+          "name": "Gas boiler",
+          "description": null,
+          "instructions": [
+            {
+              "name": "F.28 or F.29",
+              "description": "The boiler did not ignite. Hold the round button with the flame for about 3 seconds, once, then wait 2 minutes. If F.28 comes back within the hour, a technician is needed."
+            },
+            {
+              "name": "F.22 or F.75",
+              "description": "The water pressure is too low (the gauge should show 1.0 to 2.0 bar). Do not refill it yourself: tell us."
+            },
+            {
+              "name": "No display",
+              "description": "Check the fuse marked “Therme” in the fuse box."
+            }
+          ],
+          "location": "Bathroom wall",
+          "brand": "Vaillant",
+          "model": "ecoTEC",
           "status": "operational",
           "statusNote": null,
           "availabilityType": "fixed",
@@ -3162,6 +3402,25 @@
           "applianceKind": null,
           "visibility": "everyone",
           "aliases": []
+        },
+        {
+          "id": "pmk-03e65e5cc149",
+          "kind": "boiler",
+          "name": "Gas boiler",
+          "x": 3.4,
+          "y": 1.6,
+          "anchor": {
+            "furnitureId": "f_basin",
+            "rel": "next to"
+          },
+          "note": "Vaillant ecoTEC on the wall. F.28 means it did not ignite: hold the round button with the flame for 3 seconds once.",
+          "applianceKind": "boiler",
+          "visibility": "everyone",
+          "aliases": [
+            "Gastherme",
+            "Therme",
+            "boiler"
+          ]
         }
       ]
     },
@@ -3481,6 +3740,25 @@
           "visibility": "everyone",
           "aliases": [
             "washer"
+          ]
+        },
+        {
+          "id": "pmk-7dfb7e06dc7e",
+          "kind": "boiler",
+          "name": "Gas boiler",
+          "x": 6.1,
+          "y": 1.6,
+          "anchor": {
+            "furnitureId": "f_basin",
+            "rel": "next to"
+          },
+          "note": "Vaillant ecoTEC on the wall. F.28 means it did not ignite: hold the round button with the flame for 3 seconds once.",
+          "applianceKind": "boiler",
+          "visibility": "everyone",
+          "aliases": [
+            "Gastherme",
+            "Therme",
+            "boiler"
           ]
         }
       ]
@@ -3911,12 +4189,17 @@
           "name": "Gas boiler",
           "x": 10.66,
           "y": 1.6,
-          "anchor": null,
-          "note": "On the bathroom wall. Reset: hold the reset button for 3 seconds.",
+          "anchor": {
+            "furnitureId": "f_basin",
+            "rel": "next to"
+          },
+          "note": "Vaillant ecoTEC on the wall. F.28 means it did not ignite: hold the round button with the flame for 3 seconds once.",
           "applianceKind": "boiler",
           "visibility": "everyone",
           "aliases": [
-            "heater"
+            "Gastherme",
+            "Therme",
+            "boiler"
           ]
         }
       ]
@@ -4245,12 +4528,17 @@
           "name": "Gas boiler",
           "x": 6.7,
           "y": 1.6,
-          "anchor": null,
-          "note": "On the bathroom wall. Reset: hold the reset button for 3 seconds.",
+          "anchor": {
+            "furnitureId": "f_basin",
+            "rel": "next to"
+          },
+          "note": "Vaillant ecoTEC on the wall. F.28 means it did not ignite: hold the round button with the flame for 3 seconds once.",
           "applianceKind": "boiler",
           "visibility": "everyone",
           "aliases": [
-            "heater"
+            "Gastherme",
+            "Therme",
+            "boiler"
           ]
         }
       ]
@@ -4512,6 +4800,25 @@
           "applianceKind": null,
           "visibility": "everyone",
           "aliases": []
+        },
+        {
+          "id": "pmk-8ca401b54776",
+          "kind": "boiler",
+          "name": "Gas boiler",
+          "x": 3.4,
+          "y": 1.6,
+          "anchor": {
+            "furnitureId": "f_basin",
+            "rel": "next to"
+          },
+          "note": "Vaillant ecoTEC on the wall. F.28 means it did not ignite: hold the round button with the flame for 3 seconds once.",
+          "applianceKind": "boiler",
+          "visibility": "everyone",
+          "aliases": [
+            "Gastherme",
+            "Therme",
+            "boiler"
+          ]
         }
       ]
     },
@@ -4831,6 +5138,25 @@
           "visibility": "everyone",
           "aliases": [
             "washer"
+          ]
+        },
+        {
+          "id": "pmk-5858013703d6",
+          "kind": "boiler",
+          "name": "Gas boiler",
+          "x": 6.37,
+          "y": 1.6,
+          "anchor": {
+            "furnitureId": "f_basin",
+            "rel": "next to"
+          },
+          "note": "Vaillant ecoTEC on the wall. F.28 means it did not ignite: hold the round button with the flame for 3 seconds once.",
+          "applianceKind": "boiler",
+          "visibility": "everyone",
+          "aliases": [
+            "Gastherme",
+            "Therme",
+            "boiler"
           ]
         }
       ]
@@ -5307,12 +5633,17 @@
           "name": "Gas boiler",
           "x": 14.23,
           "y": 1.6,
-          "anchor": null,
-          "note": "On the bathroom wall. Reset: hold the reset button for 3 seconds.",
+          "anchor": {
+            "furnitureId": "f_basin",
+            "rel": "next to"
+          },
+          "note": "Vaillant ecoTEC on the wall. F.28 means it did not ignite: hold the round button with the flame for 3 seconds once.",
           "applianceKind": "boiler",
           "visibility": "everyone",
           "aliases": [
-            "heater"
+            "Gastherme",
+            "Therme",
+            "boiler"
           ]
         }
       ]
@@ -5679,6 +6010,25 @@
           "visibility": "everyone",
           "aliases": [
             "washer"
+          ]
+        },
+        {
+          "id": "pmk-6e90bfa08a4b",
+          "kind": "boiler",
+          "name": "Gas boiler",
+          "x": 9.6,
+          "y": 1.6,
+          "anchor": {
+            "furnitureId": "f_basin",
+            "rel": "next to"
+          },
+          "note": "Vaillant ecoTEC on the wall. F.28 means it did not ignite: hold the round button with the flame for 3 seconds once.",
+          "applianceKind": "boiler",
+          "visibility": "everyone",
+          "aliases": [
+            "Gastherme",
+            "Therme",
+            "boiler"
           ]
         }
       ]

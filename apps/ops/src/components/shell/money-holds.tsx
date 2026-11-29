@@ -4,10 +4,9 @@ import { TextButton } from "./buttons";
 import { dismissMoney, rereadMoney, retryMoney, undoMoney, undoNewestMoney, useMoneyHolds, useSecondsLeft, type MoneyHold } from "@/lib/money-hold";
 
 /**
- * The row above the panels for a refund or a move that is held: "€60 goes to Mei in 7 s ·
- * Undo". It has its own row while something is held, so it covers no control; it stays wherever the
- * person goes in the console; when its time ends the store sends it, and a failure stays here with
- * "Try again". The seconds are not read out each second (the line is announced once, and when its
+ * A refund or a move that is held: "€60 goes to Mei in 7 s · Undo", floating over the top edge of
+ * the panels so nothing below it moves. It stays wherever the person goes in the console; when its
+ * time ends the store sends it, and a failure stays here with "Try again". The seconds are not read out each second (the line is announced once, and when its
  * state changes). ⌘Z / Ctrl+Z outside a text field undoes the newest one, also from inside a dialog.
  */
 export function MoneyHolds() {
@@ -28,7 +27,7 @@ export function MoneyHolds() {
   }, [holds]);
   if (!holds.length) return null;
   return (
-    <div className="flex shrink-0 flex-col items-center gap-2">
+    <div className="pointer-events-none absolute inset-x-0 top-1 z-50 flex flex-col items-center gap-2">
       {holds.map((h) => (
         <HoldLine key={h.key} h={h} />
       ))}
@@ -39,7 +38,7 @@ export function MoneyHolds() {
 function HoldLine({ h }: { h: MoneyHold }) {
   const left = useSecondsLeft(h.until);
   return (
-    <div className="flex min-h-12 max-w-full flex-wrap items-center gap-x-4 rounded-2xl bg-background px-5 py-2 text-base">
+    <div className="pointer-events-auto flex min-h-12 max-w-full flex-wrap items-center gap-x-4 rounded-2xl border border-border bg-background px-5 py-2 text-base shadow-lg">
       {/* Announced once per state: the countdown's number is hidden from the screen reader. */}
       <p role="status" aria-live="polite" className="m-0">
         {h.state === "held" && (

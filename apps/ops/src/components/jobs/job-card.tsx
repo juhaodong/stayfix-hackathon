@@ -116,7 +116,7 @@ export function JobCard({
         <div className="flex min-h-6 items-center gap-2 text-muted-foreground">
           <span className="min-w-0 truncate">
             {job.key}
-            {showState && ` · ${STATE_LABEL[job.status]}`}
+            {showState && ` · ${job.phase?.label ?? STATE_LABEL[job.status]}`}
           </span>
           <span className="flex-1" />
           {right}
