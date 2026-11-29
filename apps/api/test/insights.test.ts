@@ -39,6 +39,26 @@ describe("median", () => {
 });
 
 describe("insights", () => {
+  it("counts guest cases opened in the window, still open now whenever opened, and closed in the window", () => {
+    const v = insightsOf(
+      input({
+        cases: [
+          aCase("new-open", { status: "in_progress" }),
+          aCase("new-closed"),
+          aCase("old-open", { status: "escalated", openedAt: min(-60 * 24 * 40) }),
+          aCase("old-closed-now", { openedAt: min(-60 * 24 * 40) }),
+          aCase("closed-long-ago", { openedAt: min(-60 * 24 * 40) }),
+          aCase("team-open", { origin: "team", status: "in_progress" }),
+        ],
+        events: [status(min(-60 * 24 * 39), fixie, "closed-long-ago", "resolved"), status(min(9), fixie, "new-closed", "resolved"), status(min(9), lena, "old-closed-now", "resolved")].sort(
+          (x, y) => x.at.getTime() - y.at.getTime(),
+        ),
+      }),
+    );
+    expect(v.cases).toEqual({ opened: 2, open: 2, closed: 2 });
+    expect(v.cases.closed).toBe(v.fixieResolved.closed);
+  });
+
   it("counts guest cases Fixie closed alone against all guest cases closed in the window", () => {
     const solo = aCase("a");
     const helped = aCase("b");

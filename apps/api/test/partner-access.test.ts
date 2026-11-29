@@ -342,7 +342,7 @@ describe("lists", () => {
     expect(isarInsights.status).toBe(200);
     expect(isarInsights.body.fixTime.count).toBeGreaterThan(0);
     expect(numbers((await get(`/insights?manager=${ISAR}`, KATRIN)).body)).toEqual(numbers(isarInsights.body));
-    expect((await get(`/insights?manager=${ORGANISATION_ID}`, KATRIN)).body).toMatchObject({ fixieResolved: { closed: 0 }, fixTime: { count: 0 }, clusters: [], refunds: { count: 0 }, lateJobs: { total: 0 } });
+    expect((await get(`/insights?manager=${ORGANISATION_ID}`, KATRIN)).body).toMatchObject({ cases: { opened: 0, open: 0, closed: 0 }, fixieResolved: { closed: 0 }, fixTime: { count: 0 }, clusters: [], refunds: { count: 0 }, lateJobs: { total: 0 } });
     expect(JSON.stringify(isarInsights.body)).not.toMatch(ARBIO_TEXT);
     // Lena: everything, partner cases included.
     const lena = ((await get(`/cases?scope=all`, LENA)).body as { items: { caseId: string }[] }).items;

@@ -27,6 +27,7 @@ export type InsightRefund = { decider: DecisionDecider; amountCents: number };
 export type InsightInput = {
   from: Date;
   to: Date;
+  /** Cases opened or changed in the window, and every case still open. */
   cases: InsightCase[];
   /** Every event of these cases, their jobs and their conversations, oldest first. */
   events: InsightEvent[];
@@ -138,10 +139,16 @@ export function insightsOf(i: InsightInput): C.Insights {
   const teams = new Map<TeamKind, number>();
   for (const t of i.lateTeams) teams.set(t, (teams.get(t) ?? 0) + 1);
 
+  const guestCases = i.cases.filter((c) => c.origin === "guest");
   return {
     from: i.from.toISOString(),
     to: i.to.toISOString(),
     days: Math.round((i.to.getTime() - i.from.getTime()) / 86_400_000),
+    cases: {
+      opened: guestCases.filter((c) => inWindow(c.openedAt, i)).length,
+      open: guestCases.filter((c) => !CLOSED.includes(c.status)).length,
+      closed: guestClosed.length,
+    },
     fixieResolved: { closed: guestClosed.length, byFixie: fixieAlone.size },
     firstResponse: {
       fixie: { medianS: median(answers), count: answers.length },
