@@ -190,9 +190,9 @@ export function SoundToggle() {
       type="button"
       aria-pressed={on}
       onClick={() => setSoundOn(!on)}
-      className="mx-1 mb-2 flex cursor-pointer items-center gap-2 rounded-xl px-3 py-2 text-left text-sm text-muted-foreground outline-none hover:bg-muted hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50"
+      className="flex h-11 w-full cursor-pointer items-center gap-3 rounded-xl px-3 text-left text-sm text-muted-foreground outline-none hover:bg-muted hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50"
     >
-      <BellIcon className="size-4 shrink-0" />
+      <BellIcon className="shrink-0" />
       {on ? "Sound on" : "Sound off"}
     </button>
   );
