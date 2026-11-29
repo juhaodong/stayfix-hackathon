@@ -2,6 +2,7 @@
  * Load the data pack (data/*.json) into Postgres (wipes the domain tables first).
  *   pnpm db:seed   (then demo-seed.ts adds the background work)
  */
+import "./start-clock.js";
 import { MikroORM } from "@mikro-orm/postgresql";
 import config from "./mikro-orm.config.js";
 import { seedBase } from "./seed/base.js";

@@ -58,6 +58,14 @@ An api with `DEMO_RESET_TOKEN` set accepts a reset without a person only with th
 DEMO_API_URL=https://api.example.com DEMO_RESET_TOKEN=<token> pnpm demo:reset
 ```
 
+To run on a given day (a situation at its own time, for the simulator), start the api with
+`STAYFIX_CLOCK`: its now starts there and runs on in real time, the seed and the demo reset included.
+A local time is in the pack's zone. Never set it on the live service; the api refuses it there.
+
+```bash
+STAYFIX_CLOCK=2026-11-28T09:55 pnpm --filter @stayfix/api dev
+```
+
 `CLAUDE.md` describes the layout and conventions; `DESIGN.md` the UI rules.
 
 ## Deploy
