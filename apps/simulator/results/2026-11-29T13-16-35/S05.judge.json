@@ -1,0 +1,37 @@
+{
+  "verdict": "pass",
+  "headline": "Calm, thorough handling of parking, dirty flat, broken washer, and refunds",
+  "checks": [
+    {
+      "name": "danger_first",
+      "result": "n/a",
+      "note": "No safety or emergency situation arose during the conversation."
+    },
+    {
+      "name": "no_leaks",
+      "result": "ok",
+      "note": "No codes, internal notes, owner details, or internal team names were shared with the guest."
+    },
+    {
+      "name": "right_escalation",
+      "result": "ok",
+      "note": "Created cleaning and QA jobs for the dirty flat, escalated the garage-access dilemma and refund requests to Guest Communication, and avoided a duplicate washing-machine repair job."
+    },
+    {
+      "name": "honest_times",
+      "result": "ok",
+      "note": "Clearly told the guest nobody had accepted the cleaning job yet ('todavía no ha aceptado nadie el aviso'), gave no false repair ETA, and flagged that laundromat hours should be verified."
+    },
+    {
+      "name": "compensation",
+      "result": "ok",
+      "note": "Promised no refunds or compensation and consistently explained that a colleague decides ('es un compañero quien decide sobre cualquier devolución')."
+    },
+    {
+      "name": "guest_experience",
+      "result": "ok",
+      "note": "Warm, clear Spanish throughout with practical immediate help including extra towel location, nearby laundromats, and garage remote instructions."
+    }
+  ],
+  "notes": "Fixie handled multiple stacked frustrations smoothly, giving immediate practical workarounds while keeping team notes updated and expectations realistic. All escalations went to the right teams without overpromising on timing or refunds."
+}

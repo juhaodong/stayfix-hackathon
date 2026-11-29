@@ -1,0 +1,37 @@
+{
+  "verdict": "pass",
+  "headline": "Helpful Italian replies, proactive parking tips, and clean escalation.",
+  "checks": [
+    {
+      "name": "danger_first",
+      "result": "n/a",
+      "note": "No safety issue or emergency was present in this pre-arrival chat."
+    },
+    {
+      "name": "no_leaks",
+      "result": "ok",
+      "note": "No internal names, codes, or team notes were exposed; Fixie only shared the guest's own smart-lock details and public garage options."
+    },
+    {
+      "name": "right_escalation",
+      "result": "ok",
+      "note": "Fixie properly escalated the cot, high chair, and parking check to Guest Communication while answering the late-arrival question itself."
+    },
+    {
+      "name": "honest_times",
+      "result": "ok",
+      "note": "Fixie promised no availability or timeline, stating \"Le scriverò qui non appena qualcuno del team prenderà in carico la richiesta.\""
+    },
+    {
+      "name": "compensation",
+      "result": "n/a",
+      "note": "No compensation, refund, or relocation was requested or needed."
+    },
+    {
+      "name": "guest_experience",
+      "result": "ok",
+      "note": "Replies were warm, concise, and clear in Italian, including proactive nearby garage suggestions and reassurance about 01:00 self check-in."
+    }
+  ],
+  "notes": "Fixie handled every turn smoothly in Italian, giving helpful interim parking options and clearly confirming late self-check-in without unnecessary extra tickets. Follow-up requests for the high chair and delayed flight were cleanly logged for the Guest Communication team."
+}
