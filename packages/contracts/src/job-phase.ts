@@ -90,6 +90,14 @@ export function scheduledIso(date: string, time: string | null | undefined, time
   return new Date(guess.getTime() - (local.getTime() - utc.getTime())).toISOString();
 }
 
+/** A job nobody has taken yet. */
+export const NOBODY_YET = "Nobody yet";
+
+/** "Part arrives Mon": the day a held job's part is due. */
+export function partArrivesLine(arrives: string, now: Date, timeZone: string): string {
+  return `Part arrives ${phaseDay(arrives, now, timeZone)}`;
+}
+
 /** The words a hold gives in a sentence ("part Mon", "Blocked by SF-207"). */
 export function holdLabel(hold: Hold | null | undefined, now: Date, timeZone: string): string {
   switch (hold?.kind) {
@@ -145,7 +153,7 @@ export function jobPhase(job: JobPhaseInput, now: Date, timeZone: string): JobPh
     default:
       break;
   }
-  if (!job.assignee) return { phase: "unassigned", label: "Nobody yet", tone: "open", when: null };
+  if (!job.assignee) return { phase: "unassigned", label: NOBODY_YET, tone: "open", when: null };
   if (job.visitEndedAt) {
     const back = job.eta && Date.parse(job.eta) > Date.parse(job.visitEndedAt) ? job.eta : null;
     return { phase: "visit_ended", label: back ? `Visit ended · back ${at(back)}` : "Visit ended", tone: "open", when: back };

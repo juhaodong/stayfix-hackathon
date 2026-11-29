@@ -131,6 +131,9 @@ export function sinceWord(reason: C.NeedsYouReason, since: Date, now: Date, _tz?
   return ms < MIN ? "just now" : `${base} ${waitLength(ms)}`;
 }
 
+/** "Waiting for Lena", "Waiting for SF-207": a status word naming who or what is next. */
+export const waitingFor = (who: string): string => `Waiting for ${who}`;
+
 /** A case's ending under "Waiting for someone else": "Lena, for 12 min", "Helga Weber, for 2 h", "Local team Berlin, nobody yet". */
 export function waitingForText(name: string, nobody: boolean, since: Date, now: Date, _tz?: string): string {
   const ms = now.getTime() - since.getTime();
@@ -367,7 +370,7 @@ export function refundStateOf(f: CaseFacts): { status: string; line: string } | 
   const waiting = f.refunds.find((d) => d.status === "open");
   if (waiting) {
     const who = waiting.decider === "lead" ? waiting.waitingFor.map((l) => firstName(l.name)).join(" or ") || "a lead" : "an OK";
-    return { status: `Waiting for ${who}`, line: `Waits for ${who}: ${eur(waiting.amountCents / 100)}.` };
+    return { status: waitingFor(who), line: `Waits for ${who}: ${eur(waiting.amountCents / 100)}.` };
   }
   const given = f.refunds.filter((d) => d.status === "decided" && d.outcome === "approved" && d.decidedAt).sort((a, b) => a.decidedAt!.localeCompare(b.decidedAt!)).at(-1);
   const settled = (f.refundMarks ?? []).filter((m) => m.kind === "decided").sort((a, b) => a.at.getTime() - b.at.getTime()).at(-1);
@@ -609,7 +612,7 @@ export function statusOf(
     // A refund drafted since this hold began is not sent: it stays the colleague's. One that waits
     // for a lead is no longer this need (`guestDecisionOf`): the lead's paper is.
     const drafted = !!need.refundDrafted;
-    return { status: drafted ? "Refund not decided yet" : next && next.group !== "you" && next.name ? `Waiting for ${next.name}` : "On hold", statusTone: "waiting" };
+    return { status: drafted ? "Refund not decided yet" : next && next.group !== "you" && next.name ? waitingFor(next.name) : "On hold", statusTone: "waiting" };
   }
   // A hold with a time given during it says so, as its step does.
   if (need?.reason === "blocked" && need.ticket && timedHold(need.ticket)) return { status: "On hold", statusTone: "stuck" };
@@ -618,7 +621,7 @@ export function statusOf(
   if (need?.reason === "late") return { status: "Late", statusTone: "stuck" };
   if (need && (!next || next.group === "you")) return { status: "Waiting for you", statusTone: "waiting" };
   if (need?.reason === "unassigned" && next?.waits.kind === "team") return { status: "Nobody has taken it", statusTone: "plain" };
-  if (need && next?.name) return { status: `Waiting for ${next.name}`, statusTone: "plain" };
+  if (need && next?.name) return { status: waitingFor(next.name), statusTone: "plain" };
   if (f.closedAt) return { status: openWork(f).some((t) => t.status === "blocked") ? "On hold" : openWork(f).length ? "Follow-up work" : "Closed", statusTone: "plain" };
   // A job on hold with a time waits for nobody, and is still on hold.
   if (openWork(f).some((t) => t.status === "blocked")) return { status: "On hold", statusTone: "plain" };

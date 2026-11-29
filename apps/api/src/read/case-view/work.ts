@@ -353,11 +353,11 @@ export function refundRequestOf(f: Pick<CaseFacts, "guest" | "refunds" | "refund
   const body = !open
     ? "Propose what to refund, or say there is none."
     : waits
-      ? `Waiting for ${waits}. ${open.title}: ${open.reason}`
+      ? `${S.waitingFor(waits)}. ${open.title}: ${open.reason}`
       : `${open.title} waits for an OK. ${open.reason}`;
   const at = openRefundAsk(f)?.at ?? since;
   // Under another callout it stays one line until decided: "Priya asked for a refund at 11:43. Not decided."
-  const line = at ? `${first} asked for a refund at ${S.clock(at, f.timeZone)}. ${waits ? `Waiting for ${waits}.` : "Not decided."}` : `${first} asks for a refund`;
+  const line = at ? `${first} asked for a refund at ${S.clock(at, f.timeZone)}. ${waits ? `${S.waitingFor(waits)}.` : "Not decided."}` : `${first} asks for a refund`;
   return { kind: "refund_request", title: `${first} asks for a refund`, body, decisionId: open?.id ?? null, guestName: f.guest?.name ?? "The guest", line };
 }
 

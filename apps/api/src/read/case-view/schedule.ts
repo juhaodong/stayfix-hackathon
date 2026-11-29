@@ -1,6 +1,6 @@
 /** An apartment's schedule (`CaseApartment.schedule`): its next days, day by day. Pure; every sentence is here. */
 import type * as C from "@stayfix/contracts";
-import { OPEN_TICKET_STATUSES, holdLabel, jobPhase, phaseDay, scheduledIso } from "@stayfix/contracts";
+import { NOBODY_YET, OPEN_TICKET_STATUSES, holdLabel, jobPhase, partArrivesLine, scheduledIso } from "@stayfix/contracts";
 
 export type ScheduleStay = { guest: string; guests: number; checkInAt: Date; checkOutAt: Date };
 export type ScheduleJob = {
@@ -46,14 +46,14 @@ function jobItems(j: ScheduleJob, now: Date, timeZone: string, today: string, la
   const out: Placed[] = [];
   if (j.status === "blocked") {
     const until = j.hold?.kind === "part" ? j.hold.arrives : null;
-    const why = j.hold?.kind === "part" ? (until ? `Part arrives ${phaseDay(until, now, timeZone)}` : `Waits for a part: ${j.hold.part}`) : j.hold?.kind === "other" ? `On hold: ${j.hold.text}` : j.owner ? `Waits for ${j.owner.name}'s OK` : holdLabel(j.hold, now, timeZone);
+    const why = j.hold?.kind === "part" ? (until ? partArrivesLine(until, now, timeZone) : `Waits for a part: ${j.hold.part}`) : j.hold?.kind === "other" ? `On hold: ${j.hold.text}` : j.owner ? `Waits for ${j.owner.name}'s OK` : holdLabel(j.hold, now, timeZone);
     out.push({ date: until && until >= today && until <= last ? until : today, at: null, item: { ...base, kind: "hold", time: null, line: [j.assignee, why === phase.label ? null : why].filter(Boolean).join(" · ") || null } });
   } else {
     const at = j.eta ?? (j.scheduledDate ? new Date(scheduledIso(j.scheduledDate, j.scheduledTime, timeZone)) : null) ?? j.dueAt;
     const kind: C.ScheduleItem["kind"] = j.department === "housekeeping" ? "cleaning" : j.eta && j.assignee ? "visit" : "repair";
     const date = !at ? "undated" : dayKey(at, timeZone) < today ? "overdue" : dayKey(at, timeZone);
     const dayOnly = !j.eta && !!j.scheduledDate && !j.scheduledTime;
-    out.push({ date, at, item: { ...base, kind, time: at && !dayOnly ? hhmm(at, timeZone) : null, line: [...new Set([j.assignee ?? "Nobody yet", phase.label])].join(" · ") } });
+    out.push({ date, at, item: { ...base, kind, time: at && !dayOnly ? hhmm(at, timeZone) : null, line: [...new Set([j.assignee ?? NOBODY_YET, phase.label])].join(" · ") } });
   }
   if (j.owner) out.push({ date: today, at: null, item: { ...base, kind: "decision", time: null, title: `${j.owner.name}'s OK on €${j.owner.amountEur.toLocaleString("en-GB")}`, line: j.title } });
   return out;
