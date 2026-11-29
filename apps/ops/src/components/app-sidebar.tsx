@@ -32,6 +32,8 @@ import { unreadCount, useSeen } from "@/lib/seen";
 const item = "flex h-11 w-full cursor-pointer items-center gap-3 rounded-xl px-3 text-left text-base outline-none focus-visible:ring-3 focus-visible:ring-ring/50";
 const on = "bg-background font-medium text-foreground ring-1 ring-border";
 const off = "font-medium text-foreground/80 hover:bg-background/60";
+/** The nav icons' 24px box: every row's mark sits in one, so the labels start on one line. */
+const ICON_BOX = "flex size-6 shrink-0 items-center justify-center";
 
 /** The labelled sidebar: the pages of the left panel, Ask Fixie, and who is signed in. */
 export function AppSidebar() {
@@ -73,7 +75,9 @@ export function AppSidebar() {
       <AlertsPrompt />
       <SoundToggle />
       <button type="button" aria-pressed={!!panel.fixie} onClick={panel.toggleFixie} className={cn(item, panel.fixie ? on : off, "font-medium")}>
-        <FixieAvatar className="size-[22px]" />
+        <span className={ICON_BOX}>
+          <FixieAvatar className="size-[22px]" />
+        </span>
         Ask Fixie
       </button>
       <UserMenu />
@@ -113,8 +117,10 @@ function UserMenu() {
     <>
       {demo.dialog}
       <DropdownMenu open={menuOpen} onOpenChange={setMenuOpen}>
-        <DropdownMenuTrigger render={<button type="button" className={cn(item, off, "h-12 px-3")} />}>
-          <PersonAvatar name={ME.name} className="size-7" />
+        <DropdownMenuTrigger render={<button type="button" className={cn(item, off)} />}>
+          <span className={ICON_BOX}>
+            <PersonAvatar name={ME.name} className="size-6" />
+          </span>
           <span className="truncate">{ME.name}</span>
         </DropdownMenuTrigger>
         <DropdownMenuContent side="top" align="start" className="min-w-64 text-base">
