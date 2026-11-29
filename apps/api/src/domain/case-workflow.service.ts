@@ -27,7 +27,7 @@ import { staysNow, doorCodeWindowOpen, NO_NIGHTS, OFF_STATES, partyOf } from "./
 import { appliancesOfUnit, buildingViewOf, doorKindOf, guestUnitOf, PLACE_POPULATE, UNIT_PLACE, unitTimeZone } from "./places.js";
 import { withoutClockAsides } from "../dispatcher/reason.js";
 import { clockTime, localTimeLabel, timeZoneOf } from "./time.js";
-import { etaMissed, HANDOVER_STEP, TicketsService, waitedForOf } from "./tickets.service.js";
+import { etaMissed, guestWork, HANDOVER_STEP, TicketsService, waitedForOf } from "./tickets.service.js";
 import { jobNow, type JobNow } from "./job-now.js";
 import { loadTeams } from "./people.js";
 import { actorStaffId } from "./people.js";
@@ -751,11 +751,9 @@ export class CaseWorkflowService {
     const conv = await em.findOneOrFail(ConversationSchema, c.conversation.id);
     const colleague = conv.mode !== "agent";
     /**
-     * Set the line; when it changed and it is news about the work (`news`) that no event line of the
-     * guest's group already shows (`shown`: taken, a time, started, on hold), the same sentence goes
-     * into the chat as a system line, never as Fixie: once per change (the same guard as the line),
-     * whatever the mode and whoever is in the room. Not for the escalation's own line (the concierge
-     * says it in that turn) and not inside the guest's own turn (`announce` false: escalate).
+     * Set the line. News about the work (`news`) that no event line of the guest's group shows
+     * (`shown`) also goes into the chat as a system line, never as Fixie: once per change, in any
+     * mode. Not inside the guest's own turn (`announce` false).
      */
     const known = this.vars(c, playbook);
     const set = async (said: string, news?: { shown?: boolean }, asWritten = !!danger) => {
@@ -768,7 +766,7 @@ export class CaseWorkflowService {
       if (c.guestStatus === line || (c.guestStatus && factsOnly(c.guestStatus) === factsOnly(said))) return;
       const values = filledValuesIn(line, known);
       await this.cases.setGuestStatus(c.id, line, actor, uow, { values, asWritten });
-      // A danger's own words carry what to do to stay safe ("please wait outside"): said in the chat even when an event line shows the step.
+      // A danger's own words say how to stay safe: said even when an event line shows the step.
       if (!opts.announce || !news || (news.shown && !(danger && asWritten))) return;
       // Never the same bubble twice in a row with nothing between (late → back on late keeps the hold between).
       const last = await em.findOne(MessageSchema, { conversation: c.conversation.id, audience: "everyone" }, { orderBy: MESSAGE_ORDER_NEWEST, fields: ["text"] });
@@ -790,8 +788,8 @@ export class CaseWorkflowService {
       // reopening starts a new one). Read with this unit of work's own events (`uow`).
       if (waiting && visit && (await this.backAfterNotFixed(em, visit, uow))) await set(notFixedBackLine(visit), {}, false);
       else if (waiting && !escalationLineFor(visit) && etaMissed(visit!)) await set(etaMissedLine(playbook, visit!, this.vars(c, playbook)), {}, own(visit) && !!visit!.assignee);
-      else if (waiting && !escalationLineFor(visit) && own(visit)) await set(fill(jobComms(playbook, visit!).etaSet, this.vars(c, playbook, { eta: clockTime(visit!.eta!, timeZoneOf(c.unit.city)) })), { shown: true });
-      else if (waiting && !escalationLineFor(visit)) await set(await this.timeLine(em, c, playbook, visit!, uow), { shown: true }, false);
+      else if (waiting && !escalationLineFor(visit) && own(visit)) await set(fill(jobComms(playbook, visit!).etaSet, this.vars(c, playbook, { eta: clockTime(visit!.eta!, timeZoneOf(c.unit.city)) })), { shown: guestWork(visit!) });
+      else if (waiting && !escalationLineFor(visit)) await set(await this.timeLine(em, c, playbook, visit!, uow), { shown: guestWork(visit!) }, false);
       // The owner approved and no time is set yet: that is the news, not "the time no longer holds".
       else if (waiting && visit && (await this.approvedWithoutTime(em, visit, uow))) await set(genericGuestComms.approvedNoTime, {}, false);
       // Given back after a time was told: that time no longer holds, said once.
@@ -806,8 +804,8 @@ export class CaseWorkflowService {
     if (visit.status === "blocked") {
       // Don't keep promising the old time. A danger: its own line. Otherwise say why when the
       // system knows it, and that a time given before no longer holds, in the same message.
-      if (danger) await set(generic.visitDelayed, { shown: true });
-      else await set(await this.holdLine(em, c, visit, uow), { shown: true });
+      if (danger) await set(generic.visitDelayed, { shown: guestWork(visit) });
+      else await set(await this.holdLine(em, c, visit, uow), { shown: guestWork(visit) });
       return;
     }
     if (visit.status === "done") {
@@ -824,13 +822,13 @@ export class CaseWorkflowService {
     const tz = timeZoneOf(c.unit.city);
     if (visit.status === "in_progress") {
       // Under way: the line is about the work, whatever the time was. No clock.
-      await set(inProgressLine(playbook, visit, this.vars(c, playbook)), { shown: true }, own(visit));
+      await set(inProgressLine(playbook, visit, this.vars(c, playbook)), { shown: guestWork(visit) }, own(visit));
     } else if (visit.eta && etaMissed(visit)) {
       // The time passed and the work has not started: running late, no new time.
       await set(etaMissedLine(playbook, visit, this.vars(c, playbook)), {}, own(visit) && !!visit.assignee);
     } else if (visit.eta) {
-      if (own(visit)) await set(fill(jobComms(playbook, visit).etaSet, this.vars(c, playbook, { eta: clockTime(visit.eta, tz) })), { shown: true });
-      else await set(await this.timeLine(em, c, playbook, visit, uow), { shown: true }, false);
+      if (own(visit)) await set(fill(jobComms(playbook, visit).etaSet, this.vars(c, playbook, { eta: clockTime(visit.eta, tz) })), { shown: guestWork(visit) });
+      else await set(await this.timeLine(em, c, playbook, visit, uow), { shown: guestWork(visit) }, false);
     } else if (await this.approvedWithoutTime(em, visit, uow)) {
       // The owner approved and no time is set yet: that is the news.
       await set(genericGuestComms.approvedNoTime, {}, false);
@@ -848,7 +846,7 @@ export class CaseWorkflowService {
       // Back with the colleague who looked at it after the guest said it is not fixed.
       if (visit.status === "todo" && own(visit)) await set(danger!.assigned);
       else if (visit.status === "todo") await set((await this.backAfterNotFixed(em, visit, uow)) ? notFixedBackLine(visit) : ASSIGNED_IN_CHAT, undefined, false);
-      else await set(fill(jobComms(playbook, visit).ticketAcknowledged, this.vars(c, playbook)), news && { shown: true }, own(visit));
+      else await set(fill(jobComms(playbook, visit).ticketAcknowledged, this.vars(c, playbook)), news && { shown: guestWork(visit) }, own(visit));
     }
   }
 
