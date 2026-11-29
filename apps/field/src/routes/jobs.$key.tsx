@@ -86,6 +86,7 @@ function Job({ job }: { job: JobDetail }) {
             ))}
           </div>
         )}
+        {job.ownerNote && <Field label={`The owner ${job.ownerNote.approved ? "approved" : "declined"} the cost · ${dayClock(job.ownerNote.at)}`}>“{job.ownerNote.note}”</Field>}
       </Section>
 
       {(job.guest || job.case?.nextArrivalAt) && (

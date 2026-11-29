@@ -136,7 +136,9 @@ export class JobViewService {
     const units = new Set(scopeUnitIds(t.scope));
     const others = (await em.find(TicketSchema, { id: { $ne: t.id }, status: { $in: [...OPEN_TICKET_STATUSES] } })).filter((o) => scopeUnitIds(o.scope).some((u) => units.has(u)));
     const related = (await this.views(em, others)).filter((o) => o.manager?.id === view!.manager?.id);
-    return { ...view!, timeline, conversation, related };
+    const a = view!.ownerApproval;
+    const ownerNote = a && a.status !== "pending" && a.note && a.decidedAt ? { approved: a.status === "approved", note: a.note, at: a.decidedAt } : null;
+    return { ...view!, timeline, conversation, related, ownerNote };
   }
 
   /** `GET /jobs/:key/place`: the job's first apartment, where it is and how to get in; never its owner, guests or codes. */

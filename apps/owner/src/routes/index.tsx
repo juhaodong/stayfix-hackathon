@@ -13,7 +13,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 
 import { ApartmentCard } from "@/components/apartment-card";
 import { RecentWork } from "@/components/recent-work";
-import { dateAt, eur, namesPlace } from "@/components/words";
+import { dateAt, eur, placeWords, titleNamesPlace } from "@/components/words";
 import { API_URL, api, ApiError, failureShown, isUnreachable, newKey, reasonSentence, refused, retryDelay, retryWhileUnreachable, SAY_AFTER_MS, type SignedIn } from "@/lib/api";
 import { DID_NOT_GO_THROUGH, judge } from "@/lib/decision";
 
@@ -34,10 +34,83 @@ const CURRENT = { refetchOnWindowFocus: "always", refetchOnReconnect: "always", 
 
 /** The owner portal: one page — what needs your OK, your apartments, recent work. */
 function Portal() {
-  const { owner: ownerId = "7744564f62565b04b93a2314" } = Route.useSearch();
+  const { owner } = Route.useSearch();
   const navigate = useNavigate({ from: "/" });
   // The mock sign-in list never changes: asked once.
   const owners = useQuery({ queryKey: ["owners"], queryFn: () => api<OwnerListItem[]>("/owners"), staleTime: Infinity });
+  const remembered = rememberedOwner();
+  useEffect(() => {
+    if (owner) rememberOwner(owner);
+    else if (remembered) void navigate({ search: { owner: remembered }, replace: true });
+  }, [owner, remembered, navigate]);
+  if (!owner) return remembered ? null : <OwnerPicker owners={owners} onPick={(id) => void navigate({ search: { owner: id } })} />;
+  return <SignedInPortal ownerId={owner} owners={owners} />;
+}
+
+const OWNER_KEY = "stayfix.owner";
+const rememberedOwner = (): string | null => {
+  try {
+    return localStorage.getItem(OWNER_KEY);
+  } catch {
+    return null;
+  }
+};
+const rememberOwner = (id: string | null) => {
+  try {
+    if (id) localStorage.setItem(OWNER_KEY, id);
+    else localStorage.removeItem(OWNER_KEY);
+  } catch {
+    // A private window: the choice lasts for this page only.
+  }
+};
+
+/** The bare address (the demo's QR code): which owner are you? One tap signs in and is remembered on this device. */
+function OwnerPicker({ owners, onPick }: { owners: ReturnType<typeof useQuery<OwnerListItem[]>>; onPick: (id: string) => void }) {
+  return (
+    <div className="mx-auto flex max-w-2xl flex-col gap-8 px-6 py-8 sm:px-12 sm:py-12">
+      <header className="flex items-center gap-4">
+        <StayFixMark className="size-8" />
+        <span className="font-heading text-lg font-semibold tracking-tight">StayFix for owners</span>
+      </header>
+      <div className="flex flex-col gap-2">
+        <h1 className="font-heading text-2xl font-semibold tracking-tight">Which owner are you?</h1>
+        <p className="text-base text-muted-foreground">This is a demo: pick an owner to see their apartments and the repairs waiting for their OK. You can switch at any time.</p>
+      </div>
+      {owners.isPending && <Skeleton className="h-48 rounded-xl" />}
+      {owners.isError && (
+        <div role="status" className="flex flex-col items-start gap-2">
+          <p className="text-base font-semibold">We can&apos;t connect right now.</p>
+          <button type="button" onClick={() => void owners.refetch()} className="min-h-11 cursor-pointer text-base font-medium underline underline-offset-2">
+            Try again
+          </button>
+        </div>
+      )}
+      <ul className="flex flex-col gap-3">
+        {(owners.data ?? []).map((o) => (
+          <li key={o.id}>
+            <button
+              type="button"
+              onClick={() => onPick(o.id)}
+              className="flex w-full cursor-pointer flex-col items-start gap-1 rounded-xl border border-border bg-card p-4 text-left outline-none hover:bg-muted/60 focus-visible:ring-3 focus-visible:ring-ring/50"
+            >
+              <span className="flex w-full flex-wrap items-baseline justify-between gap-x-3">
+                <span className="text-base font-semibold">{o.name}</span>
+                {o.waiting > 0 && <span className="text-sm font-medium text-primary">{o.waiting === 1 ? "1 repair waits for your OK" : `${o.waiting} repairs wait for your OK`}</span>}
+              </span>
+              <span className="text-sm text-muted-foreground">
+                {o.apartments.length === 1 ? o.apartments[0] : `${o.apartments.length} apartments: ${o.apartments.slice(0, 3).join(", ")}${o.apartments.length > 3 ? "…" : ""}`}
+              </span>
+            </button>
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
+/** The owner portal for one signed-in owner. */
+function SignedInPortal({ ownerId, owners }: { ownerId: string; owners: ReturnType<typeof useQuery<OwnerListItem[]>> }) {
+  const navigate = useNavigate({ from: "/" });
   // No event stream for owners (the staff one carries guests' names): the portal asks again instead.
   // The overview answers only the owner signed in: the mock sign-in sends who that is.
   const signedInAs = owners.data?.find((x) => x.id === ownerId);
@@ -133,6 +206,16 @@ function Portal() {
             </Select>
           )}
         </h1>
+        <button
+          type="button"
+          onClick={() => {
+            rememberOwner(null);
+            void navigate({ search: {} });
+          }}
+          className="min-h-11 cursor-pointer text-sm font-medium text-muted-foreground underline-offset-2 outline-none hover:text-foreground hover:underline focus-visible:ring-3 focus-visible:ring-ring/50"
+        >
+          Switch owner
+        </button>
       </header>
 
       {staleSince && (
@@ -191,7 +274,10 @@ function Portal() {
           </section>
 
           <section className="flex flex-col gap-4">
-            <h2 className="text-lg font-semibold">Your apartments</h2>
+            <div className="flex flex-col gap-1">
+              <h2 className="text-lg font-semibold">Your apartments</h2>
+              <p className="text-sm text-muted-foreground">{glance(o.units)}</p>
+            </div>
             <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
               {o.units.map((u) => (
                 <ApartmentCard key={u.id} u={u} me={me} />
@@ -207,6 +293,14 @@ function Portal() {
       )}
     </div>
   );
+}
+
+/** "8 apartments · 4 with guests tonight · 1 open repair": the apartments at a glance. */
+function glance(units: OwnerOverview["units"]): string {
+  const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
+  const guests = units.filter((u) => u.occupied).length;
+  const open = units.reduce((n, u) => n + u.openIssues, 0);
+  return [plural(units.length, "apartment", "apartments"), `${guests} with guests tonight`, open ? plural(open, "open repair", "open repairs") : "no open repairs"].join(" · ");
 }
 
 /** "11:41": the time on this screen. */
@@ -420,7 +514,7 @@ function ApprovalCard({
   // The note, Decline and Approve are always in view, on every device: a decision acts on one
   // click, so the note has to be there before it, not only while the card is hovered.
   // The place said once: when the title already names it, the second line leaves it out.
-  const showPlace = !namesPlace(t.title, t.unitCode);
+  const showPlace = !titleNamesPlace(t);
   const quiet = decided ? "opacity-60" : undefined;
   const choose = (approved: boolean) => (e: React.MouseEvent) => {
     byKeyboard.current = e.detail === 0;
@@ -443,7 +537,7 @@ function ApprovalCard({
             <span className="text-lg font-semibold tabular-nums">{eur(a.amountEur)}</span>
           </CardTitle>
           <CardDescription>
-            {showPlace ? `${t.unitCode} · asked` : "Asked"} {at(new Date(a.requestedAt))}
+            {showPlace ? `${placeWords(t)} · asked` : "Asked"} {at(new Date(a.requestedAt))}
             {reminded && <span className="font-medium text-foreground"> · reminded {at(reminded)}</span>}
           </CardDescription>
         </CardHeader>

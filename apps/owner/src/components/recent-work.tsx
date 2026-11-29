@@ -4,9 +4,9 @@ import { Card, CardContent } from "@stayfix/ui/core/components/ui/card";
 import { cn } from "@stayfix/ui/lib/utils";
 import { useState } from "react";
 
-import { eur, namesPlace, STATUS_WORD } from "./words";
+import { eur, placeWords, STATUS_WORD, titleNamesPlace } from "./words";
 
-const placeOf = (t: OwnerTicketView) => (namesPlace(t.title, t.unitCode) ? null : t.unitCode);
+const placeOf = (t: OwnerTicketView) => (titleNamesPlace(t) ? null : placeWords(t));
 
 /** Recent work's plain second line: the place (unless the title names it), the cost, the owner's answer. */
 function recentLine(t: OwnerTicketView): string {
