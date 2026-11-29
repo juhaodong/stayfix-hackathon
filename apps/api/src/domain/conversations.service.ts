@@ -2,7 +2,7 @@ import { LockMode } from "@mikro-orm/core";
 import { MESSAGE_ORDER } from "./message-order.js";
 import { EntityManager } from "@mikro-orm/postgresql";
 import { BadRequestException, Injectable, NotFoundException, UnprocessableEntityException } from "@nestjs/common";
-import { FIXIE_MEMBER } from "@stayfix/contracts";
+import { FIXIE_MEMBER, ORGANISATION_ID } from "@stayfix/contracts";
 import { guestLanguage } from "@stayfix/agents";
 import type * as C from "@stayfix/contracts";
 import { ApartmentFileSchema, AttachmentSchema, CaseSchema, ConversationMemberSchema, ConversationSchema, MessageSchema, PersonSchema, ReservationSchema, TicketSchema } from "../entities/index.js";
@@ -319,7 +319,7 @@ export class ConversationsService {
 
   /**
    * Who may be added to the room: Fixie, someone already in it, a person of a team of the apartment's
-   * manager or of Guest Communication, or whoever has a job on its case. Null: nobody by that id may join.
+   * manager or of the platform's Guest Communication, or whoever has a job on its case. Null: nobody by that id may join.
    */
   async joinable(conversationId: string, personId: string): Promise<C.RoomMember | null> {
     if (personId === FIXIE_MEMBER.id) return FIXIE_MEMBER;
@@ -332,7 +332,7 @@ export class ConversationsService {
     const conv = await em.findOne(ConversationSchema, conversationId, { populate: ["reservation.unit"], fields: ["reservation.unit.manager"] });
     const managers = new Set([...cases.map((c) => c.unit.manager.id), ...(conv?.reservation ? [conv.reservation.unit.manager.id] : [])]);
     const teams = await loadTeams(em);
-    if (teams.some((t) => (managers.has(t.manager.id) || t.kind === "guest_communication") && (t.people ?? []).some((p) => p.id === personId))) return member;
+    if (teams.some((t) => (managers.has(t.manager.id) || (t.kind === "guest_communication" && t.manager.id === ORGANISATION_ID)) && (t.people ?? []).some((p) => p.id === personId))) return member;
     if (cases.length && (await em.count(TicketSchema, { case: { $in: cases.map((c) => c.id) }, assignee: personId }))) return member;
     return null;
   }

@@ -96,8 +96,8 @@ export interface ConciergeDeps {
   lookUpApartmentFile?(scope: ConversationScope, input: { question: string }): Promise<FileHit[]>;
   /**
    * The team's knowledge entries for this stay's apartment, its property and its city: only those
-   * published and marked for the automatic replies (`aiEligible`), none about owners or past guests. Written by people over time: some
-   * are out of date. Absent: there is no knowledge to read.
+   * published and marked for the automatic replies (`aiEligible`), none about owners or past guests.
+   * Written by people over time: some are out of date. Absent: there is no knowledge to read.
    */
   lookUpKnowledge?(scope: ConversationScope, input: { question: string }): Promise<KnowledgeHit[]>;
 }

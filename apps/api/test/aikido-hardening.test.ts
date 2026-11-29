@@ -105,9 +105,11 @@ it("only Fixie, the room's people, the case's teams and whoever has a job on it 
   const em = orm.em.fork();
   await createTeam(em, { id: "t_partner", kind: "property_management", name: "Partner Maintenance", city: "Berlin", manager: "m_partner", people: [{ id: "katrin", name: "Katrin Huber" }], leadId: "katrin", onDutyId: null, about: null });
   await createTeam(em, { id: "t_arbio", kind: "guest_communication", name: "Guest Communication", city: "Berlin", manager: ORGANISATION_ID, people: [{ id: "lena", name: "Lena Meyer" }], leadId: "lena", onDutyId: null, about: null });
+  await createTeam(em, { id: "t_partner_gc", kind: "guest_communication", name: "Partner Guest Care", city: "Berlin", manager: "m_partner", people: [{ id: "jonas", name: "Jonas Becker" }], leadId: "jonas", onDutyId: null, about: null });
   await em.flush();
   const s = services(orm);
   const conv = await s.conversations.findOrStart({ reservationId: "r1", channel: "app_chat" });
+  expect(await s.conversations.joinable(conv.id, "jonas")).toBeNull();
   expect(await s.conversations.joinable(conv.id, "fixie")).toMatchObject({ id: "fixie" });
   expect(await s.conversations.joinable(conv.id, "lena")).toEqual({ id: "lena", name: "Lena Meyer" });
   expect(await s.conversations.joinable(conv.id, "katrin")).toBeNull();
