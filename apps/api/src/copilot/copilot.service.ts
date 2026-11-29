@@ -259,7 +259,7 @@ export function notFixedDraft(team: string, at: { backWithSame: boolean; assigne
 export function repeatsRuleLine(draft: string, messages: readonly (Pick<C.Message, "role" | "audience" | "kind" | "text" | "createdAt"> & { ruleLine?: boolean })[], now: Date): boolean {
   if (!draft.trim()) return false;
   const since = now.getTime() - 15 * 60_000;
-  return messages.some((m) => m.audience === "everyone" && m.role === "agent" && (m.kind === "update" || m.ruleLine) && new Date(m.createdAt).getTime() >= since && m.text.trim() === draft.trim());
+  return messages.some((m) => m.audience === "everyone" && (m.role === "agent" || m.role === "system") && (m.kind === "update" || m.ruleLine) && new Date(m.createdAt).getTime() >= since && m.text.trim() === draft.trim());
 }
 
 /** Says nobody accepted / confirmed / took the job: untrue once someone accepted it or it was marked done. */

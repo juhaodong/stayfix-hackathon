@@ -39,6 +39,8 @@ export const HANDOVER_STEP = "guest_asked_for_person";
  * chat). The board's `closed` is a closed case with none of it left; the closing papers wait only
  * while nothing of the team's work is done yet (`workGoesOn` in documents/record.ts).
  */
+/** Work the guest waits for that someone comes to do, as the guest's group shows it in its event lines: not the hand-over, not work done in the chat. */
+export const guestWork = (t: { guestFacing: boolean; playbookStep?: string | null; team: C.TeamKind }) => t.guestFacing && t.playbookStep !== HANDOVER_STEP && t.team !== "guest_communication";
 export const isOpenWork = (t: { status: C.TicketStatus; playbookStep?: string | null }) => OPEN_TICKET_STATUSES.includes(t.status) && t.playbookStep !== HANDOVER_STEP;
 
 /** The manager that runs a job's apartment (its first unit's). */

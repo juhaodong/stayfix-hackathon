@@ -149,7 +149,7 @@ export const WARRANTY = /(?<![\p{L}])(?:warranty|warranties|garantie|gewährleis
 export const mentionsWarranty = (note: string | null | undefined) => !!note && WARRANTY.test(note);
 
 /** Real work the guest waits for: guest-facing, not the hand-over, not guest communication's chat side. */
-export const guestWork = (t: Pick<TicketFacts, "guestFacing" | "playbookStep" | "team">) => t.guestFacing && t.playbookStep !== HANDOVER_STEP && t.team !== "guest_communication";
+export { guestWork } from "../../domain/tickets.service.js";
 
 /** The viewer may estimate for the job's team: the ops lead or a partner manager (no team), or that team's people. */
 export const mayEstimate = (t: Pick<TicketFacts, "team">, viewer: Viewer) => !viewer.team || viewer.team === t.team;

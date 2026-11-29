@@ -8,7 +8,7 @@ import { EventBus, makeEvent, type Uow } from "./event-bus.js";
 import { newId } from "./ids.js";
 import { endedByMove } from "./moves.js";
 import { RelocationService } from "./relocation.service.js";
-import { HANDOVER_STEP, TicketsService } from "./tickets.service.js";
+import { guestWork, HANDOVER_STEP, TicketsService } from "./tickets.service.js";
 
 const OPEN_STATUS = new Set<string>(OPEN_TICKET_STATUSES);
 
@@ -96,7 +96,7 @@ export function firstTakenAt(events: Pick<C.DomainEvent, "type" | "at">[]): Date
 }
 
 /** The job is the one the guest waits for, and not guest communication's chat side or the hand-over. */
-export const waitedForJob = (t: Pick<Ticket, "guestFacing" | "playbookStep" | "team">) => t.guestFacing && t.playbookStep !== HANDOVER_STEP && t.team !== "guest_communication";
+export const waitedForJob = guestWork;
 
 /** The event types staleningCase may answer for: the log is searched by these first. */
 const STALENING_TYPES: C.DomainEvent["type"][] = [

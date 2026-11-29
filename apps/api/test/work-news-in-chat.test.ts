@@ -180,6 +180,33 @@ describe("the work's news in the chat", () => {
   });
 });
 
+describe("work done in the chat has no event line", () => {
+  it("a guest-communication job accepted with a time, then on hold: each change is one system line; the group shows no events", async () => {
+    const s = services(orm);
+    const settle = wireDemoListeners({ orm, emitter: s.emitter, conversations: s.conversations, tickets: s.tickets, workflow: s.workflow });
+    const conv = await s.conversations.findOrStart({ reservationId: "r1", channel: "app_chat" });
+    await s.conversations.post(conv.id, { role: "guest", text: "Could we get an extra blanket?", audience: "everyone" }, { type: "guest" });
+    const c = await s.cases.open({ conversationId: conv.id, playbookId: "amenity_request", summary: "Extra blanket" }, concierge);
+    const { tickets } = await s.workflow.escalate({ caseId: c.id, selfServeFailed: false, selfServeRounds: 0, guestRequestedHuman: true }, concierge);
+    await settle();
+    const job = tickets.find((t) => t.guestFacing)!;
+    expect(job.team).toBe("guest_communication");
+    const updates = async () => (await s.conversations.messages(conv.id, { includeInternal: false })).filter((m) => m.kind === "update");
+    const counts: number[] = [];
+    for (const change of [
+      () => s.tickets.take(job.id, { assignee: "Lena Meyer", eta: new Date(Date.now() + 40 * MIN).toISOString() }, lena),
+      () => s.tickets.changeStatus(job.id, { to: "blocked", reason: "Waiting for the laundry" }, lena),
+    ]) {
+      await change();
+      await settle();
+      counts.push((await updates()).length);
+    }
+    expect(counts).toEqual([1, 2]);
+    expect((await updates()).every((m) => m.role === "system" && m.author === null)).toBe(true);
+    expect(guestGroupOf((await loadGuestGroupFacts(orm.em.fork(), c.id))!, []).events).toEqual([]);
+  });
+});
+
 const WITHDRAWN = "The time we gave you no longer holds. I'll write to you here when there is a new one.";
 const helga: Actor = { type: "owner", ownerId: "o1", name: "Helga Test" };
 
