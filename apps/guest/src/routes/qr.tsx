@@ -7,7 +7,7 @@ export const Route = createFileRoute("/qr")({ component: QrPage });
 
 const KOWALCZYK = "b70fe5232d0d2703da973a5d";
 const APPS = [
-  { label: "Guest app", url: "https://stayfix-guest.vercel.app" },
+  { label: "Guest app", url: "https://stayfix-guest.vercel.app/" },
   { label: "Ops console", url: "https://stayfix-ops.vercel.app" },
   { label: "Owner portal", url: "https://stayfix-owner.vercel.app" },
   { label: "Field app", url: `https://stayfix-field.vercel.app/?staff=${KOWALCZYK}` },
