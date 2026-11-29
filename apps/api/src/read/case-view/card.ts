@@ -214,7 +214,7 @@ export function chatCard(c: WaitingGuest, need: NeedsYou, now: Date, next?: Next
     closedAt: null,
     solvedByFixie: false,
     updatedAt: c.lastGuest.at.toISOString(),
-    word: !next || next.group === "you" ? "Waiting for you" : next.name ? `Waiting for ${next.name}` : "Nobody has answered",
+    word: !next || next.group === "you" ? "Waiting for you" : next.name ? S.waitingFor(next.name) : "Nobody has answered",
     ...(next ? { next: next.group } : {}),
     sinceWord: S.sinceWord(need.reason, need.since, now, c.timeZone),
     ...(next?.group === "other" && next.name ? { waitingFor: waitingForOf(next, need, now, c.timeZone) } : {}),

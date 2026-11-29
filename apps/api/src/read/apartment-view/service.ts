@@ -3,7 +3,7 @@ import { firstName } from "../../domain/names.js";
 import { EntityManager } from "@mikro-orm/postgresql";
 import { Inject, Injectable, NotFoundException } from "@nestjs/common";
 import type * as C from "@stayfix/contracts";
-import { OPEN_TICKET_STATUSES } from "@stayfix/contracts";
+import { NOBODY_YET, OPEN_TICKET_STATUSES } from "@stayfix/contracts";
 import { currentSecret, lastSecretChangeOf, secretKindsOf } from "../../domain/access-codes.js";
 import { HANDOVER_STEP } from "../../domain/case-workflow.service.js";
 import { loadTeams, shiftAt, type TeamView } from "../../domain/people.js";
@@ -29,6 +29,7 @@ import {
   type UnitBlock,
 } from "../../entities/index.js";
 import { cardOf } from "../case-view/card.js";
+import { waitingFor } from "../case-view/sentences.js";
 import { loadFactsOf, loadViewer } from "../facts/load.js";
 import type { CaseFacts, Viewer } from "../facts/types.js";
 import * as S from "./sentences.js";
@@ -105,7 +106,7 @@ export class ApartmentViewService {
     const tone: C.StatusMark["tone"] = c.card.needsYou ? "attention" : c.main?.status === "blocked" ? "hold" : "open";
     // Who it waits for, as the case's row says it: "Waiting for Tom", "Nobody yet".
     const w = c.card.waitingFor;
-    const word = w ? (w.nobody ? "Nobody yet" : `Waiting for ${firstName(w.name)}`) : c.main?.assignee ? `Waiting for ${firstName(c.main.assignee)}` : c.main && isOpen(c.main) ? "Nobody yet" : "In progress";
+    const word = w ? (w.nobody ? NOBODY_YET : waitingFor(firstName(w.name))) : c.main?.assignee ? waitingFor(firstName(c.main.assignee)) : c.main && isOpen(c.main) ? NOBODY_YET : "In progress";
     return { status: { word, tone }, line: c.card.line, waitingFor: word };
   }
 
@@ -559,7 +560,7 @@ function jobLine(t: Ticket, teams: TeamView[], u: Pick<Unit, "manager" | "buildi
 
 /** A job's mark: nobody has taken it (it needs someone), on hold, or its state. */
 function jobMark(t: Pick<Ticket, "status" | "assignee">, _now: Date): C.StatusMark {
-  if (t.status === "todo" && !t.assignee) return { word: "Nobody yet", tone: "attention" };
+  if (t.status === "todo" && !t.assignee) return { word: NOBODY_YET, tone: "attention" };
   if (t.status === "blocked") return { word: "On hold", tone: "hold" };
   if (t.status === "done") return { word: "Done", tone: "done" };
   return { word: t.status === "todo" ? "To do" : t.status === "acknowledged" ? "Accepted" : "In progress", tone: "open" };

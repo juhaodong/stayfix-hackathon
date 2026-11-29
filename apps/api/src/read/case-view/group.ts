@@ -1,6 +1,6 @@
 /** The group as the team sees it: its members, the work's events as lines, a row's activity. Pure functions of the facts. */
 import type * as C from "@stayfix/contracts";
-import { jobPhase, phaseDay, phaseTime } from "@stayfix/contracts";
+import { jobPhase, partArrivesLine, phaseDay, phaseTime } from "@stayfix/contracts";
 import { refundAskOpenSince } from "../../domain/refund-ask.js";
 import { clockTime } from "../../domain/time.js";
 import { type Message,type Team } from "../../entities/index.js";
@@ -10,6 +10,7 @@ import { HANDOVER_STEP } from "../../domain/case-workflow.service.js";
 
 export { firstName } from "../../domain/names.js";
 import { firstName } from "../../domain/names.js";
+import { waitingFor } from "./sentences.js";
 export const OPEN_OR_DONE = (t: Pick<TicketFacts, "status">) => t.status !== "cancelled";
 /** The jobs a group talks about: not the "asked for a person" hand-over (the room itself answers it). */
 export const jobsOf = (f: Pick<CaseFacts, "tickets">) => f.tickets.filter((t) => t.playbookStep !== HANDOVER_STEP && OPEN_OR_DONE(t));
@@ -248,8 +249,8 @@ export function waitingForOf(f: CaseFacts, d: Pick<C.PanelCase, "card">, viewerI
       : p.phase === "on_the_way" ? (time ? `${ROLE_WORD[t.team][0]!.toUpperCase()}${ROLE_WORD[t.team].slice(1)} on the way · ${time}` : `${who} on the way`)
       : p.phase === "on_site" ? `${who} on site`
       : p.phase === "visit_ended" ? (time ? `${who} back ${time}` : `${who} to set a new time`)
-      : hold?.kind === "part" ? (hold.arrives ? `Part arrives ${phaseDay(hold.arrives, now, f.timeZone)}` : "Part on its way")
-      : hold?.kind === "job" ? `Waiting for ${hold.ticketKey}`
+      : hold?.kind === "part" ? (hold.arrives ? partArrivesLine(hold.arrives, now, f.timeZone) : "Part on its way")
+      : hold?.kind === "job" ? waitingFor(hold.ticketKey)
       : p.label === "Waiting for the owner's OK" || hold?.kind === "owner" ? `${t.ownerName ?? "The owner"}'s OK`
       : `${t.key} on hold`;
     out.push({ who, label, you: mine && (p.phase === "unassigned" || p.phase === "booked"), ticketKey: t.key });
