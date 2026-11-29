@@ -2,7 +2,8 @@
  * The Board page. `GET /jobs` reads every open job with what its card says (late, the
  * guest waiting, why it is on hold, "Take it"), the buildings for the map, and the technicians the
  * viewer may see: only those who share their location (their own choice, off until they turn it on),
- * on shift or with a job, to their team and its leads, within the viewer's manager.
+ * on shift or with a job, to their team and its leads, and to whoever sees a job they work, within the
+ * viewer's manager.
  */
 import type { MikroORM } from "@mikro-orm/postgresql";
 import { ORGANISATION_ID, type Actor } from "@stayfix/contracts";
@@ -166,6 +167,20 @@ describe("technicians on the map", () => {
     // The job is his now, not anyone's to take.
     const forHim = await jobs.board({ scope: "mine" }, kowalczyk);
     expect(forHim.jobs.find((j) => j.id === heating.id)).toMatchObject({ mine: true, takeable: false });
+  });
+});
+
+describe("whoever works a job shows to whoever sees the job", () => {
+  it("Lena (guest communication, not his team) sees Kowalczyk while he has the heating; the partner's Katrin does not; without a working job, Lena sees nobody", async () => {
+    const forLena = (await jobs.board({ scope: "all" }, lena)).technicians;
+    expect(forLena.map((t) => t.name)).toEqual(["Haustechnik Kowalczyk"]);
+    expect(forLena[0]!.job).toMatchObject({ title: LOFT_31_JOB, status: "acknowledged" });
+    expect((await jobs.board({ scope: "all", manager: PARTNER }, katrin)).technicians.map((t) => t.name)).not.toContain("Haustechnik Kowalczyk");
+
+    const heating = (await jobs.board({ scope: "all" }, jonas)).jobs.find((j) => j.title === LOFT_31_JOB)!;
+    await orm.em.fork().nativeUpdate(TicketSchema, { id: heating.id }, { status: "blocked" });
+    expect((await jobs.board({ scope: "all" }, lena)).technicians).toEqual([]);
+    await orm.em.fork().nativeUpdate(TicketSchema, { id: heating.id }, { status: "acknowledged" });
   });
 });
 

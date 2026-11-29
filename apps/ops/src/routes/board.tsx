@@ -132,7 +132,11 @@ function Board() {
     ...(base.manager ? { manager: base.manager } : {}),
     ...(kind === "all" ? {} : { department: kind === "repairs" ? "maintenance" : "housekeeping" }),
   };
-  const { data, dataUpdatedAt, error, refetch, isFetching, failureCount, failureReason } = useQuery({ ...boardJobsQuery(q), refetchInterval: mode === "map" ? 60_000 : false });
+  // Positions are no domain event: the map asks again, often while someone on it is on the way to a job.
+  const { data, dataUpdatedAt, error, refetch, isFetching, failureCount, failureReason } = useQuery({
+    ...boardJobsQuery(q),
+    refetchInterval: (query) => (mode !== "map" ? false : prefs.technicians && query.state.data?.technicians.some((t) => t.job && !t.atBuildingId) ? 5_000 : 60_000),
+  });
   const read = useReadFailure({ failureCount, failureReason, dataUpdatedAt });
   const shellSays = !!useShellLine();
   const unreachable = !data && read.failing;

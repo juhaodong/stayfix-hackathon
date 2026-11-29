@@ -169,7 +169,7 @@ export function MapView({ view, jobs, city, building, onBuilding, showTechnician
           )}
           {showTechnicians && (
             <p className="absolute bottom-3 left-3 z-[2] rounded-xl border border-border bg-background px-3 py-2 text-sm text-muted-foreground">
-              {sharing ? `${sharing} ${sharing === 1 ? "technician shares" : "technicians share"} where they are. Only their team and its leads see it.` : "No technician of your teams shares where they are."}
+              {sharing ? `${sharing} ${sharing === 1 ? "technician shares" : "technicians share"} where they are: your teams' people and whoever works your jobs.` : "Nobody of your teams or on your jobs shares where they are."}
             </p>
           )}
         </div>
