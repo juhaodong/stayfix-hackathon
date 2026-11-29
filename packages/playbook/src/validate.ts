@@ -159,7 +159,7 @@ export const PlaybookShape = z.strictObject({
         confirm: text(300).optional(),
         offerLuggage: text(300).optional(),
         leaving: z.strictObject({ smart_lock: text(300), key_box: text(300), physical_key: text(300) }).optional(),
-        reasons: z.strictObject({ next_guest: text(200).optional(), cleaning: text(200).optional(), house_rules: text(200).optional(), plan: text(200).optional() }).optional(),
+        reasons: z.strictObject({ next_guest: text(200).optional(), cleaning: text(200).optional(), house_rules: text(200).optional(), plan: text(200).optional(), pests: text(200).optional() }).optional(),
       }),
       plan: z
         .strictObject({

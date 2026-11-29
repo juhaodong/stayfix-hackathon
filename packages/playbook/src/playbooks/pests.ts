@@ -25,7 +25,6 @@ export const pests: Playbook = {
     "wanzen",
     "kakerlake",
     "kakerlaken",
-    "schaben",
     "mause",
     "punaise",
     "punaises",

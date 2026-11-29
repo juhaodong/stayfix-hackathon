@@ -130,15 +130,32 @@ describe("a later check-out, decided by Fixie", () => {
     expect(await colleagueJobs()).toBe(0);
   });
 
-  it("pest control open on the apartment: the check-out moves, the cleaning keeps its time", async () => {
+  it("pest control open on the apartment: a later check-out is declined, the cleaning keeps its time", async () => {
     const clean = await cleaning("11:00");
     const s = services(orm);
     await s.tickets.create({ caseId: null, title: "Pest control", description: "", team: "property_management", scope: { kind: "unit", unitId: "u1" }, priority: "p1", slaMinutes: null, playbookStep: "pest_control", guestFacing: false }, concierge);
     const conv = await s.conversations.findOrStart({ reservationId: "r1", channel: "app_chat" });
     const stayTimes = new StayTimesService(orm.em, s.bus, s.cases, s.tickets, s.conversations);
-    expect(await stayTimes.change(conv.id, { change: "late_check_out", time: "13:00" }, concierge)).toMatchObject({ changed: true });
-    expect((await reservation()).checkOutTime).toBe("13:00");
+    expect((await stayTimes.now(conv.id)).latestCheckOut).toBe("10:00");
+    expect(await stayTimes.change(conv.id, { change: "late_check_out", time: "13:00" }, concierge)).toMatchObject({
+      changed: false,
+      guestMessage: "I can't move it to that time: the apartment has to be treated before anyone can stay on. If it helps, I can find a place nearby to leave your luggage until you go.",
+    });
+    expect((await reservation()).checkOutTime).toBe("10:00");
     expect(await job(clean)).toMatchObject({ scheduledTime: "11:00" });
+    expect(await colleagueJobs()).toBe(1);
+  });
+
+  it("more nights: the stay says how many nights are free after it, never a date", async () => {
+    await nextArrival("15:00");
+    const s = services(orm);
+    const conv = await s.conversations.findOrStart({ reservationId: "r1", channel: "app_chat" });
+    const stayTimes = new StayTimesService(orm.em, s.bus, s.cases, s.tickets, s.conversations);
+    const now = await stayTimes.now(conv.id);
+    expect(now.canStayNights).toBe(0);
+    expect(JSON.stringify(now)).not.toContain("r-next");
+    await orm.em.fork().nativeDelete(ReservationSchema, { id: "r-next" });
+    expect((await stayTimes.now(conv.id)).canStayNights).toBeNull();
   });
 
   it("the apartment's own latest check-out, inherited from its property, limits it", async () => {

@@ -9,7 +9,7 @@ import { moveGuestCodes } from "./access-codes.js";
 import { CasesService } from "./cases.service.js";
 import { ConversationsService } from "./conversations.service.js";
 import { EventBus, makeEvent, type Uow } from "./event-bus.js";
-import { cleaningJobOn, clock, earliestCheckIn, latestCheckOut, minutes } from "./guest-booking.js";
+import { cleaningJobOn, clock, earliestCheckIn, latestCheckOut, minutes, PEST_CONTROL_STEP } from "./guest-booking.js";
 import { UNIT_PLACE, doorKindOf, unitTimeZone } from "./places.js";
 import { isOff, localInstant, NO_NIGHTS } from "./stays.js";
 import { clockTime } from "./time.js";
@@ -21,7 +21,6 @@ const CONFIRM_WITHIN_MS = 60 * 60_000;
 const CODE_GRACE_MS = 60 * 60_000;
 const HHMM = /^([01]\d|2[0-3]):[0-5]\d$/;
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
-const PEST_CONTROL_STEP = "pest_control";
 const CHANGES: C.StayTimeChange[] = ["early_check_out", "late_check_out", "early_check_in"];
 const TOPIC: Record<C.StayTimeChange, string> = { early_check_out: "Early check-out", late_check_out: "Late check-out", early_check_in: "Early check-in" };
 
@@ -145,7 +144,7 @@ export class StayTimesService {
       checkOut: { date: r.departureDate, time: r.checkOutTime },
       latestCheckOut: latestOpen,
       earliestCheckIn: over || at.getTime() >= r.checkInAt.getTime() ? null : (await earliestCheckIn(em, r)).from,
-      bookedAgainOn: (await em.findOne(ReservationSchema, { unit: r.unit.id, arrivalDate: { $gte: r.departureDate }, id: { $ne: r.id }, lifecycleState: { $nin: NO_NIGHTS } }, { orderBy: { arrivalDate: "asc" }, fields: ["arrivalDate"] }))?.arrivalDate ?? null,
+      canStayNights: nightsFree(r.departureDate, (await em.findOne(ReservationSchema, { unit: r.unit.id, arrivalDate: { $gte: r.departureDate }, id: { $ne: r.id }, lifecycleState: { $nin: NO_NIGHTS } }, { orderBy: { arrivalDate: "asc" }, fields: ["arrivalDate"] }))?.arrivalDate ?? null),
       fixieMay: CHANGES.filter((c) => !!settlingPlaybook(c)),
     };
   }
@@ -189,5 +188,8 @@ export class StayTimesService {
     return em.findOneOrFail(ReservationSchema, conv.reservation.id, { populate: UNIT_PLACE });
   }
 }
+
+/** Whole nights between the departure and the next booking's arrival; null when nothing is booked after it. */
+const nightsFree = (departure: string, nextArrival: string | null) => (nextArrival ? Math.max(0, Math.round((Date.parse(`${nextArrival}T12:00:00Z`) - Date.parse(`${departure}T12:00:00Z`)) / 86_400_000)) : null);
 
 const dayLabel = (date: string) => new Intl.DateTimeFormat("en-GB", { weekday: "long", day: "numeric", month: "long", timeZone: "UTC" }).format(new Date(`${date}T12:00:00Z`));

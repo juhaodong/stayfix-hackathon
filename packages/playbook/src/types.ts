@@ -163,7 +163,7 @@ export interface StayTimesSettle {
  * latest (its house rules, the unit's over its property's and city's), the cleaning before the next guest,
  * and a cleaning already under way.
  */
-export const STAY_TIME_LIMITS = ["next_guest", "cleaning", "house_rules", "plan"] as const;
+export const STAY_TIME_LIMITS = ["next_guest", "cleaning", "house_rules", "plan", "pests"] as const;
 export type StayTimeLimit = (typeof STAY_TIME_LIMITS)[number];
 
 export interface StayPlan {

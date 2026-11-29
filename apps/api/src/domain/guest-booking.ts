@@ -1,5 +1,6 @@
 import type { EntityManager } from "@mikro-orm/postgresql";
 import type * as C from "@stayfix/contracts";
+import { OPEN_TICKET_STATUSES } from "@stayfix/contracts";
 import { stayPlan, type StayTimeLimit } from "@stayfix/playbook";
 import { ReservationSchema, TicketSchema, type Reservation, type Ticket } from "../entities/index.js";
 import { resolvedOf, withLayers } from "./places.js";
@@ -22,6 +23,9 @@ export async function cleaningJobOn(em: EntityManager, unit: Unit, date: string)
     { orderBy: { scheduledTime: "asc" } },
   );
 }
+
+/** The playbook step of a pest-control job: while one is open on the unit, nobody stays on and the cleaning waits. */
+export const PEST_CONTROL_STEP = "pest_control";
 
 export type LatestCheckOut = {
   /** The latest the guest may stay on the departure day; the booked time when nothing later fits. */
@@ -52,6 +56,7 @@ export async function latestCheckOut(em: EntityManager, r: Reservation): Promise
   const cleanBy = arrival ? minutes(arrival.checkInTime) - plan.cleaningMinutes : null;
   if (cleanBy !== null && cleanBy < until) [until, why] = [cleanBy, "next_guest"];
   if (cleaning && !NOT_STARTED.includes(cleaning.status)) [until, why] = [booked, "cleaning"];
+  if (await em.count(TicketSchema, { scope: { unitId: r.unit.id }, playbookStep: PEST_CONTROL_STEP, status: { $in: OPEN_TICKET_STATUSES } })) [until, why] = [booked, "pests"];
   return {
     until: clock(Math.max(until, booked)),
     why,

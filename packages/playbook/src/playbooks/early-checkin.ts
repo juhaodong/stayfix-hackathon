@@ -31,6 +31,7 @@ export const earlyCheckin: Playbook = {
         house_rules: "this apartment does not allow a check-out that late.",
         cleaning: "the apartment's cleaning has already started.",
         plan: "a check-out that late is not possible.",
+        pests: "the apartment has to be treated before anyone can stay on.",
       },
       leaving: {
         smart_lock: "When you leave, pull the door shut behind you: it locks by itself. Your code works until {time}.",
