@@ -8,6 +8,7 @@ import { useState, type ReactNode } from "react";
 
 import { DemoDoor, useDemoDoor } from "@/components/demo-door";
 import { NeedHelp } from "@/components/need-help";
+import { Overlay } from "@/components/overlay";
 import { StayGone } from "@/components/stay-gone";
 import { CantReach, StaleLine } from "@/components/unreachable";
 import { channelOf } from "@/lib/channel";
@@ -271,7 +272,7 @@ function CheckInGuide({ stay, booking, onClose }: { stay: GuestSafeContext; book
   const t = useT();
   const later = booking ? t("guide.codeLater", { day: day(booking.arrivalDate) }) : t("stay.onArrival");
   return (
-    <div role="dialog" aria-modal="true" aria-label={t("guide.title")} className="absolute inset-0 z-20 flex flex-col bg-background animate-in fade-in slide-in-from-bottom-4">
+    <Overlay aria-label={t("guide.title")} className="flex flex-col bg-background animate-in fade-in slide-in-from-bottom-4">
       <header className="flex items-start gap-3 border-b border-border px-6 pt-8 pb-4">
         <div className="min-w-0 flex-1">
           <h2 className="text-lg font-semibold">{t("guide.title")}</h2>
@@ -301,7 +302,7 @@ function CheckInGuide({ stay, booking, onClose }: { stay: GuestSafeContext; book
           ))}
         </ol>
       </div>
-    </div>
+    </Overlay>
   );
 }
 
